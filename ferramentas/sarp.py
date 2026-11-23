@@ -163,17 +163,83 @@ def validar(sistema):
         if faces != list(range(1, n + 1)):
             erros.append(f"Anatomia {an['id']}: faces {faces} não cobrem 1..{n}")
 
-    # Espécies somam o número certo de pontos
+    # Espécies (espécie + subespécie) e culturas (cultura + opção) somam os pontos certos
+    pericias_ids = {p["id"] for p in sistema["pericias"]}
+    tracos_ids = {t["id"] for t in sistema.get("tracos", [])}
+    linguas_ids = {l["id"] for l in sistema.get("linguas", [])}
+
+    def conferir(nome, c):
+        for k in c.get("bonus", {}):
+            if k not in siglas:
+                erros.append(f"{nome}: atributo '{k}' não existe")
+        for k in c.get("pericias", {}):
+            if k not in pericias_ids:
+                erros.append(f"{nome}: perícia '{k}' não existe")
+        for k in c.get("tracos", []):
+            if k not in tracos_ids:
+                erros.append(f"{nome}: traço '{k}' não existe")
+        for k in c.get("linguas", []):
+            if k not in linguas_ids:
+                erros.append(f"{nome}: língua '{k}' não existe")
+        for e in c.get("escolhas", []):
+            ops = opcoes_de(sistema, e)
+            valido = {"atributo": siglas, "pericia": pericias_ids, "lingua": linguas_ids, "traco": tracos_ids}.get(e["tipo"])
+            for o in ops:
+                if valido is not None and o not in valido:
+                    erros.append(f"{nome}, escolha {e['id']}: '{o}' não existe")
+                if e["tipo"] == "beneficio":
+                    t, _, i = o.partition(":")
+                    if i not in {"traco": tracos_ids, "pericia": pericias_ids}.get(t, set()):
+                        erros.append(f"{nome}, escolha {e['id']}: '{o}' não existe")
+            if ops and e.get("quantidade", 1) > len(ops):
+                erros.append(f"{nome}, escolha {e['id']}: pede {e.get('quantidade')} de {len(ops)} opções")
+
     padrao = sistema["criacao"]["pontos_especie"]
     for esp in sistema.get("especies", []):
         alvo = esp.get("pontos_especie", padrao)
-        for s in esp.get("subespecies", [esp]):
-            b = s.get("bonus", {})
-            fora = set(b) - siglas
-            if fora:
-                erros.append(f"Espécie {s['id']}: siglas desconhecidas {fora}")
-            if sum(b.values()) != alvo:
-                erros.append(f"Espécie {s['id']}: bônus soma {sum(b.values())}, esperado {alvo}")
+        conferir(f"Espécie {esp['id']}", esp)
+        base = pontos_de_atributo(esp)
+        for sub in esp.get("subespecies", []):
+            conferir(f"Espécie {sub['id']}", sub)
+        for v in esp.get("variantes", []):
+            conferir(f"Variante {esp['id']}/{v['id']}", v)
+        for sub in esp.get("subespecies") or [None]:
+            soma = base + (pontos_de_atributo(sub) if sub else 0)
+            if soma != alvo:
+                erros.append(f"Espécie {(sub or esp)['id']}: bônus soma {soma}, esperado {alvo}")
+    pc = sistema["criacao"].get("pontos_cultura")
+    for c in sistema.get("culturas", []):
+        conferir(f"Cultura {c['id']}", c)
+        for o in c.get("opcoes", []):
+            conferir(f"Cultura {c['id']}/{o['id']}", o)
+        if pc is None:
+            continue
+        base = pontos_de_atributo(c)
+        com_bonus = [o for o in c.get("opcoes", []) if pontos_de_atributo(o) > 0]
+        for o in com_bonus or [None]:
+            soma = base + (pontos_de_atributo(o) if o else 0)
+            if soma != pc:
+                erros.append(f"Cultura {c['id']}{'/' + o['id'] if o else ''}: bônus soma {soma}, esperado {pc}")
+    for p in sistema.get("posicoes", []):
+        conferir(f"Posição {p['id']}", p)
+    for t in sistema.get("tracos", []):
+        conferir(f"Traço {t['id']}", t)
+        if t.get("a_definir"):
+            avisos.append(f"Traço {t['id']}: efeito a definir")
+
+    # Chave sem valor dentro de { … } quase sempre é uma vírgula num texto sem aspas
+    def procurar(x, onde):
+        if isinstance(x, list):
+            for y in x:
+                procurar(y, onde)
+        elif isinstance(x, dict):
+            aqui = f"{onde}/{x['id']}" if isinstance(x.get("id"), str) else onde
+            for k, v in x.items():
+                if v is None:
+                    avisos.append(f'{aqui}: "{str(k)[:40]}" ficou sem valor (texto com vírgula sem aspas?)')
+                else:
+                    procurar(v, aqui)
+    procurar(sistema, sistema["pacote"]["id"])
 
     # Itens: campos conhecidos e referências válidas
     esquema = sistema["esquema_itens"]
@@ -194,7 +260,7 @@ def validar(sistema):
                 erros.append(f"Item {it['id']}: membro '{m}' não existe")
 
     # Modelos de NPC: referências a siglas, perícias e itens
-    pericias = {p["id"] for p in sistema["pericias"]}
+    pericias = pericias_ids
     itens = {i["id"] for i in sistema.get("itens", [])}
     for mo in sistema.get("modelos_npc", []):
         for x in mo.get("atributos", []):
@@ -210,12 +276,138 @@ def validar(sistema):
 
 
 # ---------------------------------------------------------------------------
+# Origem: espécie → cultura → posição, mais traços (igual a app/src/lib/motor/origem.ts)
+# ---------------------------------------------------------------------------
+def opcoes_de(sistema, e):
+    o = e.get("opcoes", [])
+    t = e["tipo"]
+    if t == "atributo":
+        if not o:
+            return [a["sigla"] for a in sistema["atributos"]]
+        r = []
+        for x in o:
+            grupo = [a["sigla"] for a in sistema["atributos"] if a["grupo"] == x]
+            r += grupo or [x]
+        return r
+    if t == "pericia":
+        return o or [p["id"] for p in sistema["pericias"]]
+    if t == "lingua":
+        return o or [l["id"] for l in sistema.get("linguas", [])]
+    if t == "traco":
+        return o or [x["id"] for x in sistema.get("tracos", [])]
+    return o
+
+
+def pontos_de_atributo(c):
+    fixos = sum(v or 0 for v in c.get("bonus", {}).values())
+    esc = sum(e.get("valor", 0) * e.get("quantidade", 1) for e in c.get("escolhas", []) if e["tipo"] == "atributo")
+    return fixos + esc
+
+
+def fontes(sistema, cab):
+    lista = []
+    esp = next((e for e in sistema.get("especies", []) if e["id"] == cab.get("especie")), None)
+    if cab.get("especie") and esp is None:
+        raise SystemExit(f"Espécie não encontrada: {cab['especie']}")
+    if esp:
+        lista.append(("especie", esp["nome"], {k: v for k, v in esp.items() if k not in ("subespecies", "variantes")}))
+        if esp.get("subespecies"):
+            sub = next((x for x in esp["subespecies"] if x["id"] == cab.get("subespecie")), None)
+            if sub:
+                lista.append(("subespecie", sub["nome"], sub))
+            elif cab.get("subespecie"):
+                raise SystemExit(f"Subespécie não encontrada: {cab['subespecie']}")
+        if cab.get("variante"):
+            v = next(x for x in esp.get("variantes", []) if x["id"] == cab["variante"])
+            lista.append(("variante", v["nome"], v))
+    cult = next((c for c in sistema.get("culturas", []) if c["id"] == cab.get("cultura")), None)
+    if cult:
+        lista.append(("cultura", cult["nome"], {k: v for k, v in cult.items() if k != "opcoes"}))
+        if cab.get("cultura_opcao"):
+            op = next(x for x in cult.get("opcoes", []) if x["id"] == cab["cultura_opcao"])
+            lista.append(("cultura_opcao", f"{cult['nome']}: {op['nome']}", op))
+    co = cab.get("cultura_origem")
+    if co and co != cab.get("cultura"):
+        orig = next(c for c in sistema.get("culturas", []) if c["id"] == co)
+        ad = sistema.get("adocao", {})
+        ben = [f"traco:{t}" for t in orig.get("tracos", [])]
+        ben += [f"pericia:{p}" for p in orig.get("pericias", {})]
+        ben += [f"pericia:{p}" for e in orig.get("escolhas", []) if e["tipo"] == "pericia" for p in opcoes_de(sistema, e)]
+        ben += [f"traco:{t}" for o in orig.get("opcoes", []) for t in o.get("tracos", [])]
+        ben = list(dict.fromkeys(ben))
+        lista.append(("origem", f"Origem: {orig['nome']}", {
+            "linguas": orig.get("linguas", [])[:ad.get("linguas_da_origem", 1)],
+            "escolhas": [{"id": "heranca", "tipo": "beneficio", "valor": 5,
+                          "quantidade": ad.get("beneficios_da_origem", 1), "opcoes": ben}]}))
+    pos = next((p for p in sistema.get("posicoes", []) if p["id"] == cab.get("posicao")), None)
+    if pos:
+        lista.append(("posicao", pos["nome"], pos))
+    return lista
+
+
+def calcular_origem(sistema, dados):
+    """Soma as camadas. Devolve bônus de atributo, de perícia, traços, línguas e membros extras."""
+    tracos = {t["id"]: t for t in sistema.get("tracos", [])}
+    escolhidas = dados.get("escolhas", {})
+    r = {"atributos": {}, "pericias": {}, "tracos": [], "linguas": [], "membros_extra": []}
+    fila = list(fontes(sistema, dados["ficha"]))
+    vistos = set()
+
+    def dar_traco(i):
+        if i in vistos:
+            return
+        vistos.add(i)
+        r["tracos"].append(tracos[i]["nome"])
+        fila.append((f"traco:{i}", tracos[i]["nome"], tracos[i]))
+
+    def dar_lingua(i):
+        if i not in r["linguas"]:
+            r["linguas"].append(i)
+
+    k = 0
+    while k < len(fila):
+        chave, _nome, c = fila[k]
+        k += 1
+        for a, v in c.get("bonus", {}).items():
+            r["atributos"][a] = r["atributos"].get(a, 0) + v
+        for p, v in c.get("pericias", {}).items():
+            r["pericias"][p] = r["pericias"].get(p, 0) + v
+        for l in c.get("linguas", []):
+            dar_lingua(l)
+        for m in c.get("membros_extra", []):
+            if m["id"] not in [x["id"] for x in r["membros_extra"]]:
+                r["membros_extra"].append({"localizacao": [], **m})
+        for t in c.get("tracos", []):
+            dar_traco(t)
+        for e in c.get("escolhas", []):
+            ops = opcoes_de(sistema, e)
+            livre = e["tipo"] == "lingua" and not e.get("opcoes")
+            feitas = [x for x in dict.fromkeys(escolhidas.get(f"{chave}/{e['id']}", [])) if x in ops or livre]
+            for x in feitas[:e.get("quantidade", 1)]:
+                if e["tipo"] == "atributo":
+                    r["atributos"][x] = r["atributos"].get(x, 0) + e.get("valor", 0)
+                elif e["tipo"] == "pericia":
+                    r["pericias"][x] = r["pericias"].get(x, 0) + e.get("valor", 0)
+                elif e["tipo"] == "lingua":
+                    dar_lingua(x)
+                elif e["tipo"] == "traco":
+                    dar_traco(x)
+                elif x.startswith("traco:"):
+                    dar_traco(x[6:])
+                elif x.startswith("pericia:"):
+                    r["pericias"][x[8:]] = r["pericias"].get(x[8:], 0) + e.get("valor", 5)
+    for l in dados.get("linguas_extras", []):
+        dar_lingua(l)
+    return r
+
+
+# ---------------------------------------------------------------------------
 # Ficha
 # ---------------------------------------------------------------------------
 def achar_especie(sistema, ficha):
     for esp in sistema.get("especies", []):
         if esp["id"] == ficha.get("especie"):
-            if ficha.get("subespecie"):
+            if ficha.get("subespecie") and esp.get("subespecies"):
                 for s in esp.get("subespecies", []):
                     if s["id"] == ficha["subespecie"]:
                         return s
@@ -230,13 +422,14 @@ def calcular_ficha(caminho):
     sistema = resolver(cab["sistema"])
     itens = {i["id"]: i for i in sistema.get("itens", []) + dados.get("itens_proprios", [])}
     especie = achar_especie(sistema, cab)
+    origem = calcular_origem(sistema, dados)
 
-    # Atributos: base + bônus + espécie + armaduras equipadas
+    # Atributos: base + bônus + origem (espécie, cultura, traços…) + armaduras equipadas
     totais = {}
     inicial_attr = sistema.get("atributo_valor_inicial", 1)
     for a in sistema["atributos"]:
         s = a["sigla"]
-        total = inicial_attr + dados["atributos"].get(s, 0) + especie.get("bonus", {}).get(s, 0)
+        total = inicial_attr + dados["atributos"].get(s, 0) + origem["atributos"].get(s, 0)
         total += sum(b["valor"] for b in dados.get("bonus", []) if b["alvo"] == s)
         totais[s] = total
     for eq in dados.get("equipamento", []):
@@ -246,7 +439,14 @@ def calcular_ficha(caminho):
         if eq.get("equipado") and not eq.get("guardado") and "mod_agilidade" in it:
             totais["AGI"] += it["mod_agilidade"]
 
-    print(f"\n{cab['nome']} — {sistema['pacote']['nome']} — {especie['nome']}\n")
+    camadas = " — ".join(n for _c, n, _x in fontes(sistema, cab))
+    print(f"\n{cab['nome']} — {sistema['pacote']['nome']} — {camadas}\n")
+    if origem["tracos"]:
+        print("TRAÇOS: " + ", ".join(origem["tracos"]))
+    if origem["linguas"]:
+        nomes = {l["id"]: l["nome"] for l in sistema.get("linguas", [])}
+        print("LÍNGUAS: " + ", ".join(nomes.get(l, l) for l in origem["linguas"]))
+    print()
 
     def linha(nome, nivel):
         f = faixa(sistema, nivel)
@@ -261,7 +461,7 @@ def calcular_ficha(caminho):
     print("\nPERÍCIAS"); print(cab_tab)
     inicial = sistema.get("pericia_valor_inicial", 1)
     for p in sistema["pericias"]:
-        total = inicial + dados.get("pericias", {}).get(p["id"], 0)
+        total = inicial + dados.get("pericias", {}).get(p["id"], 0) + origem["pericias"].get(p["id"], 0)
         total += sum(b["valor"] for b in dados.get("bonus", []) if b["alvo"] == p["id"])
         print(linha(p["nome"], total))
 
@@ -272,7 +472,7 @@ def calcular_ficha(caminho):
 
     an = next(a for a in sistema["anatomias"] if a["id"] == cab.get("anatomia", "humanoide"))
     print("\nSAÚDE (PV por membro)")
-    for m in an["membros"]:
+    for m in an["membros"] + [x for x in origem["membros_extra"] if x["id"] not in {y["id"] for y in an["membros"]}]:
         base = totais["CON"] * m["fator"] - dados.get("estado", {}).get("agravado", {}).get(m["id"], 0)
         atual = base - dados.get("estado", {}).get("dano", {}).get(m["id"], 0)
         print(f"  {m['nome']:<22}{atual:>6} / {base}")

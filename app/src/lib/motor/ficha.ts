@@ -1,6 +1,7 @@
 // Cálculo da ficha a partir do sistema. Mesmas contas do ferramentas/sarp.py.
 import { faixa, GRAUS_LIMIAR } from './acerto'
 import { avaliar } from './formula'
+import { calcularOrigem, type OrigemCalc } from './origem'
 import type { Anatomia, Especie, Ficha, Item, Sistema, Subespecie } from './tipos'
 
 export interface Linha {
@@ -8,7 +9,7 @@ export interface Linha {
   nome: string
   entrada: number   // pontos distribuídos pelo jogador
   bonus: number     // bônus manuais da ficha
-  extra: number     // espécie + equipamento
+  extra: number     // espécie, cultura, posição, traços + equipamento
   total: number
   limiares: number[] // menor d20 para 25%, 50%, 75%, 100%, CRIT
 }
@@ -23,6 +24,7 @@ export interface ArmaCalc { item: Item; base: number; porGrau: number[] }
 
 export interface FichaCalc {
   especie?: Subespecie & Partial<Especie>
+  origem: OrigemCalc
   atributos: Linha[]
   pericias: Linha[]
   totais: Record<string, number>
@@ -64,6 +66,8 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const erros: string[] = []
   const itens = itensDaFicha(s, f)
   const especie = acharEspecie(s, f)
+  const origem = calcularOrigem(s, f)
+  erros.push(...origem.erros)
   const equipados = (f.equipamento ?? []).filter((e) => e.equipado && !e.guardado).map((e) => itens.get(e.item))
 
   // Atributos: 1 + base + bônus + espécie + armaduras equipadas
@@ -72,20 +76,21 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const atributos: Linha[] = s.atributos.map((a) => {
     const entrada = f.atributos?.[a.sigla] ?? 0
     const bonus = somaBonus(f, a.sigla)
-    let extra = especie?.bonus?.[a.sigla] ?? 0
+    let extra = origem.atributos[a.sigla]?.valor ?? 0
     if (a.sigla === 'AGI') for (const it of equipados) extra += it?.mod_agilidade ?? 0
     const total = iniAttr + entrada + bonus + extra
     totais[a.sigla] = total
     return { id: a.sigla, nome: a.nome, entrada, bonus, extra, total, limiares: limiares(s, total) }
   })
 
-  // Perícias: 1 + pontos + bônus
+  // Perícias: 1 + pontos + bônus + origem (cultura, traços…)
   const iniPer = s.pericia_valor_inicial ?? 1
   const pericias: Linha[] = s.pericias.map((p) => {
     const entrada = f.pericias?.[p.id] ?? 0
     const bonus = somaBonus(f, p.id)
-    const total = iniPer + entrada + bonus
-    return { id: p.id, nome: p.nome, entrada, bonus, extra: 0, total, limiares: limiares(s, total) }
+    const extra = origem.pericias[p.id]?.valor ?? 0
+    const total = iniPer + entrada + bonus + extra
+    return { id: p.id, nome: p.nome, entrada, bonus, extra, total, limiares: limiares(s, total) }
   })
 
   const derivados = (s.derivados ?? []).map((d) => {
@@ -95,7 +100,11 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   })
   const dv = (id: string) => derivados.find((d) => d.id === id)?.valor ?? 0
 
-  const anatomia = s.anatomias?.find((a) => a.id === (f.ficha.anatomia ?? 'humanoide')) ?? s.anatomias?.[0]
+  const anatBase = s.anatomias?.find((a) => a.id === (f.ficha.anatomia ?? 'humanoide')) ?? s.anatomias?.[0]
+  // membros extras da origem (ex.: cauda) entram na anatomia; sem "localizacao", o d6 não os sorteia
+  const anatomia = anatBase && origem.membrosExtra.length
+    ? { ...anatBase, membros: [...anatBase.membros, ...origem.membrosExtra.filter((m) => !anatBase.membros.some((x) => x.id === m.id))] }
+    : anatBase
   const saude: MembroCalc[] = (anatomia?.membros ?? []).map((m) => {
     const original = totais['CON'] * m.fator
     const agravado = f.estado?.agravado?.[m.id] ?? 0
@@ -132,7 +141,7 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const limite = dv('carga_kg')
   const carga = { limite, carregado: pesoTotal, sobrecarregado: limite > 0 && pesoTotal > limite }
 
-  return { especie, atributos, pericias, totais, derivados, anatomia, saude, energia, armas,
+  return { especie, origem, atributos, pericias, totais, derivados, anatomia, saude, energia, armas,
            pesoTotal, pesoGuardado, carga, erros }
 }
 

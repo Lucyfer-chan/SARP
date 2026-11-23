@@ -1,65 +1,477 @@
 # =====================================================================
 # Aerthe — cenário medieval de baixa-média fantasia para o SARP 2
 # Só o que difere do Core está aqui.
+#
+# Fonte: Aerthe/claude/Espécie, Cultura e Posição.md (estrutura decidida,
+# números "a calibrar") e Decisões Canônicas.md. Talentos adaptados do
+# apêndice de "Espécies Jogáveis de Aerthe (SARP)".
+#
+# Três camadas:
+#   espécie  = o corpo (biologia)      → 6 pontos de atributo
+#   cultura  = a criação               → 4 pontos de atributo (+2 e +2)
+#   posição  = o lugar na sociedade    → recursos, uma perícia, contatos
 # =====================================================================
 pacote:
   id: aerthe
   nome: Aerthe
-  versao: 0.1.0
+  versao: 0.2.0
   tipo: cenario
   herda: sarp-core
   modulos: [modulo-magia]
 
+criacao:
+  pontos_especie: 6
+  pontos_cultura: 4
+
+# Personagem entre culturas: recebe o pacote completo da cultura de adoção
+# e, da cultura de origem, a língua base e um traço ou perícia (+5).
+adocao:
+  descricao: Criado em outra cultura (assimilado, fugido, convertido). Da cultura de origem ficam a língua base e um traço ou perícia.
+  linguas_da_origem: 1
+  beneficios_da_origem: 1
+
+tipos_dano:
+  - {id: fogo,   nome: Fogo}
+  - {id: veneno, nome: Veneno}
+
 # ---------------------------------------------------------------------
-# ESPÉCIES — bônus da aba "Bônus Racial". Regra: 10 pontos;
-# humanos têm 11 (vantagem racial intencional).
+# LÍNGUAS — ver claude/Línguas.md. Nomes provisórios.
+# Os povos da Floresta têm ~100 línguas: aqui elas aparecem pelo tronco;
+# o nome da língua do povo vai em "Línguas aprendidas" na ficha.
+# ---------------------------------------------------------------------
+linguas:
+  - {id: goblin_mercado,      nome: Goblin de mercado,  escrita: alfabeto goblin, descricao: Língua franca do continente.}
+  - {id: goblin_classico,     nome: Goblin clássico,    escrita: alfabeto goblin, descricao: Língua sagrada e de chancelaria.}
+  - {id: orc,                 nome: Orc (dialeto do clã), escrita: runas orcs}
+  - {id: anao,                nome: Anão,               escrita: runas anãs}
+  - {id: draconico,           nome: Dracônico,          escrita: glifos draconianos}
+  - {id: koto,                nome: Koto,               escrita: escrita koto}
+  - {id: novandalo,           nome: Novândalo,          escrita: escrita novândala}
+  - {id: corvos,              nome: Língua dos corvos}
+  - {id: monastica,           nome: Língua do mosteiro (Primeiros Homens)}
+  - {id: crioulo_vale,        nome: Crioulo do vale}
+  - {id: elfico_marca,        nome: Élfico da Marca}
+  - {id: elfico_litoral,      nome: Élfico do Litoral}
+  - {id: elfico_neves,        nome: Élfico das Neves}
+  - {id: elfico_costa,        nome: Língua da Costa}
+  - {id: floresta_migrantes,  nome: Língua dos Migrantes (Floresta)}
+  - {id: floresta_savana,     nome: Língua da Savana (Floresta)}
+  - {id: floresta_rios,       nome: Língua dos Rios (Floresta)}
+  - {id: floresta_profunda,   nome: Língua da Floresta Profunda}
+  - {id: floresta_pantaneira, nome: Língua pantaneira (Floresta)}
+
+# ---------------------------------------------------------------------
+# TRAÇOS E TALENTOS
+# "pericias" soma direto no nível da perícia. Bônus que só valem numa
+# situação (ex.: +5 em Sobrevivência na estepe) ficam na descrição: some
+# na hora da rolagem. Vantagem = o grau do resultado sobe um passo.
+# a_definir: true = o efeito ainda não tem regra no SARP.
+# ---------------------------------------------------------------------
+tracos:
+  # --- espécies ---
+  - {id: visao_escuro, nome: Visão no escuro, descricao: "Enxerga na penumbra a até 18 m como em luz plena e no escuro como na penumbra, sem cores. As noites de Aerthe são crepusculares: vale mais em florestas fechadas, cavernas e interiores."}
+  - {id: resiliencia_ana, nome: Resiliência anã, descricao: Vantagem para resistir a venenos e resistência a dano de veneno.}
+  - {id: sentidos_agucados, nome: Sentidos aguçados, descricao: +5 em Percepção., pericias: {percepcao_natural: 5}}
+  - {id: transe, nome: Transe, descricao: "Não dorme; medita semiconsciente por 6 horas, com o benefício de 8 horas de sono."}
+  - {id: ancestral_feerico, nome: Ancestral feérico, descricao: "Vantagem para resistir a ser enfeitiçado; magias não podem pô-lo para dormir. É biológico: independe da crença do indivíduo."}
+  - id: versatilidade
+    nome: Versatilidade
+    descricao: +5 em uma perícia à escolha (a calibrar).
+    escolhas: [{id: pericia, nome: Perícia da versatilidade, tipo: pericia, valor: 5}]
+  - {id: armadura_escamas, nome: Armadura de escamas, descricao: Recebe metade do dano cortante e de fogo; imune a ser incendiado.}
+  - id: cauda_draconiana
+    nome: Cauda draconiana
+    descricao: Cauda forte; golpeia como um soco ou chute. Fator de saúde 50 (não entra no dado de localização).
+    membros_extra: [{id: cauda, nome: Cauda, fator: 50}]
+  - {id: escamas_metalicas, nome: Escamas metálicas, descricao: "Absorve metais e minerais da alimentação, que colorem as escamas. Muda anual."}
+  - {id: hermafroditismo, nome: Hermafroditismo, descricao: "Muda o sexo biológico conforme o gênero com que se identifica (8 a 24 semanas); pode permanecer andrógino."}
+  - {id: oviparo, nome: Ovíparo, descricao: Nasce de ovo.}
+  - {id: agressivo, nome: Agressivo, descricao: Investir contra um inimigo custa metade da energia.}
+  - {id: morte_selvagem, nome: Morte selvagem, descricao: "Ao receber dano letal, em vez de cair, executa uma última ação perfeita de ataque. (Na fé orc: o Pai tomando o guerreiro.)"}
+  - {id: furia_pequenos, nome: Fúria dos pequenos, descricao: "Uma vez por descanso, dano dobrado contra uma criatura maior."}
+  - {id: esguio, nome: Esguio, descricao: +5 em Esquiva e Furtividade., pericias: {esquiva: 5, furtividade: 5}}
+  - {id: garras_polegar, nome: Garras com polegar opositor, descricao: Segura e manipula objetos normalmente.}
+  - {id: mimetismo, nome: Mimetismo, descricao: "Imita qualquer som que ouviu, inclusive vozes; usa a imitação para falar outras línguas."}
+  - id: cauda_preensil
+    nome: Cauda preênsil
+    descricao: "Segura objetos leves; ajuda a escalar e a se equilibrar. Às vezes vem com chifres. Fator de saúde 35. Como o caudato é visto depende da cultura: reverenciado, perseguido ou indiferente."
+    membros_extra: [{id: cauda, nome: Cauda, fator: 35}]
+
+  # --- culturas ---
+  - id: o_livro
+    nome: O livro
+    descricao: Sabe manter e ler registros; com acesso a arquivos goblins, pode descobrir dívidas, genealogias, contratos e datas.
+  - {id: ameacador, nome: Ameaçador, descricao: +5 em Intimidação., pericias: {intimidacao: 5}}
+  - {id: etica_presente, nome: Ética do presente, descricao: "Sabe quem deve o quê a quem; a economia orc é de presentes, não de comércio."}
+  - {id: saqueador_estepes, nome: Saqueador das estepes, descricao: Sem penalidades na estepe e no deserto; +5 em Sobrevivência nesses terrenos.}
+  - {id: criador_cidade, nome: Criador da cidade, descricao: "Criação de cavalos e cabras (+5 em Adestramento); conhece os ritos de mudança da cidade.", pericias: {adestramento: 5}}
+  - {id: mascara_natureza, nome: Máscara da natureza, descricao: "Pode se esconder mesmo só levemente encoberto por folhagem, chuva forte, névoa ou outro fenômeno natural."}
+  - {id: guerreiro_floresta, nome: Guerreiro da floresta, descricao: Treinado com lanças e arcos.}
+  - {id: canoeiro, nome: Canoeiro, descricao: Canoas e pesca; +5 em Ofícios (navegação de rio ou costa)., pericias: {oficios: 5}}
+  - {id: corredor_savana, nome: Corredor da savana, descricao: Vantagem em testes de fôlego e marcha.}
+  - {id: negociador_rios, nome: Negociador dos rios, descricao: "Cerâmica e redes de troca; +5 em Persuasão (negociação entre povos).", pericias: {persuasao: 5}}
+  - {id: filho_mata, nome: Filho da mata, descricao: +5 em Sobrevivência na mata densa; conhece plantas de poder.}
+  - {id: danca_luta, nome: A dança que é luta, descricao: "Treinado numa arte marcial disfarçada de dança: luta desarmado sem que um anão perceba que está treinando."}
+  - {id: treinamento_elfico_armas, nome: Treinamento élfico com armas, descricao: "Espadas longas e curtas, arcos longos e curtos."}
+  - {id: treinamento_anao_combate, nome: Treinamento anão em combate, descricao: "Machados de batalha, machadinhas, martelos leves e de guerra."}
+  - {id: ferramenta_ana, nome: Ferramenta anã, descricao: "Ofício com uma ferramenta: ferreiro, cervejeiro ou pedreiro."}
+  - {id: especializacao_rochas, nome: Especialização em rochas, descricao: +5 em História sobre a origem de um trabalho em pedra.}
+  - {id: jogo_longo, nome: O jogo longo, descricao: Vantagem em planejamento de longo prazo e em perceber intenções ocultas (a calibrar).}
+  - {id: criado_por_todos, nome: Criado por todos, descricao: Vantagem para obter ajuda e abrigo de qualquer comunidade draconiana.}
+  - {id: cor_como_fe, nome: A cor como fé, descricao: Pode consagrar-se ao aspecto de uma cor de dragão pela dieta de metais., a_definir: true}
+  - {id: codigo_honra, nome: Código de honra, descricao: "Recuar, mentir e render-se têm custo social real."}
+  - {id: culto_domestico, nome: Culto doméstico, descricao: Conhece o culto aos espíritos dos lugares dos Primeiros Homens; malvisto pelos "ocidentais puros".}
+  - {id: paz_dura, nome: Paz dura, descricao: Sem penalidades no frio e na altitude; +5 em Sobrevivência nas montanhas.}
+  - {id: ninguem_pergunta, nome: Ninguém pergunta, descricao: "Ninguém no vale conhece o passado do personagem; pode ter uma vida anterior em outra cultura (origem e adoção)."}
+  - {id: olhos_cidade, nome: Os olhos da cidade, descricao: "Com os corvos locais, o bando sabe quem entrou, saiu e foi visto onde; vantagem para obter informação numa cidade com corvos."}
+  - {id: mao_alheia, nome: Mão alheia, descricao: Falsifica caligrafia; copia com perfeição uma escrita mesmo sem saber lê-la.}
+  - {id: o_bando, nome: O bando, descricao: Lealdade ao bando e aos amigos do bando; o rancor do bando é herdado.}
+
+  # --- talentos (apêndice de "Espécies Jogáveis de Aerthe") ---
+  - id: alerta
+    nome: Alerta
+    descricao: "+5 em Iniciativa. Logo após rolar a iniciativa, pode trocá-la com a de um aliado disposto (nenhum dos dois incapacitado). Não pode ser surpreendido enquanto consciente, e quem está escondido não ganha vantagem contra você."
+    pericias: {iniciativa: 5}
+  - id: atleta
+    nome: Atleta
+    descricao: "+1 em Força, Constituição ou Agilidade. Escalar custa a mesma energia que caminhar. Levantar-se do chão custa 10 de energia. Salta correndo com só 1,5 m de impulso."
+    escolhas: [{id: atributo, nome: Atributo do Atleta, tipo: atributo, valor: 1, opcoes: [fisico]}]
+  - id: prodigio
+    nome: Prodígio
+    descricao: "+5 em uma perícia, uma língua a mais e o ofício de uma ferramenta."
+    escolhas:
+      - {id: pericia, nome: Perícia do Prodígio, tipo: pericia, valor: 5}
+      - {id: lingua, nome: Língua do Prodígio, tipo: lingua}
+  - {id: arqueiro_montado, nome: Arqueiro montado, descricao: "Montado e não incapacitado: vantagem nos ataques a distância; com estribos, conduz a montaria sem as mãos e se move sem largar a arma."}
+  - {id: adepto_marcial, nome: Adepto marcial, descricao: "Treinamento marcial com manobras especiais. No original eram manobras e dados de superioridade do D&D; falta a versão SARP.", a_definir: true}
+  - {id: iniciado_combatente, nome: Iniciado combatente, descricao: "Treinamento militar básico. No original era um Estilo de Combate do D&D; falta a versão SARP.", a_definir: true}
+
+# ---------------------------------------------------------------------
+# ESPÉCIES — o corpo. 6 pontos de atributo (sobretudo físicos).
 # ---------------------------------------------------------------------
 especies:
   - id: anao
-    nome: Anões
-    tiefling: true
-    subespecies:
-      - {id: anao_montanha, nome: Anão da Montanha, bonus: {CON: 4, FOR: 4, VON: 2}}
-      - {id: anao_vale,     nome: Anão do Vale,     bonus: {CON: 6, SAB: 2, VON: 2}}
+    nome: Anão
+    descricao: Homo bruttus. Montanha e Vale são diferença social (ver cultura Anã).
+    idade: Maduro aos 45, jovem até os 70. O sono fica cada vez mais longo; por volta dos 350 anos dorme a maior parte do tempo.
+    tamanho: 1,20 a 1,50 m, cerca de 75 kg. Médio.
+    bonus: {CON: 4, FOR: 2}
+    tracos: [visao_escuro, resiliencia_ana]
+    variantes:
+      - {id: caudato, nome: Caudato, descricao: "Raríssimo entre anões; visto como terrível presságio.", tracos: [cauda_preensil]}
+
   - id: elfo
-    nome: Elfos
-    tiefling: true
-    subespecies:
-      - {id: elfo_floresta, nome: Elfo da Floresta, bonus: {AGI: 4, SAB: 2, EMP: 2, SOC: 2}}
-      - {id: elfo_costa,    nome: Elfo da Costa,    bonus: {AGI: 4, VON: 2, CAR: 2, EMP: 2}}
-      - {id: elfo_norte,    nome: Elfo do Norte,    bonus: {AGI: 4, CON: 2, FOR: 2, EMP: 2}}
+    nome: Elfo
+    descricao: Homo feericus. Os Elfos do Norte têm a pele mais clara (só cosmético).
+    idade: Maduro por volta dos 15; vive em média 60 anos.
+    tamanho: 1,30 a 1,60 m, constituição delgada. Médio.
+    bonus: {AGI: 4, CON: 2}    # a calibrar
+    tracos: [visao_escuro, sentidos_agucados, transe, ancestral_feerico]
+    variantes:
+      - {id: caudato, nome: Caudato, tracos: [cauda_preensil]}
+
   - id: humano
-    nome: Humanos
-    tiefling: true
-    pontos_especie: 11
-    subespecies:
-      - {id: primeiros_homens, nome: Primeiros Homens, bonus: {AGI: 2, CON: 1, FOR: 2, INT: 1, SAB: 1, VON: 1, CAR: 1, EMP: 1, SOC: 1}}
-      - {id: homens_do_oeste,  nome: Homens do Oeste,  bonus: {AGI: 3, CON: 1, FOR: 1, INT: 1, SAB: 1, VON: 1, CAR: 1, EMP: 1, SOC: 1}}
-      - {id: novos_homens,     nome: Novos Homens,     bonus: {AGI: 2, CON: 1, FOR: 1, INT: 2, SAB: 1, VON: 1, CAR: 1, EMP: 1, SOC: 1}}
+    nome: Humano
+    descricao: Homo humanus. Primeiros Homens, Homens do Oeste e Novândalos são culturas, não subespécies.
+    idade: Adulto no fim da adolescência; vive menos de um século.
+    tamanho: De ~1,50 m a mais de 1,80 m. Médio.
+    escolhas:
+      - {id: fisico, nome: +2 em um atributo físico, tipo: atributo, valor: 2, opcoes: [fisico]}
+      - {id: livres, nome: +1 em quatro atributos, tipo: atributo, valor: 1, quantidade: 4}
+    tracos: [versatilidade]
+    variantes:
+      - {id: caudato, nome: Caudato, tracos: [cauda_preensil]}
+
   - id: draconiano
-    nome: Draconianos
-    tiefling: false
-    bonus: {AGI: 2, CON: 2, FOR: 4, CAR: 2}
+    nome: Draconiano
+    descricao: Homo draconiccus.
+    idade: Maturidade sexual aos 12–14; adulto aos 16. Vive cerca de 70 anos, podendo chegar a 120.
+    tamanho: Nunca para de crescer (mais devagar após os 40). Adultos com mais de 1,80 m e 125 kg. Médio.
+    bonus: {FOR: 4, CON: 2}
+    tracos: [armadura_escamas, cauda_draconiana, escamas_metalicas, hermafroditismo, oviparo]
+
   - id: orc
-    nome: Orcs
-    tiefling: true
-    subespecies:
-      - {id: orc_marrom,     nome: Orc Marrom,      bonus: {AGI: 2, CON: 4, FOR: 4}}
-      - {id: orc_estepes,    nome: Orc das Estepes, bonus: {AGI: 2, CON: 2, FOR: 6}}
-      - {id: orc_xamanista,  nome: Orc Xamanista,   bonus: {AGI: 2, FOR: 2, SAB: 2, VON: 2, CAR: 2}}
-  - id: kenku
-    nome: Kenku
-    tiefling: false
-    bonus: {AGI: 2, INT: 4, CAR: 2, SOC: 2}
+    nome: Orc
+    descricao: Homo rex. "Ameaçador" passou a ser da cultura orc.
+    idade: Adulto por volta dos 12; vive cerca de 50 anos.
+    tamanho: Geralmente mais de 1,80 m, 80 a 130 kg. Médio.
+    bonus: {FOR: 4, AGI: 2}
+    tracos: [visao_escuro, agressivo, morte_selvagem]
+    variantes:
+      # o fator de saúde da cauda dos xamanistas está "a definir"; usei o dos caudatos
+      - {id: xamanista, nome: Xamanista (caudato), descricao: "A liderança religiosa e militar vem da posição Xamã, não da cauda.", tracos: [cauda_preensil]}
+
   - id: goblin
     nome: Goblin
-    tiefling: false
-    bonus: {AGI: 6, INT: 2, SOC: 2}
+    descricao: Homo minimmus.
+    idade: Adulto aos 8; vive até os 45.
+    tamanho: 0,90 a 1,10 m, 18 a 36 kg. Pequeno.
+    bonus: {AGI: 6}
+    tracos: [visao_escuro, furia_pequenos, esguio]
 
-# PENDENTE: o que a opção Tiefling muda (bônus, habilidades).
-tiefling: {bonus: {}}
+  - id: kraak
+    nome: Kraak
+    descricao: Homo corvus ("corvinos" para Symon). Penas e bico, sem asas.
+    idade: Maduro aos 12; vive até os 40.
+    tamanho: 1,30 a 1,60 m, 40 a 50 kg. Médio.
+    # A definir no rascunho. Proposta: o antigo kenku (AGI 2, INT 4, CAR 2, SOC 2)
+    # menos o que foi para a cultura kraak (INT 2, SOC 2).
+    bonus: {AGI: 2, INT: 2, CAR: 2}
+    linguas: [corvos]
+    tracos: [garras_polegar, mimetismo, oviparo]
 
-povos: [Mineiro, Silvícola, Costeiro, Nortenho, Novandalo, Solari, Primeiros Homens, Draconiano, Orc, Kenku, Goblin]
+# ---------------------------------------------------------------------
+# CULTURAS — a criação. 4 pontos de atributo (+2 e +2), línguas,
+# letramento, religião, perícias, traços e uma lacuna.
+# ---------------------------------------------------------------------
+culturas:
+  - id: goblin
+    nome: Goblin
+    bonus: {INT: 2, SOC: 2}
+    linguas: [goblin_classico, goblin_mercado]
+    escolhas:
+      - {id: lingua_local, nome: A língua do povo onde a família vive, tipo: lingua}
+      - {id: pericia, nome: "+5 em comércio, história ou registros", tipo: pericia, valor: 5, opcoes: [persuasao, historia, investigacao]}
+    letramento: Pleno (alfabeto goblin).
+    religiao: O Deus Pai (religião étnica, ortodoxa).
+    tracos: [o_livro]
+    lacuna: Um goblin nunca é "do povo" para os não-goblins, nem vice-versa — forasteiro em toda parte.
+
+  - id: orc
+    nome: Orc
+    linguas: [orc, goblin_mercado]
+    letramento: Iletrado (salvo posição de xamã ou escriba) — "ler e escrever é coisa de goblin".
+    religiao: O Pai e a Mãe; o deus goblin como filho caçula.
+    tracos: [ameacador, etica_presente]
+    lacuna: Iletrado; não reconhece o comércio (troca presentes, o que confunde e ofende outras culturas).
+    opcoes:
+      - {id: estepe, nome: Estepe, bonus: {FOR: 2, CON: 2}, tracos: [arqueiro_montado, saqueador_estepes]}
+      - {id: cidade, nome: Cidade (orcs marrons), bonus: {CON: 2, VON: 2}, tracos: [criador_cidade]}
+
+  - id: elfos_floresta
+    nome: Elfos da Floresta
+    bonus: {SAB: 2}
+    escolhas:
+      - {id: atributo, nome: +2 em Agilidade ou Empatia, tipo: atributo, valor: 2, opcoes: [AGI, EMP]}
+      - {id: lingua_povo, nome: A língua do seu povo (tronco), tipo: lingua, opcoes: [floresta_migrantes, floresta_savana, floresta_rios, floresta_profunda, floresta_pantaneira]}
+      - {id: lingua_vizinha, nome: A língua de um povo vizinho (tronco), tipo: lingua, opcoes: [floresta_migrantes, floresta_savana, floresta_rios, floresta_profunda, floresta_pantaneira]}
+    letramento: Oral (sem escrita).
+    religiao: Perspectivismo pleno; donos dos lugares; xamãs.
+    tracos: [mascara_natureza, guerreiro_floresta]
+    lacuna: Iletrado; sem resistência às doenças trazidas pelos Novândalos (a calibrar).
+    opcoes:
+      - {id: migrantes, nome: Migrantes, tracos: [canoeiro]}
+      - {id: savana, nome: Savana, tracos: [corredor_savana]}
+      - {id: rios, nome: Rios, tracos: [negociador_rios]}
+      - {id: floresta_profunda, nome: Floresta Profunda, tracos: [filho_mata]}
+      - {id: pantaneiros, nome: Pantaneiros, descricao: "Canoa e, em alguns povos, cavalo.", tracos: [arqueiro_montado]}
+
+  - id: elfos_costa
+    nome: Elfos da Costa
+    bonus: {VON: 2, EMP: 2}
+    linguas: [elfico_costa, anao]
+    pericias: {oficios: 5}     # agricultura de terraços, mineração ou navegação: o trabalho forçado ensina
+    letramento: Raro (salvo posição).
+    religiao: Ancestrais como donos da terra; culto escondido sob os olhos anões.
+    tracos: [danca_luta]
+    lacuna: Sem liberdade legal em território anão; armas proibidas.
+    # Em aberto: o antigo "Truque" (uma magia menor) depende do sistema arcano.
+
+  - id: elfos_norte
+    nome: Elfos do Norte
+    bonus: {FOR: 2, CON: 2}
+    linguas: [goblin_mercado]
+    letramento: Nobres e clero (goblin de chancelaria); o povo, raro.
+    religiao: Realeza sagrada; a rainha e o Dono da Terra; santuários.
+    tracos: [treinamento_elfico_armas, alerta]
+    lacuna: Desconfiança de forasteiros; obrigações rígidas de linhagem materna.
+    opcoes:
+      - {id: marca,   nome: Elfos da Marca,   descricao: "Subtropical úmido, fronteira orc: cavaleiros.", linguas: [elfico_marca]}
+      - {id: litoral, nome: Elfos do Litoral, descricao: "Mediterrâneo: cortes e chancelarias.", linguas: [elfico_litoral]}
+      - {id: neves,   nome: Elfos das Neves,  descricao: "Taiga: frio e montanha.", linguas: [elfico_neves]}
+
+  - id: ana
+    nome: Anã
+    bonus: {VON: 2, INT: 2}
+    linguas: [anao, goblin_mercado]
+    letramento: Runas anãs.
+    religiao: O sono no centro; heróis, ancestrais da família, reverência aos mais velhos.
+    tracos: [treinamento_anao_combate, ferramenta_ana, especializacao_rochas, jogo_longo]
+    lacuna: Desprezo por povos de vida curta, que dificulta lidar com eles como iguais; reage mal a mudanças rápidas.
+    opcoes:
+      - {id: montanha, nome: Montanha (alta nobreza), descricao: "Desperto ou primeiro filho; posição inicial elevada (nobre, general, regente); contatos na corte."}
+      - {id: vale,     nome: Vale (pequena nobreza),  descricao: "Segundo ou terceiro filho, bastardo ou inapto à vida militarista; pequeno lorde, administrador ou oficial intermediário; mais contato com os servos élficos e o mundo de fora."}
+
+  - id: draconiana
+    nome: Draconiana
+    bonus: {CAR: 2, AGI: 2}
+    linguas: [draconico, goblin_mercado]
+    letramento: Glifos draconianos.
+    religiao: O mito dos dragões e suas cores.
+    tracos: [criado_por_todos, cor_como_fe]
+    lacuna: A linhagem quase não existe; reconhece mal hierarquias de sangue (dinastias, matrilinearidade, ancestrais).
+
+  - id: primeiros_homens
+    nome: Primeiros Homens (montanhas)
+    bonus: {VON: 2}
+    escolhas:
+      - {id: atributo, nome: +2 em Força ou Agilidade, tipo: atributo, valor: 2, opcoes: [FOR, AGI]}
+    linguas: [monastica, goblin_mercado]
+    letramento: Monges, sim; o resto, raro.
+    religiao: A tradição monástica e marcial.
+    tracos: [adepto_marcial, atleta]
+    lacuna: Poucos, isolados e quase extintos; malvistos no Império.
+
+  - id: imperial
+    nome: Imperial (Homens do Oeste)
+    bonus: {VON: 2, AGI: 2}
+    linguas: [koto, goblin_mercado]
+    letramento: Escrita koto para as classes guerreira, sacerdotal e administrativa; o povo, raro.
+    religiao: O Taiyoismo.
+    tracos: [iniciado_combatente, codigo_honra]
+    lacuna: A honra limita as escolhas (recuar, mentir, render-se têm custo social real).
+    opcoes:
+      - {id: descendente, nome: Descendente dos Primeiros Homens, tracos: [culto_domestico]}
+
+  - id: homens_vale
+    nome: Homens do Vale
+    bonus: {CON: 2, SAB: 2}
+    linguas: [crioulo_vale]
+    escolhas:
+      - {id: lingua, nome: "Koto, a língua dos Primeiros Homens ou uma dos Elfos do Norte", tipo: lingua, opcoes: [koto, monastica, elfico_marca, elfico_litoral, elfico_neves]}
+    letramento: Raro.
+    religiao: A natureza e os astros.
+    tracos: [paz_dura, ninguem_pergunta]
+    lacuna: Considerado herege e desertor pelo Império.
+
+  - id: novandala
+    nome: Novândala
+    bonus: {INT: 2}
+    escolhas:
+      - {id: atributo, nome: +2 em Sabedoria ou Sociabilidade, tipo: atributo, valor: 2, opcoes: [SAB, SOC]}
+      - {id: lingua, nome: Uma língua do ensino público, tipo: lingua}
+    linguas: [novandalo, goblin_mercado]
+    letramento: Pleno (imprensa e escola pública).
+    religiao: O ethos de união, igualdade e paz (quase secular).
+    tracos: [prodigio]
+    lacuna: Pouca familiaridade com a vida selvagem e o sobrenatural; desconfia do que não pode repetir e medir.
+
+  - id: kraak
+    nome: Kraak
+    bonus: {SOC: 2, INT: 2}    # a calibrar
+    linguas: [corvos, goblin_mercado]
+    escolhas:
+      - {id: lingua, nome: A língua da cidade onde vive (por imitação), tipo: lingua}
+    letramento: Raro, mas ver Mão alheia.
+    religiao: O céu e a terra; os funerais.
+    tracos: [olhos_cidade, mao_alheia, o_bando]
+    lacuna: Preconceito em quase todo o continente ("não é sábio confiar num kraak"); ritos funerários proibidos em muitas cidades; pouca proteção legal.
+
+# ---------------------------------------------------------------------
+# POSIÇÕES — o lugar na sociedade. Nem toda posição existe em toda cultura.
+# A perícia que a posição dá entra como +5 (a calibrar).
+# ---------------------------------------------------------------------
+posicoes:
+  - id: nobre
+    nome: Nobre
+    recursos: Altos
+    descricao: Etiqueta de corte; um idioma de prestígio.
+    contatos: Família e aliados; deveres de linhagem.
+    onde: Norte, Império, anões, cidades orcs.
+    pericias: {politica: 5}
+    escolhas: [{id: lingua, nome: Um idioma de prestígio, tipo: lingua, opcoes: [goblin_classico, koto, anao, novandalo]}]
+  - id: clero
+    nome: Clero
+    recursos: Médios
+    descricao: Conhecimento religioso; letramento.
+    contatos: Templo, ordem; obediência.
+    onde: Império (inclui os himori dos Tōmyō-shū), Norte, goblins, anões.
+    escolhas: [{id: pericia, nome: Conhecimento religioso, tipo: pericia, valor: 5, opcoes: [historia, conviccao]}]
+  - id: guerreiro
+    nome: Guerreiro
+    recursos: Médios
+    descricao: Uma arma ou armadura a mais no equipamento inicial.
+    contatos: Senhor, clã ou companhia.
+    onde: Quase todas.
+  - id: mercador
+    nome: Mercador
+    recursos: Médios
+    descricao: Negociação; um idioma.
+    contatos: Rede comercial; dívidas.
+    onde: Goblins, Novândalos, Império.
+    pericias: {persuasao: 5}
+    escolhas: [{id: lingua, nome: Um idioma, tipo: lingua}]
+  - id: escriba
+    nome: Escriba
+    recursos: Médios
+    descricao: Letramento; registros.
+    contatos: Arquivo, chancelaria.
+    onde: Goblins, Norte, Império, Novândalos.
+    pericias: {investigacao: 5}
+  - id: artesao
+    nome: Artesão
+    recursos: Baixos a médios
+    descricao: Uma ferramenta; ofício.
+    contatos: Guilda ou oficina.
+    onde: Quase todas.
+    pericias: {oficios: 5}
+  - id: campones
+    nome: Camponês
+    recursos: Baixos
+    descricao: Agricultura ou pastoreio.
+    contatos: Família extensa; a terra.
+    onde: Quase todas.
+    escolhas: [{id: pericia, nome: Agricultura ou pastoreio, tipo: pericia, valor: 5, opcoes: [oficios, adestramento]}]
+  - id: nomade_pastor
+    nome: Nômade pastor
+    recursos: Baixos (rebanho)
+    descricao: Trato com animais; sobrevivência.
+    contatos: Clã ou grupo.
+    onde: Orcs da estepe, Homens do Vale, Elfos da Floresta.
+    escolhas: [{id: pericia, nome: Trato com animais ou sobrevivência, tipo: pericia, valor: 5, opcoes: [adestramento, sobrevivencia]}]
+  - id: servo
+    nome: Servo
+    recursos: Mínimos
+    descricao: Trabalho forçado (campo, mina, barco).
+    contatos: A comunidade servil; os ancestrais.
+    onde: Elfos da Costa.
+    pericias: {oficios: 5}
+  - id: escravo_prestigio
+    nome: Escravo de prestígio
+    recursos: Variáveis
+    descricao: Uma perícia do serviço ao senhor.
+    contatos: O senhor anão; acesso ao mundo anão.
+    onde: Elfos da Costa (e outros sob anões).
+    escolhas: [{id: pericia, nome: Perícia do serviço, tipo: pericia, valor: 5}]
+  - id: monge
+    nome: Monge
+    recursos: Mínimos
+    descricao: Disciplina marcial ou mental.
+    contatos: O mosteiro.
+    onde: Primeiros Homens.
+    escolhas: [{id: pericia, nome: Disciplina marcial ou mental, tipo: pericia, valor: 5, opcoes: [combate, conviccao]}]
+  - id: xama
+    nome: Xamã
+    recursos: Baixos
+    descricao: Conhecimento espiritual; liderança.
+    contatos: A comunidade que guia.
+    onde: Orcs (xamanistas), Elfos da Floresta.
+    escolhas: [{id: pericia, nome: Conhecimento espiritual ou liderança, tipo: pericia, valor: 5, opcoes: [conviccao, persuasao]}]
+  - id: cidadao_comite
+    nome: Cidadão de comitê
+    recursos: Médios
+    descricao: Política deliberativa; um idioma.
+    contatos: O comitê; deveres coletivos.
+    onde: Novândalos.
+    pericias: {politica: 5}
+    escolhas: [{id: lingua, nome: Um idioma, tipo: lingua}]
+  - id: paria
+    nome: Pária / fugitivo
+    recursos: Mínimos
+    descricao: Furtividade ou sobrevivência.
+    contatos: Quem o acolheu; quem o persegue.
+    onde: Todas (sobretudo Homens do Vale e comunidades fugidas).
+    escolhas: [{id: pericia, nome: Furtividade ou sobrevivência, tipo: pericia, valor: 5, opcoes: [furtividade, sobrevivencia]}]
 
 moedas:
   nome: Koronan

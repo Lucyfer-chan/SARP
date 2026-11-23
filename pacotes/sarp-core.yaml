@@ -29,8 +29,10 @@ teste:
   nivel_minimo: 1
   nivel_maximo: 100       # níveis acima disso contam como 100
   empate: reacao          # em teste resistido, empate favorece quem reage
-  vantagem: maior_de_2    # rola 2 dados e fica com o maior
-  desvantagem: menor_de_2
+  # Vantagem: o grau do resultado sobe um passo (Sucesso Parcial → Moderado).
+  # Desvantagem: desce um passo. Um cenário pode trocar por "maior_de_2"
+  # (rola 2 d20 e fica com o maior; na desvantagem, com o menor).
+  vantagem: sobe_um_grau
 
 # Tabela de Acerto. Cada faixa vale para os níveis "de" até "ate".
 # Os números são o MENOR resultado do d20 que alcança cada grau.

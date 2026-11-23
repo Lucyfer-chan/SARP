@@ -1,4 +1,5 @@
 // Gerador de NPCs a partir dos modelos do pacote (modelos_npc).
+import { sortearEscolhas } from './origem'
 import type { Ficha, Sistema } from './tipos'
 
 export interface ModeloNpc {
@@ -60,7 +61,7 @@ export function gerarNpc(s: Sistema, o: OpcoesNpc): Ficha {
     ficha.ficha.especie = esp.id
     if (esp.subespecies?.length) ficha.ficha.subespecie = esp.subespecies[Math.floor(rng() * esp.subespecies.length)].id
   }
-  if (!modelo) return ficha
+  if (!modelo) return esp ? sortearEscolhas(s, ficha, rng) : ficha
 
   // atributos: base da compra em todos; metade dos pontos nos de foco, o resto espalhado
   const compra = ((s.criacao?.atributos as { metodos?: { id: string; base?: number; pontos?: number }[] })?.metodos ?? [])
@@ -93,7 +94,7 @@ export function gerarNpc(s: Sistema, o: OpcoesNpc): Ficha {
     if (!it) continue
     ficha.equipamento!.push(['arma', 'armadura', 'escudo'].includes(it.tipo ?? '') ? { item: id, equipado: true } : { item: id })
   }
-  return ficha
+  return sortearEscolhas(s, ficha, rng)
 }
 
 /** Nomes para um grupo: "Goblin", "Goblin 2"… sem repetir os já usados. */

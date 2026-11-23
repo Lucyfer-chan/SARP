@@ -1,6 +1,7 @@
 <script lang="ts">
   import { estado } from '../lib/estado.svelte'
   import type { FichaCalc } from '../lib/motor/ficha'
+  import type { EscolhaPendente } from '../lib/motor/origem'
   import type { Ficha, Sistema } from '../lib/motor/tipos'
 
   let { sistema, ficha, calc, mudar }: {
@@ -8,6 +9,11 @@
   } = $props()
 
   const especie = $derived(sistema.especies?.find((e) => e.id === ficha.ficha.especie))
+  const cultura = $derived(sistema.culturas?.find((c) => c.id === ficha.ficha.cultura))
+  const opcaoCultura = $derived(cultura?.opcoes?.find((o) => o.id === ficha.ficha.cultura_opcao))
+  const posicao = $derived(sistema.posicoes?.find((p) => p.id === ficha.ficha.posicao))
+  const origem = $derived(calc.origem)
+
   const compra = $derived(
     ((sistema.criacao.atributos as { metodos?: { id: string; base?: number; pontos?: number }[] }).metodos ?? [])
       .find((m) => m.id === 'compra'))
@@ -18,38 +24,266 @@
 
   const texto = (campo: 'nome' | 'idade' | 'pele' | 'olhos' | 'cabelo' | 'povo') => (e: Event) =>
     mudar((f) => { f.ficha[campo] = (e.currentTarget as HTMLInputElement).value })
+
+  /** Ao trocar uma camada, as escolhas que vinham dela deixam de valer. */
+  function limparEscolhas(f: Ficha, prefixos: string[]) {
+    if (!f.escolhas) return
+    for (const k of Object.keys(f.escolhas)) if (prefixos.some((p) => k.startsWith(p + '/'))) delete f.escolhas[k]
+  }
+
+  // ----- nomes das opções -----
+  const nomeAttr = (x: string) => sistema.atributos.find((a) => a.sigla === x)?.nome ?? x
+  const nomePer = (x: string) => sistema.pericias.find((p) => p.id === x)?.nome ?? x
+  const nomeLingua = (x: string) => sistema.linguas?.find((l) => l.id === x)?.nome ?? x
+  const nomeTraco = (x: string) => sistema.tracos?.find((t) => t.id === x)?.nome ?? x
+  function nomeOpcao(e: EscolhaPendente, x: string): string {
+    switch (e.escolha.tipo) {
+      case 'atributo': return nomeAttr(x)
+      case 'pericia': return nomePer(x)
+      case 'lingua': return nomeLingua(x)
+      case 'traco': return nomeTraco(x)
+      default: return x.startsWith('traco:') ? nomeTraco(x.slice(6)) : x.startsWith('pericia:') ? `${nomePer(x.slice(8))} +${e.escolha.valor ?? 5}` : x
+    }
+  }
+  function titulo(e: EscolhaPendente): string {
+    const es = e.escolha
+    if (es.nome) return es.nome
+    const v = es.valor ? ` +${es.valor}` : ''
+    const q = (es.quantidade ?? 1) > 1 ? `${es.quantidade} ` : 'um'
+    return { atributo: `${v} em ${q} atributo(s)`, pericia: `${v} em ${q} perícia(s)`, lingua: `${q} língua(s)`,
+             traco: `${q} traço(s)`, beneficio: 'um benefício' }[es.tipo] ?? es.id
+  }
+  function escolher(e: EscolhaPendente, x: string, marcado: boolean) {
+    mudar((f) => {
+      f.escolhas ??= {}
+      const qtd = e.escolha.quantidade ?? 1
+      let l = (f.escolhas[e.chave] ?? []).filter((y) => e.opcoes.includes(y))
+      if (qtd === 1) l = marcado ? [x] : []
+      else if (marcado && !l.includes(x) && l.length < qtd) l.push(x)
+      else if (!marcado) l = l.filter((y) => y !== x)
+      if (l.length) f.escolhas[e.chave] = l
+      else delete f.escolhas[e.chave]
+    })
+  }
+
+  let novaLingua = $state('')
+  function aprender() {
+    const v = novaLingua.trim()
+    if (!v) return
+    const id = sistema.linguas?.find((l) => l.id === v || l.nome.toLowerCase() === v.toLowerCase())?.id ?? v
+    mudar((f) => { f.linguas_extras = [...new Set([...(f.linguas_extras ?? []), id])] })
+    novaLingua = ''
+  }
+  const bonusTexto = (m: Record<string, number> | undefined, nome: (x: string) => string) =>
+    Object.entries(m ?? {}).filter(([, v]) => v).map(([k, v]) => `${nome(k)} ${v > 0 ? '+' : ''}${v}`).join(', ')
 </script>
 
 <div class="grade">
   <label class="campo largo"><span>Nome do personagem</span>
     <input value={ficha.ficha.nome} oninput={texto('nome')} />
   </label>
+</div>
 
-  {#if sistema.especies?.length}
-    <label class="campo"><span>Espécie</span>
-      <select value={ficha.ficha.especie ?? ''} onchange={(e) => mudar((f) => {
-        f.ficha.especie = e.currentTarget.value || undefined
-        f.ficha.subespecie = undefined
-        f.ficha.tiefling = false
-      })}>
-        <option value="">Escolha…</option>
-        {#each sistema.especies as esp}<option value={esp.id}>{esp.nome}</option>{/each}
-      </select>
-    </label>
-    {#if especie?.subespecies?.length}
-      <label class="campo"><span>Subespécie</span>
-        <select value={ficha.ficha.subespecie ?? ''} onchange={(e) => mudar((f) => { f.ficha.subespecie = e.currentTarget.value || undefined })}>
-          <option value="">Escolha…</option>
-          {#each especie.subespecies as sub}<option value={sub.id}>{sub.nome}</option>{/each}
-        </select>
-      </label>
-    {/if}
-    {#if especie?.tiefling}
-      <label class="check"><input type="checkbox" checked={!!ficha.ficha.tiefling}
-        onchange={(e) => mudar((f) => { f.ficha.tiefling = e.currentTarget.checked })} /> Tiefling</label>
-    {/if}
-  {/if}
+{#if sistema.especies?.length || sistema.culturas?.length || sistema.posicoes?.length}
+  <section class="camadas">
+    <h3>Origem</h3>
+    <div class="grade">
+      {#if sistema.especies?.length}
+        <label class="campo"><span>Espécie</span>
+          <select value={ficha.ficha.especie ?? ''} onchange={(e) => mudar((f) => {
+            f.ficha.especie = e.currentTarget.value || undefined
+            f.ficha.subespecie = undefined
+            f.ficha.variante = undefined
+            f.ficha.tiefling = undefined
+            limparEscolhas(f, ['especie', 'subespecie', 'variante'])
+          })}>
+            <option value="">Escolha…</option>
+            {#each sistema.especies as esp}<option value={esp.id}>{esp.nome}</option>{/each}
+          </select>
+        </label>
+        {#if especie?.subespecies?.length}
+          <label class="campo"><span>Subespécie</span>
+            <select value={ficha.ficha.subespecie ?? ''} onchange={(e) => mudar((f) => {
+              f.ficha.subespecie = e.currentTarget.value || undefined
+              limparEscolhas(f, ['subespecie'])
+            })}>
+              <option value="">Escolha…</option>
+              {#each especie.subespecies as sub}<option value={sub.id}>{sub.nome}</option>{/each}
+            </select>
+          </label>
+        {/if}
+        {#if especie?.variantes?.length}
+          <label class="campo"><span>Variante</span>
+            <select value={ficha.ficha.variante ?? ''} onchange={(e) => mudar((f) => {
+              f.ficha.variante = e.currentTarget.value || undefined
+              limparEscolhas(f, ['variante'])
+            })}>
+              <option value="">Nenhuma</option>
+              {#each especie.variantes as v}<option value={v.id}>{v.nome}</option>{/each}
+            </select>
+          </label>
+        {:else if especie?.tiefling}
+          <label class="check"><input type="checkbox" checked={!!ficha.ficha.tiefling}
+            onchange={(e) => mudar((f) => { f.ficha.tiefling = e.currentTarget.checked })} /> Tiefling</label>
+        {/if}
+      {/if}
 
+      {#if sistema.culturas?.length}
+        <label class="campo"><span>Cultura</span>
+          <select value={ficha.ficha.cultura ?? ''} onchange={(e) => mudar((f) => {
+            f.ficha.cultura = e.currentTarget.value || undefined
+            f.ficha.cultura_opcao = undefined
+            limparEscolhas(f, ['cultura', 'cultura_opcao'])
+          })}>
+            <option value="">Escolha…</option>
+            {#each sistema.culturas as c}<option value={c.id}>{c.nome}</option>{/each}
+          </select>
+        </label>
+        {#if cultura?.opcoes?.length}
+          <label class="campo"><span>Opção de {cultura.nome}</span>
+            <select value={ficha.ficha.cultura_opcao ?? ''} onchange={(e) => mudar((f) => {
+              f.ficha.cultura_opcao = e.currentTarget.value || undefined
+              limparEscolhas(f, ['cultura_opcao'])
+            })}>
+              <option value="">{cultura.opcoes.some((o) => o.bonus) ? 'Escolha…' : 'Nenhuma'}</option>
+              {#each cultura.opcoes as o}<option value={o.id}>{o.nome}</option>{/each}
+            </select>
+          </label>
+        {/if}
+        {#if sistema.adocao}
+          <label class="campo"><span>Criado em outra cultura?</span>
+            <select value={ficha.ficha.cultura_origem ?? ''} onchange={(e) => mudar((f) => {
+              f.ficha.cultura_origem = e.currentTarget.value || undefined
+              limparEscolhas(f, ['origem'])
+            })}>
+              <option value="">Não</option>
+              {#each sistema.culturas.filter((c) => c.id !== ficha.ficha.cultura) as c}<option value={c.id}>Origem: {c.nome}</option>{/each}
+            </select>
+          </label>
+        {/if}
+      {/if}
+
+      {#if sistema.posicoes?.length}
+        <label class="campo"><span>Posição</span>
+          <select value={ficha.ficha.posicao ?? ''} onchange={(e) => mudar((f) => {
+            f.ficha.posicao = e.currentTarget.value || undefined
+            limparEscolhas(f, ['posicao'])
+          })}>
+            <option value="">Escolha…</option>
+            {#each sistema.posicoes as p}<option value={p.id}>{p.nome}</option>{/each}
+          </select>
+        </label>
+      {/if}
+    </div>
+
+    <div class="detalhes">
+      {#if especie}
+        <div class="painel">
+          <h4>{especie.nome}{ficha.ficha.variante ? ` · ${especie.variantes?.find((v) => v.id === ficha.ficha.variante)?.nome ?? ''}` : ''}</h4>
+          {#if especie.descricao}<p class="pequeno mudo">{especie.descricao}</p>{/if}
+          {#if bonusTexto(especie.bonus, (x) => x)}<p class="pequeno"><strong>Atributos:</strong> {bonusTexto(especie.bonus, (x) => x)}</p>{/if}
+          {#if especie.idade}<p class="pequeno"><strong>Idade:</strong> {especie.idade}</p>{/if}
+          {#if especie.tamanho}<p class="pequeno"><strong>Tamanho:</strong> {especie.tamanho}</p>{/if}
+        </div>
+      {/if}
+      {#if cultura}
+        <div class="painel">
+          <h4>{cultura.nome}{opcaoCultura ? ` · ${opcaoCultura.nome}` : ''}</h4>
+          {#if cultura.descricao}<p class="pequeno mudo">{cultura.descricao}</p>{/if}
+          {#if opcaoCultura?.descricao}<p class="pequeno mudo">{opcaoCultura.descricao}</p>{/if}
+          {#if bonusTexto({ ...(cultura.bonus ?? {}), ...(opcaoCultura?.bonus ?? {}) }, (x) => x)}
+            <p class="pequeno"><strong>Atributos:</strong> {bonusTexto({ ...(cultura.bonus ?? {}), ...(opcaoCultura?.bonus ?? {}) }, (x) => x)}</p>{/if}
+          {#if cultura.letramento}<p class="pequeno"><strong>Letramento:</strong> {cultura.letramento}</p>{/if}
+          {#if cultura.religiao}<p class="pequeno"><strong>Religião:</strong> {cultura.religiao}</p>{/if}
+          {#if cultura.lacuna}<p class="pequeno"><strong>Lacuna:</strong> {cultura.lacuna}</p>{/if}
+          {#if cultura.opcoes?.some((o) => o.bonus) && !opcaoCultura}<p class="pequeno erro">Escolha a opção: ela define os atributos.</p>{/if}
+        </div>
+      {/if}
+      {#if posicao}
+        <div class="painel">
+          <h4>{posicao.nome}</h4>
+          {#if posicao.descricao}<p class="pequeno"><strong>Ganha:</strong> {posicao.descricao}</p>{/if}
+          {#if posicao.recursos}<p class="pequeno"><strong>Recursos:</strong> {posicao.recursos}</p>{/if}
+          {#if posicao.contatos}<p class="pequeno"><strong>Contatos e obrigações:</strong> {posicao.contatos}</p>{/if}
+          {#if posicao.onde}<p class="pequeno mudo">Existe em: {posicao.onde}</p>{/if}
+        </div>
+      {/if}
+    </div>
+  </section>
+{/if}
+
+{#if origem.escolhas.length}
+  <section>
+    <h3>Escolhas {#if origem.pendentes}<span class="falta">faltam {origem.pendentes}</span>{/if}</h3>
+    <div class="escolhas">
+      {#each origem.escolhas as e (e.chave)}
+        {@const qtd = e.escolha.quantidade ?? 1}
+        <fieldset class="painel" class:pendente={e.feitas.length < Math.min(qtd, e.opcoes.length || qtd)}>
+          <legend>{titulo(e)} <span class="mudo pequeno">· {e.fonte}</span></legend>
+          {#if qtd === 1}
+            <select value={e.feitas[0] ?? ''} aria-label={titulo(e)} onchange={(ev) => escolher(e, ev.currentTarget.value, !!ev.currentTarget.value)}>
+              <option value="">Escolha…</option>
+              {#each e.opcoes as x}<option value={x}>{nomeOpcao(e, x)}</option>{/each}
+            </select>
+          {:else}
+            <p class="pequeno mudo">Escolha {qtd} ({e.feitas.length} de {qtd})</p>
+            <div class="marcas">
+              {#each e.opcoes as x}
+                {@const on = e.feitas.includes(x)}
+                <label class="check"><input type="checkbox" checked={on} disabled={!on && e.feitas.length >= qtd}
+                  onchange={(ev) => escolher(e, x, ev.currentTarget.checked)} /> {nomeOpcao(e, x)}</label>
+              {/each}
+            </div>
+          {/if}
+        </fieldset>
+      {/each}
+    </div>
+  </section>
+{/if}
+
+{#if origem.tracos.length}
+  <section>
+    <h3>Traços</h3>
+    <ul class="tracos">
+      {#each origem.tracos as t (t.traco.id)}
+        <li>
+          <strong>{t.traco.nome}</strong>
+          {#if t.traco.a_definir}<span class="etiqueta">regra a definir</span>{/if}
+          <span class="mudo pequeno">· {t.de}</span>
+          {#if t.traco.descricao}<p class="pequeno">{t.traco.descricao}</p>{/if}
+        </li>
+      {/each}
+    </ul>
+  </section>
+{/if}
+
+{#if origem.linguas.length || sistema.linguas?.length}
+  <section>
+    <h3>Línguas</h3>
+    {#if origem.linguas.length}
+      <ul class="linguas">
+        {#each origem.linguas as l (l.id)}
+          <li>
+            <span>{l.nome}{l.escrita ? ` (${l.escrita})` : ''} <span class="mudo pequeno">· {l.de}</span></span>
+            {#if (ficha.linguas_extras ?? []).includes(l.id) && l.de === 'Aprendida'}
+              <button class="sutil pequeno" aria-label="Tirar {l.nome}"
+                onclick={() => mudar((f) => { f.linguas_extras = (f.linguas_extras ?? []).filter((x) => x !== l.id) })}>Tirar</button>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <div class="aprender">
+      <input list="linguas-sistema" bind:value={novaLingua} placeholder="Língua aprendida (ex.: a língua do seu povo)"
+        aria-label="Língua aprendida" onkeydown={(e) => e.key === 'Enter' && aprender()} />
+      <datalist id="linguas-sistema">{#each sistema.linguas ?? [] as l}<option value={l.nome}></option>{/each}</datalist>
+      <button onclick={aprender} disabled={!novaLingua.trim()}>Acrescentar</button>
+    </div>
+    {#if cultura?.letramento}<p class="pequeno mudo">Ler e escrever depende da cultura e da posição: {cultura.letramento}</p>{/if}
+  </section>
+{/if}
+
+<div class="grade aparencia">
   {#if sistema.povos?.length}
     <label class="campo"><span>Povo</span>
       <select value={ficha.ficha.povo ?? ''} onchange={texto('povo')}>
@@ -91,10 +325,13 @@
   <p class:erro={somaPericias > limitePericias}>
     Perícias: <strong>{somaPericias}</strong> de {limitePericias} na criação
   </p>
-  {#if calc.especie?.bonus}
-    <p class="mudo">Bônus de {calc.especie.nome}:
-      {Object.entries(calc.especie.bonus).map(([k, v]) => `${k} +${v}`).join(', ')}</p>
-  {:else if sistema.especies?.length}
+  {#if Object.keys(origem.atributos).length}
+    <p class="mudo">Bônus da origem nos atributos: {Object.entries(origem.atributos).map(([k, v]) => `${k} +${v.valor}`).join(', ')}</p>
+  {/if}
+  {#if Object.keys(origem.pericias).length}
+    <p class="mudo">Bônus da origem nas perícias: {Object.entries(origem.pericias).map(([k, v]) => `${nomePer(k)} +${v.valor}`).join(', ')}</p>
+  {/if}
+  {#if !especie && sistema.especies?.length}
     <p class="mudo">Escolha a espécie para aplicar os bônus dela.</p>
   {/if}
 </section>
@@ -102,7 +339,27 @@
 <style>
   .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.9rem; align-items: end; }
   .largo { grid-column: 1 / -1; }
+  .aparencia { margin-top: 1.5rem; }
   .largo input { font-size: 1.3rem; font-weight: 700; }
-  .check { display: flex; gap: 0.5rem; align-items: center; min-height: 2.5rem; }
-  .resumo { margin-top: 1.5rem; display: grid; gap: 0.35rem; border-top: 1px solid var(--linha); padding-top: 1rem; }
+  .check { display: flex; gap: 0.5rem; align-items: center; min-height: 2.25rem; }
+  section { margin-top: 1.5rem; display: grid; gap: 0.6rem; }
+  h3 { display: flex; gap: 0.6rem; align-items: baseline; }
+  h4 { margin: 0 0 0.25rem; }
+  .detalhes { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.6rem; }
+  .detalhes .painel { display: grid; gap: 0.25rem; align-content: start; }
+  .falta { font-size: 0.8rem; font-weight: 400; color: var(--perigo); border: 1px solid var(--perigo); border-radius: 999px; padding: 0 0.5rem; }
+  .escolhas { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.6rem; align-items: start; }
+  fieldset { margin: 0; display: grid; gap: 0.4rem; align-content: start; }
+  fieldset.pendente { border-color: var(--perigo); }
+  legend { float: left; width: 100%; padding: 0; margin-bottom: 0.35rem; font-weight: 700; }
+  legend + * { clear: both; }
+  .marcas { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+  .tracos li { border-left: 3px solid var(--linha); padding-left: 0.65rem; }
+  .tracos p { margin: 0.15rem 0 0; max-width: 70ch; }
+  .etiqueta { font-size: 0.75rem; color: #8a6512; border: 1px solid var(--g-parcial); border-radius: 999px; padding: 0 0.45rem; margin-left: 0.3rem; }
+  .linguas li { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; }
+  .aprender { display: flex; gap: 0.5rem; }
+  .aprender input { flex: 1; }
+  .resumo { display: grid; gap: 0.35rem; border-top: 1px solid var(--linha); padding-top: 1rem; }
 </style>

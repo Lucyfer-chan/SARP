@@ -292,7 +292,7 @@
           <span class="dado g-{r.grau}">{r.escolhido}</span>
           <span class="texto">
             <span><strong>{r.personagem}</strong> · {r.teste}{r.nivel ? ` (${r.nivel})` : ''}</span>
-            <span class="pequeno">{r.grauNome}{r.dados.length > 1 ? ` · ${r.modo}: ${r.dados.join(' e ')}` : ''}</span>
+            <span class="pequeno">{r.grauNome}{r.dados.length > 1 ? ` · ${r.modo}: ${r.dados.join(' e ')}` : r.modo && r.modo !== 'normal' ? ` · com ${r.modo}` : ''}</span>
             <span class="pequeno mudo quem"><Avatar usuario={r.usuario ?? ''} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={16} />
               {pe.nome} · {hora(r.quando)}{r.secreta ? ' · secreta' : ''}</span>
           </span>

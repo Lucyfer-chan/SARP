@@ -2,7 +2,8 @@
 import { GRAUS_LIMIAR } from './acerto'
 import { avaliar } from './formula'
 import { modelosNpc } from './npc'
-import type { Sistema } from './tipos'
+import { opcoesDe, pontosDeAtributo } from './origem'
+import type { Concessao, Sistema } from './tipos'
 
 export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   const erros: string[] = []
@@ -32,16 +33,56 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
       erros.push(`Anatomia ${an.id}: faces ${faces.join(',')} não cobrem 1..${n}`)
   }
 
+  // Espécies (espécie + subespécie) e culturas (cultura + opção) somam os pontos certos
+  const pericias = new Set(s.pericias.map((p) => p.id))
+  const tracos = new Set((s.tracos ?? []).map((t) => t.id))
+  const linguas = new Set((s.linguas ?? []).map((l) => l.id))
+  const conferir = (nome: string, c: Concessao) => {
+    for (const k of Object.keys(c.bonus ?? {})) if (!siglas.has(k)) erros.push(`${nome}: atributo '${k}' não existe`)
+    for (const k of Object.keys(c.pericias ?? {})) if (!pericias.has(k)) erros.push(`${nome}: perícia '${k}' não existe`)
+    for (const k of c.tracos ?? []) if (!tracos.has(k)) erros.push(`${nome}: traço '${k}' não existe`)
+    for (const k of c.linguas ?? []) if (!linguas.has(k)) erros.push(`${nome}: língua '${k}' não existe`)
+    for (const e of c.escolhas ?? []) {
+      const ops = opcoesDe(s, e)
+      const valido = e.tipo === 'atributo' ? siglas : e.tipo === 'pericia' ? pericias : e.tipo === 'lingua' ? linguas : e.tipo === 'traco' ? tracos : null
+      for (const o of ops) {
+        if (valido && !valido.has(o)) erros.push(`${nome}, escolha ${e.id}: '${o}' não existe`)
+        if (e.tipo === 'beneficio') {
+          const [t, id] = o.split(':')
+          if (!(t === 'traco' ? tracos : t === 'pericia' ? pericias : new Set()).has(id)) erros.push(`${nome}, escolha ${e.id}: '${o}' não existe`)
+        }
+      }
+      if ((e.quantidade ?? 1) > ops.length && ops.length) erros.push(`${nome}, escolha ${e.id}: pede ${e.quantidade} de ${ops.length} opções`)
+    }
+  }
   const padrao = s.criacao.pontos_especie
   for (const esp of s.especies ?? []) {
     const alvo = esp.pontos_especie ?? padrao
-    for (const sub of esp.subespecies?.length ? esp.subespecies : [esp]) {
-      const b = sub.bonus ?? {}
-      const fora = Object.keys(b).filter((k) => !siglas.has(k))
-      if (fora.length) erros.push(`Espécie ${sub.id}: siglas desconhecidas ${fora.join(', ')}`)
-      const soma = Object.values(b).reduce((a, v) => a + v, 0)
-      if (soma !== alvo) erros.push(`Espécie ${sub.id}: bônus soma ${soma}, esperado ${alvo}`)
+    conferir(`Espécie ${esp.id}`, esp)
+    const base = pontosDeAtributo(esp)
+    for (const sub of esp.subespecies ?? []) conferir(`Espécie ${sub.id}`, sub)
+    for (const v of esp.variantes ?? []) conferir(`Variante ${esp.id}/${v.id}`, v)
+    for (const sub of esp.subespecies?.length ? esp.subespecies : [null]) {
+      const soma = base + (sub ? pontosDeAtributo(sub) : 0)
+      if (soma !== alvo) erros.push(`Espécie ${sub?.id ?? esp.id}: bônus soma ${soma}, esperado ${alvo}`)
     }
+  }
+  const pc = s.criacao.pontos_cultura
+  for (const c of s.culturas ?? []) {
+    conferir(`Cultura ${c.id}`, c)
+    for (const o of c.opcoes ?? []) conferir(`Cultura ${c.id}/${o.id}`, o)
+    if (pc === undefined) continue
+    const base = pontosDeAtributo(c)
+    const comBonus = (c.opcoes ?? []).filter((o) => pontosDeAtributo(o) > 0)
+    for (const o of comBonus.length ? comBonus : [null]) {
+      const soma = base + (o ? pontosDeAtributo(o) : 0)
+      if (soma !== pc) erros.push(`Cultura ${c.id}${o ? '/' + o.id : ''}: bônus soma ${soma}, esperado ${pc}`)
+    }
+  }
+  for (const p of s.posicoes ?? []) conferir(`Posição ${p.id}`, p)
+  for (const t of s.tracos ?? []) {
+    conferir(`Traço ${t.id}`, t)
+    if (t.a_definir) avisos.push(`Traço ${t.id}: efeito a definir`)
   }
 
   const tiposDano = new Set(s.tipos_dano.map((t) => t.id))
@@ -56,12 +97,24 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     for (const m of it.membros ?? []) if (!membros.has(m)) erros.push(`Item ${it.id}: membro '${m}' não existe`)
   }
 
-  const pericias = new Set(s.pericias.map((p) => p.id))
   const itens = new Set((s.itens ?? []).map((i) => i.id))
   for (const mo of modelosNpc(s)) {
     for (const x of mo.atributos ?? []) if (!siglas.has(x)) avisos.push(`Modelo de NPC ${mo.id}: atributo '${x}' não existe`)
     for (const x of mo.pericias ?? []) if (!pericias.has(x)) avisos.push(`Modelo de NPC ${mo.id}: perícia '${x}' não existe`)
     for (const x of mo.itens ?? []) if (!itens.has(x)) avisos.push(`Modelo de NPC ${mo.id}: item '${x}' não existe`)
   }
+  // Chave sem valor dentro de { … } quase sempre é uma vírgula num texto sem aspas
+  const procurar = (x: unknown, onde: string) => {
+    if (Array.isArray(x)) x.forEach((y) => procurar(y, onde))
+    else if (x && typeof x === 'object') {
+      const o = x as Record<string, unknown>
+      const aqui = typeof o.id === 'string' ? `${onde}/${o.id}` : onde
+      for (const [k, v] of Object.entries(o)) {
+        if (v === null) avisos.push(`${aqui}: "${k.slice(0, 40)}" ficou sem valor (texto com vírgula sem aspas?)`)
+        else procurar(v, aqui)
+      }
+    }
+  }
+  procurar(s, s.pacote.id)
   return { erros, avisos }
 }

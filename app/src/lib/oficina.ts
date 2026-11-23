@@ -39,6 +39,15 @@ export interface Secao {
 }
 
 const siglas = (s: Sistema) => s.atributos.map((a) => ({ valor: a.sigla, nome: a.sigla }))
+const opPericias = (s: Sistema) => s.pericias.map((p) => ({ valor: p.id, nome: p.nome }))
+const opTracos = (s: Sistema) => (s.tracos ?? []).map((t) => ({ valor: t.id, nome: t.nome }))
+const opLinguas = (s: Sistema) => (s.linguas ?? []).map((l) => ({ valor: l.id, nome: l.nome }))
+/** Campos comuns às camadas de origem (o que a camada dá). */
+const camposConcessao = (s: Sistema): Campo[] => [
+  { chave: 'pericias', rotulo: 'Bônus em perícias', tipo: 'mapa_numeros', opcoes: opPericias(s) },
+  ...((s.tracos ?? []).length ? [{ chave: 'tracos', rotulo: 'Traços', tipo: 'marcar', opcoes: opTracos(s) } as Campo] : []),
+  ...((s.linguas ?? []).length ? [{ chave: 'linguas', rotulo: 'Línguas', tipo: 'marcar', opcoes: opLinguas(s) } as Campo] : []),
+]
 const grupos = (lista: { grupo?: string }[]) => [...new Set(lista.map((x) => x.grupo).filter(Boolean) as string[])]
 const fmtMapa = (m: unknown) =>
   Object.entries((m as Record<string, number>) ?? {}).filter(([, v]) => v).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(', ')
@@ -76,12 +85,16 @@ function camposItem(s: Sistema, item?: ItemSecao): Campo[] {
 export const SECOES: Secao[] = [
   {
     chave: 'especies', titulo: 'Espécies', singular: 'espécie', fem: true,
-    explicacao: 'Bônus de atributo de cada espécie. A soma tem que dar os pontos de espécie (veja Regras).',
+    explicacao: 'O corpo: bônus de atributo, traços, idade e tamanho. A soma dos bônus (mais as escolhas) tem que dar os pontos de espécie (veja Regras). Escolhas e variantes (ex.: caudato) ainda se editam no YAML.',
     campos: (s) => [
       { chave: 'nome', rotulo: 'Nome', tipo: 'texto', obrigatorio: true },
       { chave: 'pontos_especie', rotulo: 'Pontos de espécie', tipo: 'numero', ajuda: `Vazio = o padrão (${s.criacao?.pontos_especie ?? '?'})` },
       ...((s.especies ?? []).some((e) => 'tiefling' in e) ? [{ chave: 'tiefling', rotulo: 'Pode ser tiefling', tipo: 'sim_nao' } as Campo] : []),
-      { chave: 'bonus', rotulo: 'Bônus (se não tiver subespécies)', tipo: 'mapa_numeros', opcoes: siglas(s) },
+      { chave: 'bonus', rotulo: 'Bônus de atributo', tipo: 'mapa_numeros', opcoes: siglas(s) },
+      { chave: 'descricao', rotulo: 'Descrição', tipo: 'texto_longo' },
+      { chave: 'idade', rotulo: 'Idade', tipo: 'texto' },
+      { chave: 'tamanho', rotulo: 'Tamanho', tipo: 'texto' },
+      ...camposConcessao(s),
     ],
     subitens: {
       chave: 'subespecies', singular: 'subespécie',
@@ -94,6 +107,55 @@ export const SECOES: Secao[] = [
       const subs = (e.subespecies as ItemSecao[] | undefined) ?? []
       return subs.length ? subs.map((x) => x.nome).join(', ') : fmtMapa(e.bonus)
     },
+  },
+  {
+    chave: 'culturas', titulo: 'Culturas', singular: 'cultura', fem: true,
+    explicacao: 'A criação do personagem: atributos, línguas, traços. Escolhas ("+2 em AGI ou EMP") e opções internas (ex.: orc da estepe ou da cidade) ainda se editam no YAML.',
+    campos: (s) => [
+      { chave: 'nome', rotulo: 'Nome', tipo: 'texto', obrigatorio: true },
+      { chave: 'bonus', rotulo: 'Bônus de atributo', tipo: 'mapa_numeros', opcoes: siglas(s) },
+      { chave: 'letramento', rotulo: 'Letramento', tipo: 'texto' },
+      { chave: 'religiao', rotulo: 'Religião', tipo: 'texto' },
+      { chave: 'lacuna', rotulo: 'Lacuna', tipo: 'texto_longo' },
+      { chave: 'descricao', rotulo: 'Descrição', tipo: 'texto_longo' },
+      ...camposConcessao(s),
+    ],
+    resumo: (c) => [fmtMapa(c.bonus), ((c.opcoes as unknown[]) ?? []).length ? `${(c.opcoes as unknown[]).length} opções` : ''].filter(Boolean).join(' · '),
+  },
+  {
+    chave: 'posicoes', titulo: 'Posições', singular: 'posição', fem: true,
+    explicacao: 'O lugar na sociedade: recursos, uma perícia, contatos e obrigações.',
+    campos: (s) => [
+      { chave: 'nome', rotulo: 'Nome', tipo: 'texto', obrigatorio: true },
+      { chave: 'recursos', rotulo: 'Recursos', tipo: 'texto' },
+      { chave: 'descricao', rotulo: 'O que ganha', tipo: 'texto' },
+      { chave: 'contatos', rotulo: 'Contatos e obrigações', tipo: 'texto' },
+      { chave: 'onde', rotulo: 'Onde existe', tipo: 'texto' },
+      ...camposConcessao(s),
+    ],
+    resumo: (p) => String(p.recursos ?? ''),
+  },
+  {
+    chave: 'tracos', titulo: 'Traços e talentos', singular: 'traço',
+    explicacao: 'O que espécies, culturas e posições dão. Bônus que valem sempre vão em "Bônus em perícias"; os de situação ficam na descrição.',
+    campos: (s) => [
+      { chave: 'nome', rotulo: 'Nome', tipo: 'texto', obrigatorio: true },
+      { chave: 'descricao', rotulo: 'Descrição', tipo: 'texto_longo' },
+      { chave: 'pericias', rotulo: 'Bônus em perícias', tipo: 'mapa_numeros', opcoes: opPericias(s) },
+      { chave: 'bonus', rotulo: 'Bônus de atributo', tipo: 'mapa_numeros', opcoes: siglas(s) },
+      { chave: 'a_definir', rotulo: 'Regra ainda a definir', tipo: 'sim_nao' },
+    ],
+    resumo: (t) => String(t.descricao ?? '').slice(0, 90),
+  },
+  {
+    chave: 'linguas', titulo: 'Línguas', singular: 'língua', fem: true,
+    explicacao: 'As línguas que culturas e posições dão.',
+    campos: () => [
+      { chave: 'nome', rotulo: 'Nome', tipo: 'texto', obrigatorio: true },
+      { chave: 'escrita', rotulo: 'Escrita', tipo: 'texto' },
+      { chave: 'descricao', rotulo: 'Descrição', tipo: 'texto' },
+    ],
+    resumo: (l) => String(l.escrita ?? ''),
   },
   {
     chave: 'atributos', titulo: 'Atributos', singular: 'atributo',
@@ -175,6 +237,7 @@ export const REGRAS: { caminho: string; rotulo: string; ajuda?: string }[] = [
   { caminho: 'atributo_valor_inicial', rotulo: 'Valor inicial de atributo', ajuda: 'Somado a todo atributo (o +1 do SARP).' },
   { caminho: 'pericia_valor_inicial', rotulo: 'Valor inicial de perícia' },
   { caminho: 'criacao.pontos_especie', rotulo: 'Pontos de espécie (padrão)' },
+  { caminho: 'criacao.pontos_cultura', rotulo: 'Pontos de cultura', ajuda: 'Vazio = a cultura não é conferida.' },
   { caminho: 'criacao.atributos.maximo_na_criacao', rotulo: 'Máximo de atributo na criação' },
   { caminho: 'criacao.pericias.pontos', rotulo: 'Pontos de perícia na criação' },
   { caminho: 'criacao.pericias.maximo_na_criacao', rotulo: 'Máximo de perícia na criação' },

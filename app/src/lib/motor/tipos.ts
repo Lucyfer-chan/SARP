@@ -38,11 +38,54 @@ export interface Item {
   resistencia?: Record<string, number>
   [campo: string]: unknown
 }
-export interface Subespecie { id: string; nome: string; bonus?: Record<string, number> }
+/**
+ * Uma escolha que o jogador faz na criação: "+2 em um atributo físico",
+ * "+5 em uma perícia entre X e Y", "uma língua a mais", "um traço".
+ * opcoes vazia = qualquer um; para atributos, pode ser o nome de um grupo (fisico).
+ * tipo beneficio: opcoes com prefixo "traco:" ou "pericia:".
+ */
+export interface Escolha {
+  id: string
+  nome?: string
+  tipo: 'atributo' | 'pericia' | 'lingua' | 'traco' | 'beneficio'
+  valor?: number         // quanto soma (atributo/perícia)
+  quantidade?: number    // quantas opções diferentes escolher (padrão 1)
+  opcoes?: string[]
+}
+
+/** O que uma camada de origem dá (espécie, cultura, posição, traço…). */
+export interface Concessao {
+  bonus?: Record<string, number>     // atributos
+  pericias?: Record<string, number>  // bônus em perícias
+  tracos?: string[]
+  linguas?: string[]
+  escolhas?: Escolha[]
+  membros_extra?: Membro[]           // ex.: cauda
+}
+
+export interface Traco extends Concessao { id: string; nome: string; descricao?: string; a_definir?: boolean }
+export interface Lingua { id: string; nome: string; escrita?: string; descricao?: string }
+
+export interface Subespecie extends Concessao { id: string; nome: string; descricao?: string }
+export interface Variante extends Concessao { id: string; nome: string; descricao?: string }
 export interface Especie extends Subespecie {
-  tiefling?: boolean
+  tiefling?: boolean        // legado: use variantes
   pontos_especie?: number
   subespecies?: Subespecie[]
+  variantes?: Variante[]    // ex.: caudato
+  idade?: string
+  tamanho?: string
+}
+
+export interface OpcaoCultura extends Concessao { id: string; nome: string; descricao?: string }
+export interface Cultura extends Concessao {
+  id: string; nome: string; descricao?: string
+  letramento?: string; religiao?: string; lacuna?: string
+  opcoes?: OpcaoCultura[]   // escolha interna (ex.: orc da estepe ou da cidade)
+}
+export interface Posicao extends Concessao {
+  id: string; nome: string; descricao?: string
+  recursos?: string; contatos?: string; onde?: string
 }
 
 /** Sistema completo: Core + módulos + cenário, já mesclados. */
@@ -62,11 +105,18 @@ export interface Sistema {
   dano: { base_por_mod: number }
   criacao: {
     pontos_especie: number
+    pontos_cultura?: number
     atributos: { maximo_na_criacao: number }
     pericias: { pontos: number; maximo_na_criacao: number }
   }
   esquema_itens: Record<string, string[]>
   especies?: Especie[]
+  culturas?: Cultura[]
+  posicoes?: Posicao[]
+  tracos?: Traco[]
+  linguas?: Lingua[]
+  /** cultura de origem + adoção: o que vem da cultura de origem */
+  adocao?: { descricao?: string; linguas_da_origem?: number; beneficios_da_origem?: number }
   povos?: string[]
   itens?: Item[]
   moedas?: { nome?: string; unidades: string[] }
@@ -90,7 +140,12 @@ export interface Ficha {
     nome: string
     especie?: string
     subespecie?: string
-    tiefling?: boolean
+    variante?: string        // ex.: caudato
+    tiefling?: boolean       // legado
+    cultura?: string
+    cultura_opcao?: string
+    cultura_origem?: string  // criado em outra cultura (origem + adoção)
+    posicao?: string
     anatomia?: string
     povo?: string
     idade?: string
@@ -101,6 +156,9 @@ export interface Ficha {
     mesa?: string       // id da mesa no servidor, se a ficha estiver numa
   }
   atributos: Record<string, number>
+  /** escolhas da criação: chave "fonte/escolha" → opções escolhidas */
+  escolhas?: Record<string, string[]>
+  linguas_extras?: string[]   // línguas aprendidas depois (texto livre ou id)
   bonus?: Bonus[]
   pericias?: Record<string, number>
   equipamento?: ItemEquipado[]

@@ -46,6 +46,8 @@
         <span class="grau">{nomeGrau(sistema, resultado.grau)}</span>
         {#if resultado.dados.length > 1}
           <span class="dados">rolou {resultado.dados.join(' e ')}</span>
+        {:else if resultado.grauDoDado}
+          <span class="dados">o dado deu {nomeGrau(sistema, resultado.grauDoDado)}; com {modo} {modo === 'vantagem' ? 'subiu' : 'desceu'} um grau</span>
         {/if}
       </div>
       <Regua {sistema} nivel={alvo.nivel} destaque={resultado.escolhido} />

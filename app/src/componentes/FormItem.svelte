@@ -1,6 +1,7 @@
 <script lang="ts">
   // Formulário genérico da oficina: desenha os campos a partir da descrição da seção.
   import { avaliar } from '../lib/motor/formula'
+  import { pontosDeAtributo } from '../lib/motor/origem'
   import type { Sistema } from '../lib/motor/tipos'
   import { idDe, idLivre, type Campo, type ItemSecao, type Secao } from '../lib/oficina'
   import FormItem from './FormItem.svelte'
@@ -45,7 +46,9 @@
     item[chave] = Object.keys(m).length ? m : undefined
   }
   const somaMapa = (chave: string) => Object.values(mapa(chave)).reduce((a, b) => a + (b || 0), 0)
-  const alvoEspecie = $derived(Number(item.pontos_especie ?? sistema.criacao?.pontos_especie ?? 0))
+  // pontos que já vêm das escolhas (ex.: humano "+2 em um físico") não entram na soma dos bônus fixos
+  const alvoEspecie = $derived(Number(item.pontos_especie ?? sistema.criacao?.pontos_especie ?? 0)
+    - pontosDeAtributo({ escolhas: item.escolhas as never }))
 
   function enviar(ev: SubmitEvent) {
     ev.preventDefault()

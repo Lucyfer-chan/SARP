@@ -59,16 +59,15 @@ describe('Oficina de pacotes', () => {
   })
 
   it('mudar bônus de espécie herdada: o atributo tirado vira 0', () => {
-    const aerthe = catalogo.get('aerthe')!
     const filho = novoPacote({ nome: 'Aerthe Sombrio', tipo: 'cenario', herda: 'aerthe' }, catalogo.keys())
     const b = herdado(filho, catalogo)!
-    const kenku = b.especies!.find((e) => e.id === 'kenku')!
-    expect(kenku.bonus).toEqual({ AGI: 2, INT: 4, CAR: 2, SOC: 2 })
-    const f2 = salvarItem(filho, b, 'especies', { ...kenku, bonus: { AGI: 4, INT: 4, CAR: 2 } } as never)
-    expect(f2.especies).toEqual([{ id: 'kenku', bonus: { AGI: 4, SOC: 0 } }])
+    const orc = b.especies!.find((e) => e.id === 'orc')!
+    expect(orc.bonus).toEqual({ FOR: 4, AGI: 2 })
+    const f2 = salvarItem(filho, b, 'especies', { ...orc, bonus: { FOR: 4, CON: 2 } } as never)
+    expect(f2.especies).toEqual([{ id: 'orc', bonus: { CON: 2, AGI: 0 } }])
     const s = completo(f2, catalogo)
     expect(validar(s).erros).toEqual([])
-    expect(aerthe.pacote.id).toBe('aerthe')
+    expect(s.especies!.find((e) => e.id === 'orc')!.tracos).toEqual(orc.tracos)
   })
 
   it('regras soltas e listas: só grava o que difere', () => {

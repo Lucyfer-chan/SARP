@@ -62,6 +62,35 @@ acoes:
   - {id: investida, custo: 15}                       # só muda o custo
 ```
 
+## Origem do personagem: espécie, cultura e posição
+
+O Core aceita três camadas de origem, e cada cenário usa as que quiser:
+- **espécie** (`especies`) é o corpo; pode ter `subespecies` e `variantes` (ex.: caudato);
+- **cultura** (`culturas`) é a criação; pode ter `opcoes` internas (ex.: orc da estepe ou da cidade);
+- **posição** (`posicoes`) é o lugar na sociedade.
+
+Cada camada pode dar `bonus` (atributos), `pericias` (bônus fixo no nível), `tracos`, `linguas`, `membros_extra` (ex.: uma cauda) e `escolhas`. Os traços ficam numa lista própria (`tracos`) e também podem dar bônus e escolhas, como os talentos. As línguas ficam em `linguas`.
+
+Uma escolha é algo que o jogador decide na criação:
+
+```yaml
+escolhas:
+  - {id: fisico, nome: +2 em um atributo físico, tipo: atributo, valor: 2, opcoes: [fisico]}
+  - {id: livres, nome: +1 em quatro atributos, tipo: atributo, valor: 1, quantidade: 4}
+  - {id: pericia, nome: "+5 em comércio, história ou registros", tipo: pericia, valor: 5, opcoes: [persuasao, historia, investigacao]}
+  - {id: lingua, nome: Uma língua a mais, tipo: lingua}        # sem opcoes = qualquer uma
+```
+
+Os tipos são `atributo`, `pericia`, `lingua` e `traco`. Em `opcoes`, o nome de um grupo de atributos (`fisico`, `mental`, `social`) vale pelo grupo todo. Na ficha, as escolhas ficam em `escolhas:`, com a chave `camada/id` (ex.: `especie/fisico: [AGI]`).
+
+`criacao.pontos_especie` e `criacao.pontos_cultura` dizem quantos pontos de atributo cada espécie e cada cultura devem somar (bônus fixos mais escolhas); o `validar` confere. Com `adocao:` no pacote, a ficha pode ter uma **cultura de origem**, que dá a língua base e um traço ou perícia (+5) dessa cultura.
+
+**Cuidado com vírgulas:** dentro de `{ … }`, um texto com vírgula precisa de aspas (`descricao: "Lanças, arcos."`). Sem aspas, o YAML corta o texto na vírgula; o `validar` avisa quando isso acontece.
+
+## Vantagem e desvantagem
+
+No Core, vantagem faz o grau do resultado **subir um passo** (Falha → Sucesso Parcial → Moderado…), e desvantagem faz descer, com um d20 só. Um cenário pode trocar para a regra de dois dados com `teste: {vantagem: maior_de_2}`.
+
 ## Fórmulas
 
 Valores derivados usam as siglas dos atributos (valor total), `+ - * /`, parênteses e as funções `min()`, `max()`, `arred_cima()` e `arred_baixo()`. Por exemplo, `formula: "AGI * 2.5"`.
@@ -78,7 +107,8 @@ python3 ferramentas/sarp.py rolar aerthe 21 14             # nível 21, d20 = 14
 
 O `validar` confere:
 - se a Tabela de Acerto cobre os níveis 1 a 100 sem buracos;
-- se cada espécie soma os pontos certos;
+- se cada espécie e cada cultura somam os pontos certos;
+- se traços, línguas, perícias e escolhas citados existem;
 - se as fórmulas só usam siglas que existem;
 - se o dado de localização cobre todos os membros;
 - se os itens usam tipos de dano e membros que existem.
@@ -87,9 +117,9 @@ O `sarp.py` também é a referência das regras: o app vai ser testado contra el
 
 ## Pendências nos pacotes
 
-- **Aerthe:** o que a opção Tiefling dá; o câmbio das moedas Koronan. O tipo de dano das três armas é uma suposição.
+- **Aerthe:** os números de espécie, cultura e posição estão "a calibrar" (do rascunho). Falta a versão SARP de Adepto marcial, Iniciado combatente e A cor como fé. Os atributos do kraak são uma proposta. O fator de saúde da cauda dos orcs xamanistas está "a definir" (usei 35). O câmbio das moedas Koronan. O tipo de dano das três armas é uma suposição.
 - **Cybervamp 2277:** espécies e linhagens, implantes, disciplinas, ocultismo.
-- **Ficha do Dany:** a origem do bônus de +53 em Carisma.
+- **Ficha do Dany:** a origem do bônus de +53 em Carisma; a perícia da Versatilidade e a posição ainda não foram escolhidas.
 
 ## App (pasta `app/`)
 

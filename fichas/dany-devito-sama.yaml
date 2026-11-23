@@ -4,9 +4,15 @@ ficha:
   sistema: aerthe
   nome: Dany Devito-sama
   especie: humano
-  subespecie: homens_do_oeste
-  tiefling: false
+  cultura: imperial       # Homens do Oeste (antes era a subespécie homens_do_oeste)
   anatomia: humanoide
+
+# Escolhas da criação (regra de 2026: espécie 6 pontos + cultura 4).
+# Humano: +2 em um físico e +1 em quatro atributos. A perícia da
+# Versatilidade ainda não foi escolhida.
+escolhas:
+  especie/fisico: [AGI]
+  especie/livres: [CON, FOR, CAR, EMP]
 
 atributos:          # pontos distribuídos; o total soma o valor inicial 1
   AGI: 17

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { copiarTexto } from '../lib/copiar'
+  import { resumoOrigem } from '../lib/motor/origem'
   import { ehNativo } from '../lib/plataforma'
   import { estado, salvarArquivo } from '../lib/estado.svelte'
   import { calcular, type Linha } from '../lib/motor/ficha'
@@ -106,7 +107,7 @@
     <button class="sutil voltar" onclick={() => irPara('#/')} aria-label="Voltar para as fichas">←</button>
     <div class="titulo">
       <h1>{ficha.ficha.nome || 'Sem nome'}</h1>
-      <p class="mudo pequeno">{sistema.pacote.nome}{calc.especie ? ` · ${calc.especie.nome}` : ''}{ficha.ficha.tiefling ? ' (Tiefling)' : ''}</p>
+      <p class="mudo pequeno">{[sistema.pacote.nome, resumoOrigem(calc.origem)].filter(Boolean).join(' · ')}{ficha.ficha.tiefling ? ' (Tiefling)' : ''}</p>
     </div>
     <div class="acoes">
       <button onclick={exportar} aria-expanded={!!exportado}>Exportar</button>

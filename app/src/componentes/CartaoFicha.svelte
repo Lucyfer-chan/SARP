@@ -1,6 +1,7 @@
 <script lang="ts">
   // Um personagem no painel do mestre: saúde, energia, testes e ações de dano/cura/energia.
   import { aplicarDano, type FichaCalc } from '../lib/motor/ficha'
+  import { resumoOrigem } from '../lib/motor/origem'
   import type { Sistema } from '../lib/motor/tipos'
   import type { DeltaEstado, FichaDaMesa, Pessoa } from '../lib/estado.svelte'
   import Avatar from './Avatar.svelte'
@@ -54,7 +55,7 @@
   <div class="cab">
     <div>
       <h2>{f.dados.ficha.nome || 'Sem nome'}</h2>
-      <p class="mudo pequeno quem">{#if !npc}<Avatar usuario={f.dono} nome={dono?.nome ?? f.dono} cor={dono?.cor ?? null} versao={dono?.avatar ?? null} tamanho={18} />{/if}{npc ? 'NPC' : dono?.nome ?? f.dono}{c.especie ? ` · ${c.especie.nome}` : ''}{vez ? ' · é a vez dele' : ''}</p>
+      <p class="mudo pequeno quem">{#if !npc}<Avatar usuario={f.dono} nome={dono?.nome ?? f.dono} cor={dono?.cor ?? null} versao={dono?.avatar ?? null} tamanho={18} />{/if}{npc ? 'NPC' : dono?.nome ?? f.dono}{resumoOrigem(c.origem) ? ` · ${resumoOrigem(c.origem)}` : ''}{vez ? ' · é a vez dele' : ''}</p>
     </div>
     {#if npc}
       <div class="npc-acoes">

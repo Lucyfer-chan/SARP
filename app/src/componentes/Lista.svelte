@@ -1,5 +1,6 @@
 <script lang="ts">
   import { estado, lerArquivo, salvarArquivo } from '../lib/estado.svelte'
+  import { calcularOrigem, resumoOrigem } from '../lib/motor/origem'
   import { acharEspecie } from '../lib/motor/ficha'
 
   let { irPara }: { irPara: (rota: string) => void } = $props()
@@ -41,7 +42,8 @@
   }
   function especieDe(f: (typeof estado.fichas)[number]) {
     const s = estado.sistema(f.dados.ficha.sistema)
-    return s ? acharEspecie(s, f.dados)?.nome : undefined
+    if (!s) return undefined
+    try { return resumoOrigem(calcularOrigem(s, f.dados)) || acharEspecie(s, f.dados)?.nome } catch { return undefined }
   }
 </script>
 
