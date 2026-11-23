@@ -206,6 +206,7 @@ A configuração fica num arquivo `servidor/config.json`, que é opcional. Copie
   - **Cadastro:** aberto (qualquer um da rede cria conta), só com convite (o app pede um código de 8 letras, que vale uma vez) ou fechado.
   - **Convites:** gere um código para cada pessoa, com validade de 1 a 30 dias.
   - **Contas:** redefinir a senha de quem esqueceu (funciona mesmo sem e-mail), bloquear (desconecta na hora), dar ou tirar administração e excluir. O servidor nunca fica sem pelo menos uma administração.
+- **Esqueceu a senha da administração (e não tem e-mail)?** No computador do servidor, na pasta `servidor/`, rode `npm run senha`. Ele mostra as contas, pergunta qual e a senha nova. Funciona com o servidor ligado ou desligado.
 
 ### Ligar o e-mail com o Gmail
 
