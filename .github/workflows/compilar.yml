@@ -106,7 +106,8 @@ jobs:
         run: echo "tag=v$(node -p "require('./app/package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with: { path: arquivos, merge-multiple: true }
-      - run: ls -la arquivos
+      - name: Juntar os instaladores numa pasta só
+        run: find arquivos -mindepth 2 -type f -exec mv {} arquivos/ \; && ls -la arquivos
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.versao.outputs.tag }}
