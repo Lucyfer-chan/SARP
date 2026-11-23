@@ -103,23 +103,44 @@ export class ErroServidor extends Error {
   constructor(public status: number, mensagem: string) { super(mensagem) }
 }
 
+/**
+ * Arruma o endereço do servidor digitado pela pessoa.
+ * "192.168.0.10:2277" vira "http://192.168.0.10:2277". Sem o http://, o app
+ * instalado trataria o endereço como um caminho dentro dele mesmo.
+ */
+export function normalizarServidor(endereco: string): string {
+  let s = endereco.trim().replace(/\s+/g, '').replace(/\/+$/, '')
+  if (!s) return s
+  if (!/^https?:\/\//i.test(s)) s = 'http://' + s.replace(/^\/+/, '')
+  return s
+}
+
+const NAO_E_SARP = 'Esse endereço não respondeu como um servidor do SARP. Confira o endereço que o servidor mostra ao ligar (ex.: http://192.168.0.10:2277).'
+
 export async function chamar<T>(servidor: string, metodo: string, caminho: string,
                                 corpo?: unknown, token?: string): Promise<T> {
+  const base = normalizarServidor(servidor)
+  let url: URL
+  try { url = new URL(base + caminho) } catch { throw new ErroServidor(0, NAO_E_SARP) }
   let r: Response
   try {
-    r = await buscar(servidor.replace(/\/+$/, '') + caminho, {
+    r = await buscar(url.href, {
       method: metodo,
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
     })
   } catch {
-    throw new ErroServidor(0, 'Não foi possível falar com o servidor. Confira o endereço e se ele está ligado.')
+    throw new ErroServidor(0, 'Não foi possível falar com o servidor. Confira o endereço, se ele está ligado e se o aparelho está na mesma rede.')
   }
-  let json: unknown = null
-  try { json = await r.json() } catch { /* resposta sem JSON */ }
+  const texto = await r.text().catch(() => '')
+  let json: unknown = undefined
+  try { json = texto ? JSON.parse(texto) : undefined } catch { /* não é JSON */ }
   if (!r.ok) {
-    const msg = (json as { erro?: string } | null)?.erro ?? `O servidor respondeu com erro ${r.status}.`
-    throw new ErroServidor(r.status, msg)
+    const msg = (json as { erro?: string } | undefined)?.erro
+    if (msg) throw new ErroServidor(r.status, msg)
+    throw new ErroServidor(r.status, r.status === 404 || r.status === 405 ? NAO_E_SARP : `O servidor respondeu com erro ${r.status}.`)
   }
+  // Resposta 200 que não é JSON (ex.: uma página HTML): não é o servidor do SARP.
+  if (json === undefined || json === null || typeof json !== 'object') throw new ErroServidor(r.status, NAO_E_SARP)
   return json as T
 }

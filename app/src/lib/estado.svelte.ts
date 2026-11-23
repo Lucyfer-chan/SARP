@@ -4,7 +4,7 @@ import { lerPacoteYaml, pacotesEmbutidos } from './motor/catalogo'
 import { resolver } from './motor/pacotes'
 import type { Ficha, Pacote, Sistema } from './motor/tipos'
 import { validar } from './motor/validar'
-import { chamar, ErroServidor, planejar, type Apagada, type Conta, type FichaLocal, type FichaRemota } from './sync'
+import { chamar, ErroServidor, normalizarServidor, planejar, type Apagada, type Conta, type FichaLocal, type FichaRemota } from './sync'
 
 const CHAVE_FICHAS = 'sarp.fichas.v1'
 const CHAVE_PACOTES = 'sarp.pacotes.v1'
@@ -208,7 +208,10 @@ class Estado {
   // Conta e sincronização
   // -------------------------------------------------------------------
   async entrar(servidor: string, usuario: string, senha: string, lembrar: boolean, criar: boolean) {
-    servidor = servidor.trim().replace(/\/+$/, '')
+    servidor = normalizarServidor(servidor)
+    // confere antes se o endereço é mesmo um servidor do SARP
+    const saude = await chamar<{ nome?: string }>(servidor, 'GET', '/api/saude')
+    if (saude.nome !== 'SARP') throw new ErroServidor(0, 'Esse endereço respondeu, mas não é um servidor do SARP.')
     const r = await chamar<{ token: string; usuario: string; expira: number }>(
       servidor, 'POST', criar ? '/api/cadastro' : '/api/entrar', { usuario, senha, lembrar })
     this.conta = { servidor, usuario: r.usuario, token: r.token, expira: r.expira }

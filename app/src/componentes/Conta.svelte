@@ -92,7 +92,8 @@
     </p>
     <label class="campo"><span>Endereço do servidor</span>
       <input bind:value={servidor} required inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"
-             placeholder="http://192.168.0.10:2277" />
+             placeholder="192.168.0.10:2277" />
+      <span class="pequeno mudo">O endereço que o servidor mostra ao ligar. O <code>http://</code> é opcional.</span>
     </label>
     <label class="campo"><span>Usuário</span>
       <input bind:value={usuario} required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" />

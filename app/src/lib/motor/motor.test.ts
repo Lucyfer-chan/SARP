@@ -97,7 +97,7 @@ describe('Dano agravado', () => {
 })
 
 // ---------------------------------------------------------------------
-import { planejar, type FichaLocal } from '../sync'
+import { chamar, normalizarServidor, planejar, type FichaLocal } from '../sync'
 describe('Sincronização (a versão mais nova vence)', () => {
   const f = (id: string, atualizada: number, nome = id, pendente = false): FichaLocal =>
     ({ id, atualizada, pendente, dados: { ficha: { sistema: 'aerthe', nome }, atributos: {} } })
@@ -152,5 +152,22 @@ describe('Mestre e jogador mudando a mesma ficha', () => {
     const aqui: FichaLocal = { id: 'v', atualizada: 100, base, dados: dados('Vex', 100) }
     const p = planejar([aqui], [], [{ id: 'v', atualizada: 200, apagada: false, dados: dados('Vex', 400) }])
     expect([p.fichas[0].dados.estado?.dano, p.enviar.length]).toEqual([{ tronco: 400 }, 0])
+  })
+})
+
+describe('Endereço do servidor', () => {
+  it('completa o http:// e tira espaços e barras', () => {
+    expect(normalizarServidor(' 192.168.0.10:2277/ ')).toBe('http://192.168.0.10:2277')
+    expect(normalizarServidor('http://192.168.0.10:2277')).toBe('http://192.168.0.10:2277')
+    expect(normalizarServidor('HTTPS://mesa.exemplo.com')).toBe('HTTPS://mesa.exemplo.com')
+  })
+  it('página que não é do SARP vira mensagem clara, não "null"', async () => {
+    const original = globalThis.fetch
+    globalThis.fetch = (async () => new Response('<!doctype html><html></html>', { status: 200 })) as typeof fetch
+    try {
+      await expect(chamar('192.168.0.10:2277', 'POST', '/api/entrar', {})).rejects.toThrow(/não respondeu como um servidor do SARP/)
+    } finally {
+      globalThis.fetch = original
+    }
   })
 })
