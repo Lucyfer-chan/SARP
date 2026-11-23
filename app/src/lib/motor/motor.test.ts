@@ -6,6 +6,7 @@ import { parse } from 'yaml'
 import { grau } from './acerto'
 import { aplicarDano, calcular } from './ficha'
 import { avaliar } from './formula'
+import { gerarNpc, nomesEmGrupo } from './npc'
 import { mesclar, resolver } from './pacotes'
 import type { Ficha, Pacote } from './tipos'
 import { validar } from './validar'
@@ -81,6 +82,63 @@ describe('Ficha do Dany (igual ao sarp.py e à planilha)', () => {
     expect(c.energia).toMatchObject({ maxima: 50, porTurno: 20 })
     expect(c.armas.find((a) => a.item.id === 'wakizashi')?.porGrau).toEqual([150, 300, 450, 600, 1200])
     expect(c.armas.find((a) => a.item.id === 'adaga_arremesso')?.base).toBe(150)
+  })
+})
+
+describe('Inventário e carga', () => {
+  it('itens próprios, guardados e limite de carga (FOR × 5)', () => {
+    const f: Ficha = structuredClone(dany)
+    const antes = calcular(aerthe, f)
+    expect(antes.carga.limite).toBe(70)
+    f.itens_proprios = [{ id: 'proprio-bigorna', nome: 'Bigorna', tipo: 'comum', peso_kg: 40 }]
+    f.equipamento!.push({ item: 'proprio-bigorna', quantidade: 2 })
+    const c = calcular(aerthe, f)
+    expect(c.erros).toEqual([])
+    expect(c.pesoTotal).toBeCloseTo(antes.pesoTotal + 80)
+    expect(c.carga.sobrecarregado).toBe(true)
+    f.equipamento!.find((e) => e.item === 'proprio-bigorna')!.guardado = true
+    const g = calcular(aerthe, f)
+    expect(g.pesoTotal).toBeCloseTo(antes.pesoTotal)
+    expect(g.pesoGuardado).toBe(80)
+    expect(g.carga.sobrecarregado).toBe(false)
+  })
+  it('arma guardada sai da tabela de combate; armadura guardada não muda AGI', () => {
+    const f: Ficha = structuredClone(dany)
+    for (const e of f.equipamento!) if (e.item === 'wakizashi' || e.item === 'armadura_couro_fervido') e.guardado = true
+    const c = calcular(aerthe, f)
+    expect(c.armas.some((a) => a.item.id === 'wakizashi')).toBe(false)
+    expect(c.totais.AGI).toBe(21)
+  })
+})
+
+describe('NPCs rápidos', () => {
+  let semente = 1
+  const rng = () => ((semente = (semente * 16807) % 2147483647) / 2147483647)
+  it('guarda comum de Aerthe: pontos da criação, perícias e itens do cenário', () => {
+    const f = gerarNpc(aerthe, { nome: 'Guarda', modelo: 'guarda', nivel: 'comum', especie: '*', mesa: 'm1', rng })
+    const soma = Object.values(f.atributos).reduce((a, b) => a + b, 0)
+    expect(soma).toBe(5 * 9 + 60)
+    expect(Object.values(f.pericias!).reduce((a, b) => a + b, 0)).toBe(120)
+    expect(Object.keys(f.pericias!)).toContain('combate')
+    expect(f.equipamento).toEqual([{ item: 'armadura_couro_fervido', equipado: true }, { item: 'wakizashi', equipado: true }])
+    expect(f.ficha.mesa).toBe('m1')
+    const c = calcular(aerthe, f)
+    expect(c.erros).toEqual([])
+    expect(c.especie).toBeTruthy()
+    // foco em FOR/CON/AGI: cada um acima de qualquer atributo fora do foco
+    const menorFoco = Math.min(f.atributos.FOR, f.atributos.CON, f.atributos.AGI)
+    expect(menorFoco).toBeGreaterThan(Math.max(f.atributos.INT, f.atributos.CAR, f.atributos.SOC))
+  })
+  it('nível multiplica os pontos; sem modelo = NPC em branco', () => {
+    const f = gerarNpc(aerthe, { nome: 'Chefe', modelo: 'bandido', nivel: 'veterano', rng })
+    expect(Object.values(f.atributos).reduce((a, b) => a + b, 0)).toBe(45 + 120)
+    expect(Object.values(f.pericias!).reduce((a, b) => a + b, 0)).toBe(240)
+    const v = gerarNpc(aerthe, { nome: '', rng })
+    expect(v.ficha.nome).toBe('NPC')
+    expect(Object.values(v.atributos).every((x) => x === 0)).toBe(true)
+  })
+  it('nomes em grupo não repetem', () => {
+    expect(nomesEmGrupo('Goblin', 3, ['Goblin', 'Goblin 3'])).toEqual(['Goblin 2', 'Goblin 4', 'Goblin 5'])
   })
 })
 

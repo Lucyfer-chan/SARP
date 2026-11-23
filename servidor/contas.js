@@ -49,6 +49,7 @@ export function criarRotasConta(db, ctx) {
     exportarMesas: db.prepare(`SELECT m.id, m.nome, (m.mestre_id = ?) AS sou_mestre FROM mesas m
                                JOIN membros mb ON mb.mesa_id = m.id WHERE mb.usuario_id = ?`),
     exportarRolagens: db.prepare('SELECT mesa_id, quando, secreta, dados FROM rolagens WHERE usuario_id = ? ORDER BY id'),
+    exportarNotas: db.prepare('SELECT mesa_id, titulo, texto, privada, criada, atualizada FROM notas WHERE autor_id = ? ORDER BY id'),
     // administração
     listaUsuarios: db.prepare(`SELECT u.id, u.usuario, u.nome, u.email, u.email_confirmado, u.admin, u.bloqueado, u.criado,
                                  (SELECT max(ultimo_uso) FROM sessoes s WHERE s.usuario_id = u.id) AS ultimo_acesso,
@@ -245,6 +246,8 @@ export function criarRotasConta(db, ctx) {
         fichas: q.exportarFichas.all(eu.id).map((f) => ({ id: f.id, atualizada: f.atualizada, dados: JSON.parse(f.dados) })),
         mesas: q.exportarMesas.all(eu.id, eu.id).map((x) => ({ id: x.id, nome: x.nome, souMestre: !!x.sou_mestre })),
         rolagens: q.exportarRolagens.all(eu.id).map((r) => ({ mesa: r.mesa_id, quando: new Date(r.quando).toISOString(), secreta: !!r.secreta, ...JSON.parse(r.dados) })),
+        notas: q.exportarNotas.all(eu.id).map((n) => ({ mesa: n.mesa_id, titulo: n.titulo, texto: n.texto, privada: !!n.privada,
+          criada: new Date(n.criada).toISOString(), atualizada: new Date(n.atualizada).toISOString() })),
       }
       return { status: 200, corpo: dados }
     }

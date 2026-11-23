@@ -69,11 +69,19 @@ export interface Sistema {
   especies?: Especie[]
   povos?: string[]
   itens?: Item[]
+  moedas?: { nome?: string; unidades: string[] }
+  raridades?: string[]
   [chave: string]: unknown
 }
 
 export interface Bonus { alvo: string; valor: number; origem?: string }
-export interface ItemEquipado { item: string; equipado?: boolean; quantidade?: number }
+export interface ItemEquipado {
+  item: string
+  equipado?: boolean
+  quantidade?: number
+  guardado?: boolean   // fora do corpo (baú, carroça, casa): não pesa na carga
+  nota?: string
+}
 
 /** Ficha de personagem — mesmo formato do arquivo fichas/*.yaml. */
 export interface Ficha {
@@ -96,6 +104,8 @@ export interface Ficha {
   bonus?: Bonus[]
   pericias?: Record<string, number>
   equipamento?: ItemEquipado[]
+  itens_proprios?: Item[]          // itens criados só nesta ficha
+  dinheiro?: Record<string, number> // quantidade por unidade de moeda
   estado?: {
     dano?: Record<string, number>
     agravado?: Record<string, number>

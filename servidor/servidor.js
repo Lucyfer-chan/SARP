@@ -136,6 +136,18 @@ export function abrirBanco(arquivo = ARQ_DADOS) {
       nota       TEXT,
       usado_por  INTEGER REFERENCES usuarios(id) ON DELETE SET NULL
     );
+    CREATE TABLE IF NOT EXISTS notas (
+      id         INTEGER PRIMARY KEY,
+      mesa_id    TEXT NOT NULL REFERENCES mesas(id) ON DELETE CASCADE,
+      autor_id   INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+      titulo     TEXT NOT NULL,
+      texto      TEXT NOT NULL,
+      privada    INTEGER NOT NULL DEFAULT 0,   -- 1 = só o mestre vê
+      fixada     INTEGER NOT NULL DEFAULT 0,
+      criada     INTEGER NOT NULL,
+      atualizada INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS notas_mesa ON notas (mesa_id);
     CREATE TABLE IF NOT EXISTS config (
       chave TEXT PRIMARY KEY,
       valor TEXT NOT NULL
@@ -224,6 +236,15 @@ export function criarApi(db, opcoes = {}) {
                               ON CONFLICT (mesa_id, pacote_id) DO UPDATE SET
                                 nome = excluded.nome, texto = excluded.texto, atualizado = excluded.atualizado`),
     apagarPacote: db.prepare('DELETE FROM pacotes_mesa WHERE mesa_id = ? AND pacote_id = ?'),
+    notasDaMesa: db.prepare(`SELECT n.*, u.usuario AS autor FROM notas n LEFT JOIN usuarios u ON u.id = n.autor_id
+                             WHERE n.mesa_id = ? AND (n.privada = 0 OR ? = 1) ORDER BY n.fixada DESC, n.atualizada DESC`),
+    nota: db.prepare(`SELECT n.*, u.usuario AS autor FROM notas n LEFT JOIN usuarios u ON u.id = n.autor_id
+                      WHERE n.mesa_id = ? AND n.id = ?`),
+    criarNota: db.prepare(`INSERT INTO notas (mesa_id, autor_id, titulo, texto, privada, fixada, criada, atualizada)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`),
+    mudarNota: db.prepare('UPDATE notas SET titulo = ?, texto = ?, privada = ?, fixada = ?, atualizada = ? WHERE id = ?'),
+    apagarNota: db.prepare('DELETE FROM notas WHERE id = ?'),
+    resumoNotas: db.prepare(`SELECT COUNT(*) AS n, MAX(atualizada) AS ultima FROM notas WHERE mesa_id = ? AND (privada = 0 OR ? = 1)`),
     usuarioId: db.prepare('SELECT id FROM usuarios WHERE usuario = ?'),
     fichaNaMesa: db.prepare(`SELECT f.usuario_id, f.id, f.atualizada, f.dados FROM fichas f
                              JOIN usuarios u ON u.id = f.usuario_id
@@ -453,7 +474,9 @@ export function criarApi(db, opcoes = {}) {
         const fichas = souMestre
           ? q.fichasDaMesa.all(mid).map((f) => ({ id: f.id, dono: f.dono, atualizada: f.atualizada, dados: JSON.parse(f.dados) }))
           : undefined
-        return { status: 200, corpo: { agora: Date.now(), rolagens, combate: c ? JSON.parse(c.dados) : null, fichas, pessoas: pessoasDe(mid) } }
+        const rn = q.resumoNotas.get(mid, souMestre ? 1 : 0)
+        return { status: 200, corpo: { agora: Date.now(), rolagens, combate: c ? JSON.parse(c.dados) : null, fichas, pessoas: pessoasDe(mid),
+                                       notas: { quantas: rn.n, ultima: rn.ultima ?? 0 } } }
       }
       if (metodo === 'POST' && resto === '/rolagens') {
         const m = pegarMesa(mid, false)
@@ -513,6 +536,46 @@ export function criarApi(db, opcoes = {}) {
         pegarMesa(mid, true)
         const fichas = q.fichasDaMesa.all(mid).map((f) => ({ id: f.id, dono: f.dono, atualizada: f.atualizada, dados: JSON.parse(f.dados) }))
         return { status: 200, corpo: { agora: Date.now(), fichas } }
+      }
+      // ---- diário: notas da mesa ----
+      // Todos da mesa leem e escrevem as notas abertas; as privadas são só do mestre.
+      // Editar ou apagar: quem escreveu ou o mestre.
+      const notaParaCliente = (n) => ({ id: n.id, titulo: n.titulo, texto: n.texto, privada: !!n.privada, fixada: !!n.fixada,
+                                        autor: n.autor ?? null, criada: n.criada, atualizada: n.atualizada })
+      const lerNota = (m, d, antiga) => {
+        const titulo = String(d?.titulo ?? antiga?.titulo ?? '').trim().slice(0, 120)
+        const texto = String(d?.texto ?? antiga?.texto ?? '').slice(0, 50_000)
+        if (!titulo && !texto.trim()) throw new ErroHttp(400, 'A nota está vazia.')
+        const mestre = m.mestre_id === quem.id
+        const privada = d && 'privada' in d ? !!d.privada : !!antiga?.privada
+        if (privada && !mestre) throw new ErroHttp(403, 'Só o mestre escreve notas privadas.')
+        const fixada = d && 'fixada' in d ? !!d.fixada : !!antiga?.fixada
+        return { titulo: titulo || texto.trim().split('\n')[0].slice(0, 60), texto, privada: privada ? 1 : 0, fixada: fixada ? 1 : 0 }
+      }
+      if (metodo === 'GET' && resto === '/notas') {
+        const m = pegarMesa(mid, false)
+        return { status: 200, corpo: { notas: q.notasDaMesa.all(mid, m.mestre_id === quem.id ? 1 : 0).map(notaParaCliente) } }
+      }
+      if (metodo === 'POST' && resto === '/notas') {
+        const m = pegarMesa(mid, false)
+        const n = lerNota(m, corpo, null)
+        const agora = Date.now()
+        const r = q.criarNota.run(mid, quem.id, n.titulo, n.texto, n.privada, n.fixada, agora, agora)
+        return { status: 201, corpo: { nota: notaParaCliente(q.nota.get(mid, Number(r.lastInsertRowid))) } }
+      }
+      if ((r = /^\/notas\/(\d+)$/.exec(resto)) && (metodo === 'PATCH' || metodo === 'DELETE')) {
+        const m = pegarMesa(mid, false)
+        const mestre = m.mestre_id === quem.id
+        const antiga = q.nota.get(mid, Number(r[1]))
+        if (!antiga || (antiga.privada && !mestre)) throw new ErroHttp(404, 'Nota não encontrada.')
+        if (!mestre && antiga.autor_id !== quem.id) throw new ErroHttp(403, 'Só quem escreveu a nota ou o mestre pode mudar.')
+        if (metodo === 'DELETE') { q.apagarNota.run(antiga.id); return { status: 200, corpo: { ok: true } } }
+        // alguém mudou a nota depois que esta pessoa abriu: devolve a versão atual
+        if (corpo?.base !== undefined && Number(corpo.base) !== antiga.atualizada)
+          return { status: 409, corpo: { erro: 'Esta nota mudou enquanto você editava.', nota: notaParaCliente(antiga) } }
+        const n = lerNota(m, corpo, antiga)
+        q.mudarNota.run(n.titulo, n.texto, n.privada, n.fixada, Math.max(Date.now(), antiga.atualizada + 1), antiga.id)
+        return { status: 200, corpo: { nota: notaParaCliente(q.nota.get(mid, antiga.id)) } }
       }
       if (metodo === 'GET' && resto === '/pacotes') {
         pegarMesa(mid, false)

@@ -42,6 +42,11 @@ export interface Rolagem {
 export interface ParticipanteCombate {
   chave: string; nome: string; dono: string; npc: boolean; grau: string; grauNome: string; d20: number; nivel: number
 }
+export interface Nota {
+  id: number; titulo: string; texto: string; privada: boolean; fixada: boolean
+  autor: string | null; criada: number; atualizada: number
+}
+export interface NovaNota { titulo: string; texto: string; privada?: boolean; fixada?: boolean }
 export interface Combate { rodada: number; vez: number; ordem: ParticipanteCombate[] }
 export type DeltaEstado = { dano?: Record<string, number>; agravado?: Record<string, number>; energia_gasta?: number }
 
@@ -173,6 +178,21 @@ class Estado {
     const nome = (f.dados.ficha.nome || 'ficha').toLowerCase().normalize('NFD')
       .replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
     return { nome: `${nome || 'ficha'}.yaml`, texto: stringify(f.dados) }
+  }
+
+  /** ids dos pacotes que vêm com o app. */
+  readonly idsEmbutidos = new Set(pacotesEmbutidos().map((p) => p.pacote.id))
+
+  /** Grava um pacote editado na oficina (substitui o de mesmo id). */
+  salvarPacote(p: Pacote) {
+    this.importarPacote(stringify(p, { lineWidth: 0 }))
+  }
+
+  pacoteEmYaml(id: string): { nome: string; texto: string } | undefined {
+    const p = this.catalogo.get(id)
+    if (!p) return undefined
+    const salvo = this.importados.find((x) => { try { return lerPacoteYaml(x.texto).pacote.id === id } catch { return false } })
+    return { nome: `${id}.yaml`, texto: salvo?.texto ?? stringify(p, { lineWidth: 0 }) }
   }
 
   importarPacote(texto: string): string {
@@ -449,8 +469,33 @@ class Estado {
     return this.api<{ agora: number; fichas: FichaDaMesa[] }>('GET', `/api/mesas/${id}/fichas`)
   }
   estadoMesa(id: string, desde: number) {
-    return this.api<{ agora: number; rolagens: Rolagem[]; combate: Combate | null; fichas?: FichaDaMesa[]; pessoas?: Record<string, Pessoa> }>(
+    return this.api<{ agora: number; rolagens: Rolagem[]; combate: Combate | null; fichas?: FichaDaMesa[]; pessoas?: Record<string, Pessoa>
+                      notas?: { quantas: number; ultima: number } }>(
       'GET', `/api/mesas/${id}/estado?desde=${desde}`)
+  }
+
+  // ----- diário da mesa -----
+  /** Notas da mesa. Sem conexão, devolve a última cópia guardada no aparelho. */
+  async notasDaMesa(id: string): Promise<{ notas: Nota[]; offline: boolean }> {
+    const chave = `sarp.notas.${id}`
+    try {
+      const { notas } = await this.api<{ notas: Nota[] }>('GET', `/api/mesas/${id}/notas`)
+      gravar(chave, notas)
+      return { notas, offline: false }
+    } catch (e) {
+      if (e instanceof ErroServidor && e.status > 0 && e.status !== 503) throw e
+      return { notas: ler<Nota[]>(chave, []), offline: true }
+    }
+  }
+  async criarNota(id: string, n: NovaNota) {
+    return (await this.api<{ nota: Nota }>('POST', `/api/mesas/${id}/notas`, n)).nota
+  }
+  /** base = "atualizada" da versão que a pessoa abriu; se mudou no servidor, dá erro 409. */
+  async mudarNota(id: string, nid: number, n: Partial<NovaNota>, base?: number) {
+    return (await this.api<{ nota: Nota }>('PATCH', `/api/mesas/${id}/notas/${nid}`, { ...n, base })).nota
+  }
+  async apagarNota(id: string, nid: number) {
+    await this.api('DELETE', `/api/mesas/${id}/notas/${nid}`)
   }
   async publicarRolagem(mesaId: string, r: Rolagem, secreta = false) {
     if (!this.conta) return

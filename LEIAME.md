@@ -116,6 +116,29 @@ Onde fica cada coisa:
 
 As fichas ficam guardadas no navegador do aparelho. Use **Exportar** para tirar uma cópia em YAML, que também funciona com o `sarp.py`.
 
+### Itens e carga
+
+Na aba **Itens** da ficha:
+- **Adicionar item do sistema** traz os itens do pacote, separados por tipo. **Criar item** faz um item só desta ficha (nome, peso, tipo, dano…). Ele aparece com a etiqueta "próprio" e some quando é removido.
+- Cada item fica **Equipado**, **Carregando** ou **Guardado**. Guardado (baú, carroça, casa) não pesa na carga e não aparece no combate; armadura guardada não muda a AGI.
+- A barra de **carga** compara o peso carregado com o derivado `carga_kg` (FOR × 5 no Core). Acima do limite, aparece o aviso "Sobrecarregado"; a penalidade fica com o mestre.
+- **Dinheiro:** se o cenário tem `moedas` (Aerthe: Koronan), aparece um campo para cada moeda.
+- Cada item tem uma **nota** livre (ex.: "7 virotes", "emprestado do Bob").
+
+Na ficha YAML, isso vira `itens_proprios`, `dinheiro` e os campos `guardado` e `nota` no `equipamento`.
+
+### Oficina: editar pacotes sem YAML
+
+Em **Sistemas**, **Criar pacote** faz um cenário (que herda de outro) ou um módulo. **Editar** abre a oficina de qualquer pacote, com abas:
+- **Geral:** nome, versão, de quem herda e módulos ligados.
+- **Regras:** valores iniciais, pontos de criação e dano base. Campo vazio = usa o herdado.
+- **Listas:** povos, raridades e moedas.
+- **Espécies** (com subespécies e a soma dos bônus conferida na hora), **Atributos**, **Perícias**, **Itens** (os campos mudam com o tipo), **Valores derivados** (a fórmula é testada enquanto você digita), **Tipos de dano**, **Ações de combate**, **Modelos de NPC** e **Condições**.
+
+Cada item mostra se é **herdado**, **novo**, **alterado** ou **removido**. O pacote guarda só a diferença: mudar o nome de uma perícia herdada grava `{id: combate, nome: Luta}`, e remover grava `{id: arcanismo, remover: true}`. "Desfazer mudança" e "Restaurar" voltam ao herdado. Os erros de validação aparecem no topo da oficina.
+
+Os pacotes editados ficam no aparelho. **Baixar YAML** gera o arquivo, que pode ir para a pasta `pacotes/` ou para uma mesa. Editar um pacote que vem com o app cria uma cópia sua com o mesmo id; "Voltar ao original" apaga a cópia. A Tabela de Acerto e as anatomias ainda se editam só no YAML.
+
 ## Apps instalados: Android, Windows e Linux
 
 O mesmo app vira programa de desktop (Tauri) e app de Android (Capacitor). Nas duas formas ele já vem dentro do instalador e funciona totalmente sem internet. As fichas ficam no aparelho, e o servidor da mesa é opcional.
@@ -257,7 +280,15 @@ Com a conta conectada, o rodapé da lista ganha o link **Mesas**.
 
 O mestre manda só a diferença ("+300 de dano no tronco"), nunca a ficha inteira. Por isso, se o jogador também mexer na ficha ao mesmo tempo, mesmo sem conexão, nada se perde. O dano e a energia dos dois lados se somam, e o resto da ficha fica com a versão mais nova.
 
-**NPCs:** no painel, "Novo NPC" cria uma ficha do mestre já ligada à mesa e abre o editor para preencher. "Duplicar" cria cópias numeradas ("Goblin 2", "Goblin 3"…), com a saúde cheia.
+**NPCs:** no painel, **Novo NPC** abre um formulário:
+- **Modelo** (Guarda, Soldado, Bandido, Mercador…): os pontos de atributo e perícia seguem a criação de personagem do sistema, multiplicados pelo **nível** (Fraco 0,5 · Comum 1 · Experiente 1,5 · Veterano 2 · Lendário 3). Os atributos principais do modelo recebem mais pontos, e os itens do cenário já vêm equipados.
+- **Espécie:** nenhuma, uma escolhida ou sorteada (a subespécie é sorteada).
+- **Quantos:** cria um grupo de uma vez ("Guarda", "Guarda 2", "Guarda 3"…).
+- **Em branco:** cria a ficha vazia e abre o editor, como antes.
+
+Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cenário acrescenta os itens. Dá para criar os seus na oficina. "Duplicar" continua fazendo cópias numeradas com a saúde cheia.
+
+**Diário:** o botão **Diário** na tela da mesa abre as notas da campanha. Todos da mesa leem e escrevem; quem escreveu ou o mestre editam e apagam. O mestre pode marcar uma nota como **privada** (só ele vê) e **fixar** notas no topo. Se duas pessoas editarem a mesma nota, quem salvar por último é avisado e escolhe se fica com o próprio texto. Sem conexão, o diário mostra a última cópia guardada.
 
 **Iniciativa:** "Rolar iniciativa" rola a perícia Iniciativa de todos os personagens da mesa, NPCs incluídos, e monta a ordem:
 - quem tira o maior grau vai primeiro;
@@ -267,8 +298,8 @@ O mestre manda só a diferença ("+300 de dano no tronco"), nunca a ficha inteir
 "Próxima vez" passa para o seguinte e, ao fim da ordem, começa a próxima rodada. Com "Recuperar energia no começo da vez" marcado, cada personagem recupera a energia de um turno quando chega a vez dele. Os jogadores veem a ordem e de quem é a vez.
 
 Quem pode fazer o quê:
-- **Só o mestre:** o painel com os personagens, dano e energia nas fichas, NPCs, iniciativa, rolagens secretas, pacotes, código, remover jogadores e apagar a mesa.
-- **O jogador:** edita a própria ficha, vê a iniciativa e o histórico, e pode sair da mesa quando quiser.
+- **Só o mestre:** o painel com os personagens, dano e energia nas fichas, NPCs, iniciativa, rolagens secretas, notas privadas, pacotes, código, remover jogadores e apagar a mesa.
+- **O jogador:** edita a própria ficha, vê a iniciativa e o histórico, escreve no diário e pode sair da mesa quando quiser.
 
 As rolagens são feitas no aparelho de quem rola. Numa mesa entre amigos isso basta, mas não é à prova de quem quiser trapacear mexendo no navegador.
 

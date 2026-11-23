@@ -192,6 +192,20 @@ def validar(sistema):
         for m in it.get("membros", []):
             if m not in membros:
                 erros.append(f"Item {it['id']}: membro '{m}' não existe")
+
+    # Modelos de NPC: referências a siglas, perícias e itens
+    pericias = {p["id"] for p in sistema["pericias"]}
+    itens = {i["id"] for i in sistema.get("itens", [])}
+    for mo in sistema.get("modelos_npc", []):
+        for x in mo.get("atributos", []):
+            if x not in siglas:
+                avisos.append(f"Modelo de NPC {mo['id']}: atributo '{x}' não existe")
+        for x in mo.get("pericias", []):
+            if x not in pericias:
+                avisos.append(f"Modelo de NPC {mo['id']}: perícia '{x}' não existe")
+        for x in mo.get("itens", []):
+            if x not in itens:
+                avisos.append(f"Modelo de NPC {mo['id']}: item '{x}' não existe")
     return erros, avisos
 
 
@@ -214,7 +228,7 @@ def calcular_ficha(caminho):
     dados = yaml.safe_load(Path(caminho).read_text(encoding="utf-8"))
     cab = dados["ficha"]
     sistema = resolver(cab["sistema"])
-    itens = {i["id"]: i for i in sistema.get("itens", [])}
+    itens = {i["id"]: i for i in sistema.get("itens", []) + dados.get("itens_proprios", [])}
     especie = achar_especie(sistema, cab)
 
     # Atributos: base + bônus + espécie + armaduras equipadas
@@ -229,7 +243,7 @@ def calcular_ficha(caminho):
         it = itens.get(eq["item"])
         if it is None:
             raise SystemExit(f"Item não existe no sistema: {eq['item']}")
-        if eq.get("equipado") and "mod_agilidade" in it:
+        if eq.get("equipado") and not eq.get("guardado") and "mod_agilidade" in it:
             totais["AGI"] += it["mod_agilidade"]
 
     print(f"\n{cab['nome']} — {sistema['pacote']['nome']} — {especie['nome']}\n")
@@ -269,7 +283,7 @@ def calcular_ficha(caminho):
     print("  " + " " * 22 + "Base    25%   50%   75%  100%  CRIT")
     for eq in dados.get("equipamento", []):
         it = itens[eq["item"]]
-        if it.get("tipo") == "arma":
+        if it.get("tipo") == "arma" and not eq.get("guardado"):
             b = base_mod * it["mod_dano"]
             cols = "".join(f"{b * graus[g]:>6.0f}" for g in GRAUS_LIMIAR)
             print(f"  {it['nome']:<22}{b:>4.0f} {cols}")

@@ -3,18 +3,22 @@
   //   #/                       lista de fichas
   //   #/ficha/<id>/<aba>       editor
   //   #/sistemas               pacotes instalados
+  //   #/pacote/<id>/<parte>    oficina: editar um pacote por formulário
   //   #/conta                  entrar / minha conta
   //   #/admin                  administração do servidor
   //   #/mesas                  mesas da conta
   //   #/mesa/<id>              mesa ao vivo (iniciativa, rolagens; painel para o mestre)
+  //   #/mesa/<id>/diario       notas da mesa
   import { onMount } from 'svelte'
   import Admin from './componentes/Admin.svelte'
   import Avatar from './componentes/Avatar.svelte'
   import Conta from './componentes/Conta.svelte'
+  import Diario from './componentes/Diario.svelte'
   import Editor from './componentes/Editor.svelte'
   import Lista from './componentes/Lista.svelte'
   import Mesas from './componentes/Mesas.svelte'
   import MesaAoVivo from './componentes/MesaAoVivo.svelte'
+  import Oficina from './componentes/Oficina.svelte'
   import Sistemas from './componentes/Sistemas.svelte'
   import { estado } from './lib/estado.svelte'
 
@@ -32,8 +36,12 @@
     {#key partes[1]}
       <Editor id={partes[1]} aba={partes[2] ?? 'personagem'} {irPara} />
     {/key}
+  {:else if partes[0] === 'mesa' && partes[1] && partes[2] === 'diario'}
+    {#key partes[1]}<Diario id={partes[1]} {irPara} />{/key}
   {:else if partes[0] === 'mesa' && partes[1]}
     {#key partes[1]}<MesaAoVivo id={partes[1]} {irPara} />{/key}
+  {:else if partes[0] === 'pacote' && partes[1]}
+    {#key partes[1]}<Oficina id={decodeURIComponent(partes[1])} secaoAtual={partes[2] ?? 'geral'} {irPara} />{/key}
   {:else if partes[0] === 'mesas'}
     <Mesas {irPara} />
   {:else if partes[0] === 'admin'}

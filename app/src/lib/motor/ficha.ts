@@ -31,7 +31,9 @@ export interface FichaCalc {
   saude: MembroCalc[]
   energia: { maxima: number; gasta: number; restante: number; porTurno: number }
   armas: ArmaCalc[]
-  pesoTotal: number
+  pesoTotal: number      // o que o personagem carrega (sem os itens guardados)
+  pesoGuardado: number
+  carga: { limite: number; carregado: number; sobrecarregado: boolean }
   erros: string[]
 }
 
@@ -53,11 +55,16 @@ const limiares = (s: Sistema, nivel: number) => {
   return GRAUS_LIMIAR.map((g) => fx[g])
 }
 
+/** Itens do sistema + itens criados na própria ficha. */
+export function itensDaFicha(s: Sistema, f: Ficha): Map<string, Item> {
+  return new Map([...(s.itens ?? []), ...(f.itens_proprios ?? [])].map((i) => [i.id, i]))
+}
+
 export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const erros: string[] = []
-  const itens = new Map((s.itens ?? []).map((i) => [i.id, i]))
+  const itens = itensDaFicha(s, f)
   const especie = acharEspecie(s, f)
-  const equipados = (f.equipamento ?? []).filter((e) => e.equipado).map((e) => itens.get(e.item))
+  const equipados = (f.equipamento ?? []).filter((e) => e.equipado && !e.guardado).map((e) => itens.get(e.item))
 
   // Atributos: 1 + base + bônus + espécie + armaduras equipadas
   const iniAttr = s.atributo_valor_inicial ?? 1
@@ -107,17 +114,26 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const mult = GRAUS_LIMIAR.map((g) => s.graus.find((x) => x.id === g)?.multiplicador ?? 0)
   const armas: ArmaCalc[] = []
   let pesoTotal = 0
+  let pesoGuardado = 0
   for (const e of f.equipamento ?? []) {
     const it = itens.get(e.item)
     if (!it) { erros.push(`Item não existe no sistema: ${e.item}`); continue }
-    pesoTotal += (it.peso_kg ?? 0) * (e.quantidade ?? 1)
-    if (it.tipo === 'arma' && it.mod_dano !== undefined) {
+    const peso = (it.peso_kg ?? 0) * (e.quantidade ?? 1)
+    if (e.guardado) { pesoGuardado += peso; continue }
+    pesoTotal += peso
+    if (it.tipo === 'arma' && it.mod_dano !== undefined && !armas.some((a) => a.item.id === it.id)) {
       const base = s.dano.base_por_mod * it.mod_dano
       armas.push({ item: it, base, porGrau: mult.map((m) => base * m) })
     }
   }
 
-  return { especie, atributos, pericias, totais, derivados, anatomia, saude, energia, armas, pesoTotal, erros }
+  pesoTotal = Math.round(pesoTotal * 1000) / 1000
+  pesoGuardado = Math.round(pesoGuardado * 1000) / 1000
+  const limite = dv('carga_kg')
+  const carga = { limite, carregado: pesoTotal, sobrecarregado: limite > 0 && pesoTotal > limite }
+
+  return { especie, atributos, pericias, totais, derivados, anatomia, saude, energia, armas,
+           pesoTotal, pesoGuardado, carga, erros }
 }
 
 /** Aplica dano a um membro, separando o dano agravado (regra Core). */

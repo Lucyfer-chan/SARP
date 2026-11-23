@@ -6,6 +6,7 @@
   import { estado, type Combate, type DeltaEstado, type FichaDaMesa, type Pessoa, type Rolagem } from '../lib/estado.svelte'
   import { nomeGrau, rolar as rolarD20 } from '../lib/motor/acerto'
   import { calcular } from '../lib/motor/ficha'
+  import { gerarNpc, modelosNpc, nomesEmGrupo, NIVEIS_NPC } from '../lib/motor/npc'
   import type { Ficha, Sistema } from '../lib/motor/tipos'
   import Avatar from './Avatar.svelte'
   import CartaoFicha from './CartaoFicha.svelte'
@@ -21,6 +22,7 @@
   let pessoas = $state<Record<string, Pessoa>>({})
   const pessoa = (u: string): Pessoa => (u === estado.conta?.usuario ? estado.pessoa(u) : pessoas[u] ?? estado.pessoa(u, id))
   let combate = $state<Combate | null>(null)
+  let resumoNotas = $state<{ quantas: number; ultima: number } | null>(null)
   let ultimoId = 0
   let erro = $state('')
   let carregou = $state(false)
@@ -42,6 +44,7 @@
       combate = r.combate
       if (r.pessoas) pessoas = r.pessoas
       if (r.fichas) fichas = r.fichas
+      if (r.notas) resumoNotas = r.notas
       erro = ''
     } catch (e) {
       erro = (e as Error).message
@@ -58,7 +61,8 @@
   const cartoes = $derived(fichas.map((f) => {
     const s = estado.sistema(f.dados.ficha.sistema)
     return { f, s, c: s ? calcular(s, f.dados) : null, chave: `${f.dono}/${f.id}`, npc: f.dono === mesa?.mestre }
-  }))
+  }).sort((a, b) => Number(a.npc) - Number(b.npc) ||
+    a.f.dados.ficha.nome.localeCompare(b.f.dados.ficha.nome, 'pt-BR', { numeric: true })))
   const daVez = $derived(combate?.ordem[combate.vez]?.chave)
 
   // ---- rolagens feitas pelo mestre no painel ----
@@ -125,17 +129,29 @@
   let sistemaNpc = $state('')
   $effect(() => { if (!sistemaNpc && jogaveis.length) sistemaNpc = (jogaveis.find((j) => j.pacote.pacote.tipo === 'cenario') ?? jogaveis[0]).pacote.pacote.id })
   let nomeNpc = $state('')
+  let modeloNpc = $state('')
+  let nivelNpc = $state('comum')
+  let especieNpc = $state('')
+  let qtdNpc = $state(1)
+  let gerando = $state(false)
+  const sistemaDoNpc = $derived(sistemaNpc ? estado.sistema(sistemaNpc) : undefined)
+  const modelos = $derived(sistemaDoNpc ? modelosNpc(sistemaDoNpc) : [])
+  $effect(() => { void sistemaNpc; modeloNpc = ''; especieNpc = '' })
   function novoNpc() {
     const sid = sistemaNpc || jogaveis[0]?.pacote.pacote.id
     const s = sid ? estado.sistema(sid) : undefined
     if (!s) return
-    const fid = estado.criarFichaCom({
-      ficha: { sistema: sid!, nome: nomeNpc.trim() || 'NPC', anatomia: s.anatomias?.[0]?.id ?? 'humanoide', mesa: id },
-      atributos: Object.fromEntries(s.atributos.map((a) => [a.sigla, 0])),
-      bonus: [], pericias: {}, equipamento: [], estado: { dano: {}, agravado: {}, energia_gasta: 0 }, anotacoes: '',
-    })
+    const qtd = Math.max(1, Math.min(20, Math.floor(qtdNpc) || 1))
+    const base = nomeNpc.trim() || modelos.find((m) => m.id === modeloNpc)?.nome || 'NPC'
+    const nomes = qtd === 1 && !modeloNpc ? [base] : nomesEmGrupo(base, qtd, fichas.map((x) => x.dados.ficha.nome))
+    let ultimo = ''
+    for (const nome of nomes)
+      ultimo = estado.criarFichaCom(gerarNpc(s, { nome, modelo: modeloNpc, nivel: nivelNpc, especie: especieNpc, mesa: id }))
     nomeNpc = ''
-    irPara(`#/ficha/${fid}/atributos`)
+    if (!modeloNpc && qtd === 1) { irPara(`#/ficha/${ultimo}/atributos`); return }
+    gerando = false
+    estado.agendarSync(100)
+    setTimeout(buscar, 1500)
   }
   function duplicar(f: FichaDaMesa) {
     const base = f.dados.ficha.nome.replace(/\s+\d+$/, '')
@@ -160,6 +176,7 @@
     <h1>{mesa?.nome ?? 'Mesa'}</h1>
     <p class="mudo pequeno">{souMestre ? 'Você é o mestre' : `Mestre: ${mesa?.mestre ?? '?'}`}{erro ? '' : ' · ao vivo'}</p>
   </div>
+  <a class="botao" href="#/mesa/{id}/diario">Diário{resumoNotas?.quantas ? ` (${resumoNotas.quantas})` : ''}</a>
 </header>
 {#if erro}<p class="erro" role="alert">{erro}</p>{/if}
 
@@ -199,16 +216,48 @@
     <section>
       <div class="sec-topo">
         <h2>Personagens</h2>
-        <div class="novo-npc">
-          <input bind:value={nomeNpc} placeholder="Nome do NPC" aria-label="Nome do NPC" />
-          {#if jogaveis.length > 1}
-            <select bind:value={sistemaNpc} aria-label="Sistema do NPC">
-              {#each jogaveis as j (j.pacote.pacote.id)}<option value={j.pacote.pacote.id}>{j.pacote.pacote.nome}</option>{/each}
-            </select>
-          {/if}
-          <button onclick={novoNpc}>Novo NPC</button>
-        </div>
+        <button onclick={() => (gerando = !gerando)} aria-expanded={gerando}>Novo NPC</button>
       </div>
+      {#if gerando}
+        <form class="painel novo-npc" onsubmit={(e) => { e.preventDefault(); novoNpc() }}>
+          <label class="campo"><span>Nome</span>
+            <input bind:value={nomeNpc} placeholder={modelos.find((m) => m.id === modeloNpc)?.nome ?? 'NPC'} aria-label="Nome do NPC" /></label>
+          {#if jogaveis.length > 1}
+            <label class="campo"><span>Sistema</span>
+              <select bind:value={sistemaNpc} aria-label="Sistema do NPC">
+                {#each jogaveis as j (j.pacote.pacote.id)}<option value={j.pacote.pacote.id}>{j.pacote.pacote.nome}</option>{/each}
+              </select></label>
+          {/if}
+          <label class="campo"><span>Modelo</span>
+            <select bind:value={modeloNpc} aria-label="Modelo do NPC">
+              <option value="">Em branco (preencher à mão)</option>
+              {#each modelos as m (m.id)}<option value={m.id}>{m.nome}</option>{/each}
+            </select></label>
+          {#if modeloNpc}
+            <label class="campo"><span>Nível</span>
+              <select bind:value={nivelNpc} aria-label="Nível do NPC">
+                {#each NIVEIS_NPC as n}<option value={n.id}>{n.nome}</option>{/each}
+              </select></label>
+          {/if}
+          {#if sistemaDoNpc?.especies?.length}
+            <label class="campo"><span>Espécie</span>
+              <select bind:value={especieNpc} aria-label="Espécie do NPC">
+                <option value="">Nenhuma</option>
+                <option value="*">Sorteada</option>
+                {#each sistemaDoNpc.especies as e (e.id)}<option value={e.id}>{e.nome}</option>{/each}
+              </select></label>
+          {/if}
+          <label class="campo qtd"><span>Quantos</span>
+            <input type="number" min="1" max="20" bind:value={qtdNpc} aria-label="Quantos NPCs" /></label>
+          <div class="botoes">
+            <button class="primario" type="submit">{qtdNpc > 1 ? `Criar ${qtdNpc} NPCs` : 'Criar NPC'}</button>
+            <button class="sutil" type="button" onclick={() => (gerando = false)}>Cancelar</button>
+          </div>
+          <p class="pequeno mudo largo">{modeloNpc
+            ? 'Os pontos seguem a criação de personagem do sistema, multiplicados pelo nível. Dá para ajustar depois em Editar.'
+            : 'Em branco: a ficha abre para você preencher.'}</p>
+        </form>
+      {/if}
       {#if carregou && !cartoes.length}
         <p class="mudo">Nenhuma ficha nesta mesa ainda. Os jogadores entram com o código
           {#if mesa?.convite}<strong>{mesa.convite}</strong>{/if} e escolhem esta mesa na aba Personagem da ficha.</p>
@@ -260,6 +309,8 @@
 <style>
   header { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 0; }
   .titulo { flex: 1; }
+  .botao { border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.45rem 0.85rem; text-decoration: none;
+           color: var(--tinta); background: var(--papel); min-height: 2.5rem; display: inline-flex; align-items: center; }
   .voltar { font-size: 1.3rem; padding: 0.3rem 0.7rem; }
   .combate { margin-bottom: 1.25rem; display: grid; gap: 0.75rem; }
   .comb-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
@@ -278,9 +329,9 @@
   .corpo.com-fichas { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
   @media (max-width: 900px) { .corpo.com-fichas { grid-template-columns: minmax(0, 1fr); } }
   .sec-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
-  .novo-npc { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-  .novo-npc input { width: 11rem; }
-  .novo-npc select { width: auto; }
+  .novo-npc { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.6rem; align-items: end; margin-bottom: 0.75rem; }
+  .novo-npc .botoes { display: flex; gap: 0.4rem; }
+  .novo-npc .largo { grid-column: 1 / -1; }
   .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 0.75rem; }
   .historico h2 { margin-bottom: 0.5rem; }
   .historico ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; max-height: 70vh; overflow-y: auto; }

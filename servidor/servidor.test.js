@@ -171,3 +171,39 @@ test('rolagens, dano do mestre por diferença e combate', async () => {
   await chamar('DELETE', `/api/mesas/${m.id}/combate`, null, mestre)
   assert.equal((await chamar('GET', `/api/mesas/${m.id}/estado`, null, jog)).corpo.combate, null)
 })
+
+test('diário da mesa: notas abertas, privadas do mestre, quem pode mudar', async () => {
+  const m = (await chamar('POST', '/api/cadastro', { usuario: 'mestra_notas', senha: 'senha123' })).corpo.token
+  const j = (await chamar('POST', '/api/cadastro', { usuario: 'jog_notas', senha: 'senha123' })).corpo.token
+  const k = (await chamar('POST', '/api/cadastro', { usuario: 'outro_notas', senha: 'senha123' })).corpo.token
+  const mesa = (await chamar('POST', '/api/mesas', { nome: 'Diário' }, m)).corpo
+  await chamar('POST', '/api/mesas/entrar', { convite: mesa.convite }, j)
+  await chamar('POST', '/api/mesas/entrar', { convite: mesa.convite }, k)
+  const url = `/api/mesas/${mesa.id}/notas`
+
+  assert.equal((await chamar('POST', url, { titulo: '', texto: '  ' }, j)).status, 400)
+  assert.equal((await chamar('POST', url, { titulo: 'x', privada: true }, j)).status, 403, 'jogador não escreve privada')
+  const aberta = (await chamar('POST', url, { titulo: 'Sessão 1', texto: 'Chegamos em Koronan.' }, j)).corpo.nota
+  assert.equal(aberta.autor, 'jog_notas')
+  const segredo = (await chamar('POST', url, { titulo: 'Plano do vilão', texto: 'Traição na ponte.', privada: true }, m)).corpo.nota
+
+  assert.deepEqual((await chamar('GET', url, null, j)).corpo.notas.map((n) => n.titulo), ['Sessão 1'])
+  assert.deepEqual((await chamar('GET', url, null, m)).corpo.notas.map((n) => n.titulo).sort(), ['Plano do vilão', 'Sessão 1'])
+  const est = (await chamar('GET', `/api/mesas/${mesa.id}/estado`, null, j)).corpo
+  assert.equal(est.notas.quantas, 1)
+
+  assert.equal((await chamar('PATCH', `${url}/${segredo.id}`, { texto: 'x' }, j)).status, 404, 'privada nem existe para o jogador')
+  assert.equal((await chamar('PATCH', `${url}/${aberta.id}`, { texto: 'mudei' }, k)).status, 403, 'outro jogador não muda')
+  let r = await chamar('PATCH', `${url}/${aberta.id}`, { texto: 'Chegamos em Koronan à noite.', base: aberta.atualizada }, j)
+  assert.equal(r.status, 200)
+  assert.equal(r.corpo.nota.titulo, 'Sessão 1')
+  r = await chamar('PATCH', `${url}/${aberta.id}`, { texto: 'versão velha', base: aberta.atualizada }, m)
+  assert.equal(r.status, 409, 'editou em cima de versão antiga')
+  assert.equal(r.corpo.nota.texto, 'Chegamos em Koronan à noite.')
+  r = await chamar('PATCH', `${url}/${aberta.id}`, { fixada: true }, m)
+  assert.equal(r.corpo.nota.fixada, true, 'mestre muda nota de jogador')
+
+  assert.equal((await chamar('DELETE', `${url}/${aberta.id}`, null, k)).status, 403)
+  assert.equal((await chamar('DELETE', `${url}/${aberta.id}`, null, j)).status, 200)
+  assert.equal((await chamar('GET', url, null, j)).corpo.notas.length, 0)
+})

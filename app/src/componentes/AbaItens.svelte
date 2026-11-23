@@ -1,22 +1,32 @@
 <script lang="ts">
-  import type { FichaCalc } from '../lib/motor/ficha'
-  import type { Ficha, Item, Sistema } from '../lib/motor/tipos'
+  import { itensDaFicha, type FichaCalc } from '../lib/motor/ficha'
+  import type { Ficha, Item, ItemEquipado, Sistema } from '../lib/motor/tipos'
 
   let { sistema, ficha, calc, mudar }: {
     sistema: Sistema; ficha: Ficha; calc: FichaCalc; mudar: (fn: (f: Ficha) => void) => void
   } = $props()
 
-  const itens = $derived(new Map((sistema.itens ?? []).map((i) => [i.id, i])))
-  const carga = $derived(calc.derivados.find((d) => d.id === 'carga_kg')?.valor ?? 0)
+  const itens = $derived(itensDaFicha(sistema, ficha))
   const equipavel = (it?: Item) => !!it && ['arma', 'armadura', 'escudo'].includes(it.tipo ?? '')
-  let novo = $state('')
+  const NOMES_TIPO: Record<string, string> = { comum: 'Diversos', arma: 'Armas', armadura: 'Armaduras', escudo: 'Escudos' }
+  const tipos = $derived(Object.keys(sistema.esquema_itens ?? {}).filter((t) => t !== 'condicoes_uso'))
+  const porTipo = $derived.by(() => {
+    const g = new Map<string, Item[]>()
+    for (const it of sistema.itens ?? []) {
+      const t = it.tipo ?? 'comum'
+      if (!g.has(t)) g.set(t, [])
+      g.get(t)!.push(it)
+    }
+    for (const l of g.values()) l.sort((a, b) => a.nome.localeCompare(b.nome))
+    return [...g.entries()]
+  })
 
-  const fmt = (n: number) => (Number.isInteger(n) ? n.toString() : n.toFixed(2).replace(/0$/, '').replace('.', ','))
+  const fmt = (n: number) => (Number.isInteger(n) ? n.toString() : n.toFixed(2).replace(/0+$/, '').replace('.', ','))
 
   function resumo(it: Item): string {
     const partes: string[] = []
     if (it.mod_dano !== undefined) partes.push(`Mod ${fmt(it.mod_dano)} (${fmt(sistema.dano.base_por_mod * it.mod_dano)})`)
-    if (it.tipo_dano) partes.push(it.tipo_dano)
+    if (it.tipo_dano) partes.push(sistema.tipos_dano?.find((t) => t.id === it.tipo_dano)?.nome ?? it.tipo_dano)
     if (it.alcance_m !== undefined) partes.push(`alcance ${fmt(it.alcance_m)} m`)
     if (it.alcance_efetivo_m !== undefined) partes.push(`${fmt(it.alcance_efetivo_m)}/${fmt(it.alcance_maximo_m ?? 0)} m`)
     if (it.cartucho) partes.push(`cartucho ${it.cartucho}`)
@@ -25,65 +35,262 @@
     if (it.durabilidade) partes.push(`durabilidade ${it.durabilidade}`)
     if (it.resistencia) partes.push('resiste ' + Object.entries(it.resistencia).map(([k, v]) => `${k} ${v}`).join(', '))
     if (it.raridade) partes.push(it.raridade)
+    if (it.peso_kg) partes.push(`${fmt(it.peso_kg)} kg`)
     return partes.join(' · ')
   }
+
+  // ---------- grupos ----------
+  type Local = 'equipado' | 'carregando' | 'guardado'
+  const localDe = (e: ItemEquipado): Local => (e.guardado ? 'guardado' : e.equipado ? 'equipado' : 'carregando')
+  const grupos = $derived.by(() => {
+    const g: Record<Local, { e: ItemEquipado; i: number }[]> = { equipado: [], carregando: [], guardado: [] }
+    ;(ficha.equipamento ?? []).forEach((e, i) => g[localDe(e)].push({ e, i }))
+    return g
+  })
+  const TITULOS: Record<Local, string> = { equipado: 'Equipado', carregando: 'Carregando', guardado: 'Guardado' }
+
+  function mudarLocal(i: number, l: Local) {
+    mudar((f) => {
+      const e = f.equipamento![i]
+      e.equipado = l === 'equipado' || undefined
+      e.guardado = l === 'guardado' || undefined
+    })
+  }
+  function mudarQtd(i: number, d: number) {
+    mudar((f) => {
+      const e = f.equipamento![i]
+      e.quantidade = Math.max(1, (e.quantidade ?? 1) + d)
+    })
+  }
+  function remover(i: number) {
+    mudar((f) => {
+      const [e] = f.equipamento!.splice(i, 1)
+      // item criado nesta ficha e que não está mais em lugar nenhum: some também
+      if (e.item.startsWith('proprio-') && !f.equipamento!.some((x) => x.item === e.item))
+        f.itens_proprios = (f.itens_proprios ?? []).filter((x) => x.id !== e.item)
+    })
+  }
+
+  // ---------- adicionar do sistema ----------
+  let novo = $state('')
+  function adicionar() {
+    if (!novo) return
+    mudar((f) => {
+      f.equipamento ??= []
+      const ja = f.equipamento.find((e) => e.item === novo)
+      if (ja) ja.quantidade = (ja.quantidade ?? 1) + 1
+      else f.equipamento.push({ item: novo })
+    })
+    novo = ''
+  }
+
+  // ---------- criar / editar item próprio ----------
+  type Rascunho = {
+    id?: string; nome: string; tipo: string; peso_kg: number | null; quantidade: number; raridade: string; descricao: string
+    mod_dano: number | null; tipo_dano: string; energia: number | null; alcance_m: number | null
+    mod_agilidade: number | null; durabilidade: number | null
+  }
+  const vazio = (): Rascunho => ({ nome: '', tipo: 'comum', peso_kg: null, quantidade: 1, raridade: '', descricao: '',
+    mod_dano: null, tipo_dano: '', energia: null, alcance_m: null, mod_agilidade: null, durabilidade: null })
+  let rascunho = $state<Rascunho | null>(null)
+
+  function editar(it: Item) {
+    rascunho = { ...vazio(), id: it.id, nome: it.nome, tipo: it.tipo ?? 'comum', peso_kg: it.peso_kg ?? null,
+      raridade: it.raridade ?? '', descricao: it.descricao ?? '', mod_dano: it.mod_dano ?? null,
+      tipo_dano: it.tipo_dano ?? '', energia: it.energia ?? null, alcance_m: it.alcance_m ?? null,
+      mod_agilidade: it.mod_agilidade ?? null, durabilidade: it.durabilidade ?? null }
+  }
+
+  function salvarRascunho() {
+    const r = rascunho
+    if (!r || !r.nome.trim()) return
+    const num = (v: number | null) => (v === null || Number.isNaN(v) ? undefined : v)
+    const permitidos = new Set([...(sistema.esquema_itens.comum ?? []), ...(sistema.esquema_itens[r.tipo] ?? [])])
+    const cru: Record<string, unknown> = {
+      nome: r.nome.trim(), peso_kg: num(r.peso_kg), raridade: r.raridade || undefined, descricao: r.descricao.trim() || undefined,
+      mod_dano: num(r.mod_dano), tipo_dano: r.tipo_dano || undefined, energia: num(r.energia), alcance_m: num(r.alcance_m),
+      mod_agilidade: num(r.mod_agilidade), durabilidade: num(r.durabilidade),
+    }
+    const id = r.id ?? `proprio-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
+    const item: Item = { id, nome: r.nome.trim(), tipo: r.tipo }
+    for (const [k, v] of Object.entries(cru)) if (v !== undefined && permitidos.has(k)) item[k] = v
+    mudar((f) => {
+      f.itens_proprios ??= []
+      const i = f.itens_proprios.findIndex((x) => x.id === id)
+      if (i >= 0) f.itens_proprios[i] = item
+      else {
+        f.itens_proprios.push(item)
+        f.equipamento ??= []
+        f.equipamento.push({ item: id, quantidade: r.quantidade > 1 ? r.quantidade : undefined })
+      }
+    })
+    rascunho = null
+  }
+
+  const pct = $derived(calc.carga.limite > 0 ? Math.min(100, (calc.carga.carregado / calc.carga.limite) * 100) : 0)
 </script>
 
-<div class="topo">
-  <p>Peso carregado: <strong>{fmt(calc.pesoTotal)} kg</strong> <span class="mudo">de {fmt(carga)} kg</span></p>
-  <div class="adicionar">
-    <select bind:value={novo} aria-label="Item para adicionar">
-      <option value="">Adicionar item…</option>
-      {#each sistema.itens ?? [] as it}<option value={it.id}>{it.nome}</option>{/each}
-    </select>
-    <button class="primario" disabled={!novo} onclick={() => {
-      mudar((f) => {
-        f.equipamento ??= []
-        const ja = f.equipamento.find((e) => e.item === novo)
-        if (ja) ja.quantidade = (ja.quantidade ?? 1) + 1
-        else f.equipamento.push({ item: novo })
-      })
-      novo = ''
-    }}>Adicionar</button>
+<section class="carga" class:sobre={calc.carga.sobrecarregado}>
+  <div class="linha1">
+    <p>Carga <strong>{fmt(calc.carga.carregado)} kg</strong> <span class="mudo">de {fmt(calc.carga.limite)} kg</span></p>
+    {#if calc.pesoGuardado > 0}<p class="pequeno mudo">Guardado: {fmt(calc.pesoGuardado)} kg</p>{/if}
   </div>
-</div>
+  <div class="barra" role="meter" aria-label="Carga" aria-valuemin="0" aria-valuemax={calc.carga.limite}
+       aria-valuenow={calc.carga.carregado}><span style="width: {pct}%"></span></div>
+  {#if calc.carga.sobrecarregado}
+    <p class="pequeno aviso">Sobrecarregado: {fmt(calc.carga.carregado - calc.carga.limite)} kg acima do limite. O mestre decide a penalidade.</p>
+  {/if}
+</section>
+
+{#if sistema.moedas?.unidades?.length}
+  <section class="dinheiro">
+    <h2>{sistema.moedas.nome ? `Dinheiro (${sistema.moedas.nome})` : 'Dinheiro'}</h2>
+    <div class="moedas">
+      {#each sistema.moedas.unidades as u}
+        <label class="campo"><span>{u}</span>
+          <input type="number" min="0" inputmode="numeric" value={ficha.dinheiro?.[u] ?? 0}
+            onchange={(ev) => mudar((f) => {
+              f.dinheiro ??= {}
+              f.dinheiro[u] = Math.max(0, Math.floor(Number(ev.currentTarget.value) || 0))
+            })} />
+        </label>
+      {/each}
+    </div>
+  </section>
+{/if}
+
+<section>
+  <div class="adicionar">
+    <select bind:value={novo} aria-label="Item do sistema para adicionar">
+      <option value="">Adicionar item do sistema…</option>
+      {#each porTipo as [tipo, lista]}
+        <optgroup label={NOMES_TIPO[tipo] ?? tipo}>
+          {#each lista as it}<option value={it.id}>{it.nome}</option>{/each}
+        </optgroup>
+      {/each}
+    </select>
+    <button class="primario" disabled={!novo} onclick={adicionar}>Adicionar</button>
+    <button onclick={() => (rascunho = vazio())}>Criar item</button>
+  </div>
+
+  {#if rascunho}
+    <form class="painel form" onsubmit={(ev) => { ev.preventDefault(); salvarRascunho() }}>
+      <h3>{rascunho.id ? 'Editar item' : 'Item novo, só desta ficha'}</h3>
+      <div class="grade">
+        <label class="campo largo"><span>Nome</span><input bind:value={rascunho.nome} required /></label>
+        <label class="campo"><span>Tipo</span>
+          <select bind:value={rascunho.tipo}>
+            {#each tipos as t}<option value={t}>{NOMES_TIPO[t]?.replace(/s$/, '') ?? t}</option>{/each}
+          </select></label>
+        <label class="campo"><span>Peso (kg)</span><input type="number" step="any" min="0" bind:value={rascunho.peso_kg} /></label>
+        {#if !rascunho.id}
+          <label class="campo"><span>Quantidade</span><input type="number" min="1" bind:value={rascunho.quantidade} /></label>
+        {/if}
+        {#if sistema.raridades?.length}
+          <label class="campo"><span>Raridade</span>
+            <select bind:value={rascunho.raridade}>
+              <option value="">—</option>
+              {#each sistema.raridades as r}<option>{r}</option>{/each}
+            </select></label>
+        {/if}
+        {#if rascunho.tipo === 'arma'}
+          <label class="campo"><span>Mod de dano</span><input type="number" step="any" bind:value={rascunho.mod_dano} /></label>
+          <label class="campo"><span>Tipo de dano</span>
+            <select bind:value={rascunho.tipo_dano}>
+              <option value="">—</option>
+              {#each sistema.tipos_dano ?? [] as t}<option value={t.id}>{t.nome}</option>{/each}
+            </select></label>
+          <label class="campo"><span>Energia</span><input type="number" min="0" bind:value={rascunho.energia} /></label>
+          <label class="campo"><span>Alcance (m)</span><input type="number" step="any" min="0" bind:value={rascunho.alcance_m} /></label>
+        {:else if rascunho.tipo === 'armadura'}
+          <label class="campo"><span>Mod de AGI</span><input type="number" bind:value={rascunho.mod_agilidade} /></label>
+          <label class="campo"><span>Durabilidade</span><input type="number" min="0" bind:value={rascunho.durabilidade} /></label>
+        {:else if rascunho.tipo === 'escudo'}
+          <label class="campo"><span>Durabilidade</span><input type="number" min="0" bind:value={rascunho.durabilidade} /></label>
+        {/if}
+        <label class="campo largo"><span>Descrição</span><textarea rows="2" bind:value={rascunho.descricao}></textarea></label>
+      </div>
+      <div class="botoes">
+        <button type="submit" class="primario" disabled={!rascunho.nome.trim()}>{rascunho.id ? 'Salvar item' : 'Criar item'}</button>
+        <button type="button" class="sutil" onclick={() => (rascunho = null)}>Cancelar</button>
+      </div>
+    </form>
+  {/if}
+</section>
 
 {#if !(ficha.equipamento ?? []).length}
-  <p class="mudo vazio">Nenhum item ainda. Escolha um na lista acima.</p>
+  <p class="mudo vazio">Nenhum item ainda. Escolha um item do sistema ou crie um.</p>
 {:else}
-  <ul>
-    {#each ficha.equipamento ?? [] as e, i (e.item)}
-      {@const it = itens.get(e.item)}
-      <li>
-        <div>
-          <strong>{it?.nome ?? e.item}</strong>
-          {#if (e.quantidade ?? 1) > 1}<span class="mudo"> × {e.quantidade}</span>{/if}
-          {#if it}<p class="pequeno mudo">{resumo(it)}{it.peso_kg ? ` · ${fmt(it.peso_kg)} kg` : ''}</p>
-          {:else}<p class="pequeno erro">Este item não existe no sistema da ficha.</p>{/if}
-        </div>
-        <div class="acoes">
-          {#if equipavel(it)}
-            <label class="check"><input type="checkbox" checked={!!e.equipado}
-              onchange={(ev) => mudar((f) => { f.equipamento![i].equipado = ev.currentTarget.checked })} /> Equipado</label>
-          {/if}
-          <button class="sutil" aria-label="Remover {it?.nome ?? e.item}" onclick={() => mudar((f) => {
-            const q = f.equipamento![i].quantidade ?? 1
-            if (q > 1) f.equipamento![i].quantidade = q - 1
-            else f.equipamento!.splice(i, 1)
-          })}>Remover</button>
-        </div>
-      </li>
-    {/each}
-  </ul>
+  {#each ['equipado', 'carregando', 'guardado'] as const as l}
+    {#if grupos[l].length}
+      <section>
+        <h2>{TITULOS[l]}</h2>
+        <ul>
+          {#each grupos[l] as { e, i } (e.item)}
+            {@const it = itens.get(e.item)}
+            {@const proprio = e.item.startsWith('proprio-')}
+            <li>
+              <div class="info">
+                <div><strong>{it?.nome ?? e.item}</strong>
+                {#if proprio}<span class="etiqueta">próprio</span>{/if}</div>
+                {#if it}<p class="pequeno mudo">{resumo(it)}</p>
+                  {#if it.descricao}<p class="pequeno">{it.descricao}</p>{/if}
+                {:else}<p class="pequeno erro">Este item não existe no sistema da ficha.</p>{/if}
+                <input class="nota" placeholder="Nota (ex.: 7 virotes, emprestado do Bob)" value={e.nota ?? ''}
+                  aria-label="Nota sobre {it?.nome ?? e.item}"
+                  onchange={(ev) => mudar((f) => { f.equipamento![i].nota = ev.currentTarget.value.trim() || undefined })} />
+              </div>
+              <div class="acoes">
+                <div class="qtd" role="group" aria-label="Quantidade de {it?.nome ?? e.item}">
+                  <button class="sutil" aria-label="Um {it?.nome ?? e.item} a menos" disabled={(e.quantidade ?? 1) <= 1} onclick={() => mudarQtd(i, -1)}>−</button>
+                  <span>{e.quantidade ?? 1}</span>
+                  <button class="sutil" aria-label="Um {it?.nome ?? e.item} a mais" onclick={() => mudarQtd(i, 1)}>+</button>
+                </div>
+                <select value={l} aria-label="Onde está {it?.nome ?? e.item}"
+                  onchange={(ev) => mudarLocal(i, ev.currentTarget.value as Local)}>
+                  {#if equipavel(it) || l === 'equipado'}<option value="equipado">Equipado</option>{/if}
+                  <option value="carregando">Carregando</option>
+                  <option value="guardado">Guardado</option>
+                </select>
+                {#if proprio && it}<button class="sutil" onclick={() => editar(it)}>Editar</button>{/if}
+                <button class="sutil perigo" aria-label="Remover {it?.nome ?? e.item}" onclick={() => remover(i)}>Remover</button>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+  {/each}
+  <p class="pequeno mudo">Itens guardados (baú, carroça, casa) não pesam na carga nem aparecem no combate.</p>
 {/if}
 
 <style>
-  .topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
-  .adicionar { display: flex; gap: 0.5rem; flex: 1 1 18rem; max-width: 28rem; }
+  section { display: grid; gap: 0.6rem; margin-bottom: 1.5rem; }
+  .carga { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.75rem 0.9rem; gap: 0.45rem; }
+  .carga.sobre { border-color: var(--perigo); }
+  .linha1 { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+  .barra { height: 0.6rem; background: var(--g-falha); border-radius: 3px; overflow: hidden; }
+  .barra span { display: block; height: 100%; background: var(--g-sucesso); transition: width 200ms; }
+  .sobre .barra span { background: var(--perigo); }
+  .aviso { color: var(--perigo); }
+  .moedas { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.6rem; }
+  .adicionar { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .adicionar select { flex: 1 1 16rem; width: auto; }
+  .form { display: grid; gap: 0.75rem; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.6rem; }
+  .largo { grid-column: 1 / -1; }
+  .grade textarea { min-height: 3.5rem; }
+  .botoes { display: flex; gap: 0.5rem; }
   ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
-  li { display: flex; justify-content: space-between; gap: 1rem; align-items: center; background: var(--papel);
+  li { display: flex; justify-content: space-between; gap: 0.75rem 1rem; align-items: center; background: var(--papel);
        border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.65rem 0.85rem; flex-wrap: wrap; }
-  .acoes { display: flex; gap: 0.5rem; align-items: center; }
-  .check { display: flex; gap: 0.4rem; align-items: center; }
+  .info { flex: 1 1 16rem; display: grid; gap: 0.2rem; }
+  .nota { min-height: 2rem; padding: 0.25rem 0.5rem; font-size: 0.9rem; border-style: dashed; }
+  .etiqueta { font-size: 0.75rem; color: var(--tinta-2); border: 1px solid var(--linha); border-radius: 999px; padding: 0 0.45rem; margin-left: 0.35rem; }
+  .acoes { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+  .acoes select { width: auto; }
+  .qtd { display: flex; align-items: center; border: 1px solid var(--linha); border-radius: var(--raio); }
+  .qtd button { min-height: 2.25rem; padding: 0.2rem 0.65rem; }
+  .qtd span { min-width: 1.75rem; text-align: center; }
   .vazio { padding: 2rem 0; }
 </style>

@@ -1,6 +1,7 @@
 // Validação de um sistema. Mesmas checagens do ferramentas/sarp.py.
 import { GRAUS_LIMIAR } from './acerto'
 import { avaliar } from './formula'
+import { modelosNpc } from './npc'
 import type { Sistema } from './tipos'
 
 export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
@@ -53,6 +54,14 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     for (const t of Object.keys(it.resistencia ?? {}))
       if (!tiposDano.has(t)) erros.push(`Item ${it.id}: resistência a '${t}' não existe`)
     for (const m of it.membros ?? []) if (!membros.has(m)) erros.push(`Item ${it.id}: membro '${m}' não existe`)
+  }
+
+  const pericias = new Set(s.pericias.map((p) => p.id))
+  const itens = new Set((s.itens ?? []).map((i) => i.id))
+  for (const mo of modelosNpc(s)) {
+    for (const x of mo.atributos ?? []) if (!siglas.has(x)) avisos.push(`Modelo de NPC ${mo.id}: atributo '${x}' não existe`)
+    for (const x of mo.pericias ?? []) if (!pericias.has(x)) avisos.push(`Modelo de NPC ${mo.id}: perícia '${x}' não existe`)
+    for (const x of mo.itens ?? []) if (!itens.has(x)) avisos.push(`Modelo de NPC ${mo.id}: item '${x}' não existe`)
   }
   return { erros, avisos }
 }

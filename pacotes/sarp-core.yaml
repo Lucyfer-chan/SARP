@@ -246,3 +246,23 @@ esquema_itens:
   condicoes_uso: [proficiencia, afinamento]
 
 raridades: [Comum, Incomum, Raro]   # cenário pode acrescentar
+
+# ---------------------------------------------------------------------
+# MODELOS DE NPC — o mestre gera um NPC pronto a partir deles.
+# atributos: os que recebem mais pontos. pericias: as treinadas.
+# itens: ids de itens do cenário (o Core não tem itens; o cenário completa).
+# O nível escolhido na hora multiplica os pontos da criação:
+#   Fraco 0,5 · Comum 1 · Experiente 1,5 · Veterano 2 · Lendário 3
+# ---------------------------------------------------------------------
+modelos_npc:
+  - {id: plebeu,      nome: Plebeu,       atributos: [CON, SOC],      pericias: [oficios, persuasao, percepcao_natural]}
+  - {id: guarda,      nome: Guarda,       atributos: [FOR, CON, AGI], pericias: [combate, esquiva, iniciativa, intimidacao, percepcao_natural]}
+  - {id: soldado,     nome: Soldado,      atributos: [FOR, CON, AGI], pericias: [combate, mira, esquiva, iniciativa, atletismo]}
+  - {id: atirador,    nome: Atirador,     atributos: [AGI, SAB],      pericias: [mira, furtividade, iniciativa, percepcao_natural, camuflagem]}
+  - {id: bandido,     nome: Bandido,      atributos: [AGI, FOR],      pericias: [combate, furtividade, malandragem, intimidacao, esquiva]}
+  - {id: ladrao,      nome: Ladrão,       atributos: [AGI, INT],      pericias: [furtividade, prestidigitacao, arrombamento, acrobacia, malandragem]}
+  - {id: cacador,     nome: Caçador,      atributos: [AGI, SAB, CON], pericias: [mira, caca, sobrevivencia, orientacao_espacial, furtividade]}
+  - {id: mercador,    nome: Mercador,     atributos: [CAR, INT, SOC], pericias: [persuasao, malandragem, politica, investigacao]}
+  - {id: nobre,       nome: Nobre,        atributos: [CAR, INT, SOC], pericias: [politica, persuasao, historia, conviccao]}
+  - {id: curandeiro,  nome: Curandeiro,   atributos: [INT, EMP, SAB], pericias: [medicina, primeiros_socorros, percepcao_natural, persuasao]}
+  - {id: fera,        nome: Fera,         atributos: [FOR, AGI, CON], pericias: [combate, esquiva, iniciativa, furtividade, percepcao_natural]}
