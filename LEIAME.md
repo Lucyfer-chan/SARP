@@ -184,11 +184,50 @@ SARP rodando.
 
 Abra o endereço "na rede de casa" no celular (ele precisa estar no mesmo Wi-Fi). Em **Entrar para sincronizar**, no rodapé da lista, crie a conta no primeiro aparelho e entre com ela nos outros.
 
+A configuração fica num arquivo `servidor/config.json`, que é opcional. Copie o `config.exemplo.json` e ajuste. As variáveis de ambiente, se definidas, têm prioridade.
+
 | Configuração | Padrão | Para que serve |
 | --- | --- | --- |
-| `PORTA` | 2277 | Porta do servidor |
-| `SARP_DADOS` | `servidor/sarp.db` | Arquivo do banco. **Faça backup dele**: são todas as contas e fichas. |
-| `SARP_CADASTRO` | `aberto` | `fechado` impede contas novas. Depois de criar as contas da mesa, ligue com `SARP_CADASTRO=fechado npm start`. |
+| `porta` (`PORTA`) | 2277 | Porta do servidor |
+| `dados` (`SARP_DADOS`) | `servidor/sarp.db` | Arquivo do banco. **Faça backup dele**: são todas as contas e fichas. |
+| `cadastro` (`SARP_CADASTRO`) | `aberto` | Modo de cadastro **inicial** (`aberto`, `convite` ou `fechado`). Depois a administração muda pelo app. |
+| `smtp` (`SARP_SMTP_*`) | desligado | Envio de e-mail (veja abaixo) |
+
+### Contas
+
+- **Administração:** a **primeira conta** criada no servidor vira a administração. Em bancos antigos, vira a conta mais antiga. Quem é administração vê o link **Administração do servidor** em Minha conta.
+- **Minha conta** (rodapé da lista → seu nome):
+  - **Perfil:** foto (reduzida no próprio aparelho para 256×256 antes de subir), o nome que aparece para a mesa (livre, com espaço e acento) e sua cor. Os três aparecem no histórico de rolagens, na iniciativa, na lista de membros e no painel do mestre. O usuário de login não muda.
+  - **E-mail:** cadastre e confirme com o código de 6 números que chega por e-mail. Com o e-mail confirmado, "Esqueci minha senha", na tela de entrar, manda um código para redefinir a senha.
+  - **Senha:** trocar a senha desconecta os outros aparelhos; o aparelho em uso continua conectado.
+  - **Aparelhos conectados:** onde a conta está logada e quando foi o último acesso. Dá para desconectar um aparelho ou todos os outros.
+  - **Seus dados:** "Baixar meus dados" gera um arquivo com conta, fichas, mesas e rolagens. "Excluir minha conta" pede a senha e apaga a conta, as fichas no servidor e as mesas em que você é mestre. As fichas continuam no aparelho.
+- **Administração do servidor:**
+  - **Cadastro:** aberto (qualquer um da rede cria conta), só com convite (o app pede um código de 8 letras, que vale uma vez) ou fechado.
+  - **Convites:** gere um código para cada pessoa, com validade de 1 a 30 dias.
+  - **Contas:** redefinir a senha de quem esqueceu (funciona mesmo sem e-mail), bloquear (desconecta na hora), dar ou tirar administração e excluir. O servidor nunca fica sem pelo menos uma administração.
+
+### Ligar o e-mail com o Gmail
+
+O servidor manda os códigos de confirmação e de recuperação de senha usando uma conta do Gmail. Use uma conta só para isso, se preferir.
+
+1. A conta Google precisa de **verificação em duas etapas** ligada (https://myaccount.google.com/security).
+2. Crie uma **senha de app** em https://myaccount.google.com/apppasswords. Dê um nome, como "SARP", e copie os 16 caracteres.
+3. Copie `servidor/config.exemplo.json` para `servidor/config.json` e preencha:
+   ```json
+   {
+     "smtp": {
+       "host": "smtp.gmail.com",
+       "porta": 465,
+       "usuario": "seu.email@gmail.com",
+       "senha": "abcd efgh ijkl mnop",
+       "remetente": "SARP <seu.email@gmail.com>"
+     }
+   }
+   ```
+4. Reinicie o servidor. Ele deve mostrar `E-mail: smtp.gmail.com (seu.email@gmail.com)`.
+
+O `config.json` tem a senha de app: ele fica **fora** do repositório (está no `.gitignore`). Sem e-mail configurado, tudo continua funcionando; só a confirmação e a recuperação por e-mail ficam desligadas, e quem esquecer a senha pede para a administração redefinir.
 
 Como funciona a sincronização:
 - Cada ficha guarda a hora da última mudança, e a versão mais nova vence.

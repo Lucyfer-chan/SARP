@@ -3,10 +3,11 @@
   // para o mestre, também os personagens com ações de dano, cura e energia.
   // Atualiza a cada 3 segundos.
   import { onDestroy, onMount } from 'svelte'
-  import { estado, type Combate, type DeltaEstado, type FichaDaMesa, type Rolagem } from '../lib/estado.svelte'
+  import { estado, type Combate, type DeltaEstado, type FichaDaMesa, type Pessoa, type Rolagem } from '../lib/estado.svelte'
   import { nomeGrau, rolar as rolarD20 } from '../lib/motor/acerto'
   import { calcular } from '../lib/motor/ficha'
   import type { Ficha, Sistema } from '../lib/motor/tipos'
+  import Avatar from './Avatar.svelte'
   import CartaoFicha from './CartaoFicha.svelte'
   import Rolador from './Rolador.svelte'
 
@@ -17,6 +18,8 @@
 
   let fichas = $state<FichaDaMesa[]>([])
   let rolagens = $state<Rolagem[]>([])
+  let pessoas = $state<Record<string, Pessoa>>({})
+  const pessoa = (u: string): Pessoa => (u === estado.conta?.usuario ? estado.pessoa(u) : pessoas[u] ?? estado.pessoa(u, id))
   let combate = $state<Combate | null>(null)
   let ultimoId = 0
   let erro = $state('')
@@ -37,6 +40,7 @@
         rolagens = [...r.rolagens.filter((x) => !vistos.has(x.id)), ...rolagens].slice(0, 100)
       }
       combate = r.combate
+      if (r.pessoas) pessoas = r.pessoas
       if (r.fichas) fichas = r.fichas
       erro = ''
     } catch (e) {
@@ -173,8 +177,9 @@
     </div>
     <ol class="ordem">
       {#each combate.ordem as p, i (p.chave)}
+        {@const pe = pessoa(p.dono)}
         <li class:atual={i === combate.vez} class="g-{p.grau}">
-          <span class="nome">{p.nome}</span>
+          <span class="nome"><Avatar usuario={p.dono} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={18} /> {p.nome}</span>
           <span class="pequeno">{p.grauNome} · {p.d20}</span>
         </li>
       {/each}
@@ -212,7 +217,7 @@
         {#each cartoes as { f, s, c, chave, npc } (chave)}
           {#if s && c}
             {@const local = npc ? localDe(f) : undefined}
-            <CartaoFicha {f} {s} {c} {npc} vez={daVez === chave}
+            <CartaoFicha {f} {s} {c} {npc} vez={daVez === chave} dono={pessoa(f.dono)}
               rolar={(teste, nivel) => rolarPor(s, f.dados.ficha.nome, teste, nivel)}
               mudarEstado={(d) => mudarEstado(f, d)}
               editar={local ? () => irPara(`#/ficha/${local.id}/atributos`) : undefined}
@@ -233,12 +238,14 @@
     {/if}
     <ol aria-live="polite">
       {#each rolagens as r (r.id)}
-        <li>
+        {@const pe = pessoa(r.usuario ?? '')}
+        <li style="--cor-pessoa: {pe.cor ?? 'var(--linha)'}">
           <span class="dado g-{r.grau}">{r.escolhido}</span>
           <span class="texto">
             <span><strong>{r.personagem}</strong> · {r.teste}{r.nivel ? ` (${r.nivel})` : ''}</span>
             <span class="pequeno">{r.grauNome}{r.dados.length > 1 ? ` · ${r.modo}: ${r.dados.join(' e ')}` : ''}</span>
-            <span class="pequeno mudo">{r.usuario} · {hora(r.quando)}{r.secreta ? ' · secreta' : ''}</span>
+            <span class="pequeno mudo quem"><Avatar usuario={r.usuario ?? ''} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={16} />
+              {pe.nome} · {hora(r.quando)}{r.secreta ? ' · secreta' : ''}</span>
           </span>
         </li>
       {/each}
@@ -264,7 +271,9 @@
     border: 1px solid var(--linha); background: var(--papel); border-top: 4px solid var(--cor, var(--linha));
   }
   .ordem li.atual { outline: 3px solid var(--tinta); outline-offset: -1px; }
-  .ordem .nome { font-weight: 700; }
+  .ordem .nome { font-weight: 700; display: inline-flex; gap: 0.35rem; align-items: center; }
+  .historico li { border-left: 4px solid var(--cor-pessoa); }
+  .quem { display: inline-flex; gap: 0.35rem; align-items: center; }
   .corpo { display: grid; gap: 1.5rem; }
   .corpo.com-fichas { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
   @media (max-width: 900px) { .corpo.com-fichas { grid-template-columns: minmax(0, 1fr); } }

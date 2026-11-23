@@ -3,10 +3,13 @@
   //   #/                       lista de fichas
   //   #/ficha/<id>/<aba>       editor
   //   #/sistemas               pacotes instalados
-  //   #/conta                  entrar no servidor da mesa / sincronização
+  //   #/conta                  entrar / minha conta
+  //   #/admin                  administração do servidor
   //   #/mesas                  mesas da conta
   //   #/mesa/<id>              mesa ao vivo (iniciativa, rolagens; painel para o mestre)
   import { onMount } from 'svelte'
+  import Admin from './componentes/Admin.svelte'
+  import Avatar from './componentes/Avatar.svelte'
   import Conta from './componentes/Conta.svelte'
   import Editor from './componentes/Editor.svelte'
   import Lista from './componentes/Lista.svelte'
@@ -33,6 +36,8 @@
     {#key partes[1]}<MesaAoVivo id={partes[1]} {irPara} />{/key}
   {:else if partes[0] === 'mesas'}
     <Mesas {irPara} />
+  {:else if partes[0] === 'admin'}
+    <Admin {irPara} />
   {:else if partes[0] === 'conta'}
     <Conta {irPara} />
   {:else if partes[0] === 'sistemas'}
@@ -45,11 +50,17 @@
         {#if estado.conta}<a href="#/mesas">Mesas</a>{/if}
       </span>
       <a href="#/conta" class="sync est-{estado.status}">
+        {#if estado.conta}
+          <Avatar usuario={estado.conta.usuario} nome={estado.perfil?.nome ?? estado.conta.usuario}
+                  cor={estado.perfil?.cor ?? null} versao={estado.perfil?.avatar ?? null} tamanho={22} />
+        {/if}
+        <span>
         {#if !estado.conta}Entrar para sincronizar entre aparelhos
         {:else if estado.status === 'sincronizando'}Sincronizando…
-        {:else if estado.status === 'ok'}{estado.conta.usuario} · sincronizado às {hora(estado.ultimaSync)}
-        {:else if estado.status === 'offline'}{estado.conta.usuario} · sem conexão, mudanças guardadas aqui
-        {:else}{estado.conta.usuario} · {estado.mensagemSync || 'conectando…'}{/if}
+        {:else if estado.status === 'ok'}{estado.perfil?.nome ?? estado.conta.usuario} · sincronizado às {hora(estado.ultimaSync)}
+        {:else if estado.status === 'offline'}{estado.perfil?.nome ?? estado.conta.usuario} · sem conexão, mudanças guardadas aqui
+        {:else}{estado.perfil?.nome ?? estado.conta.usuario} · {estado.mensagemSync || 'conectando…'}{/if}
+        </span>
       </a>
     </footer>
   {/if}
@@ -64,6 +75,7 @@
   footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--linha); display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
   footer a { color: var(--tinta); }
   .links { display: flex; gap: 1.25rem; }
+  .sync { display: inline-flex; gap: 0.5rem; align-items: center; }
   .sync.est-ok { color: var(--g-moderado); }
   .sync.est-erro { color: var(--perigo); }
   .sync.est-offline, .sync.est-desligado { color: var(--tinta-2); }

@@ -4,6 +4,7 @@ import { lerPacoteYaml, pacotesEmbutidos } from './motor/catalogo'
 import { resolver } from './motor/pacotes'
 import type { Ficha, Pacote, Sistema } from './motor/tipos'
 import { validar } from './motor/validar'
+import { plataforma } from './plataforma'
 import { chamar, ErroServidor, normalizarServidor, planejar, type Apagada, type Conta, type FichaLocal, type FichaRemota } from './sync'
 
 const CHAVE_FICHAS = 'sarp.fichas.v1'
@@ -14,10 +15,23 @@ const CHAVE_MESAS = 'sarp.mesas.v1'
 const CHAVE_PACOTES_MESA = 'sarp.pacotes-mesa.v1'
 const CHAVE_FILA_ROLAGENS = 'sarp.fila-rolagens.v1'
 const CHAVE_ULTIMO_SERVIDOR = 'sarp.ultimo-servidor.v1'
+const CHAVE_PERFIL = 'sarp.perfil.v1'
 
+export interface Pessoa { nome: string; cor: string | null; avatar: number | null }
 export interface Mesa {
   id: string; nome: string; mestre: string; souMestre: boolean; convite?: string; membros: string[]
+  pessoas?: Record<string, Pessoa>
 }
+export interface Perfil {
+  usuario: string; nome: string; cor: string | null; email: string | null; emailConfirmado: boolean
+  avatar: number | null; admin: boolean; emailDisponivel: boolean
+}
+export interface SessaoAparelho { id: string; aparelho: string; criada: number; ultimoUso: number; expira: number; atual: boolean }
+export interface UsuarioAdmin {
+  usuario: string; nome: string; email: string | null; emailConfirmado: boolean; admin: boolean; bloqueado: boolean
+  criado: number; ultimoAcesso: number | null; fichas: number; eu: boolean
+}
+export interface ConviteCadastro { codigo: string; criado: number; expira: number; nota: string | null; usado_por: string | null }
 export interface PacoteMesa { mesa: string; id: string; nome: string; texto: string; atualizado: number }
 export interface FichaDaMesa { id: string; dono: string; atualizada: number; dados: Ficha }
 export interface Rolagem {
@@ -68,6 +82,8 @@ class Estado {
   /** Rolagens feitas sem conexão, esperando para subir ao histórico da mesa. */
   filaRolagens = $state<{ mesa: string; rolagem: Rolagem; secreta: boolean; quando: number }[]>(ler(CHAVE_FILA_ROLAGENS, []))
   ultimoServidor = $state<string>(ler(CHAVE_ULTIMO_SERVIDOR, ''))
+  /** Perfil da conta conectada (nome de exibição, cor, avatar, e-mail, admin). */
+  perfil = $state<Perfil | null>(ler(CHAVE_PERFIL, null))
   private timer: ReturnType<typeof setTimeout> | undefined
   private rodando = false
   private deNovo = false
@@ -207,13 +223,15 @@ class Estado {
   // -------------------------------------------------------------------
   // Conta e sincronização
   // -------------------------------------------------------------------
-  async entrar(servidor: string, usuario: string, senha: string, lembrar: boolean, criar: boolean) {
+  async entrar(servidor: string, usuario: string, senha: string, lembrar: boolean, criar: boolean,
+               extra: { email?: string; convite?: string } = {}) {
     servidor = normalizarServidor(servidor)
     // confere antes se o endereço é mesmo um servidor do SARP
     const saude = await chamar<{ nome?: string }>(servidor, 'GET', '/api/saude')
     if (saude.nome !== 'SARP') throw new ErroServidor(0, 'Esse endereço respondeu, mas não é um servidor do SARP.')
     const r = await chamar<{ token: string; usuario: string; expira: number }>(
-      servidor, 'POST', criar ? '/api/cadastro' : '/api/entrar', { usuario, senha, lembrar })
+      servidor, 'POST', criar ? '/api/cadastro' : '/api/entrar',
+      { usuario, senha, lembrar, aparelho: plataforma, ...(criar ? extra : {}) })
     this.conta = { servidor, usuario: r.usuario, token: r.token, expira: r.expira }
     gravar(CHAVE_CONTA, this.conta)
     this.ultimoServidor = servidor
@@ -221,7 +239,62 @@ class Estado {
     // fichas que já estavam neste aparelho vão para a conta
     this.fichas = this.fichas.map((f) => ({ ...f, pendente: true }))
     this.salvarFichas(false)
+    await this.atualizarPerfil().catch(() => {})
     await this.sincronizar()
+  }
+
+  /** O que o servidor permite (cadastro, e-mail), antes de entrar. */
+  async infoServidor(servidor: string) {
+    return chamar<{ nome: string; cadastro: 'aberto' | 'convite' | 'fechado'; emailDisponivel?: boolean }>(
+      normalizarServidor(servidor), 'GET', '/api/saude')
+  }
+  esqueciSenha(servidor: string, usuario: string) {
+    return chamar<{ ok: boolean; emailDisponivel: boolean }>(normalizarServidor(servidor), 'POST', '/api/senha/esqueci', { usuario })
+  }
+  redefinirSenha(servidor: string, usuario: string, codigo: string, senha: string) {
+    return chamar<{ ok: boolean; usuario: string }>(normalizarServidor(servidor), 'POST', '/api/senha/redefinir', { usuario, codigo, senha })
+  }
+
+  // ---------------- minha conta ----------------
+  private guardarPerfil(p: Perfil) { this.perfil = p; gravar(CHAVE_PERFIL, p) }
+  async atualizarPerfil() { this.guardarPerfil(await this.api<Perfil>('GET', '/api/eu')) }
+  async salvarPerfil(dados: { nome?: string; cor?: string | null }) { this.guardarPerfil(await this.api<Perfil>('PATCH', '/api/eu', dados)) }
+  async mudarSenha(atual: string, nova: string) { await this.api('POST', '/api/eu/senha', { atual, nova }) }
+  async mudarEmail(email: string, senha: string) { this.guardarPerfil(await this.api<Perfil>('POST', '/api/eu/email', { email, senha })) }
+  async confirmarEmail(codigo: string) { this.guardarPerfil(await this.api<Perfil>('POST', '/api/eu/email/confirmar', { codigo })) }
+  async reenviarCodigo() { await this.api('POST', '/api/eu/email/reenviar', {}) }
+  async enviarAvatar(dataUrl: string) { this.guardarPerfil(await this.api<Perfil>('PUT', '/api/eu/avatar', { imagem: dataUrl })) }
+  async removerAvatar() { this.guardarPerfil(await this.api<Perfil>('DELETE', '/api/eu/avatar')) }
+  async sessoes() { return (await this.api<{ sessoes: SessaoAparelho[] }>('GET', '/api/eu/sessoes')).sessoes }
+  async desconectarSessao(id: string) { await this.api('DELETE', `/api/eu/sessoes/${id}`) }
+  async sairDosOutros() { await this.api('POST', '/api/eu/sessoes/sair-dos-outros', {}) }
+  async dadosDaConta() { return this.api<unknown>('GET', '/api/eu/dados') }
+  async excluirConta(senha: string) {
+    await this.api('POST', '/api/eu/excluir', { senha })
+    await this.sair(true)
+  }
+
+  // ---------------- administração ----------------
+  admin = {
+    usuarios: async () => (await this.api<{ usuarios: UsuarioAdmin[] }>('GET', '/api/admin/usuarios')).usuarios,
+    config: () => this.api<{ cadastro: 'aberto' | 'convite' | 'fechado'; emailDisponivel: boolean }>('GET', '/api/admin/config'),
+    definirCadastro: (cadastro: string) => this.api('PUT', '/api/admin/config', { cadastro }),
+    convites: async () => (await this.api<{ convites: ConviteCadastro[] }>('GET', '/api/admin/convites')).convites,
+    criarConvite: (dias: number, nota: string) => this.api<{ codigo: string; expira: number }>('POST', '/api/admin/convites', { dias, nota }),
+    apagarConvite: (codigo: string) => this.api('DELETE', `/api/admin/convites/${codigo}`),
+    redefinirSenha: (u: string, nova: string) => this.api('POST', `/api/admin/usuarios/${encodeURIComponent(u)}/senha`, { nova }),
+    bloquear: (u: string, bloqueado: boolean) => this.api('POST', `/api/admin/usuarios/${encodeURIComponent(u)}/bloquear`, { bloqueado }),
+    tornarAdmin: (u: string, admin: boolean) => this.api('POST', `/api/admin/usuarios/${encodeURIComponent(u)}/admin`, { admin }),
+    excluir: (u: string) => this.api('DELETE', `/api/admin/usuarios/${encodeURIComponent(u)}`),
+  }
+
+  /** Nome, cor e avatar de alguém que está numa das mesas (ou da própria conta). */
+  pessoa(usuario: string, mesaId?: string): Pessoa {
+    if (usuario === this.conta?.usuario && this.perfil)
+      return { nome: this.perfil.nome, cor: this.perfil.cor, avatar: this.perfil.avatar }
+    const mesas = mesaId ? this.mesas.filter((m) => m.id === mesaId) : this.mesas
+    for (const m of mesas) { const p = m.pessoas?.[usuario]; if (p) return p }
+    return { nome: usuario, cor: null, avatar: null }
   }
 
   async sair(manterFichas: boolean) {
@@ -231,6 +304,8 @@ class Estado {
     this.apagadas = []
     this.mesas = []
     this.pacotesMesa = []
+    this.perfil = null
+    gravar(CHAVE_PERFIL, null)
     this.filaRolagens = []
     gravar(CHAVE_FILA_ROLAGENS, [])
     gravar(CHAVE_MESAS, [])
@@ -286,6 +361,7 @@ class Estado {
       if (mudouNoMeio.length || apagadasNoMeio.length) this.deNovo = true
       this.salvarFichas(false)
       await this.atualizarMesas()
+      await this.atualizarPerfil().catch(() => {})
       await this.enviarFilaRolagens()
       this.status = 'ok'
       this.mensagemSync = ''
@@ -373,7 +449,7 @@ class Estado {
     return this.api<{ agora: number; fichas: FichaDaMesa[] }>('GET', `/api/mesas/${id}/fichas`)
   }
   estadoMesa(id: string, desde: number) {
-    return this.api<{ agora: number; rolagens: Rolagem[]; combate: Combate | null; fichas?: FichaDaMesa[] }>(
+    return this.api<{ agora: number; rolagens: Rolagem[]; combate: Combate | null; fichas?: FichaDaMesa[]; pessoas?: Record<string, Pessoa> }>(
       'GET', `/api/mesas/${id}/estado?desde=${desde}`)
   }
   async publicarRolagem(mesaId: string, r: Rolagem, secreta = false) {

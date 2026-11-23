@@ -6,27 +6,55 @@
 //
 //   node servidor.js
 //
-// Configuração por variáveis de ambiente (todas opcionais):
+// Configuração (tudo opcional), no arquivo servidor/config.json (veja config.exemplo.json)
+// ou por variáveis de ambiente, que têm prioridade:
 //   PORTA            porta HTTP (padrão 2277)
 //   SARP_DADOS       arquivo do banco (padrão: servidor/sarp.db)
 //   SARP_APP         pasta do app compilado (padrão: app/dist)
-//   SARP_CADASTRO    "aberto" (qualquer um cria conta) ou "fechado" (padrão: aberto)
+//   SARP_CADASTRO    modo de cadastro inicial: "aberto", "convite" ou "fechado".
+//                    Depois a administração muda isso pelo app.
+//   SARP_SMTP_HOST, SARP_SMTP_PORTA, SARP_SMTP_USUARIO, SARP_SMTP_SENHA, SARP_SMTP_REMETENTE
+//                    envio de e-mail (ex.: Gmail com senha de app).
 // =====================================================================
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
+import {
+  conferirSenha, DIA, EMAIL_VALIDO, ErroHttp, gerarHashSenha, nomeAparelho, sha256, USUARIO_VALIDO, validarSenhaNova,
+} from './comum.js'
+import { criarRotasConta } from './contas.js'
+import { enviarEmail } from './email.js'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
-const PORTA = Number(process.env.PORTA ?? 2277)
-const ARQ_DADOS = process.env.SARP_DADOS ?? join(AQUI, 'sarp.db')
-const PASTA_APP = resolve(process.env.SARP_APP ?? join(AQUI, '..', 'app', 'dist'))
-const CADASTRO_ABERTO = (process.env.SARP_CADASTRO ?? 'aberto') !== 'fechado'
 
-const DIA = 24 * 60 * 60 * 1000
+/** Lê servidor/config.json (se existir) e aplica as variáveis de ambiente por cima. */
+export function lerConfig(arquivo = join(AQUI, 'config.json')) {
+  let c = {}
+  if (existsSync(arquivo)) {
+    try { c = JSON.parse(readFileSync(arquivo, 'utf8')) } catch (e) { console.error(`config.json inválido: ${e.message}`) }
+  }
+  const env = process.env
+  const smtp = { ...(c.smtp ?? {}) }
+  if (env.SARP_SMTP_HOST) smtp.host = env.SARP_SMTP_HOST
+  if (env.SARP_SMTP_PORTA) smtp.porta = Number(env.SARP_SMTP_PORTA)
+  if (env.SARP_SMTP_USUARIO) smtp.usuario = env.SARP_SMTP_USUARIO
+  if (env.SARP_SMTP_SENHA) smtp.senha = env.SARP_SMTP_SENHA
+  if (env.SARP_SMTP_REMETENTE) smtp.remetente = env.SARP_SMTP_REMETENTE
+  return {
+    porta: Number(env.PORTA ?? c.porta ?? 2277),
+    dados: env.SARP_DADOS ?? c.dados ?? join(AQUI, 'sarp.db'),
+    app: resolve(env.SARP_APP ?? c.app ?? join(AQUI, '..', 'app', 'dist')),
+    cadastro: env.SARP_CADASTRO ?? c.cadastro ?? 'aberto',
+    smtp: smtp.host ? smtp : null,
+  }
+}
+const CONFIG = lerConfig()
+const ARQ_DADOS = CONFIG.dados
+const PASTA_APP = CONFIG.app
 const SESSAO_CURTA = 12 * 60 * 60 * 1000 // sem "salvar senha"
 const SESSAO_LONGA = 90 * DIA            // com "salvar senha"
 const LIMITE_CORPO = 2 * 1024 * 1024     // 2 MB por requisição
@@ -91,8 +119,41 @@ export function abrirBanco(arquivo = ARQ_DADOS) {
       dados      TEXT NOT NULL,           -- JSON: rodada, vez, ordem
       atualizado INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS codigos (
+      usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+      tipo       TEXT NOT NULL,           -- confirmar_email | recuperar_senha
+      codigo     TEXT NOT NULL,           -- sha256 do código de 6 números
+      expira     INTEGER NOT NULL,
+      tentativas INTEGER NOT NULL DEFAULT 0,
+      valor      TEXT,                    -- ex.: o e-mail que está sendo confirmado
+      PRIMARY KEY (usuario_id, tipo)
+    );
+    CREATE TABLE IF NOT EXISTS convites_cadastro (
+      codigo     TEXT PRIMARY KEY,
+      criado_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+      criado     INTEGER NOT NULL,
+      expira     INTEGER NOT NULL,
+      nota       TEXT,
+      usado_por  INTEGER REFERENCES usuarios(id) ON DELETE SET NULL
+    );
+    CREATE TABLE IF NOT EXISTS config (
+      chave TEXT PRIMARY KEY,
+      valor TEXT NOT NULL
+    );
     PRAGMA foreign_keys = ON;
   `)
+  // Colunas acrescentadas em versões novas (bancos antigos ganham sem perder nada).
+  const acrescentar = (tabela, coluna, tipo) => {
+    const existentes = db.prepare(`PRAGMA table_info(${tabela})`).all().map((c) => c.name)
+    if (!existentes.includes(coluna)) db.exec(`ALTER TABLE ${tabela} ADD COLUMN ${coluna} ${tipo}`)
+  }
+  for (const [col, tipo] of [['nome', 'TEXT'], ['email', 'TEXT'], ['email_confirmado', 'INTEGER NOT NULL DEFAULT 0'],
+    ['cor', 'TEXT'], ['avatar', 'BLOB'], ['avatar_tipo', 'TEXT'], ['avatar_versao', 'INTEGER'],
+    ['admin', 'INTEGER NOT NULL DEFAULT 0'], ['bloqueado', 'INTEGER NOT NULL DEFAULT 0']]) acrescentar('usuarios', col, tipo)
+  for (const [col, tipo] of [['criada', 'INTEGER'], ['ultimo_uso', 'INTEGER'], ['aparelho', 'TEXT']]) acrescentar('sessoes', col, tipo)
+  // Todo servidor tem administração: se ninguém é admin, a conta mais antiga vira.
+  if (!db.prepare('SELECT 1 FROM usuarios WHERE admin = 1').get())
+    db.exec('UPDATE usuarios SET admin = 1 WHERE id = (SELECT id FROM usuarios ORDER BY criado, id LIMIT 1)')
   // Bancos criados antes das mesas: acrescenta a coluna da mesa nas fichas.
   const colunas = db.prepare('PRAGMA table_info(fichas)').all().map((c) => c.name)
   if (!colunas.includes('mesa_id')) db.exec('ALTER TABLE fichas ADD COLUMN mesa_id TEXT')
@@ -100,40 +161,38 @@ export function abrirBanco(arquivo = ARQ_DADOS) {
 }
 
 // ---------------------------------------------------------------------
-// Senhas e sessões
-// ---------------------------------------------------------------------
-function gerarHashSenha(senha) {
-  const sal = randomBytes(16)
-  const hash = scryptSync(senha, sal, 64)
-  return `${sal.toString('hex')}:${hash.toString('hex')}`
-}
-function conferirSenha(senha, guardada) {
-  const [salHex, hashHex] = guardada.split(':')
-  const esperado = Buffer.from(hashHex, 'hex')
-  const obtido = scryptSync(senha, Buffer.from(salHex, 'hex'), esperado.length)
-  return timingSafeEqual(esperado, obtido)
-}
-const sha256 = (t) => createHash('sha256').update(t).digest('hex')
-
-// ---------------------------------------------------------------------
 // API
 // ---------------------------------------------------------------------
-class ErroHttp extends Error {
-  constructor(status, mensagem) { super(mensagem); this.status = status }
-}
-
-const USUARIO_VALIDO = /^[A-Za-z0-9_.-]{3,32}$/
 const ID_VALIDO = /^[A-Za-z0-9_-]{1,64}$/
 const LETRAS_CONVITE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sem 0/O, 1/I/L
 const novoConvite = () => Array.from(randomBytes(6), (b) => LETRAS_CONVITE[b % LETRAS_CONVITE.length]).join('')
 
-export function criarApi(db, { cadastroAberto = CADASTRO_ABERTO } = {}) {
+export function criarApi(db, opcoes = {}) {
+  // modo de cadastro: guardado no banco; o da configuração só vale até a administração mudar
+  const cfgGet = db.prepare('SELECT valor FROM config WHERE chave = ?')
+  const cfgSet = db.prepare('INSERT INTO config (chave, valor) VALUES (?, ?) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor')
+  const config = {
+    obter: (chave) => cfgGet.get(chave)?.valor ?? (chave === 'cadastro' ? (opcoes.cadastro ?? CONFIG.cadastro) : undefined),
+    definir: (chave, valor) => cfgSet.run(chave, String(valor)),
+  }
+  const smtp = opcoes.smtp === undefined ? CONFIG.smtp : opcoes.smtp
+  const email = {
+    disponivel: !!(opcoes.enviarEmail || smtp),
+    enviar: (para, assunto, texto) => (opcoes.enviarEmail ?? ((p, a, x) => enviarEmail(smtp, { para: p, assunto: a, texto: x })))(para, assunto, texto),
+  }
+
   const q = {
     usuarioPorNome: db.prepare('SELECT * FROM usuarios WHERE usuario = ?'),
-    criarUsuario: db.prepare('INSERT INTO usuarios (usuario, senha, criado) VALUES (?, ?, ?)'),
-    criarSessao: db.prepare('INSERT INTO sessoes (token, usuario_id, expira) VALUES (?, ?, ?)'),
-    sessao: db.prepare(`SELECT s.usuario_id, s.expira, u.usuario FROM sessoes s
+    criarUsuario: db.prepare('INSERT INTO usuarios (usuario, senha, criado, admin, email) VALUES (?, ?, ?, ?, ?)'),
+    contarUsuarios: db.prepare('SELECT count(*) AS n FROM usuarios'),
+    convite: db.prepare('SELECT * FROM convites_cadastro WHERE codigo = ?'),
+    usarConvite: db.prepare('UPDATE convites_cadastro SET usado_por = ? WHERE codigo = ? AND usado_por IS NULL'),
+    criarSessao: db.prepare('INSERT INTO sessoes (token, usuario_id, expira, criada, ultimo_uso, aparelho) VALUES (?, ?, ?, ?, ?, ?)'),
+    sessao: db.prepare(`SELECT s.usuario_id, s.expira, s.ultimo_uso, u.usuario, u.bloqueado FROM sessoes s
                         JOIN usuarios u ON u.id = s.usuario_id WHERE s.token = ?`),
+    usarSessao: db.prepare('UPDATE sessoes SET ultimo_uso = ? WHERE token = ?'),
+    pessoasDaMesa: db.prepare(`SELECT u.usuario, u.nome, u.cor, u.avatar_versao FROM membros mb
+                               JOIN usuarios u ON u.id = mb.usuario_id WHERE mb.mesa_id = ?`),
     apagarSessao: db.prepare('DELETE FROM sessoes WHERE token = ?'),
     limparSessoes: db.prepare('DELETE FROM sessoes WHERE expira < ?'),
     fichas: db.prepare('SELECT id, atualizada, dados, apagada FROM fichas WHERE usuario_id = ?'),
@@ -212,21 +271,27 @@ export function criarApi(db, { cadastroAberto = CADASTRO_ABERTO } = {}) {
     else e.n++
   }
 
-  function abrirSessao(usuario, lembrar) {
+  function abrirSessao(usuario, lembrar, req, aparelho) {
     const token = randomBytes(32).toString('base64url')
-    const expira = Date.now() + (lembrar ? SESSAO_LONGA : SESSAO_CURTA)
-    q.criarSessao.run(sha256(token), usuario.id, expira)
-    q.limparSessoes.run(Date.now())
+    const agora = Date.now()
+    const expira = agora + (lembrar ? SESSAO_LONGA : SESSAO_CURTA)
+    q.criarSessao.run(sha256(token), usuario.id, expira, agora, agora, nomeAparelho(aparelho, req?.headers?.['user-agent']))
+    q.limparSessoes.run(agora)
     return { token, usuario: usuario.usuario, expira }
   }
 
   function autenticar(req) {
     const m = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')
     if (!m) throw new ErroHttp(401, 'Entre na sua conta para continuar.')
-    const s = q.sessao.get(sha256(m[1]))
+    const token = sha256(m[1])
+    const s = q.sessao.get(token)
     if (!s || s.expira < Date.now()) throw new ErroHttp(401, 'A sessão expirou. Entre de novo.')
-    return { id: s.usuario_id, usuario: s.usuario, token: sha256(m[1]) }
+    if (s.bloqueado) throw new ErroHttp(401, 'Esta conta foi bloqueada pela administração do servidor.')
+    // "último acesso" com folga de 5 minutos, para não gravar a cada chamada
+    if (!s.ultimo_uso || Date.now() - s.ultimo_uso > 5 * 60 * 1000) q.usarSessao.run(Date.now(), token)
+    return { id: s.usuario_id, usuario: s.usuario, token }
   }
+  const rotasConta = criarRotasConta(db, { autenticar, email, config })
 
   const formatar = (f) => ({
     id: f.id, atualizada: f.atualizada, apagada: !!f.apagada, dados: f.dados ? JSON.parse(f.dados) : null,
@@ -235,7 +300,7 @@ export function criarApi(db, { cadastroAberto = CADASTRO_ABERTO } = {}) {
   /** Devolve { status, corpo } para uma requisição da API. */
   return async function api(metodo, caminho, corpo, req) {
     if (metodo === 'GET' && caminho === '/api/saude')
-      return { status: 200, corpo: { ok: true, nome: 'SARP', cadastro: cadastroAberto ? 'aberto' : 'fechado', agora: Date.now() } }
+      return { status: 200, corpo: { ok: true, nome: 'SARP', cadastro: config.obter('cadastro'), emailDisponivel: email.disponivel, agora: Date.now() } }
 
     if (metodo === 'POST' && (caminho === '/api/cadastro' || caminho === '/api/entrar')) {
       const ip = req.socket.remoteAddress ?? '?'
@@ -243,22 +308,47 @@ export function criarApi(db, { cadastroAberto = CADASTRO_ABERTO } = {}) {
       const usuario = String(corpo?.usuario ?? '').trim()
       const senha = String(corpo?.senha ?? '')
       const lembrar = !!corpo?.lembrar
+      const aparelho = String(corpo?.aparelho ?? '')
       if (caminho === '/api/cadastro') {
-        if (!cadastroAberto) throw new ErroHttp(403, 'Este servidor não aceita contas novas.')
+        const primeira = q.contarUsuarios.get().n === 0
+        const modo = config.obter('cadastro')
+        let convite = null
+        // a primeira conta sempre pode ser criada: ela vira a administração
+        if (!primeira && modo === 'fechado') throw new ErroHttp(403, 'Este servidor não aceita contas novas.')
+        if (!primeira && modo === 'convite') {
+          const codigo = String(corpo?.convite ?? '').trim().toUpperCase()
+          convite = q.convite.get(codigo)
+          if (!convite || convite.usado_por || convite.expira < Date.now())
+            throw new ErroHttp(403, codigo ? 'Código de convite inválido, expirado ou já usado.' : 'Este servidor só aceita contas com código de convite.')
+        }
         if (!USUARIO_VALIDO.test(usuario))
           throw new ErroHttp(400, 'O usuário precisa ter de 3 a 32 letras, números, ponto, hífen ou sublinhado.')
-        if (senha.length < 6) throw new ErroHttp(400, 'A senha precisa ter pelo menos 6 caracteres.')
+        validarSenhaNova(senha)
+        const emailInformado = String(corpo?.email ?? '').trim()
+        if (emailInformado && !EMAIL_VALIDO.test(emailInformado)) throw new ErroHttp(400, 'E-mail inválido.')
         if (q.usuarioPorNome.get(usuario)) throw new ErroHttp(409, 'Já existe uma conta com esse usuário.')
-        q.criarUsuario.run(usuario, gerarHashSenha(senha), Date.now())
-        return { status: 201, corpo: abrirSessao(q.usuarioPorNome.get(usuario), lembrar) }
+        q.criarUsuario.run(usuario, gerarHashSenha(senha), Date.now(), primeira ? 1 : 0, emailInformado || null)
+        const novo = q.usuarioPorNome.get(usuario)
+        if (convite) q.usarConvite.run(novo.id, convite.codigo)
+        const sessao = abrirSessao(novo, lembrar, req, aparelho)
+        // com e-mail informado, já manda o código de confirmação (se o servidor envia e-mails)
+        if (emailInformado && email.disponivel) {
+          req.headers.authorization = `Bearer ${sessao.token}`
+          await rotasConta('POST', '/api/eu/email/reenviar', {}, req).catch(() => {})
+        }
+        return { status: 201, corpo: { ...sessao, admin: primeira } }
       }
       const u = q.usuarioPorNome.get(usuario)
       if (!u || !conferirSenha(senha, u.senha)) {
         anotarErro(ip)
         throw new ErroHttp(401, 'Usuário ou senha incorretos.')
       }
-      return { status: 200, corpo: abrirSessao(u, lembrar) }
+      if (u.bloqueado) throw new ErroHttp(403, 'Esta conta foi bloqueada pela administração do servidor.')
+      return { status: 200, corpo: abrirSessao(u, lembrar, req, aparelho) }
     }
+
+    const daConta = await rotasConta(metodo, caminho, corpo, req)
+    if (daConta) return daConta
 
     const quem = autenticar(req)
 
@@ -266,9 +356,6 @@ export function criarApi(db, { cadastroAberto = CADASTRO_ABERTO } = {}) {
       q.apagarSessao.run(quem.token)
       return { status: 200, corpo: { ok: true } }
     }
-    if (metodo === 'GET' && caminho === '/api/eu')
-      return { status: 200, corpo: { usuario: quem.usuario } }
-
     if (metodo === 'GET' && caminho === '/api/fichas')
       return { status: 200, corpo: { agora: Date.now(), fichas: q.fichas.all(quem.id).map(formatar) } }
 
@@ -294,12 +381,16 @@ export function criarApi(db, { cadastroAberto = CADASTRO_ABERTO } = {}) {
     }
 
     // ----------------------------- mesas -----------------------------
+    // nome de exibição, cor e versão do avatar de cada pessoa da mesa
+    const pessoasDe = (mid) => Object.fromEntries(q.pessoasDaMesa.all(mid).map((p) =>
+      [p.usuario, { nome: p.nome || p.usuario, cor: p.cor || null, avatar: p.avatar_versao || null }]))
     const mesaParaCliente = (m) => {
       const mestre = m.mestre_id === quem.id
       return {
         id: m.id, nome: m.nome, mestre: m.mestre, souMestre: mestre,
         convite: mestre ? m.convite : undefined,
         membros: q.membrosDe.all(m.id).map((x) => x.usuario),
+        pessoas: pessoasDe(m.id),
       }
     }
     const pegarMesa = (mid, soMestre) => {
@@ -362,7 +453,7 @@ export function criarApi(db, { cadastroAberto = CADASTRO_ABERTO } = {}) {
         const fichas = souMestre
           ? q.fichasDaMesa.all(mid).map((f) => ({ id: f.id, dono: f.dono, atualizada: f.atualizada, dados: JSON.parse(f.dados) }))
           : undefined
-        return { status: 200, corpo: { agora: Date.now(), rolagens, combate: c ? JSON.parse(c.dados) : null, fichas } }
+        return { status: 200, corpo: { agora: Date.now(), rolagens, combate: c ? JSON.parse(c.dados) : null, fichas, pessoas: pessoasDe(mid) } }
       }
       if (metodo === 'POST' && resto === '/rolagens') {
         const m = pegarMesa(mid, false)
@@ -494,7 +585,7 @@ export function criarServidor(db, opcoes) {
     // CORS: o app pode estar em outro endereço (ex.: npm run dev). A sessão vai no cabeçalho, sem cookies.
     res.setHeader('Access-Control-Allow-Origin', '*')
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type')
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
     if (req.method === 'OPTIONS') { res.writeHead(204).end(); return }
 
     if (!url.pathname.startsWith('/api/')) {
@@ -505,6 +596,11 @@ export function criarServidor(db, opcoes) {
     try {
       const corpo = req.method === 'GET' ? null : await lerCorpo(req)
       const r = await api(req.method ?? 'GET', url.pathname, corpo, req)
+      if (r.bruto) {
+        res.writeHead(r.status, { 'Content-Type': r.bruto.tipo, 'Cache-Control': r.bruto.cache ?? 'no-store' })
+        res.end(r.bruto.dados)
+        return
+      }
       res.writeHead(r.status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
       res.end(JSON.stringify(r.corpo))
     } catch (e) {
@@ -521,14 +617,18 @@ export function criarServidor(db, opcoes) {
 // ---------------------------------------------------------------------
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const db = abrirBanco()
+  const PORTA = CONFIG.porta
   criarServidor(db).listen(PORTA, () => {
     const enderecos = Object.values(networkInterfaces()).flat()
       .filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => `http://${i.address}:${PORTA}`)
+    const modo = db.prepare("SELECT valor FROM config WHERE chave = 'cadastro'").get()?.valor ?? CONFIG.cadastro
     console.log(`SARP rodando.`)
     console.log(`  Neste computador:  http://localhost:${PORTA}`)
     for (const e of enderecos) console.log(`  Na rede de casa:   ${e}`)
     console.log(`  Banco de dados:    ${ARQ_DADOS}`)
-    console.log(`  Cadastro de contas: ${CADASTRO_ABERTO ? 'aberto' : 'fechado'}`)
+    console.log(`  Cadastro de contas: ${modo}`)
+    console.log(`  E-mail:            ${CONFIG.smtp ? `${CONFIG.smtp.host} (${CONFIG.smtp.usuario ?? 'sem usuário'})` : 'desligado (veja config.exemplo.json)'}`)
+    if (!db.prepare('SELECT 1 FROM usuarios').get()) console.log('  Nenhuma conta ainda: a primeira conta criada vira a administração.')
     if (!existsSync(join(PASTA_APP, 'index.html')))
       console.log(`  Aviso: app não compilado em ${PASTA_APP}. Rode "npm run build" na pasta app.`)
   })

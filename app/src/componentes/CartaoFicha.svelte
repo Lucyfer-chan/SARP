@@ -2,10 +2,11 @@
   // Um personagem no painel do mestre: saúde, energia, testes e ações de dano/cura/energia.
   import { aplicarDano, type FichaCalc } from '../lib/motor/ficha'
   import type { Sistema } from '../lib/motor/tipos'
-  import type { DeltaEstado, FichaDaMesa } from '../lib/estado.svelte'
+  import type { DeltaEstado, FichaDaMesa, Pessoa } from '../lib/estado.svelte'
+  import Avatar from './Avatar.svelte'
 
-  let { f, s, c, vez = false, npc = false, rolar, mudarEstado, editar, duplicar }: {
-    f: FichaDaMesa; s: Sistema; c: FichaCalc; vez?: boolean; npc?: boolean
+  let { f, s, c, vez = false, npc = false, dono, rolar, mudarEstado, editar, duplicar }: {
+    f: FichaDaMesa; s: Sistema; c: FichaCalc; vez?: boolean; npc?: boolean; dono?: Pessoa
     rolar: (teste: string, nivel: number) => void
     mudarEstado: (delta: DeltaEstado) => Promise<void>
     editar?: () => void
@@ -53,7 +54,7 @@
   <div class="cab">
     <div>
       <h2>{f.dados.ficha.nome || 'Sem nome'}</h2>
-      <p class="mudo pequeno">{npc ? 'NPC' : f.dono}{c.especie ? ` · ${c.especie.nome}` : ''}{vez ? ' · é a vez dele' : ''}</p>
+      <p class="mudo pequeno quem">{#if !npc}<Avatar usuario={f.dono} nome={dono?.nome ?? f.dono} cor={dono?.cor ?? null} versao={dono?.avatar ?? null} tamanho={18} />{/if}{npc ? 'NPC' : dono?.nome ?? f.dono}{c.especie ? ` · ${c.especie.nome}` : ''}{vez ? ' · é a vez dele' : ''}</p>
     </div>
     {#if npc}
       <div class="npc-acoes">
@@ -115,6 +116,7 @@
   article.vez { border-color: var(--g-parcial); box-shadow: 0 0 0 2px var(--g-parcial); }
   .cab { display: flex; justify-content: space-between; gap: 0.5rem; align-items: start; }
   .npc-acoes { display: flex; gap: 0.25rem; }
+  .quem { display: flex; gap: 0.35rem; align-items: center; }
   .npc-acoes button { min-height: 1.9rem; padding: 0.1rem 0.5rem; }
   .saude { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.6rem; }
   .membro {

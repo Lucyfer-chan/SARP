@@ -1,0 +1,11 @@
+{
+  "porta": 2277,
+  "cadastro": "aberto",
+  "smtp": {
+    "host": "smtp.gmail.com",
+    "porta": 465,
+    "usuario": "seu.email@gmail.com",
+    "senha": "abcd efgh ijkl mnop",
+    "remetente": "SARP <seu.email@gmail.com>"
+  }
+}

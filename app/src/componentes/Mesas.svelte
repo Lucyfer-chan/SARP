@@ -1,6 +1,7 @@
 <script lang="ts">
   import { copiarTexto, selecionar } from '../lib/copiar'
   import { estado, lerArquivo } from '../lib/estado.svelte'
+  import Avatar from './Avatar.svelte'
 
   let { irPara }: { irPara: (rota: string) => void } = $props()
 
@@ -69,7 +70,7 @@
           <div class="topo">
             <div>
               <h2>{m.nome}</h2>
-              <p class="mudo pequeno">{m.souMestre ? 'Você é o mestre' : `Mestre: ${m.mestre}`} · {m.membros.length} na mesa</p>
+              <p class="mudo pequeno">{m.souMestre ? 'Você é o mestre' : `Mestre: ${estado.pessoa(m.mestre, m.id).nome}`} · {m.membros.length} na mesa</p>
             </div>
             <button class="primario" onclick={() => irPara(`#/mesa/${m.id}`)}>{m.souMestre ? 'Abrir painel do mestre' : 'Abrir a mesa'}</button>
           </div>
@@ -88,7 +89,9 @@
               <h3>Na mesa</h3>
               <ul class="nomes">
                 {#each m.membros as u}
-                  <li>{u}{u === m.mestre ? ' (mestre)' : ''}
+                  {@const pe = estado.pessoa(u, m.id)}
+                  <li><Avatar usuario={u} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={22} />
+                    {pe.nome}{pe.nome !== u ? ` (${u})` : ''}{u === m.mestre ? ' · mestre' : ''}
                     {#if m.souMestre && u !== m.mestre}
                       <button class="sutil pequeno" onclick={() => fazer(() => estado.removerMembro(m.id, u), `${u} saiu da mesa.`)}>Remover</button>
                     {/if}
