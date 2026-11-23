@@ -1,0 +1,205 @@
+<script lang="ts">
+  import { copiarTexto } from '../lib/copiar'
+  import { ehNativo } from '../lib/plataforma'
+  import { estado, salvarArquivo } from '../lib/estado.svelte'
+  import { calcular, type Linha } from '../lib/motor/ficha'
+  import type { Ficha } from '../lib/motor/tipos'
+  import AbaCombate from './AbaCombate.svelte'
+  import AbaItens from './AbaItens.svelte'
+  import AbaPersonagem from './AbaPersonagem.svelte'
+  import Rolador from './Rolador.svelte'
+  import TabelaTestes from './TabelaTestes.svelte'
+
+  let { id, aba, irPara }: { id: string; aba: string; irPara: (rota: string) => void } = $props()
+
+  const ABAS = [
+    ['personagem', 'Personagem'], ['atributos', 'Atributos'], ['pericias', 'Perícias'],
+    ['combate', 'Combate'], ['itens', 'Itens'], ['notas', 'Notas'],
+  ] as const
+  const GRUPOS: Record<string, string> = {
+    combate: 'Combate', fisica: 'Físicas', tecnica: 'Técnicas', natureza: 'Natureza',
+    social: 'Sociais', saber: 'Saber', magia: 'Magia',
+  }
+
+  const salva = $derived(estado.fichas.find((f) => f.id === id))
+  const ficha = $derived(salva?.dados)
+  const sistema = $derived(ficha ? estado.sistema(ficha.ficha.sistema) : undefined)
+  const calc = $derived(ficha && sistema ? calcular(sistema, ficha) : undefined)
+  const abaAtual = $derived(ABAS.some(([k]) => k === aba) ? aba : 'personagem')
+
+  let alvo = $state<{ nome: string; nivel: number } | null>(null)
+  let confirmarApagar = $state(false)
+
+  function mudar(fn: (f: Ficha) => void) {
+    if (!ficha) return
+    const copia = $state.snapshot(ficha) as Ficha
+    fn(copia)
+    estado.atualizarFicha(id, copia)
+  }
+  const substituir = (f: Ficha) => estado.atualizarFicha(id, $state.snapshot(f) as Ficha)
+
+  /** O campo "Bônus" mostra a soma de todos os bônus; editar ajusta o bônus "ficha". */
+  function mudarBonus(alvoId: string, valor: number) {
+    mudar((f) => {
+      const lista = (f.bonus ??= [])
+      const outros = lista.filter((b) => b.alvo === alvoId && b.origem !== 'ficha').reduce((a, b) => a + b.valor, 0)
+      f.bonus = lista.filter((b) => !(b.alvo === alvoId && b.origem === 'ficha'))
+      if (valor - outros !== 0) f.bonus.push({ alvo: alvoId, valor: valor - outros, origem: 'ficha' })
+    })
+  }
+  const rolarLinha = (l: Linha) => (alvo = { nome: l.nome, nivel: l.total })
+
+  // Ficha numa mesa (e conectada): as rolagens vão para o histórico da mesa.
+  const mesaDaFicha = $derived(estado.conta && ficha?.ficha.mesa ? estado.mesas.find((m) => m.id === ficha.ficha.mesa) : undefined)
+  const souMestreDaMesa = $derived(!!mesaDaFicha?.souMestre)
+  function publicar(r: { dados: number[]; escolhido: number; grau: string }, info: { modo: string; secreta: boolean; grauNome: string }) {
+    if (!mesaDaFicha || !ficha || !alvo) return
+    estado.publicarRolagem(mesaDaFicha.id, {
+      personagem: ficha.ficha.nome, teste: alvo.nome, nivel: alvo.nivel, dados: r.dados, escolhido: r.escolhido,
+      grau: r.grau, grauNome: info.grauNome, modo: info.modo,
+    }, info.secreta)
+  }
+
+  const gruposPericias = $derived.by(() => {
+    if (!calc || !sistema) return []
+    const ordem: string[] = []
+    const mapa = new Map<string, Linha[]>()
+    for (const p of sistema.pericias) {
+      if (!mapa.has(p.grupo)) { mapa.set(p.grupo, []); ordem.push(p.grupo) }
+      mapa.get(p.grupo)!.push(calc.pericias.find((l) => l.id === p.id)!)
+    }
+    return ordem.map((g) => ({ grupo: GRUPOS[g] ?? g, linhas: mapa.get(g)! }))
+  })
+
+  // Exportar mostra o YAML com "Baixar" e "Copiar": alguns lugares bloqueiam downloads.
+  let exportado = $state<{ nome: string; texto: string } | null>(null)
+  let copiado = $state<boolean | null>(null)
+  function exportar() {
+    exportado = exportado ? null : estado.exportarFicha(id) ?? null
+    copiado = null
+  }
+  let areaExport = $state<HTMLTextAreaElement>()
+  let salvo = $state('')
+  async function salvar() {
+    if (!exportado) return
+    try { salvo = (await salvarArquivo(exportado.nome, exportado.texto)) ?? '' } catch (e) { salvo = `Não foi possível salvar: ${(e as Error).message}` }
+  }
+  async function copiar() {
+    if (!exportado) return
+    copiado = await copiarTexto(exportado.texto)
+    if (!copiado) areaExport?.select()
+  }
+</script>
+
+{#if !ficha}
+  <div class="vazio">
+    <p>Esta ficha não existe mais neste aparelho.</p>
+    <button onclick={() => irPara('#/')}>Voltar para as fichas</button>
+  </div>
+{:else if !sistema || !calc}
+  <div class="vazio">
+    <p>Esta ficha usa o sistema <strong>{ficha.ficha.sistema}</strong>, que não está instalado.</p>
+    <button onclick={() => irPara('#/sistemas')}>Abrir Sistemas</button>
+  </div>
+{:else}
+  <header>
+    <button class="sutil voltar" onclick={() => irPara('#/')} aria-label="Voltar para as fichas">←</button>
+    <div class="titulo">
+      <h1>{ficha.ficha.nome || 'Sem nome'}</h1>
+      <p class="mudo pequeno">{sistema.pacote.nome}{calc.especie ? ` · ${calc.especie.nome}` : ''}{ficha.ficha.tiefling ? ' (Tiefling)' : ''}</p>
+    </div>
+    <div class="acoes">
+      <button onclick={exportar} aria-expanded={!!exportado}>Exportar</button>
+      {#if confirmarApagar}
+        <button class="perigo" onclick={() => { estado.apagarFicha(id); irPara('#/') }}>Confirmar: apagar</button>
+        <button class="sutil" onclick={() => (confirmarApagar = false)}>Cancelar</button>
+      {:else}
+        <button class="perigo" onclick={() => (confirmarApagar = true)}>Apagar</button>
+      {/if}
+    </div>
+  </header>
+
+  <nav aria-label="Seções da ficha">
+    {#each ABAS as [k, rotulo]}
+      <a href="#/ficha/{id}/{k}" aria-current={abaAtual === k ? 'page' : undefined}>{rotulo}</a>
+    {/each}
+  </nav>
+
+  {#if exportado}
+    <section class="painel exportar">
+      <div class="exp-topo">
+        <p>Arquivo <strong>{exportado.nome}</strong>, no mesmo formato do <code>sarp.py</code>.</p>
+        <div class="acoes">
+          <button onclick={salvar}>{ehNativo ? 'Salvar arquivo' : 'Baixar'}</button>
+          <button class="primario" onclick={copiar}>{copiado ? 'Copiado' : 'Copiar'}</button>
+        </div>
+      </div>
+      {#if salvo}<p class="pequeno">{salvo}</p>{/if}
+      {#if copiado === false}<p class="erro pequeno">Este navegador não deixou copiar. O texto ficou selecionado: copie à mão.</p>{/if}
+      <textarea readonly aria-label="Ficha em YAML" bind:this={areaExport}>{exportado.texto}</textarea>
+    </section>
+  {/if}
+
+  {#if estado.avisoGravacao}<p class="erro aviso">{estado.avisoGravacao}</p>{/if}
+  {#each calc.erros as e}<p class="erro aviso">{e}</p>{/each}
+
+  <main>
+    {#if abaAtual === 'personagem'}
+      <AbaPersonagem {sistema} {ficha} {calc} {mudar} />
+    {:else if abaAtual === 'atributos'}
+      <p class="dica mudo">Toque no total para rolar. A faixa colorida mostra o grau de cada resultado do d20.</p>
+      <TabelaTestes {sistema} linhas={calc.atributos} rotuloExtra="Esp./Eq."
+        mudarEntrada={(sig, v) => mudar((f) => { f.atributos[sig] = v })}
+        {mudarBonus} rolar={rolarLinha} />
+    {:else if abaAtual === 'pericias'}
+      {#each gruposPericias as g (g.grupo)}
+        <h2 class="grupo">{g.grupo}</h2>
+        <TabelaTestes {sistema} linhas={g.linhas}
+          mudarEntrada={(pid, v) => mudar((f) => { (f.pericias ??= {})[pid] = v })}
+          {mudarBonus} rolar={rolarLinha} />
+      {/each}
+    {:else if abaAtual === 'combate'}
+      <AbaCombate {sistema} {ficha} {calc} {mudar} {substituir} rolar={(a) => (alvo = a)}
+        publicarLocal={mesaDaFicha ? (d, membro) => estado.publicarRolagem(mesaDaFicha.id, {
+          personagem: ficha.ficha.nome, teste: 'Local do golpe', nivel: 0, dados: [d], escolhido: d,
+          grau: 'local', grauNome: membro, modo: 'local' }) : undefined} />
+    {:else if abaAtual === 'itens'}
+      <AbaItens {sistema} {ficha} {calc} {mudar} />
+    {:else}
+      <label class="campo"><span>Anotações</span>
+        <textarea value={ficha.anotacoes ?? ''} oninput={(e) => mudar((f) => { f.anotacoes = e.currentTarget.value })}></textarea>
+      </label>
+    {/if}
+  </main>
+
+  <Rolador {sistema} {alvo} fechar={() => (alvo = null)}
+    aoRolar={mesaDaFicha ? publicar : undefined} podeSegredo={souMestreDaMesa} />
+{/if}
+
+<style>
+  header { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 1rem 0 0.75rem; }
+  .titulo { flex: 1 1 12rem; min-width: 0; }
+  .titulo h1 { overflow-wrap: anywhere; }
+  .voltar { font-size: 1.3rem; padding: 0.3rem 0.7rem; }
+  .acoes { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  nav {
+    display: flex; gap: 0.25rem; overflow-x: auto; border-bottom: 1px solid var(--linha);
+    margin-bottom: 1.25rem; position: sticky; top: 0; background: var(--fundo); z-index: 5;
+    scrollbar-width: none;
+  }
+  nav a {
+    padding: 0.7rem 0.85rem; color: var(--tinta-2); text-decoration: none; white-space: nowrap;
+    border-bottom: 3px solid transparent; margin-bottom: -1px;
+  }
+  nav a:hover { color: var(--tinta); }
+  nav a[aria-current='page'] { color: var(--tinta); font-weight: 700; border-bottom-color: var(--tinta); }
+  .grupo { margin: 1.5rem 0 0.5rem; }
+  .grupo:first-child { margin-top: 0; }
+  .dica { margin-bottom: 0.75rem; }
+  .aviso { margin-bottom: 0.75rem; }
+  .vazio { padding: 3rem 0; display: grid; gap: 1rem; justify-items: start; }
+  main { padding-bottom: 4rem; }
+  .exportar { display: grid; gap: 0.75rem; margin-bottom: 1.25rem; }
+  .exp-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+  .exportar textarea { font-family: ui-monospace, monospace; font-size: 0.85rem; min-height: 14rem; }
+</style>

@@ -1,0 +1,461 @@
+// Estado do app: fichas e pacotes importados, guardados no aparelho (localStorage).
+import { parse, stringify } from 'yaml'
+import { lerPacoteYaml, pacotesEmbutidos } from './motor/catalogo'
+import { resolver } from './motor/pacotes'
+import type { Ficha, Pacote, Sistema } from './motor/tipos'
+import { validar } from './motor/validar'
+import { chamar, ErroServidor, planejar, type Apagada, type Conta, type FichaLocal, type FichaRemota } from './sync'
+
+const CHAVE_FICHAS = 'sarp.fichas.v1'
+const CHAVE_PACOTES = 'sarp.pacotes.v1'
+const CHAVE_CONTA = 'sarp.conta.v1'
+const CHAVE_APAGADAS = 'sarp.apagadas.v1'
+const CHAVE_MESAS = 'sarp.mesas.v1'
+const CHAVE_PACOTES_MESA = 'sarp.pacotes-mesa.v1'
+const CHAVE_FILA_ROLAGENS = 'sarp.fila-rolagens.v1'
+const CHAVE_ULTIMO_SERVIDOR = 'sarp.ultimo-servidor.v1'
+
+export interface Mesa {
+  id: string; nome: string; mestre: string; souMestre: boolean; convite?: string; membros: string[]
+}
+export interface PacoteMesa { mesa: string; id: string; nome: string; texto: string; atualizado: number }
+export interface FichaDaMesa { id: string; dono: string; atualizada: number; dados: Ficha }
+export interface Rolagem {
+  id?: number; quando?: number; usuario?: string; secreta?: boolean
+  personagem: string; teste: string; nivel: number; dados: number[]; escolhido: number
+  grau: string; grauNome: string; modo: string
+}
+export interface ParticipanteCombate {
+  chave: string; nome: string; dono: string; npc: boolean; grau: string; grauNome: string; d20: number; nivel: number
+}
+export interface Combate { rodada: number; vez: number; ordem: ParticipanteCombate[] }
+export type DeltaEstado = { dano?: Record<string, number>; agravado?: Record<string, number>; energia_gasta?: number }
+
+export type FichaSalva = FichaLocal
+export type StatusSync = 'desligado' | 'sincronizando' | 'ok' | 'offline' | 'erro'
+export interface PacoteSalvo { texto: string; importado: number }
+
+function ler<T>(chave: string, padrao: T): T {
+  try {
+    const v = localStorage.getItem(chave)
+    return v ? (JSON.parse(v) as T) : padrao
+  } catch {
+    return padrao
+  }
+}
+function gravar(chave: string, valor: unknown): boolean {
+  try {
+    localStorage.setItem(chave, JSON.stringify(valor))
+    return true
+  } catch {
+    return false
+  }
+}
+
+const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+
+class Estado {
+  fichas = $state<FichaSalva[]>(ler(CHAVE_FICHAS, []))
+  importados = $state<PacoteSalvo[]>(ler(CHAVE_PACOTES, []))
+  avisoGravacao = $state('')
+  conta = $state<Conta | null>(ler(CHAVE_CONTA, null))
+  apagadas = $state<Apagada[]>(ler(CHAVE_APAGADAS, []))
+  status = $state<StatusSync>('desligado')
+  mensagemSync = $state('')
+  ultimaSync = $state<number | null>(null)
+  mesas = $state<Mesa[]>(ler(CHAVE_MESAS, []))
+  pacotesMesa = $state<PacoteMesa[]>(ler(CHAVE_PACOTES_MESA, []))
+  /** Rolagens feitas sem conexão, esperando para subir ao histórico da mesa. */
+  filaRolagens = $state<{ mesa: string; rolagem: Rolagem; secreta: boolean; quando: number }[]>(ler(CHAVE_FILA_ROLAGENS, []))
+  ultimoServidor = $state<string>(ler(CHAVE_ULTIMO_SERVIDOR, ''))
+  private timer: ReturnType<typeof setTimeout> | undefined
+  private rodando = false
+  private deNovo = false
+
+  /** Todos os pacotes: embutidos + importados (importado com mesmo id substitui). */
+  catalogo = $derived.by(() => {
+    const m = new Map<string, Pacote>()
+    for (const p of pacotesEmbutidos()) m.set(p.pacote.id, p)
+    for (const p of this.pacotesMesa) {
+      try { const pk = lerPacoteYaml(p.texto); m.set(pk.pacote.id, pk) } catch { /* ignorado */ }
+    }
+    for (const p of this.importados) {
+      try { const pk = lerPacoteYaml(p.texto); m.set(pk.pacote.id, pk) } catch { /* ignorado */ }
+    }
+    return m
+  })
+
+  /** Sistemas jogáveis (core e cenários), com o resultado da validação. */
+  sistemas = $derived.by(() => {
+    const lista: { pacote: Pacote; sistema?: Sistema; erros: string[]; avisos: string[]; importado: boolean; mesa?: string }[] = []
+    const daMesa = new Map<string, string>()
+    for (const p of this.pacotesMesa) {
+      try { daMesa.set(lerPacoteYaml(p.texto).pacote.id, this.mesas.find((x) => x.id === p.mesa)?.nome ?? 'mesa') } catch { /* ignorado */ }
+    }
+    const idsImportados = new Set(this.importados.map((p) => { try { return lerPacoteYaml(p.texto).pacote.id } catch { return '' } }))
+    for (const p of this.catalogo.values()) {
+      try {
+        const s = resolver(p.pacote.id, this.catalogo)
+        const v = p.pacote.tipo === 'modulo' ? { erros: [], avisos: [] } : validar(s)
+        lista.push({ pacote: p, sistema: s, ...v, importado: idsImportados.has(p.pacote.id), mesa: daMesa.get(p.pacote.id) })
+      } catch (e) {
+        lista.push({ pacote: p, erros: [(e as Error).message], avisos: [], importado: idsImportados.has(p.pacote.id), mesa: daMesa.get(p.pacote.id) })
+      }
+    }
+    return lista
+  })
+
+  sistema(id: string): Sistema | undefined {
+    return this.sistemas.find((s) => s.pacote.pacote.id === id)?.sistema
+  }
+
+  private salvarFichas(sincronizar = true) {
+    this.avisoGravacao = gravar(CHAVE_FICHAS, this.fichas)
+      ? '' : 'Não foi possível salvar neste aparelho. Exporte a ficha para não perder as mudanças.'
+    gravar(CHAVE_APAGADAS, this.apagadas)
+    if (sincronizar) this.agendarSync()
+  }
+
+  criarFicha(sistemaId: string): string {
+    const s = this.sistema(sistemaId)
+    const id = novoId()
+    const dados: Ficha = {
+      ficha: { sistema: sistemaId, nome: 'Novo personagem', anatomia: s?.anatomias?.[0]?.id ?? 'humanoide' },
+      atributos: Object.fromEntries((s?.atributos ?? []).map((a) => [a.sigla, 0])),
+      bonus: [], pericias: {}, equipamento: [], estado: { dano: {}, agravado: {}, energia_gasta: 0 }, anotacoes: '',
+    }
+    this.fichas = [{ id, atualizada: Date.now(), dados, pendente: true }, ...this.fichas]
+    this.salvarFichas()
+    return id
+  }
+
+  atualizarFicha(id: string, dados: Ficha) {
+    this.fichas = this.fichas.map((f) => (f.id === id ? { ...f, atualizada: Math.max(Date.now(), f.atualizada + 1), dados, pendente: true } : f))
+    this.salvarFichas()
+  }
+
+  apagarFicha(id: string) {
+    this.fichas = this.fichas.filter((f) => f.id !== id)
+    if (this.conta) this.apagadas = [...this.apagadas.filter((a) => a.id !== id), { id, atualizada: Date.now() }]
+    this.salvarFichas()
+  }
+
+  importarFicha(texto: string): string {
+    const dados = parse(texto) as Ficha
+    if (!dados?.ficha?.sistema) throw new Error('O arquivo não parece uma ficha do SARP (falta "ficha: sistema:").')
+    if (!this.sistema(dados.ficha.sistema))
+      throw new Error(`Esta ficha usa o sistema "${dados.ficha.sistema}", que não está instalado. Importe o pacote dele em Sistemas.`)
+    const id = novoId()
+    this.fichas = [{ id, atualizada: Date.now(), dados, pendente: true }, ...this.fichas]
+    this.salvarFichas()
+    return id
+  }
+
+  exportarFicha(id: string): { nome: string; texto: string } | undefined {
+    const f = this.fichas.find((x) => x.id === id)
+    if (!f) return undefined
+    const nome = (f.dados.ficha.nome || 'ficha').toLowerCase().normalize('NFD')
+      .replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    return { nome: `${nome || 'ficha'}.yaml`, texto: stringify(f.dados) }
+  }
+
+  importarPacote(texto: string): string {
+    const p = lerPacoteYaml(texto)
+    const outros = this.importados.filter((x) => {
+      try { return lerPacoteYaml(x.texto).pacote.id !== p.pacote.id } catch { return true }
+    })
+    this.importados = [...outros, { texto, importado: Date.now() }]
+    gravar(CHAVE_PACOTES, this.importados)
+    return p.pacote.nome
+  }
+
+  // -------------------------------------------------------------------
+  // Backup completo: todas as fichas e os pacotes importados num arquivo só
+  // -------------------------------------------------------------------
+  exportarTudo(): { nome: string; texto: string } {
+    const dia = new Date().toISOString().slice(0, 10)
+    const dados = {
+      sarp_backup: 1,
+      criado: new Date().toISOString(),
+      fichas: this.fichas.map((f) => ({ id: f.id, atualizada: f.atualizada, dados: $state.snapshot(f.dados) })),
+      pacotes: this.importados.map((p) => p.texto),
+    }
+    return { nome: `sarp-backup-${dia}.yaml`, texto: stringify(dados) }
+  }
+
+  /** Restaura um backup. Ficha que já existe aqui só é trocada se a do backup for mais nova. */
+  restaurarBackup(texto: string): { fichas: number; pacotes: number } {
+    const b = parse(texto) as { sarp_backup?: number; fichas?: { id: string; atualizada: number; dados: Ficha }[]; pacotes?: string[] }
+    if (!b?.sarp_backup) throw new Error('Este arquivo não é um backup do SARP. Para uma ficha só, use Importar ficha.')
+    let nFichas = 0
+    const lista = [...this.fichas]
+    for (const f of b.fichas ?? []) {
+      if (!f?.id || !f.dados?.ficha?.sistema) continue
+      const i = lista.findIndex((x) => x.id === f.id)
+      if (i === -1) { lista.push({ id: f.id, atualizada: f.atualizada, dados: f.dados, pendente: true }); nFichas++ }
+      else if (f.atualizada > lista[i].atualizada) { lista[i] = { ...lista[i], atualizada: f.atualizada, dados: f.dados, pendente: true }; nFichas++ }
+    }
+    this.fichas = lista.sort((x, y) => y.atualizada - x.atualizada)
+    this.salvarFichas()
+    let nPacotes = 0
+    for (const texto of b.pacotes ?? []) {
+      try { this.importarPacote(texto); nPacotes++ } catch { /* pacote inválido: ignora */ }
+    }
+    return { fichas: nFichas, pacotes: nPacotes }
+  }
+
+  // -------------------------------------------------------------------
+  // Conta e sincronização
+  // -------------------------------------------------------------------
+  async entrar(servidor: string, usuario: string, senha: string, lembrar: boolean, criar: boolean) {
+    servidor = servidor.trim().replace(/\/+$/, '')
+    const r = await chamar<{ token: string; usuario: string; expira: number }>(
+      servidor, 'POST', criar ? '/api/cadastro' : '/api/entrar', { usuario, senha, lembrar })
+    this.conta = { servidor, usuario: r.usuario, token: r.token, expira: r.expira }
+    gravar(CHAVE_CONTA, this.conta)
+    this.ultimoServidor = servidor
+    gravar(CHAVE_ULTIMO_SERVIDOR, servidor)
+    // fichas que já estavam neste aparelho vão para a conta
+    this.fichas = this.fichas.map((f) => ({ ...f, pendente: true }))
+    this.salvarFichas(false)
+    await this.sincronizar()
+  }
+
+  async sair(manterFichas: boolean) {
+    const c = this.conta
+    if (c) chamar(c.servidor, 'POST', '/api/sair', {}, c.token).catch(() => { /* já sem sessão */ })
+    this.conta = null
+    this.apagadas = []
+    this.mesas = []
+    this.pacotesMesa = []
+    this.filaRolagens = []
+    gravar(CHAVE_FILA_ROLAGENS, [])
+    gravar(CHAVE_MESAS, [])
+    gravar(CHAVE_PACOTES_MESA, [])
+    this.status = 'desligado'
+    this.mensagemSync = ''
+    try { localStorage.removeItem(CHAVE_CONTA) } catch { /* sem armazenamento */ }
+    if (!manterFichas) this.fichas = []
+    this.salvarFichas(false)
+  }
+
+  agendarSync(espera = 1500) {
+    if (!this.conta) return
+    clearTimeout(this.timer)
+    this.timer = setTimeout(() => this.sincronizar(), espera)
+  }
+
+  async sincronizar() {
+    const c = this.conta
+    if (!c) return
+    if (this.rodando) { this.deNovo = true; return }
+    if (c.expira < Date.now()) {
+      this.status = 'erro'
+      this.mensagemSync = 'A sessão expirou. Entre de novo para sincronizar.'
+      return
+    }
+    this.rodando = true
+    this.status = 'sincronizando'
+    try {
+      const { fichas: remotas } = await chamar<{ fichas: FichaRemota[] }>(c.servidor, 'GET', '/api/fichas', undefined, c.token)
+      const inicioFichas = $state.snapshot(this.fichas) as FichaLocal[]
+      const inicioApagadas = $state.snapshot(this.apagadas)
+      const plano = planejar(inicioFichas, inicioApagadas, remotas)
+      const resultado = new Map(plano.fichas.map((f) => [f.id, f]))
+      for (const f of plano.enviar) {
+        const r = await chamar<{ aceita: boolean; ficha: FichaRemota }>(
+          c.servidor, 'PUT', `/api/fichas/${encodeURIComponent(f.id)}`, { atualizada: f.atualizada, dados: f.dados }, c.token)
+        if (r.ficha.apagada || !r.ficha.dados) resultado.delete(f.id)
+        else resultado.set(f.id, { id: f.id, atualizada: r.ficha.atualizada, dados: r.ficha.dados,
+                                   base: { atualizada: r.ficha.atualizada, estado: r.ficha.dados.estado } })
+      }
+      for (const a of plano.apagar)
+        await chamar(c.servidor, 'DELETE', `/api/fichas/${encodeURIComponent(a.id)}`, { atualizada: a.atualizada }, c.token)
+
+      // O que mudou neste aparelho enquanto a sincronização rodava continua pendente.
+      const versaoInicial = new Map(inicioFichas.map((f) => [f.id, f.atualizada]))
+      const mudouNoMeio = this.fichas.filter((f) => versaoInicial.get(f.id) !== f.atualizada)
+      for (const f of mudouNoMeio) resultado.set(f.id, f)
+      const apagadasNoMeio = this.apagadas.filter((a) => !inicioApagadas.some((b) => b.id === a.id && b.atualizada === a.atualizada))
+      for (const a of apagadasNoMeio) resultado.delete(a.id)
+      this.fichas = [...resultado.values()].sort((x, y) => y.atualizada - x.atualizada)
+      this.apagadas = apagadasNoMeio
+      if (mudouNoMeio.length || apagadasNoMeio.length) this.deNovo = true
+      this.salvarFichas(false)
+      await this.atualizarMesas()
+      await this.enviarFilaRolagens()
+      this.status = 'ok'
+      this.mensagemSync = ''
+      this.ultimaSync = Date.now()
+    } catch (e) {
+      const err = e as ErroServidor
+      if (err.status === 401) {
+        this.status = 'erro'
+        this.mensagemSync = err.message
+      } else if (err.status === 0) {
+        this.status = 'offline'
+        this.mensagemSync = 'Sem conexão com o servidor. As mudanças ficam guardadas aqui e sobem quando ele voltar.'
+      } else {
+        this.status = 'erro'
+        this.mensagemSync = err.message
+      }
+    } finally {
+      this.rodando = false
+      if (this.deNovo) { this.deNovo = false; this.agendarSync(300) }
+    }
+  }
+
+  // -------------------------------------------------------------------
+  // Mesas
+  // -------------------------------------------------------------------
+  private api<T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
+    const c = this.conta
+    if (!c) throw new ErroServidor(401, 'Entre na sua conta para usar mesas.')
+    return chamar<T>(c.servidor, metodo, caminho, corpo, c.token)
+  }
+
+  /** Busca as mesas e os pacotes delas; guarda no aparelho para usar sem conexão. */
+  async atualizarMesas() {
+    const { mesas } = await this.api<{ mesas: Mesa[] }>('GET', '/api/mesas')
+    const pacotes: PacoteMesa[] = []
+    for (const m of mesas) {
+      const r = await this.api<{ pacotes: Omit<PacoteMesa, 'mesa'>[] }>('GET', `/api/mesas/${m.id}/pacotes`)
+      pacotes.push(...r.pacotes.map((p) => ({ ...p, mesa: m.id })))
+    }
+    this.mesas = mesas
+    this.pacotesMesa = pacotes
+    gravar(CHAVE_MESAS, mesas)
+    gravar(CHAVE_PACOTES_MESA, pacotes)
+  }
+
+  async criarMesa(nome: string) {
+    const m = await this.api<Mesa>('POST', '/api/mesas', { nome })
+    await this.atualizarMesas()
+    return m
+  }
+  async entrarMesa(convite: string) {
+    const m = await this.api<Mesa>('POST', '/api/mesas/entrar', { convite })
+    await this.atualizarMesas()
+    return m
+  }
+  async sairMesa(id: string) {
+    await this.api('POST', `/api/mesas/${id}/sair`, {})
+    this.desligarFichasDaMesa(id)
+    await this.atualizarMesas()
+  }
+  async apagarMesa(id: string) {
+    await this.api('DELETE', `/api/mesas/${id}`)
+    this.desligarFichasDaMesa(id)
+    await this.atualizarMesas()
+  }
+  async novoConvite(id: string) {
+    await this.api('POST', `/api/mesas/${id}/convite`, {})
+    await this.atualizarMesas()
+  }
+  async removerMembro(id: string, usuario: string) {
+    await this.api('DELETE', `/api/mesas/${id}/membros/${encodeURIComponent(usuario)}`)
+    await this.atualizarMesas()
+  }
+  async enviarPacoteMesa(id: string, texto: string) {
+    const p = lerPacoteYaml(texto)
+    await this.api('PUT', `/api/mesas/${id}/pacotes/${encodeURIComponent(p.pacote.id)}`, { nome: p.pacote.nome, texto })
+    await this.atualizarMesas()
+    return p.pacote.nome
+  }
+  async removerPacoteMesa(id: string, pacoteId: string) {
+    await this.api('DELETE', `/api/mesas/${id}/pacotes/${encodeURIComponent(pacoteId)}`)
+    await this.atualizarMesas()
+  }
+  fichasDaMesa(id: string) {
+    return this.api<{ agora: number; fichas: FichaDaMesa[] }>('GET', `/api/mesas/${id}/fichas`)
+  }
+  estadoMesa(id: string, desde: number) {
+    return this.api<{ agora: number; rolagens: Rolagem[]; combate: Combate | null; fichas?: FichaDaMesa[] }>(
+      'GET', `/api/mesas/${id}/estado?desde=${desde}`)
+  }
+  async publicarRolagem(mesaId: string, r: Rolagem, secreta = false) {
+    if (!this.conta) return
+    try {
+      await this.api('POST', `/api/mesas/${mesaId}/rolagens`, { ...r, secreta })
+    } catch (e) {
+      // sem conexão: guarda e manda quando o servidor voltar
+      if ((e as ErroServidor).status === 0) {
+        this.filaRolagens = [...this.filaRolagens, { mesa: mesaId, rolagem: r, secreta, quando: Date.now() }].slice(-200)
+        gravar(CHAVE_FILA_ROLAGENS, this.filaRolagens)
+      }
+    }
+  }
+  private async enviarFilaRolagens() {
+    while (this.filaRolagens.length) {
+      const [x] = this.filaRolagens
+      try {
+        await this.api('POST', `/api/mesas/${x.mesa}/rolagens`, { ...x.rolagem, secreta: x.secreta, quando: x.quando })
+      } catch (e) {
+        if ((e as ErroServidor).status === 0) return // ainda sem conexão
+        // mesa apagada ou rolagem recusada: descarta essa
+      }
+      this.filaRolagens = this.filaRolagens.slice(1)
+      gravar(CHAVE_FILA_ROLAGENS, this.filaRolagens)
+    }
+  }
+  async mudarEstadoDaFicha(mesaId: string, dono: string, fichaId: string, delta: DeltaEstado) {
+    await this.api('POST', `/api/mesas/${mesaId}/fichas/${encodeURIComponent(dono)}/${encodeURIComponent(fichaId)}/estado`, { delta })
+    if (dono === this.conta?.usuario) this.agendarSync(200) // NPC do próprio mestre: atualiza a cópia local
+  }
+  gravarCombate(mesaId: string, combate: Combate | null) {
+    return combate
+      ? this.api('PUT', `/api/mesas/${mesaId}/combate`, { combate })
+      : this.api('DELETE', `/api/mesas/${mesaId}/combate`)
+  }
+  /** Cria uma ficha a partir de dados prontos (NPC novo ou duplicado). */
+  criarFichaCom(dados: Ficha): string {
+    const id = novoId()
+    this.fichas = [{ id, atualizada: Date.now(), dados, pendente: true }, ...this.fichas]
+    this.salvarFichas()
+    return id
+  }
+
+  private desligarFichasDaMesa(id: string) {
+    for (const f of this.fichas) {
+      if (f.dados.ficha.mesa === id) {
+        const d = $state.snapshot(f.dados) as Ficha
+        delete d.ficha.mesa
+        this.atualizarFicha(f.id, d)
+      }
+    }
+  }
+
+  /** Liga a sincronização automática: ao abrir, a cada 30 s, ao voltar a conexão e ao voltar para o app. */
+  iniciarSync() {
+    if (typeof window === 'undefined') return
+    setInterval(() => this.sincronizar(), 30_000)
+    window.addEventListener('online', () => this.sincronizar())
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.sincronizar() })
+    this.sincronizar()
+  }
+
+  removerPacote(id: string) {
+    this.importados = this.importados.filter((x) => {
+      try { return lerPacoteYaml(x.texto).pacote.id !== id } catch { return false }
+    })
+    gravar(CHAVE_PACOTES, this.importados)
+  }
+}
+
+export const estado = new Estado()
+
+export { salvarArquivo } from './plataforma'
+
+export function lerArquivo(): Promise<string | null> {
+  return new Promise((ok) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = '.yaml,.yml,text/yaml'
+    input.onchange = () => {
+      const f = input.files?.[0]
+      if (!f) return ok(null)
+      f.text().then(ok, () => ok(null))
+    }
+    input.click()
+  })
+}

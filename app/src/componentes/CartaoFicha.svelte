@@ -1,0 +1,137 @@
+<script lang="ts">
+  // Um personagem no painel do mestre: saúde, energia, testes e ações de dano/cura/energia.
+  import { aplicarDano, type FichaCalc } from '../lib/motor/ficha'
+  import type { Sistema } from '../lib/motor/tipos'
+  import type { DeltaEstado, FichaDaMesa } from '../lib/estado.svelte'
+
+  let { f, s, c, vez = false, npc = false, rolar, mudarEstado, editar, duplicar }: {
+    f: FichaDaMesa; s: Sistema; c: FichaCalc; vez?: boolean; npc?: boolean
+    rolar: (teste: string, nivel: number) => void
+    mudarEstado: (delta: DeltaEstado) => Promise<void>
+    editar?: () => void
+    duplicar?: () => void
+  } = $props()
+
+  let membro = $state('')
+  let valor = $state('')
+  let energia = $state('')
+  let ocupado = $state(false)
+  let erro = $state('')
+  let localRolado = $state<number | null>(null)
+
+  async function enviar(delta: DeltaEstado) {
+    ocupado = true; erro = ''
+    try { await mudarEstado(delta) } catch (e) { erro = (e as Error).message } finally { ocupado = false }
+  }
+  function dano() {
+    const v = parseInt(valor, 10)
+    if (!(v > 0) || !membro) return
+    // calcula o dano comum e o agravado com as regras do sistema; manda só a diferença
+    const antes = f.dados.estado ?? {}
+    const depois = aplicarDano(s, f.dados, membro, v).estado ?? {}
+    const delta: DeltaEstado = { dano: {}, agravado: {} }
+    delta.dano![membro] = (depois.dano?.[membro] ?? 0) - (antes.dano?.[membro] ?? 0)
+    delta.agravado![membro] = (depois.agravado?.[membro] ?? 0) - (antes.agravado?.[membro] ?? 0)
+    enviar(delta).then(() => { valor = ''; localRolado = null })
+  }
+  function curar() {
+    const v = parseInt(valor, 10)
+    if (!(v > 0) || !membro) return
+    enviar({ dano: { [membro]: -v } }).then(() => (valor = ''))
+  }
+  function rolarLocal() {
+    if (!c.anatomia) return
+    const n = parseInt(c.anatomia.dado_localizacao.replace(/^d/, ''), 10)
+    const d = 1 + Math.floor(Math.random() * n)
+    localRolado = d
+    membro = c.anatomia.membros.find((m) => m.localizacao.includes(d))?.id ?? membro
+  }
+  const gastar = (v: number) => enviar({ energia_gasta: v }).then(() => (energia = ''))
+</script>
+
+<article class="painel" class:vez>
+  <div class="cab">
+    <div>
+      <h2>{f.dados.ficha.nome || 'Sem nome'}</h2>
+      <p class="mudo pequeno">{npc ? 'NPC' : f.dono}{c.especie ? ` · ${c.especie.nome}` : ''}{vez ? ' · é a vez dele' : ''}</p>
+    </div>
+    {#if npc}
+      <div class="npc-acoes">
+        {#if editar}<button class="sutil pequeno" onclick={editar}>Editar</button>{/if}
+        {#if duplicar}<button class="sutil pequeno" onclick={duplicar}>Duplicar</button>{/if}
+      </div>
+    {/if}
+  </div>
+
+  <div class="saude">
+    {#each c.saude as m (m.id)}
+      {@const frac = m.base > 0 ? Math.max(0, m.atual) / m.base : 0}
+      <button class="membro" class:ruim={m.estado !== 'ok'} class:sel={membro === m.id}
+              onclick={() => (membro = membro === m.id ? '' : m.id)} aria-pressed={membro === m.id}>
+        <span class="pequeno">{m.nome}</span>
+        <span class="pequeno n">{Math.max(0, m.atual)}/{m.base}</span>
+        <span class="barra"><span style="width: {frac * 100}%"></span></span>
+      </button>
+    {/each}
+  </div>
+
+  {#if !membro}<p class="pequeno mudo dica">Toque num membro (ou role o {c.anatomia?.dado_localizacao ?? 'd6'}) para aplicar dano ou cura.</p>{/if}
+  <div class="acao">
+    <button class="sutil pequeno" onclick={rolarLocal} title="Rolar o local do golpe">{c.anatomia?.dado_localizacao ?? 'd6'}{localRolado ? ` = ${localRolado}` : ''}</button>
+    <input type="number" inputmode="numeric" min="1" placeholder={membro ? 'Valor' : 'Membro?'} bind:value={valor}
+           aria-label="Dano ou cura em {f.dados.ficha.nome}" disabled={!membro}
+           onkeydown={(e) => { if (e.key === 'Enter') dano() }} />
+    <button onclick={dano} disabled={ocupado || !membro}>Dano</button>
+    <button onclick={curar} disabled={ocupado || !membro}>Curar</button>
+  </div>
+
+  <div class="acao">
+    <span class="pequeno">Energia <strong>{Math.round(c.energia.restante)}</strong>/{Math.round(c.energia.maxima)}</span>
+    <input type="number" inputmode="numeric" min="1" placeholder="Gastar" bind:value={energia} aria-label="Energia a gastar" />
+    <button onclick={() => { const v = parseInt(energia, 10); if (v > 0) gastar(v) }} disabled={ocupado}>Gastar</button>
+    <button class="sutil" onclick={() => gastar(-c.energia.porTurno)} disabled={ocupado} title="Recupera a energia de um turno">+{Math.round(c.energia.porTurno)}</button>
+  </div>
+  {#if erro}<p class="erro pequeno">{erro}</p>{/if}
+
+  <div class="testes" aria-label="Atributos">
+    {#each c.atributos as a (a.id)}
+      <button onclick={() => rolar(a.nome, a.total)} title="Rolar {a.nome}"><span class="mudo">{a.id}</span> <strong>{a.total}</strong></button>
+    {/each}
+  </div>
+  {#if c.pericias.some((p) => p.total > 1)}
+    <div class="testes pericias" aria-label="Perícias treinadas">
+      {#each c.pericias.filter((p) => p.total > 1).sort((x, y) => y.total - x.total) as p (p.id)}
+        <button onclick={() => rolar(p.nome, p.total)}>{p.nome} <strong>{p.total}</strong></button>
+      {/each}
+    </div>
+  {/if}
+  {#if c.armas.length}
+    <p class="pequeno mudo">Armas: {c.armas.map((a) => `${a.item.nome} (${a.base})`).join(', ')}</p>
+  {/if}
+</article>
+
+<style>
+  article { display: grid; gap: 0.7rem; align-content: start; }
+  article.vez { border-color: var(--g-parcial); box-shadow: 0 0 0 2px var(--g-parcial); }
+  .cab { display: flex; justify-content: space-between; gap: 0.5rem; align-items: start; }
+  .npc-acoes { display: flex; gap: 0.25rem; }
+  .npc-acoes button { min-height: 1.9rem; padding: 0.1rem 0.5rem; }
+  .saude { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.6rem; }
+  .membro {
+    display: grid; grid-template-columns: 1fr auto; gap: 0.1rem; text-align: left;
+    border: 1px solid transparent; background: none; padding: 0.2rem 0.3rem; min-height: 0;
+  }
+  .membro.sel { border-color: var(--tinta); background: rgba(27, 36, 48, 0.05); }
+  .membro .barra { grid-column: 1 / -1; height: 0.35rem; background: var(--g-falha); border-radius: 2px; overflow: hidden; display: block; }
+  .membro .barra span { display: block; height: 100%; background: var(--g-moderado); }
+  .membro.ruim .barra span { background: var(--perigo); }
+  .membro.ruim .pequeno { color: var(--perigo); }
+  .n { text-align: right; }
+  .acao { display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.3rem; align-items: center; }
+  .acao input { min-height: 2.1rem; padding: 0.2rem 0.45rem; }
+  .acao button { min-height: 2.1rem; padding: 0.2rem 0.55rem; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .testes { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .testes button { min-height: 2rem; padding: 0.15rem 0.5rem; font-size: 0.9rem; }
+  .pericias button { background: rgba(27, 36, 48, 0.04); }
+</style>

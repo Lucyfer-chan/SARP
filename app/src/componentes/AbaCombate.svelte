@@ -1,0 +1,185 @@
+<script lang="ts">
+  import { aplicarDano, type FichaCalc, type Linha } from '../lib/motor/ficha'
+  import type { Ficha, Item, Sistema } from '../lib/motor/tipos'
+
+  let { sistema, ficha, calc, mudar, substituir, rolar, publicarLocal }: {
+    sistema: Sistema; ficha: Ficha; calc: FichaCalc
+    mudar: (fn: (f: Ficha) => void) => void
+    substituir: (f: Ficha) => void
+    rolar: (alvo: { nome: string; nivel: number }) => void
+    publicarLocal?: (d: number, membro: string) => void
+  } = $props()
+
+  const condicoes = $derived((sistema.condicoes as { id: string; nome: string }[] | undefined) ?? [])
+  const nomeCond = (id?: string) => condicoes.find((c) => c.id === id)?.nome ?? id ?? ''
+  const pericia = (id: string) => calc.pericias.find((p) => p.id === id) as Linha | undefined
+
+  let danoDigitado = $state<Record<string, string>>({})
+  let localizacao = $state<{ d: number; membro: string } | null>(null)
+
+  function aplicar(membro: string) {
+    const v = parseInt(danoDigitado[membro] ?? '', 10)
+    if (!(v > 0)) return
+    substituir(aplicarDano(sistema, ficha, membro, v))
+    danoDigitado[membro] = ''
+  }
+  function curar(membro: string) {
+    const v = parseInt(danoDigitado[membro] ?? '', 10)
+    if (!(v > 0)) return
+    mudar((f) => {
+      f.estado ??= {}; f.estado.dano ??= {}
+      f.estado.dano[membro] = Math.max(0, (f.estado.dano[membro] ?? 0) - v)
+    })
+    danoDigitado[membro] = ''
+  }
+  function curarTudo() {
+    mudar((f) => { f.estado ??= {}; f.estado.dano = {} })
+  }
+  function rolarLocal() {
+    if (!calc.anatomia) return
+    const n = parseInt(calc.anatomia.dado_localizacao.replace(/^d/, ''), 10)
+    const d = 1 + Math.floor(Math.random() * n)
+    const m = calc.anatomia.membros.find((x) => x.localizacao.includes(d))
+    localizacao = { d, membro: m?.nome ?? '?' }
+    publicarLocal?.(d, localizacao.membro)
+  }
+
+  const gastar = (custo: number) => mudar((f) => {
+    f.estado ??= {}
+    f.estado.energia_gasta = Math.min(calc.energia.maxima, (f.estado.energia_gasta ?? 0) + custo)
+  })
+  const novoTurno = () => mudar((f) => {
+    f.estado ??= {}
+    f.estado.energia_gasta = Math.max(0, (f.estado.energia_gasta ?? 0) - calc.energia.porTurno)
+  })
+  const descansar = () => mudar((f) => { f.estado ??= {}; f.estado.energia_gasta = 0 })
+
+  const acoes = $derived(sistema.acoes.filter((a) => a.custo !== 0))
+  const custoAcao = (a: (typeof sistema.acoes)[number]) => (a.custo === 'arma' ? a.custo_desarmado ?? 0 : a.custo)
+  const nomeAcao = (a: (typeof sistema.acoes)[number]) => (a.custo === 'arma' ? `${a.nome} desarmado` : a.nome)
+
+  function atacar(it: Item) {
+    const distancia = it.alcance_efetivo_m !== undefined
+    const p = pericia(distancia ? 'mira' : 'combate')
+    if (it.energia) gastar(it.energia)
+    if (p) rolar({ nome: `${it.nome} (${p.nome})`, nivel: p.total })
+  }
+  const fmt = (n: number) => (Number.isInteger(n) ? n.toString() : n.toFixed(1).replace('.', ','))
+</script>
+
+<section>
+  <div class="titulo">
+    <h2>Saúde</h2>
+    <div class="botoes">
+      <button onclick={rolarLocal}>Rolar local do golpe</button>
+      <button class="sutil" onclick={curarTudo}>Curar dano comum</button>
+    </div>
+  </div>
+  {#if localizacao}
+    <p class="local" aria-live="polite">{calc.anatomia?.dado_localizacao} = {localizacao.d}: <strong>{localizacao.membro}</strong></p>
+  {/if}
+  <div class="membros">
+    {#each calc.saude as m (m.id)}
+      {@const frac = m.base > 0 ? Math.max(0, m.atual) / m.base : 0}
+      <div class="membro" class:zerado={m.estado === 'zerado'} class:destruido={m.estado === 'destruido'}>
+        <div class="linha1">
+          <strong>{m.nome}</strong>
+          <span><strong>{Math.max(0, m.atual)}</strong> / {m.base}</span>
+        </div>
+        <div class="barra" aria-hidden="true"><span style="width: {frac * 100}%"></span></div>
+        <p class="pequeno mudo">
+          {#if m.estado === 'destruido'}<span class="erro">{nomeCond(m.ao_destruir)}</span>
+          {:else if m.estado === 'zerado'}<span class="erro">{nomeCond(m.ao_zerar)}</span>{/if}
+          {#if m.agravado > 0} Agravado: {m.agravado}{/if}
+        </p>
+        <div class="entrada">
+          <input type="number" inputmode="numeric" min="1" placeholder="Valor" aria-label="Dano ou cura em {m.nome}"
+                 bind:value={danoDigitado[m.id]} onkeydown={(e) => { if (e.key === 'Enter') aplicar(m.id) }} />
+          <button onclick={() => aplicar(m.id)}>Dano</button>
+          <button onclick={() => curar(m.id)}>Curar</button>
+        </div>
+      </div>
+    {/each}
+  </div>
+</section>
+
+<section>
+  <div class="titulo">
+    <h2>Energia</h2>
+    <div class="botoes">
+      <button onclick={novoTurno}>Novo turno (+{fmt(calc.energia.porTurno)})</button>
+      <button class="sutil" onclick={descansar}>Descansar</button>
+    </div>
+  </div>
+  <div class="energia">
+    <span class="grande"><strong>{fmt(calc.energia.restante)}</strong> / {fmt(calc.energia.maxima)}</span>
+    <div class="barra en" aria-hidden="true">
+      <span style="width: {calc.energia.maxima > 0 ? (Math.max(0, calc.energia.restante) / calc.energia.maxima) * 100 : 0}%"></span>
+    </div>
+  </div>
+  <div class="acoes">
+    {#each acoes as a (a.id)}
+      <button disabled={custoAcao(a) > calc.energia.restante} onclick={() => gastar(custoAcao(a))}>
+        {nomeAcao(a)} <span class="mudo">−{custoAcao(a)}</span>
+      </button>
+    {/each}
+  </div>
+</section>
+
+<section>
+  <h2>Armas</h2>
+  {#if calc.armas.length === 0}
+    <p class="mudo">Nenhuma arma no equipamento. Adicione na aba Itens.</p>
+  {:else}
+    <div class="rolagem-h">
+      <table>
+        <thead>
+          <tr><th>Arma</th><th>25%</th><th>50%</th><th>75%</th><th>100%</th><th>Crít.</th><th>Energia</th><th></th></tr>
+        </thead>
+        <tbody>
+          {#each calc.armas as a (a.item.id)}
+            <tr>
+              <td><strong>{a.item.nome}</strong>
+                <span class="pequeno mudo">{a.item.tipo_dano ?? ''}{a.item.alcance_efetivo_m !== undefined ? ` · ${fmt(a.item.alcance_efetivo_m)}/${fmt(a.item.alcance_maximo_m ?? 0)} m` : ''}</span></td>
+              {#each a.porGrau as v}<td class="n">{fmt(v)}</td>{/each}
+              <td class="n">{a.item.energia ?? '—'}</td>
+              <td><button onclick={() => atacar(a.item)} disabled={(a.item.energia ?? 0) > calc.energia.restante}>Atacar</button></td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+    <p class="pequeno mudo">Atacar gasta a energia da arma e rola Combate (corpo a corpo) ou Mira (à distância).</p>
+  {/if}
+</section>
+
+<style>
+  section { display: grid; gap: 0.75rem; margin-bottom: 2rem; }
+  .titulo { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+  .botoes { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .local { padding: 0.5rem 0.75rem; background: rgba(227, 178, 60, 0.2); border-radius: var(--raio); }
+  .membros { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.75rem; }
+  .membro { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.75rem; display: grid; gap: 0.4rem; }
+  .membro.zerado { border-color: var(--g-parcial); }
+  .membro.destruido { border-color: var(--perigo); background: #f7eded; }
+  .linha1 { display: flex; justify-content: space-between; }
+  .barra { height: 0.5rem; background: var(--g-falha); border-radius: 3px; overflow: hidden; }
+  .barra span { display: block; height: 100%; background: var(--g-moderado); transition: width 200ms; }
+  .barra.en { height: 0.75rem; }
+  .barra.en span { background: var(--g-sucesso); }
+  .entrada { display: grid; grid-template-columns: 1fr auto auto; gap: 0.35rem; }
+  .entrada button { padding: 0.3rem 0.6rem; }
+  .energia { display: grid; gap: 0.4rem; }
+  .grande { font-size: 1.4rem; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .acoes button { font-size: 0.92rem; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .rolagem-h { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 34rem; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); }
+  th, td { padding: 0.45rem 0.6rem; text-align: left; border-bottom: 1px solid var(--linha); }
+  th { font-weight: 400; color: var(--tinta-2); font-size: 0.85rem; }
+  td span { display: block; }
+  th:first-child, td:first-child { position: sticky; left: 0; background: var(--papel); z-index: 1; }
+  .n { text-align: right; }
+  th:nth-child(n+2):nth-child(-n+7) { text-align: right; }
+</style>

@@ -1,0 +1,92 @@
+@import '@fontsource/atkinson-hyperlegible/400.css';
+@import '@fontsource/atkinson-hyperlegible/700.css';
+
+/* Cores dos graus = as da Tabela de Acerto da planilha, afinadas para tela. */
+:root {
+  --g-catastrofica: #9b2c2c;
+  --g-falha: #d5d1c8;
+  --g-parcial: #e3b23c;
+  --g-moderado: #5f9e5c;
+  --g-sucesso: #3b6ea8;
+  --g-excepcional: #7b4fa6;
+  --g-critico: #1b2430;
+
+  --fundo: #e9ecef;
+  --papel: #ffffff;
+  --tinta: #1b2430;
+  --tinta-2: #56616e;
+  --linha: #cfd5dc;
+  --acento: #2f5d8c;
+  --perigo: #9b2c2c;
+
+  --raio: 6px;
+  --fonte: 'Atkinson Hyperlegible', system-ui, sans-serif;
+
+  font-family: var(--fonte);
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--tinta);
+  background: var(--fundo);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; }
+h1, h2, h3 { line-height: 1.15; margin: 0; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1rem; }
+p { margin: 0; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--linha);
+  background: var(--papel);
+  border-radius: var(--raio);
+  padding: 0.5rem 0.9rem;
+  min-height: 2.5rem;
+}
+button:hover { border-color: var(--tinta-2); }
+button.primario { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+button.primario:hover { background: #2c3a4b; }
+button.perigo { color: var(--perigo); }
+button.perigo:hover { border-color: var(--perigo); }
+button.sutil { border-color: transparent; background: transparent; }
+button.sutil:hover { background: rgba(27, 36, 48, 0.06); }
+
+input, select, textarea {
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--papel);
+  padding: 0.45rem 0.6rem;
+  min-height: 2.5rem;
+  width: 100%;
+}
+textarea { min-height: 12rem; resize: vertical; line-height: 1.5; }
+input[type='number'] { text-align: right; }
+input[type='checkbox'] { width: 1.25rem; height: 1.25rem; min-height: 0; accent-color: var(--tinta); }
+
+a { color: var(--acento); }
+
+:focus-visible { outline: 3px solid var(--g-parcial); outline-offset: 2px; }
+
+label.campo { display: grid; gap: 0.25rem; font-size: 0.9rem; color: var(--tinta-2); }
+label.campo > :not(span) { color: var(--tinta); }
+
+.painel {
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  padding: 1rem;
+}
+
+.mudo { color: var(--tinta-2); }
+.pequeno { font-size: 0.85rem; }
+.erro { color: var(--perigo); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,120 @@
+# =====================================================================
+# Aerthe — cenário medieval de baixa-média fantasia para o SARP 2
+# Só o que difere do Core está aqui.
+# =====================================================================
+pacote:
+  id: aerthe
+  nome: Aerthe
+  versao: 0.1.0
+  tipo: cenario
+  herda: sarp-core
+  modulos: [modulo-magia]
+
+# ---------------------------------------------------------------------
+# ESPÉCIES — bônus da aba "Bônus Racial". Regra: 10 pontos;
+# humanos têm 11 (vantagem racial intencional).
+# ---------------------------------------------------------------------
+especies:
+  - id: anao
+    nome: Anões
+    tiefling: true
+    subespecies:
+      - {id: anao_montanha, nome: Anão da Montanha, bonus: {CON: 4, FOR: 4, VON: 2}}
+      - {id: anao_vale,     nome: Anão do Vale,     bonus: {CON: 6, SAB: 2, VON: 2}}
+  - id: elfo
+    nome: Elfos
+    tiefling: true
+    subespecies:
+      - {id: elfo_floresta, nome: Elfo da Floresta, bonus: {AGI: 4, SAB: 2, EMP: 2, SOC: 2}}
+      - {id: elfo_costa,    nome: Elfo da Costa,    bonus: {AGI: 4, VON: 2, CAR: 2, EMP: 2}}
+      - {id: elfo_norte,    nome: Elfo do Norte,    bonus: {AGI: 4, CON: 2, FOR: 2, EMP: 2}}
+  - id: humano
+    nome: Humanos
+    tiefling: true
+    pontos_especie: 11
+    subespecies:
+      - {id: primeiros_homens, nome: Primeiros Homens, bonus: {AGI: 2, CON: 1, FOR: 2, INT: 1, SAB: 1, VON: 1, CAR: 1, EMP: 1, SOC: 1}}
+      - {id: homens_do_oeste,  nome: Homens do Oeste,  bonus: {AGI: 3, CON: 1, FOR: 1, INT: 1, SAB: 1, VON: 1, CAR: 1, EMP: 1, SOC: 1}}
+      - {id: novos_homens,     nome: Novos Homens,     bonus: {AGI: 2, CON: 1, FOR: 1, INT: 2, SAB: 1, VON: 1, CAR: 1, EMP: 1, SOC: 1}}
+  - id: draconiano
+    nome: Draconianos
+    tiefling: false
+    bonus: {AGI: 2, CON: 2, FOR: 4, CAR: 2}
+  - id: orc
+    nome: Orcs
+    tiefling: true
+    subespecies:
+      - {id: orc_marrom,     nome: Orc Marrom,      bonus: {AGI: 2, CON: 4, FOR: 4}}
+      - {id: orc_estepes,    nome: Orc das Estepes, bonus: {AGI: 2, CON: 2, FOR: 6}}
+      - {id: orc_xamanista,  nome: Orc Xamanista,   bonus: {AGI: 2, FOR: 2, SAB: 2, VON: 2, CAR: 2}}
+  - id: kenku
+    nome: Kenku
+    tiefling: false
+    bonus: {AGI: 2, INT: 4, CAR: 2, SOC: 2}
+  - id: goblin
+    nome: Goblin
+    tiefling: false
+    bonus: {AGI: 6, INT: 2, SOC: 2}
+
+# PENDENTE: o que a opção Tiefling muda (bônus, habilidades).
+tiefling: {bonus: {}}
+
+povos: [Mineiro, Silvícola, Costeiro, Nortenho, Novandalo, Solari, Primeiros Homens, Draconiano, Orc, Kenku, Goblin]
+
+moedas:
+  nome: Koronan
+  unidades: [Moeda de ouro, Moeda de prata, Moeda de cobre]   # PENDENTE: taxa de câmbio
+
+# ---------------------------------------------------------------------
+# ITENS — do arquivo "Itens - Dany Devito-sama".
+# Tipo de dano das armas não estava no arquivo: marcado como suposição.
+# ---------------------------------------------------------------------
+itens:
+  - id: armadura_couro_fervido
+    nome: Armadura de Couro Fervido
+    tipo: armadura
+    peso_kg: 5
+    raridade: Comum
+    mod_agilidade: -1
+    durabilidade: 3200
+    membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
+    resistencia: {cortante: 600, perfurante: 600, impacto: 500}
+
+  - id: besta_repeticao
+    nome: Besta de Repetição
+    tipo: arma
+    peso_kg: 3.5
+    raridade: Raro
+    mod_dano: 1            # arquivo dizia "Dano 300" = 300 × 1
+    tipo_dano: perfurante  # suposição
+    alcance_efetivo_m: 80
+    alcance_maximo_m: 250
+    cartucho: 12
+    disparos_por_turno: 3
+    energia_recarga: 8
+
+  - id: adaga_arremesso
+    nome: Adaga de Arremesso
+    tipo: arma
+    peso_kg: 0.25
+    raridade: Comum
+    mod_dano: 0.5          # dano base 150 (era 250 no arquivo)
+    tipo_dano: perfurante  # suposição
+    alcance_efetivo_m: 7.5
+    alcance_maximo_m: 20
+    energia: 6
+
+  - id: wakizashi
+    nome: Wakizashi
+    tipo: arma
+    peso_kg: 0.5
+    raridade: Incomum
+    mod_dano: 2
+    tipo_dano: cortante    # suposição
+    alcance_m: 1.5
+    energia: 8
+
+  - {id: kit_disfarce,   nome: Kit de disfarce,   tipo: kit}
+  - {id: kit_palhacaria, nome: Kit de palhaçaria, tipo: kit}
+  - {id: kit_escriba,    nome: Kit de escriba,    tipo: kit}
+  - {id: maco_cingaro_artista, nome: Maço de çingaro de artista, tipo: consumivel}

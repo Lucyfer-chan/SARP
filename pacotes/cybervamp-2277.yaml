@@ -1,0 +1,23 @@
+# =====================================================================
+# Cybervamp 2277 — cyberpunk e vampiros para o SARP 2
+# Esqueleto: só as regras já definidas. O resto ainda será escrito.
+# =====================================================================
+pacote:
+  id: cybervamp-2277
+  nome: Cybervamp 2277
+  versao: 0.1.0
+  tipo: cenario
+  herda: sarp-core
+  modulos: []           # sem Módulo Magia; ocultismo próprio PENDENTE
+
+regras_especiais:
+  - id: regeneracao_vampirica
+    nome: Regeneração vampírica
+    aplica_a: vampiro
+    texto: >
+      O vampiro recupera todo o dano comum após dormir um dia em seu sepulcro.
+      O dano agravado diminui CON pontos por dia de descanso.
+    substitui: [regen_comum_hora, regen_agravado_dia]
+
+# Afinamento (Core) representa a instalação de implantes neste cenário.
+# PENDENTE: espécies/linhagens, implantes, disciplinas, ações extras.

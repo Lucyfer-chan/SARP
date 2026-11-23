@@ -1,0 +1,289 @@
+<script lang="ts">
+  // Tela da mesa: iniciativa e histórico de rolagens para todos;
+  // para o mestre, também os personagens com ações de dano, cura e energia.
+  // Atualiza a cada 3 segundos.
+  import { onDestroy, onMount } from 'svelte'
+  import { estado, type Combate, type DeltaEstado, type FichaDaMesa, type Rolagem } from '../lib/estado.svelte'
+  import { nomeGrau, rolar as rolarD20 } from '../lib/motor/acerto'
+  import { calcular } from '../lib/motor/ficha'
+  import type { Ficha, Sistema } from '../lib/motor/tipos'
+  import CartaoFicha from './CartaoFicha.svelte'
+  import Rolador from './Rolador.svelte'
+
+  let { id, irPara }: { id: string; irPara: (rota: string) => void } = $props()
+
+  const mesa = $derived(estado.mesas.find((m) => m.id === id))
+  const souMestre = $derived(!!mesa?.souMestre)
+
+  let fichas = $state<FichaDaMesa[]>([])
+  let rolagens = $state<Rolagem[]>([])
+  let combate = $state<Combate | null>(null)
+  let ultimoId = 0
+  let erro = $state('')
+  let carregou = $state(false)
+  let recuperarEnergia = $state(true)
+  let ocupado = $state(false)
+
+  let buscando = false
+  let buscarDeNovo = false
+  async function buscar() {
+    if (buscando) { buscarDeNovo = true; return }
+    buscando = true
+    try {
+      const r = await estado.estadoMesa(id, ultimoId)
+      if (r.rolagens.length) {
+        ultimoId = Math.max(ultimoId, ...r.rolagens.map((x) => x.id ?? 0))
+        const vistos = new Set(rolagens.map((x) => x.id))
+        rolagens = [...r.rolagens.filter((x) => !vistos.has(x.id)), ...rolagens].slice(0, 100)
+      }
+      combate = r.combate
+      if (r.fichas) fichas = r.fichas
+      erro = ''
+    } catch (e) {
+      erro = (e as Error).message
+    } finally {
+      carregou = true
+      buscando = false
+      if (buscarDeNovo) { buscarDeNovo = false; buscar() }
+    }
+  }
+  let timer: ReturnType<typeof setInterval>
+  onMount(() => { buscar(); timer = setInterval(buscar, 3000) })
+  onDestroy(() => clearInterval(timer))
+
+  const cartoes = $derived(fichas.map((f) => {
+    const s = estado.sistema(f.dados.ficha.sistema)
+    return { f, s, c: s ? calcular(s, f.dados) : null, chave: `${f.dono}/${f.id}`, npc: f.dono === mesa?.mestre }
+  }))
+  const daVez = $derived(combate?.ordem[combate.vez]?.chave)
+
+  // ---- rolagens feitas pelo mestre no painel ----
+  let alvo = $state<{ nome: string; nivel: number } | null>(null)
+  let alvoPersonagem = ''
+  let sistemaRolagem = $state<Sistema | null>(null)
+  function rolarPor(s: Sistema, personagem: string, teste: string, nivel: number) {
+    sistemaRolagem = s
+    alvoPersonagem = personagem
+    alvo = { nome: `${personagem}: ${teste}`, nivel }
+  }
+  function publicar(r: { dados: number[]; escolhido: number; grau: string }, info: { modo: string; secreta: boolean; grauNome: string }) {
+    if (!alvo) return
+    const teste = alvo.nome.slice(alvoPersonagem.length + 2)
+    estado.publicarRolagem(id, { personagem: alvoPersonagem, teste, nivel: alvo.nivel, dados: r.dados, escolhido: r.escolhido,
+      grau: r.grau, grauNome: info.grauNome, modo: info.modo }, info.secreta).then(buscar)
+  }
+
+  // ---- dano, cura e energia ----
+  async function mudarEstado(f: FichaDaMesa, delta: DeltaEstado) {
+    await estado.mudarEstadoDaFicha(id, f.dono, f.id, delta)
+    await buscar()
+  }
+
+  // ---- iniciativa ----
+  const ORDEM_GRAUS = ['catastrofica', 'falha', 'parcial', 'moderado', 'sucesso', 'excepcional', 'critico']
+  async function rolarIniciativa() {
+    ocupado = true
+    const ordem = []
+    for (const { f, s, c, chave, npc } of cartoes) {
+      if (!s || !c) continue
+      const nivel = c.pericias.find((p) => p.id === 'iniciativa')?.total ?? 1
+      const r = rolarD20(s, nivel)
+      const grauNome = nomeGrau(s, r.grau)
+      ordem.push({ chave, nome: f.dados.ficha.nome, dono: f.dono, npc, grau: r.grau, grauNome, d20: r.escolhido, nivel })
+      await estado.publicarRolagem(id, { personagem: f.dados.ficha.nome, teste: 'Iniciativa', nivel, dados: r.dados,
+        escolhido: r.escolhido, grau: r.grau, grauNome, modo: 'normal' })
+    }
+    // maior grau primeiro; empate: maior d20; depois maior nível
+    ordem.sort((a, b) => ORDEM_GRAUS.indexOf(b.grau) - ORDEM_GRAUS.indexOf(a.grau) || b.d20 - a.d20 || b.nivel - a.nivel)
+    await salvarCombate({ rodada: 1, vez: 0, ordem })
+    ocupado = false
+  }
+  async function salvarCombate(c: Combate | null) {
+    try { await estado.gravarCombate(id, c); combate = c; erro = '' } catch (e) { erro = (e as Error).message }
+  }
+  async function proximaVez() {
+    if (!combate?.ordem.length) return
+    ocupado = true
+    let { vez, rodada } = combate
+    vez += 1
+    if (vez >= combate.ordem.length) { vez = 0; rodada += 1 }
+    await salvarCombate({ ...combate, vez, rodada })
+    if (recuperarEnergia) {
+      const quem = cartoes.find((x) => x.chave === combate!.ordem[vez].chave)
+      if (quem?.c && quem.c.energia.gasta > 0)
+        await mudarEstado(quem.f, { energia_gasta: -Math.min(quem.c.energia.gasta, quem.c.energia.porTurno) })
+    }
+    ocupado = false
+  }
+
+  // ---- NPCs ----
+  const jogaveis = $derived(estado.sistemas.filter((x) => x.pacote.pacote.tipo !== 'modulo' && x.sistema && !x.erros.length))
+  let sistemaNpc = $state('')
+  $effect(() => { if (!sistemaNpc && jogaveis.length) sistemaNpc = (jogaveis.find((j) => j.pacote.pacote.tipo === 'cenario') ?? jogaveis[0]).pacote.pacote.id })
+  let nomeNpc = $state('')
+  function novoNpc() {
+    const sid = sistemaNpc || jogaveis[0]?.pacote.pacote.id
+    const s = sid ? estado.sistema(sid) : undefined
+    if (!s) return
+    const fid = estado.criarFichaCom({
+      ficha: { sistema: sid!, nome: nomeNpc.trim() || 'NPC', anatomia: s.anatomias?.[0]?.id ?? 'humanoide', mesa: id },
+      atributos: Object.fromEntries(s.atributos.map((a) => [a.sigla, 0])),
+      bonus: [], pericias: {}, equipamento: [], estado: { dano: {}, agravado: {}, energia_gasta: 0 }, anotacoes: '',
+    })
+    nomeNpc = ''
+    irPara(`#/ficha/${fid}/atributos`)
+  }
+  function duplicar(f: FichaDaMesa) {
+    const base = f.dados.ficha.nome.replace(/\s+\d+$/, '')
+    const usados = fichas.map((x) => x.dados.ficha.nome)
+    let n = 2
+    while (usados.includes(`${base} ${n}`)) n++
+    const dados = $state.snapshot(f.dados) as Ficha
+    dados.ficha.nome = `${base} ${n}`
+    dados.estado = { dano: {}, agravado: {}, energia_gasta: 0 }
+    estado.criarFichaCom(dados)
+    estado.agendarSync(100)
+    setTimeout(buscar, 1500)
+  }
+  const localDe = (f: FichaDaMesa) => estado.fichas.find((x) => x.id === f.id && f.dono === estado.conta?.usuario)
+
+  const hora = (t?: number) => (t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '')
+</script>
+
+<header>
+  <button class="sutil voltar" onclick={() => irPara('#/mesas')} aria-label="Voltar para as mesas">←</button>
+  <div class="titulo">
+    <h1>{mesa?.nome ?? 'Mesa'}</h1>
+    <p class="mudo pequeno">{souMestre ? 'Você é o mestre' : `Mestre: ${mesa?.mestre ?? '?'}`}{erro ? '' : ' · ao vivo'}</p>
+  </div>
+</header>
+{#if erro}<p class="erro" role="alert">{erro}</p>{/if}
+
+<section class="combate painel" aria-label="Iniciativa">
+  {#if combate && combate.ordem.length}
+    <div class="comb-topo">
+      <h2>Rodada {combate.rodada}</h2>
+      {#if souMestre}
+        <div class="botoes">
+          <label class="check pequeno"><input type="checkbox" bind:checked={recuperarEnergia} /> Recuperar energia no começo da vez</label>
+          <button class="primario" onclick={proximaVez} disabled={ocupado}>Próxima vez</button>
+          <button class="sutil" onclick={() => salvarCombate(null)}>Encerrar combate</button>
+        </div>
+      {/if}
+    </div>
+    <ol class="ordem">
+      {#each combate.ordem as p, i (p.chave)}
+        <li class:atual={i === combate.vez} class="g-{p.grau}">
+          <span class="nome">{p.nome}</span>
+          <span class="pequeno">{p.grauNome} · {p.d20}</span>
+        </li>
+      {/each}
+    </ol>
+  {:else}
+    <div class="comb-topo">
+      <p class="mudo">{souMestre ? 'Sem combate agora. Rolar iniciativa rola para todos os personagens da mesa e monta a ordem.' : 'Sem combate agora.'}</p>
+      {#if souMestre}
+        <button class="primario" onclick={rolarIniciativa} disabled={ocupado || !cartoes.length}>Rolar iniciativa</button>
+      {/if}
+    </div>
+  {/if}
+</section>
+
+<div class="corpo" class:com-fichas={souMestre}>
+  {#if souMestre}
+    <section>
+      <div class="sec-topo">
+        <h2>Personagens</h2>
+        <div class="novo-npc">
+          <input bind:value={nomeNpc} placeholder="Nome do NPC" aria-label="Nome do NPC" />
+          {#if jogaveis.length > 1}
+            <select bind:value={sistemaNpc} aria-label="Sistema do NPC">
+              {#each jogaveis as j (j.pacote.pacote.id)}<option value={j.pacote.pacote.id}>{j.pacote.pacote.nome}</option>{/each}
+            </select>
+          {/if}
+          <button onclick={novoNpc}>Novo NPC</button>
+        </div>
+      </div>
+      {#if carregou && !cartoes.length}
+        <p class="mudo">Nenhuma ficha nesta mesa ainda. Os jogadores entram com o código
+          {#if mesa?.convite}<strong>{mesa.convite}</strong>{/if} e escolhem esta mesa na aba Personagem da ficha.</p>
+      {/if}
+      <div class="grade">
+        {#each cartoes as { f, s, c, chave, npc } (chave)}
+          {#if s && c}
+            {@const local = npc ? localDe(f) : undefined}
+            <CartaoFicha {f} {s} {c} {npc} vez={daVez === chave}
+              rolar={(teste, nivel) => rolarPor(s, f.dados.ficha.nome, teste, nivel)}
+              mudarEstado={(d) => mudarEstado(f, d)}
+              editar={local ? () => irPara(`#/ficha/${local.id}/atributos`) : undefined}
+              duplicar={npc ? () => duplicar(f) : undefined} />
+          {:else}
+            <article class="painel"><h2>{f.dados.ficha.nome}</h2>
+              <p class="erro pequeno">Usa o sistema "{f.dados.ficha.sistema}", que não está instalado neste aparelho.</p></article>
+          {/if}
+        {/each}
+      </div>
+    </section>
+  {/if}
+
+  <section class="historico" aria-label="Histórico de rolagens">
+    <h2>Rolagens</h2>
+    {#if !rolagens.length}
+      <p class="mudo pequeno">Nenhuma rolagem ainda. As rolagens das fichas desta mesa aparecem aqui para todos.</p>
+    {/if}
+    <ol aria-live="polite">
+      {#each rolagens as r (r.id)}
+        <li>
+          <span class="dado g-{r.grau}">{r.escolhido}</span>
+          <span class="texto">
+            <span><strong>{r.personagem}</strong> · {r.teste}{r.nivel ? ` (${r.nivel})` : ''}</span>
+            <span class="pequeno">{r.grauNome}{r.dados.length > 1 ? ` · ${r.modo}: ${r.dados.join(' e ')}` : ''}</span>
+            <span class="pequeno mudo">{r.usuario} · {hora(r.quando)}{r.secreta ? ' · secreta' : ''}</span>
+          </span>
+        </li>
+      {/each}
+    </ol>
+  </section>
+</div>
+
+{#if sistemaRolagem}
+  <Rolador sistema={sistemaRolagem} {alvo} fechar={() => (alvo = null)} aoRolar={publicar} podeSegredo />
+{/if}
+
+<style>
+  header { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 0; }
+  .titulo { flex: 1; }
+  .voltar { font-size: 1.3rem; padding: 0.3rem 0.7rem; }
+  .combate { margin-bottom: 1.25rem; display: grid; gap: 0.75rem; }
+  .comb-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+  .botoes { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .check { display: flex; gap: 0.4rem; align-items: center; }
+  .ordem { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.4rem; overflow-x: auto; }
+  .ordem li {
+    flex: none; display: grid; padding: 0.45rem 0.7rem; border-radius: var(--raio);
+    border: 1px solid var(--linha); background: var(--papel); border-top: 4px solid var(--cor, var(--linha));
+  }
+  .ordem li.atual { outline: 3px solid var(--tinta); outline-offset: -1px; }
+  .ordem .nome { font-weight: 700; }
+  .corpo { display: grid; gap: 1.5rem; }
+  .corpo.com-fichas { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
+  @media (max-width: 900px) { .corpo.com-fichas { grid-template-columns: minmax(0, 1fr); } }
+  .sec-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+  .novo-npc { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .novo-npc input { width: 11rem; }
+  .novo-npc select { width: auto; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 0.75rem; }
+  .historico h2 { margin-bottom: 0.5rem; }
+  .historico ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; max-height: 70vh; overflow-y: auto; }
+  .historico li { display: grid; grid-template-columns: 2.4rem 1fr; gap: 0.6rem; align-items: start;
+                  background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.45rem 0.55rem; }
+  .historico .texto { display: grid; }
+  .dado { height: 2.4rem; display: grid; place-items: center; border-radius: var(--raio); font-weight: 700; font-size: 1.1rem; color: #fff; background: var(--tinta-2); }
+  .g-catastrofica { --cor: var(--g-catastrofica); } .dado.g-catastrofica { background: var(--g-catastrofica); }
+  .g-falha { --cor: var(--g-falha); } .dado.g-falha { background: var(--g-falha); color: var(--tinta); }
+  .g-parcial { --cor: var(--g-parcial); } .dado.g-parcial { background: var(--g-parcial); color: var(--tinta); }
+  .g-moderado { --cor: var(--g-moderado); } .dado.g-moderado { background: var(--g-moderado); }
+  .g-sucesso { --cor: var(--g-sucesso); } .dado.g-sucesso { background: var(--g-sucesso); }
+  .g-excepcional { --cor: var(--g-excepcional); } .dado.g-excepcional { background: var(--g-excepcional); }
+  .g-critico { --cor: var(--g-critico); } .dado.g-critico { background: var(--g-critico); }
+</style>

@@ -1,0 +1,33 @@
+/// <reference types="vitest/config" />
+import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
+
+// base './' deixa o app funcionar em qualquer pasta ou endereço.
+// server.fs.allow permite ler os pacotes YAML em ../pacotes.
+// VitePWA gera o service worker que deixa o app funcionar sem internet
+// e o manifesto que permite "Adicionar à tela inicial" no celular.
+export default defineConfig({
+  base: './',
+  plugins: [
+    svelte(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: false,
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
+      manifest: {
+        name: 'SARP — Fichas',
+        short_name: 'SARP',
+        description: 'Fichas de personagem do Sistema Aberto de Role-Play',
+        lang: 'pt-BR',
+        theme_color: '#1b2430',
+        background_color: '#e9ecef',
+        display: 'standalone',
+        start_url: './',
+        icons: [{ src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+      },
+    }),
+  ],
+  server: { fs: { allow: ['..'] } },
+  test: { environment: 'node' },
+})

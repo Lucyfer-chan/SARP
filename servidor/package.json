@@ -1,0 +1,11 @@
+{
+  "name": "sarp-servidor",
+  "private": true,
+  "type": "module",
+  "description": "Servidor da mesa do SARP: contas e fichas sincronizadas",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --no-warnings=ExperimentalWarning servidor.js",
+    "test": "node --no-warnings=ExperimentalWarning --test"
+  }
+}

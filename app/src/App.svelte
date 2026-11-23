@@ -1,0 +1,70 @@
+<script lang="ts">
+  // Rotas por hash (#/...), para funcionar offline e em qualquer endereço.
+  //   #/                       lista de fichas
+  //   #/ficha/<id>/<aba>       editor
+  //   #/sistemas               pacotes instalados
+  //   #/conta                  entrar no servidor da mesa / sincronização
+  //   #/mesas                  mesas da conta
+  //   #/mesa/<id>              mesa ao vivo (iniciativa, rolagens; painel para o mestre)
+  import { onMount } from 'svelte'
+  import Conta from './componentes/Conta.svelte'
+  import Editor from './componentes/Editor.svelte'
+  import Lista from './componentes/Lista.svelte'
+  import Mesas from './componentes/Mesas.svelte'
+  import MesaAoVivo from './componentes/MesaAoVivo.svelte'
+  import Sistemas from './componentes/Sistemas.svelte'
+  import { estado } from './lib/estado.svelte'
+
+  let hash = $state(location.hash || '#/')
+  const partes = $derived(hash.replace(/^#\/?/, '').split('/'))
+  const irPara = (rota: string) => { location.hash = rota }
+  onMount(() => estado.iniciarSync())
+  const hora = (t: number | null) => (t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
+</script>
+
+<svelte:window onhashchange={() => { hash = location.hash || '#/'; scrollTo(0, 0) }} />
+
+<div class="pagina">
+  {#if partes[0] === 'ficha' && partes[1]}
+    {#key partes[1]}
+      <Editor id={partes[1]} aba={partes[2] ?? 'personagem'} {irPara} />
+    {/key}
+  {:else if partes[0] === 'mesa' && partes[1]}
+    {#key partes[1]}<MesaAoVivo id={partes[1]} {irPara} />{/key}
+  {:else if partes[0] === 'mesas'}
+    <Mesas {irPara} />
+  {:else if partes[0] === 'conta'}
+    <Conta {irPara} />
+  {:else if partes[0] === 'sistemas'}
+    <Sistemas {irPara} />
+  {:else}
+    <Lista {irPara} />
+    <footer>
+      <span class="links">
+        <a href="#/sistemas">Sistemas instalados</a>
+        {#if estado.conta}<a href="#/mesas">Mesas</a>{/if}
+      </span>
+      <a href="#/conta" class="sync est-{estado.status}">
+        {#if !estado.conta}Entrar para sincronizar entre aparelhos
+        {:else if estado.status === 'sincronizando'}Sincronizando…
+        {:else if estado.status === 'ok'}{estado.conta.usuario} · sincronizado às {hora(estado.ultimaSync)}
+        {:else if estado.status === 'offline'}{estado.conta.usuario} · sem conexão, mudanças guardadas aqui
+        {:else}{estado.conta.usuario} · {estado.mensagemSync || 'conectando…'}{/if}
+      </a>
+    </footer>
+  {/if}
+</div>
+
+<style>
+  .pagina {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 0 max(1rem, env(safe-area-inset-left)) 2rem max(1rem, env(safe-area-inset-right));
+  }
+  footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--linha); display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  footer a { color: var(--tinta); }
+  .links { display: flex; gap: 1.25rem; }
+  .sync.est-ok { color: var(--g-moderado); }
+  .sync.est-erro { color: var(--perigo); }
+  .sync.est-offline, .sync.est-desligado { color: var(--tinta-2); }
+</style>

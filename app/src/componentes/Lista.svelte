@@ -1,0 +1,123 @@
+<script lang="ts">
+  import { estado, lerArquivo, salvarArquivo } from '../lib/estado.svelte'
+  import { acharEspecie } from '../lib/motor/ficha'
+
+  let { irPara }: { irPara: (rota: string) => void } = $props()
+
+  // Fichas de exemplo que vêm com o app (pasta fichas/).
+  const exemplos = import.meta.glob('../../../fichas/*.yaml', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+
+  let escolhendo = $state(false)
+  let erro = $state('')
+
+  const jogaveis = $derived(estado.sistemas.filter((s) => s.pacote.pacote.tipo !== 'modulo' && s.sistema && !s.erros.length))
+  const nomeSistema = (id: string) => estado.sistemas.find((s) => s.pacote.pacote.id === id)?.pacote.pacote.nome ?? id
+  const data = (t: number) => new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
+
+  function criar(sistemaId: string) {
+    const id = estado.criarFicha(sistemaId)
+    irPara(`#/ficha/${id}/personagem`)
+  }
+  async function importar() {
+    erro = ''
+    const t = await lerArquivo()
+    if (!t) return
+    try { irPara(`#/ficha/${estado.importarFicha(t)}/personagem`) } catch (e) { erro = (e as Error).message }
+  }
+  let avisoBackup = $state('')
+  async function fazerBackup() {
+    erro = ''; avisoBackup = ''
+    const b = estado.exportarTudo()
+    try { avisoBackup = (await salvarArquivo(b.nome, b.texto)) ?? '' } catch (e) { erro = (e as Error).message }
+  }
+  async function restaurar() {
+    erro = ''; avisoBackup = ''
+    const t = await lerArquivo()
+    if (!t) return
+    try {
+      const r = estado.restaurarBackup(t)
+      avisoBackup = `Backup restaurado: ${r.fichas} ficha${r.fichas === 1 ? '' : 's'} e ${r.pacotes} pacote${r.pacotes === 1 ? '' : 's'}.`
+    } catch (e) { erro = (e as Error).message }
+  }
+  function especieDe(f: (typeof estado.fichas)[number]) {
+    const s = estado.sistema(f.dados.ficha.sistema)
+    return s ? acharEspecie(s, f.dados)?.nome : undefined
+  }
+</script>
+
+<header>
+  <h1>Fichas</h1>
+  <div class="acoes">
+    <button onclick={importar}>Importar ficha</button>
+    <button class="primario" onclick={() => (escolhendo = !escolhendo)} aria-expanded={escolhendo}>Nova ficha</button>
+  </div>
+</header>
+
+{#if erro}<p class="erro">{erro}</p>{/if}
+{#if avisoBackup}<p class="ok">{avisoBackup}</p>{/if}
+
+{#if escolhendo}
+  <section class="painel escolha">
+    <h2>Em qual sistema?</h2>
+    <div class="sistemas">
+      {#each jogaveis as s (s.pacote.pacote.id)}
+        <button onclick={() => criar(s.pacote.pacote.id)}>
+          <strong>{s.pacote.pacote.nome}</strong>
+          <span class="mudo pequeno">{s.pacote.pacote.tipo === 'core' ? 'Regras base, sem cenário' : `Cenário · versão ${s.pacote.pacote.versao ?? '?'}`}</span>
+        </button>
+      {/each}
+    </div>
+  </section>
+{/if}
+
+{#if estado.fichas.length}
+  <div class="backup">
+    <button class="sutil pequeno" onclick={fazerBackup}>Fazer backup de tudo</button>
+    <button class="sutil pequeno" onclick={restaurar}>Restaurar backup</button>
+  </div>
+{/if}
+
+{#if estado.fichas.length === 0}
+  <div class="vazio">
+    <p>Nenhuma ficha neste aparelho ainda.</p>
+    <p class="mudo">Crie uma com <strong>Nova ficha</strong>, ou traga um arquivo .yaml com <strong>Importar ficha</strong>.</p>
+    <button class="sutil" onclick={restaurar}>Restaurar um backup</button>
+    {#each Object.values(exemplos) as texto}
+      <button onclick={() => irPara(`#/ficha/${estado.importarFicha(texto)}/atributos`)}>Abrir a ficha de exemplo do Dany Devito-sama</button>
+    {/each}
+  </div>
+{:else}
+  <ul>
+    {#each estado.fichas as f (f.id)}
+      <li>
+        <a href="#/ficha/{f.id}/personagem">
+          <strong>{f.dados.ficha.nome || 'Sem nome'}</strong>
+          <span class="mudo">{[nomeSistema(f.dados.ficha.sistema), especieDe(f)].filter(Boolean).join(' · ')}</span>
+          <span class="mudo pequeno data">Editada em {data(f.atualizada)}</span>
+        </a>
+      </li>
+    {/each}
+  </ul>
+{/if}
+
+<style>
+  header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.25rem 0 1rem; }
+  .acoes { display: flex; gap: 0.5rem; }
+  .escolha { display: grid; gap: 0.75rem; margin-bottom: 1.25rem; }
+  .sistemas { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem; }
+  .sistemas button { display: grid; gap: 0.15rem; text-align: left; padding: 0.75rem 0.9rem; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+  li a {
+    display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; row-gap: 0.1rem;
+    padding: 0.85rem 1rem; background: var(--papel); border: 1px solid var(--linha);
+    border-radius: var(--raio); color: inherit; text-decoration: none;
+    border-left: 6px solid var(--tinta);
+  }
+  li a:hover { border-color: var(--tinta-2); border-left-color: var(--tinta); }
+  li a strong { font-size: 1.15rem; }
+  .data { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+  .ok { color: var(--g-moderado); font-weight: 700; margin-bottom: 0.75rem; }
+  .backup { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.5rem; }
+  .vazio { padding: 3rem 0; display: grid; gap: 0.5rem; justify-items: start; }
+  .vazio button { margin-top: 0.75rem; }
+</style>

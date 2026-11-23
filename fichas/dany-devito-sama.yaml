@@ -1,0 +1,46 @@
+# Ficha de exemplo no formato SARP 2.
+# Valores base copiados da aba "Ficha Dany Devitto-sama" da Tabela Definitiva.
+ficha:
+  sistema: aerthe
+  nome: Dany Devito-sama
+  especie: humano
+  subespecie: homens_do_oeste
+  tiefling: false
+  anatomia: humanoide
+
+atributos:          # pontos distribuídos; o total soma o valor inicial 1
+  AGI: 17
+  CON: 14
+  FOR: 12
+  INT: 14
+  SAB: 13
+  VON: 11
+  CAR: 14
+  EMP: 14
+  SOC: 14
+
+bonus:              # bônus que não vêm da espécie nem do equipamento
+  - {alvo: CAR, valor: 53, origem: "a confirmar (estava na planilha)"}
+
+pericias:           # pontos distribuídos; o total soma o valor inicial 1
+  acrobacia: 89
+  atletismo: 63
+  atuacao: 63
+  esquiva: 63
+  iniciativa: 19
+  mira: 63
+
+equipamento:
+  - {item: armadura_couro_fervido, equipado: true}
+  - {item: besta_repeticao}
+  - {item: adaga_arremesso}
+  - {item: wakizashi}
+  - {item: kit_disfarce}
+  - {item: kit_palhacaria}
+  - {item: kit_escriba}
+  - {item: maco_cingaro_artista}
+
+estado:
+  dano: {}            # ex.: {braco_esquerdo: 300}
+  agravado: {}
+  energia_gasta: 0

@@ -1,0 +1,11 @@
+# SARP 2 — Módulo Magia (opcional)
+pacote:
+  id: modulo-magia
+  nome: Módulo Magia
+  versao: 2.0.0-rascunho
+  tipo: modulo
+  requer: sarp-core
+
+pericias:
+  - {id: arcanismo,        nome: Arcanismo,        grupo: magia}
+  - {id: percepcao_arcana, nome: Percepção Arcana, grupo: magia}

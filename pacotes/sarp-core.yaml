@@ -1,0 +1,248 @@
+# =====================================================================
+# SARP 2 — Pacote Core
+# Sistema Aberto de Role-Play. Regras genéricas das quais todo cenário herda.
+# Fonte: "SARP 2 — Regras Core (rascunho)", decisões fechadas em 2026-11-23.
+# =====================================================================
+
+pacote:
+  id: sarp-core
+  nome: SARP Core
+  versao: 2.0.0-rascunho
+  tipo: core            # core | modulo | cenario
+
+# ---------------------------------------------------------------------
+# RESOLUÇÃO DE TESTES
+# ---------------------------------------------------------------------
+# Graus de resultado, do pior ao melhor. "multiplicador" é a fração do
+# dano base causada por um ataque com esse grau.
+graus:
+  - {id: catastrofica, nome: Falha Catastrófica,  multiplicador: 0}
+  - {id: falha,        nome: Falha,               multiplicador: 0}
+  - {id: parcial,      nome: Sucesso Parcial,     multiplicador: 0.25}
+  - {id: moderado,     nome: Sucesso Moderado,    multiplicador: 0.50}
+  - {id: sucesso,      nome: Sucesso,             multiplicador: 0.75}
+  - {id: excepcional,  nome: Sucesso Excepcional, multiplicador: 1.00}
+  - {id: critico,      nome: Crítico,             multiplicador: 2.00}
+
+teste:
+  dado: d20
+  nivel_minimo: 1
+  nivel_maximo: 100       # níveis acima disso contam como 100
+  empate: reacao          # em teste resistido, empate favorece quem reage
+  vantagem: maior_de_2    # rola 2 dados e fica com o maior
+  desvantagem: menor_de_2
+
+# Tabela de Acerto. Cada faixa vale para os níveis "de" até "ate".
+# Os números são o MENOR resultado do d20 que alcança cada grau.
+# "catastrofica_ate" é o MAIOR resultado que ainda é Falha Catastrófica.
+# Entre os dois fica a Falha comum.
+tabela_acerto:
+  faixas:
+    - {de:   1, ate:   1, catastrofica_ate: 5, parcial: 16, moderado: 17, sucesso: 18, excepcional: 19, critico: 20}
+    - {de:   2, ate:   2, catastrofica_ate: 4, parcial: 16, moderado: 17, sucesso: 18, excepcional: 19, critico: 20}
+    - {de:   3, ate:   3, catastrofica_ate: 3, parcial: 15, moderado: 17, sucesso: 18, excepcional: 19, critico: 20}
+    - {de:   4, ate:   4, catastrofica_ate: 2, parcial: 15, moderado: 17, sucesso: 18, excepcional: 19, critico: 20}
+    - {de:   5, ate:   5, catastrofica_ate: 1, parcial: 14, moderado: 17, sucesso: 18, excepcional: 19, critico: 20}
+    - {de:   6, ate:   6, catastrofica_ate: 1, parcial: 14, moderado: 16, sucesso: 18, excepcional: 19, critico: 20}
+    - {de:   7, ate:   8, catastrofica_ate: 1, parcial: 13, moderado: 16, sucesso: 18, excepcional: 19, critico: 20}
+    - {de:   9, ate:   9, catastrofica_ate: 1, parcial: 12, moderado: 16, sucesso: 18, excepcional: 19, critico: 20}
+    - {de:  10, ate:  10, catastrofica_ate: 1, parcial: 11, moderado: 16, sucesso: 17, excepcional: 19, critico: 20}
+    - {de:  11, ate:  11, catastrofica_ate: 1, parcial: 11, moderado: 15, sucesso: 17, excepcional: 19, critico: 20}
+    - {de:  12, ate:  13, catastrofica_ate: 1, parcial: 10, moderado: 15, sucesso: 17, excepcional: 19, critico: 20}
+    - {de:  14, ate:  15, catastrofica_ate: 1, parcial:  9, moderado: 14, sucesso: 17, excepcional: 19, critico: 20}
+    - {de:  16, ate:  17, catastrofica_ate: 1, parcial:  8, moderado: 14, sucesso: 16, excepcional: 19, critico: 20}
+    - {de:  18, ate:  18, catastrofica_ate: 1, parcial:  7, moderado: 13, sucesso: 16, excepcional: 19, critico: 20}
+    - {de:  19, ate:  20, catastrofica_ate: 1, parcial:  6, moderado: 13, sucesso: 16, excepcional: 19, critico: 20}
+    - {de:  21, ate:  21, catastrofica_ate: 1, parcial:  5, moderado: 12, sucesso: 16, excepcional: 19, critico: 20}
+    - {de:  22, ate:  22, catastrofica_ate: 1, parcial:  5, moderado: 12, sucesso: 15, excepcional: 19, critico: 20}
+    - {de:  23, ate:  24, catastrofica_ate: 1, parcial:  4, moderado: 12, sucesso: 15, excepcional: 19, critico: 20}
+    - {de:  25, ate:  27, catastrofica_ate: 1, parcial:  3, moderado: 11, sucesso: 15, excepcional: 19, critico: 20}
+    - {de:  28, ate:  31, catastrofica_ate: 1, parcial:  3, moderado: 10, sucesso: 14, excepcional: 19, critico: 20}
+    - {de:  32, ate:  33, catastrofica_ate: 1, parcial:  3, moderado:  9, sucesso: 14, excepcional: 19, critico: 20}
+    - {de:  34, ate:  35, catastrofica_ate: 1, parcial:  3, moderado:  9, sucesso: 13, excepcional: 19, critico: 20}
+    - {de:  36, ate:  38, catastrofica_ate: 1, parcial:  3, moderado:  8, sucesso: 13, excepcional: 19, critico: 20}
+    - {de:  39, ate:  42, catastrofica_ate: 1, parcial:  3, moderado:  7, sucesso: 12, excepcional: 19, critico: 20}
+    - {de:  43, ate:  44, catastrofica_ate: 1, parcial:  3, moderado:  6, sucesso: 12, excepcional: 19, critico: 20}
+    - {de:  45, ate:  45, catastrofica_ate: 1, parcial:  3, moderado:  6, sucesso: 11, excepcional: 19, critico: 20}
+    - {de:  46, ate:  47, catastrofica_ate: 1, parcial:  3, moderado:  5, sucesso: 11, excepcional: 19, critico: 20}
+    - {de:  48, ate:  49, catastrofica_ate: 1, parcial:  3, moderado:  5, sucesso: 11, excepcional: 18, critico: 20}
+    - {de:  50, ate:  51, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso: 10, excepcional: 18, critico: 20}
+    - {de:  52, ate:  53, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso: 10, excepcional: 17, critico: 20}
+    - {de:  54, ate:  55, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  9, excepcional: 17, critico: 20}
+    - {de:  56, ate:  58, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  9, excepcional: 16, critico: 20}
+    - {de:  59, ate:  59, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  8, excepcional: 16, critico: 20}
+    - {de:  60, ate:  63, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  8, excepcional: 15, critico: 20}
+    - {de:  64, ate:  67, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  7, excepcional: 14, critico: 20}
+    - {de:  68, ate:  69, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  7, excepcional: 13, critico: 20}
+    - {de:  70, ate:  71, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  6, excepcional: 13, critico: 20}
+    - {de:  72, ate:  74, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  6, excepcional: 12, critico: 20}
+    - {de:  75, ate:  78, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  5, excepcional: 11, critico: 20}
+    - {de:  79, ate:  82, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  5, excepcional: 10, critico: 20}
+    - {de:  83, ate:  86, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  5, excepcional:  9, critico: 20}
+    - {de:  87, ate:  90, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  5, excepcional:  8, critico: 20}
+    - {de:  91, ate:  92, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  5, excepcional:  7, critico: 19}
+    - {de:  93, ate:  93, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  5, excepcional:  7, critico: 18}
+    - {de:  94, ate:  94, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  5, excepcional:  7, critico: 17}
+    - {de:  95, ate:  95, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  5, excepcional:  6, critico: 16}
+    - {de:  96, ate:  96, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  5, excepcional:  6, critico: 15}
+    - {de:  97, ate:  97, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  5, excepcional:  6, critico: 13}
+    - {de:  98, ate:  98, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  5, excepcional:  6, critico: 11}
+    - {de:  99, ate:  99, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  5, excepcional:  6, critico:  9}
+    - {de: 100, ate: 100, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  5, excepcional:  6, critico:  7}
+
+# ---------------------------------------------------------------------
+# ATRIBUTOS E PERÍCIAS
+# ---------------------------------------------------------------------
+atributos:
+  - {id: agilidade,     sigla: AGI, nome: Agilidade,     grupo: fisico}
+  - {id: constituicao,  sigla: CON, nome: Constituição,  grupo: fisico}
+  - {id: forca,         sigla: FOR, nome: Força,         grupo: fisico}
+  - {id: inteligencia,  sigla: INT, nome: Inteligência,  grupo: mental}
+  - {id: sabedoria,     sigla: SAB, nome: Sabedoria,     grupo: mental}
+  - {id: vontade,       sigla: VON, nome: Vontade,       grupo: mental}
+  - {id: carisma,       sigla: CAR, nome: Carisma,       grupo: social}
+  - {id: empatia,       sigla: EMP, nome: Empatia,       grupo: social}
+  - {id: sociabilidade, sigla: SOC, nome: Sociabilidade, grupo: social}
+
+# Todo atributo e toda perícia começam com 1 ponto, para que nenhum fique em 0.
+# Total de um atributo = 1 + base + bônus + espécie.
+atributo_valor_inicial: 1
+
+pericias:
+  - {id: combate,            nome: Combate,             grupo: combate}
+  - {id: esquiva,            nome: Esquiva,             grupo: combate}
+  - {id: iniciativa,         nome: Iniciativa,          grupo: combate}
+  - {id: mira,               nome: Mira,                grupo: combate}
+  - {id: acrobacia,          nome: Acrobacia,           grupo: fisica}
+  - {id: atletismo,          nome: Atletismo,           grupo: fisica}
+  - {id: camuflagem,         nome: Camuflagem,          grupo: fisica}
+  - {id: conducao,           nome: Condução,            grupo: fisica}
+  - {id: furtividade,        nome: Furtividade,         grupo: fisica}
+  - {id: prestidigitacao,    nome: Prestidigitação,     grupo: fisica}
+  - {id: arrombamento,       nome: Arrombamento,        grupo: tecnica}
+  - {id: medicina,           nome: Medicina,            grupo: tecnica}
+  - {id: oficios,            nome: Ofícios,             grupo: tecnica}
+  - {id: primeiros_socorros, nome: Primeiros Socorros,  grupo: tecnica}
+  - {id: tecnologia,         nome: Tecnologia,          grupo: tecnica}
+  - {id: adestramento,       nome: Adestramento,        grupo: natureza}
+  - {id: caca,               nome: Caça,                grupo: natureza}
+  - {id: orientacao_espacial, nome: Orientação Espacial, grupo: natureza}
+  - {id: percepcao_natural,  nome: Percepção Natural,   grupo: natureza}
+  - {id: sobrevivencia,      nome: Sobrevivência,       grupo: natureza}
+  - {id: atuacao,            nome: Atuação,             grupo: social}
+  - {id: conviccao,          nome: Convicção,           grupo: social}
+  - {id: intimidacao,        nome: Intimidação,         grupo: social}
+  - {id: malandragem,        nome: Malandragem,         grupo: social}
+  - {id: persuasao,          nome: Persuasão,           grupo: social}
+  - {id: politica,           nome: Política,            grupo: social}
+  - {id: historia,           nome: História,            grupo: saber}
+  - {id: investigacao,       nome: Investigação,        grupo: saber}
+
+pericia_valor_inicial: 1   # total = 1 + pontos + bônus
+
+# ---------------------------------------------------------------------
+# VALORES DERIVADOS
+# Fórmulas usam as siglas dos atributos (valor total). Operações: + - * /
+# e as funções min(), max(), arred_cima(), arred_baixo().
+# ---------------------------------------------------------------------
+derivados:
+  - {id: energia_maxima,     nome: Energia máxima,             formula: "AGI * 2.5"}
+  - {id: energia_por_turno,  nome: Energia recuperada/turno,   formula: "AGI"}
+  - {id: carga_kg,           nome: Carga (kg),                 formula: "FOR * 5"}
+  - {id: regen_comum_hora,   nome: PV recuperados/hora (por membro),            formula: "CON"}
+  - {id: regen_agravado_dia, nome: Saúde base recuperada/dia com tratamento,    formula: "CON * 10"}
+  - {id: dias_por_pericia,   nome: Dias para +1 em perícia,    formula: "50 / INT"}
+  - {id: dias_por_lingua,    nome: Dias para aprender língua,  formula: "250 / INT"}
+  - {id: dias_por_aliado,    nome: Dias para fazer um aliado,  formula: "25 / SOC"}
+
+# ---------------------------------------------------------------------
+# SAÚDE
+# PV de cada membro = CON × fator. "localizacao" = faces do dado de
+# localização (1dN, N = número de membros) que acertam esse membro.
+# ---------------------------------------------------------------------
+anatomias:
+  - id: humanoide
+    nome: Humanoide
+    dado_localizacao: d6
+    membros:
+      - {id: cabeca,         nome: Cabeça,         fator: 25,  localizacao: [1], ao_zerar: inconsciente, ao_destruir: morte}
+      - {id: tronco,         nome: Tronco,         fator: 100, localizacao: [2], ao_zerar: morrendo,     ao_destruir: morte}
+      - {id: braco_esquerdo, nome: Braço Esquerdo, fator: 45,  localizacao: [3], ao_zerar: inoperante,   ao_destruir: membro_perdido}
+      - {id: braco_direito,  nome: Braço Direito,  fator: 45,  localizacao: [4], ao_zerar: inoperante,   ao_destruir: membro_perdido}
+      - {id: perna_esquerda, nome: Perna Esquerda, fator: 55,  localizacao: [5], ao_zerar: inoperante,   ao_destruir: membro_perdido}
+      - {id: perna_direita,  nome: Perna Direita,  fator: 55,  localizacao: [6], ao_zerar: inoperante,   ao_destruir: membro_perdido}
+
+condicoes:
+  - {id: inconsciente,   nome: Inconsciente,   descricao: "Desperta ao recuperar pelo menos 1 PV no membro."}
+  - {id: morrendo,       nome: Morrendo,       descricao: "Inconsciente e morrendo."}
+  - {id: inoperante,     nome: Inoperante,     descricao: "O membro não pode ser usado."}
+  - {id: membro_perdido, nome: Membro perdido, descricao: "Destruído de forma permanente."}
+  - {id: morte,          nome: Morte,          descricao: "O personagem morre."}
+
+# Dano além dos PV restantes do membro é agravado e reduz a saúde base.
+# Agravado acumulado >= saúde base original = membro destruído.
+dano_agravado: true
+
+# ---------------------------------------------------------------------
+# COMBATE
+# ---------------------------------------------------------------------
+dano:
+  base_por_mod: 300     # dano base da arma = 300 × Mod de Dano (Mod pode ser fracionário)
+
+tipos_dano:
+  - {id: cortante,   nome: Cortante}
+  - {id: perfurante, nome: Perfurante}
+  - {id: impacto,    nome: Impacto}
+
+acoes:
+  - {id: andar,      nome: "Andar (1,5 m)",     custo: 5}
+  - {id: equipar,    nome: Equipar/Desequipar,  custo: 5}
+  - {id: defender,   nome: Defender (reação),   custo: 8}
+  - {id: levantar,   nome: Levantar-se,         custo: 10}
+  - {id: atacar,     nome: Atacar,              custo: arma, custo_desarmado: 12}
+  - {id: investida,  nome: "Investida (9 m)",   custo: 20}
+  - {id: falar,      nome: Falar,               custo: 0}
+
+reacoes:
+  - {id: aparar,         pericia: combate, sucesso: nenhum_dano, falha: dano_total,     restricao: "Desarmado: desvantagem"}
+  - {id: aparar_escudo,  pericia: combate, sucesso: nenhum_dano, falha: escudo_absorve_diferenca, restricao: "Precisa de escudo"}
+  - {id: esquivar,       pericia: esquiva, sucesso: nenhum_dano, falha: dano_diferenca, restricao: "Sem 1,5 m para mover: desvantagem"}
+
+distancia:
+  pericia: mira
+  alem_alcance_efetivo: +1_grau_dificuldade
+  dano: por_grau
+
+armadura:
+  absorcao: ate_resistencia_do_tipo   # o resto passa ao membro
+  desgaste: absorvido_sai_da_durabilidade
+
+# ---------------------------------------------------------------------
+# CRIAÇÃO E PROGRESSÃO
+# ---------------------------------------------------------------------
+criacao:
+  pontos_especie: 10    # padrão; um cenário pode dar exceções por espécie
+  atributos:
+    maximo_na_criacao: 25
+    metodos:
+      - {id: compra,  base: 5, pontos: 60}   # total 6 antes dos 60 (1 inicial + 5)
+      - {id: padrao,  valores: [4, 7, 8, 10, 11, 13, 15, 17, 19]}
+      - {id: rolagem, dados: 6d4, descarta_menor: 1, modificador: -1, vezes: 9}
+  pericias:
+    pontos: 120
+    maximo_na_criacao: 25
+
+progressao:
+  critico_natural: +1_valor_base   # todo 20 natural, sem limite
+
+# ---------------------------------------------------------------------
+# ESQUEMA DE ITENS — campos que um cenário pode preencher
+# ---------------------------------------------------------------------
+esquema_itens:
+  comum: [nome, peso_kg, raridade, descricao]
+  arma: [mod_dano, tipo_dano, alcance_m, alcance_efetivo_m, alcance_maximo_m, energia, cartucho, disparos_por_turno, energia_recarga]
+  armadura: [mod_agilidade, durabilidade, membros, resistencia]
+  escudo: [durabilidade]
+  condicoes_uso: [proficiencia, afinamento]
+
+raridades: [Comum, Incomum, Raro]   # cenário pode acrescentar
