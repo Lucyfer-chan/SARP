@@ -5,6 +5,10 @@ import { resolver } from './motor/pacotes'
 import type { Ficha, Pacote, Sistema } from './motor/tipos'
 import { validar } from './motor/validar'
 import { plataforma } from './plataforma'
+import {
+  fichaParaPublicar, lerFicha, lerPacote, type ComentarioOficina, type DenunciaOficina, type InscricaoLocal, type ItemOficina,
+  type TipoOficina, type VersaoOficina,
+} from './oficina'
 import { chamar, ErroServidor, normalizarServidor, planejar, type Apagada, type Conta, type FichaLocal, type FichaRemota } from './sync'
 
 const CHAVE_FICHAS = 'sarp.fichas.v1'
@@ -16,6 +20,7 @@ const CHAVE_PACOTES_MESA = 'sarp.pacotes-mesa.v1'
 const CHAVE_FILA_ROLAGENS = 'sarp.fila-rolagens.v1'
 const CHAVE_ULTIMO_SERVIDOR = 'sarp.ultimo-servidor.v1'
 const CHAVE_PERFIL = 'sarp.perfil.v1'
+const CHAVE_OFICINA = 'sarp.oficina.v1'
 
 export interface Pessoa { nome: string; cor: string | null; avatar: number | null }
 export interface Mesa {
@@ -89,6 +94,8 @@ class Estado {
   ultimoServidor = $state<string>(ler(CHAVE_ULTIMO_SERVIDOR, ''))
   /** Perfil da conta conectada (nome de exibição, cor, avatar, e-mail, admin). */
   perfil = $state<Perfil | null>(ler(CHAVE_PERFIL, null))
+  /** Itens da Oficina em que a conta está inscrita, guardados no aparelho. */
+  inscricoes = $state<InscricaoLocal[]>(ler(CHAVE_OFICINA, []))
   private timer: ReturnType<typeof setTimeout> | undefined
   private rodando = false
   private deNovo = false
@@ -97,6 +104,10 @@ class Estado {
   catalogo = $derived.by(() => {
     const m = new Map<string, Pacote>()
     for (const p of pacotesEmbutidos()) m.set(p.pacote.id, p)
+    for (const i of this.inscricoes) {
+      if (i.tipo !== 'sistema' && i.tipo !== 'modulo') continue
+      try { const pk = lerPacoteYaml(i.texto); m.set(pk.pacote.id, pk) } catch { /* ignorado */ }
+    }
     for (const p of this.pacotesMesa) {
       try { const pk = lerPacoteYaml(p.texto); m.set(pk.pacote.id, pk) } catch { /* ignorado */ }
     }
@@ -108,7 +119,8 @@ class Estado {
 
   /** Sistemas jogáveis (core e cenários), com o resultado da validação. */
   sistemas = $derived.by(() => {
-    const lista: { pacote: Pacote; sistema?: Sistema; erros: string[]; avisos: string[]; importado: boolean; mesa?: string }[] = []
+    const lista: { pacote: Pacote; sistema?: Sistema; erros: string[]; avisos: string[]; importado: boolean; mesa?: string; oficina?: string }[] = []
+    const daOficina = new Map(this.inscricoes.filter((i) => i.pacoteId).map((i) => [i.pacoteId!, i.id]))
     const daMesa = new Map<string, string>()
     for (const p of this.pacotesMesa) {
       try { daMesa.set(lerPacoteYaml(p.texto).pacote.id, this.mesas.find((x) => x.id === p.mesa)?.nome ?? 'mesa') } catch { /* ignorado */ }
@@ -118,9 +130,9 @@ class Estado {
       try {
         const s = resolver(p.pacote.id, this.catalogo)
         const v = p.pacote.tipo === 'modulo' ? { erros: [], avisos: [] } : validar(s)
-        lista.push({ pacote: p, sistema: s, ...v, importado: idsImportados.has(p.pacote.id), mesa: daMesa.get(p.pacote.id) })
+        lista.push({ pacote: p, sistema: s, ...v, importado: idsImportados.has(p.pacote.id), mesa: daMesa.get(p.pacote.id), oficina: daOficina.get(p.pacote.id) })
       } catch (e) {
-        lista.push({ pacote: p, erros: [(e as Error).message], avisos: [], importado: idsImportados.has(p.pacote.id), mesa: daMesa.get(p.pacote.id) })
+        lista.push({ pacote: p, erros: [(e as Error).message], avisos: [], importado: idsImportados.has(p.pacote.id), mesa: daMesa.get(p.pacote.id), oficina: daOficina.get(p.pacote.id) })
       }
     }
     return lista
@@ -183,7 +195,7 @@ class Estado {
   /** ids dos pacotes que vêm com o app. */
   readonly idsEmbutidos = new Set(pacotesEmbutidos().map((p) => p.pacote.id))
 
-  /** Grava um pacote editado na oficina (substitui o de mesmo id). */
+  /** Grava um pacote editado no editor de sistemas (substitui o de mesmo id). */
   salvarPacote(p: Pacote) {
     this.importarPacote(stringify(p, { lineWidth: 0 }))
   }
@@ -330,6 +342,8 @@ class Estado {
     gravar(CHAVE_FILA_ROLAGENS, [])
     gravar(CHAVE_MESAS, [])
     gravar(CHAVE_PACOTES_MESA, [])
+    // inscrições da Oficina são da conta: sem conta, só ficam se a pessoa quis manter as fichas
+    if (!manterFichas) { this.inscricoes = []; this.gravarInscricoes() }
     this.status = 'desligado'
     this.mensagemSync = ''
     try { localStorage.removeItem(CHAVE_CONTA) } catch { /* sem armazenamento */ }
@@ -383,6 +397,7 @@ class Estado {
       await this.atualizarMesas()
       await this.atualizarPerfil().catch(() => {})
       await this.enviarFilaRolagens()
+      await this.atualizarInscricoes().catch(() => {})
       this.status = 'ok'
       this.mensagemSync = ''
       this.ultimaSync = Date.now()
@@ -411,6 +426,132 @@ class Estado {
     const c = this.conta
     if (!c) throw new ErroServidor(401, 'Entre na sua conta para usar mesas.')
     return chamar<T>(c.servidor, metodo, caminho, corpo, c.token)
+  }
+
+  // -------------------------------------------------------------------
+  // Oficina
+  // -------------------------------------------------------------------
+  private gravarInscricoes() { gravar(CHAVE_OFICINA, this.inscricoes) }
+
+  oficina = {
+    listar: (filtros: Record<string, string | number | undefined>) => {
+      const q = new URLSearchParams()
+      for (const [k, v] of Object.entries(filtros)) if (v !== undefined && v !== '') q.set(k, String(v))
+      return this.api<{ itens: ItemOficina[]; mais: boolean; pagina: number }>('GET', `/api/oficina?${q}`)
+    },
+    item: (id: string) => this.api<{ item: ItemOficina; versoes: VersaoOficina[]; comentarios: ComentarioOficina[]; admin: boolean }>(
+      'GET', `/api/oficina/${id}`),
+    conteudo: (id: string, versao?: number) => this.api<{ numero: number; rotulo: string; conteudo: string }>(
+      'GET', `/api/oficina/${id}/conteudo${versao ? `?versao=${versao}` : ''}`),
+    publicar: (d: { tipo: TipoOficina; titulo: string; descricao: string; tags: string; sistema?: string; pacoteId?: string
+                    conteudo: string; rotulo: string; notas: string }) =>
+      this.api<{ item: ItemOficina }>('POST', '/api/oficina', d).then((r) => r.item),
+    novaVersao: (id: string, d: { conteudo: string; rotulo: string; notas: string; sistema?: string }) =>
+      this.api<{ item: ItemOficina }>('POST', `/api/oficina/${id}/versoes`, d).then((r) => r.item),
+    mudarInfo: (id: string, d: { titulo?: string; descricao?: string; tags?: string }) =>
+      this.api<{ item: ItemOficina }>('PATCH', `/api/oficina/${id}`, d).then((r) => r.item),
+    apagar: async (id: string) => {
+      await this.api('DELETE', `/api/oficina/${id}`)
+      this.esquecerVinculo(id)
+    },
+    avaliar: (id: string, nota: number | null) =>
+      this.api<{ item: ItemOficina }>(nota ? 'PUT' : 'DELETE', `/api/oficina/${id}/avaliacao`, nota ? { nota } : undefined).then((r) => r.item),
+    comentar: (id: string, texto: string) => this.api('POST', `/api/oficina/${id}/comentarios`, { texto }),
+    apagarComentario: (id: string, cid: number) => this.api('DELETE', `/api/oficina/${id}/comentarios/${cid}`),
+    ocultarComentario: (id: string, cid: number, oculto: boolean) =>
+      this.api('POST', `/api/oficina/${id}/comentarios/${cid}/ocultar`, { oculto }),
+    ocultar: (id: string, oculto: boolean, motivo = '') =>
+      this.api<{ item: ItemOficina }>('POST', `/api/oficina/${id}/ocultar`, { oculto, motivo }).then((r) => r.item),
+    denunciar: (itemId: string, motivo: string, comentario?: number) =>
+      this.api('POST', '/api/oficina/denuncias', { alvo: comentario ? 'comentario' : 'item', itemId, id: comentario, motivo }),
+    denuncias: () => this.api<{ denuncias: DenunciaOficina[] }>('GET', '/api/oficina/moderacao/denuncias').then((r) => r.denuncias),
+    resolverDenuncia: (id: number) => this.api('POST', `/api/oficina/moderacao/denuncias/${id}/resolver`),
+  }
+
+  /** Inscreve e já baixa a versão atual para o aparelho. */
+  async inscrever(item: ItemOficina): Promise<ItemOficina> {
+    const r = await this.api<{ item: ItemOficina }>('POST', `/api/oficina/${item.id}/inscricao`)
+    await this.baixarInscricao(r.item)
+    return r.item
+  }
+  async desinscrever(id: string): Promise<ItemOficina | null> {
+    const r = await this.api<{ item: ItemOficina }>('DELETE', `/api/oficina/${id}/inscricao`).catch((e: ErroServidor) => {
+      if (e.status === 404) return null
+      throw e
+    })
+    this.inscricoes = this.inscricoes.filter((i) => i.id !== id)
+    this.gravarInscricoes()
+    return r?.item ?? null
+  }
+  private async baixarInscricao(i: { id: string; tipo: TipoOficina; titulo: string; sistema: string | null; pacoteId: string | null; oculto?: boolean }) {
+    const c = await this.oficina.conteudo(i.id)
+    if (i.tipo === 'sistema' || i.tipo === 'modulo') lerPacote(c.conteudo)
+    else lerFicha(c.conteudo)
+    const nova: InscricaoLocal = { id: i.id, tipo: i.tipo, titulo: i.titulo, sistema: i.sistema, pacoteId: i.pacoteId,
+      versao: c.numero, rotulo: c.rotulo, texto: c.conteudo, recebida: Date.now() }
+    this.inscricoes = [...this.inscricoes.filter((x) => x.id !== i.id), nova]
+    this.gravarInscricoes()
+  }
+
+  /** Traz as versões novas de tudo em que a conta está inscrita (roda junto com a sincronização). */
+  async atualizarInscricoes(): Promise<number> {
+    const { itens } = await this.api<{ itens: { id: string; tipo: TipoOficina; titulo: string; sistema: string | null
+      pacoteId: string | null; versao: number; rotulo: string; oculto: boolean }[] }>('GET', '/api/oficina/inscricoes')
+    let novas = 0
+    const noServidor = new Set(itens.map((i) => i.id))
+    for (const i of itens) {
+      const local = this.inscricoes.find((x) => x.id === i.id)
+      if (i.oculto) {
+        if (local && !local.oculto) { this.inscricoes = this.inscricoes.map((x) => (x.id === i.id ? { ...x, oculto: true } : x)) }
+        continue
+      }
+      if (!local || local.versao < i.versao) {
+        try { await this.baixarInscricao(i); novas++ } catch { /* conteúdo inválido: fica a versão anterior */ }
+      } else if (local.oculto || local.titulo !== i.titulo) {
+        this.inscricoes = this.inscricoes.map((x) => (x.id === i.id ? { ...x, oculto: false, titulo: i.titulo } : x))
+      }
+    }
+    // Saiu da lista: ou cancelou a inscrição em outro aparelho, ou o item foi apagado.
+    for (const local of this.inscricoes.filter((x) => !noServidor.has(x.id) && !x.removido)) {
+      const existe = await this.oficina.item(local.id).then(() => true).catch((e: ErroServidor) => (e.status === 404 ? false : null))
+      if (existe === true) this.inscricoes = this.inscricoes.filter((x) => x.id !== local.id)
+      else if (existe === false) this.inscricoes = this.inscricoes.map((x) => (x.id === local.id ? { ...x, removido: true } : x))
+    }
+    this.gravarInscricoes()
+    return novas
+  }
+
+  /** Tira do aparelho uma inscrição que foi apagada da Oficina. */
+  esquecerInscricao(id: string) {
+    this.inscricoes = this.inscricoes.filter((i) => i.id !== id)
+    this.gravarInscricoes()
+  }
+
+  /** Copia um item da Oficina para as suas fichas ou pacotes (vira seu, sem atualizações). */
+  copiarDaOficina(tipo: TipoOficina, texto: string): string {
+    if (tipo === 'sistema' || tipo === 'modulo') return this.importarPacote(texto)
+    const f = lerFicha(texto)
+    return this.importarFicha(stringify(f))
+  }
+
+  /** Item da Oficina ligado a uma ficha publicada por esta conta. */
+  vincularFicha(fichaId: string, itemId: string) {
+    const f = this.fichas.find((x) => x.id === fichaId)
+    if (!f) return
+    const dados = structuredClone($state.snapshot(f.dados)) as Ficha
+    dados.ficha.publicada = itemId
+    this.atualizarFicha(fichaId, dados)
+  }
+  private esquecerVinculo(itemId: string) {
+    for (const f of this.fichas) if (f.dados.ficha.publicada === itemId) {
+      const dados = structuredClone($state.snapshot(f.dados)) as Ficha
+      delete dados.ficha.publicada
+      this.atualizarFicha(f.id, dados)
+    }
+  }
+  conteudoDaFicha(id: string): string | undefined {
+    const f = this.fichas.find((x) => x.id === id)
+    return f ? fichaParaPublicar($state.snapshot(f.dados) as Ficha) : undefined
   }
 
   /** Busca as mesas e os pacotes delas; guarda no aparelho para usar sem conexão. */

@@ -1,9 +1,9 @@
 <script lang="ts">
-  // Formulário genérico da oficina: desenha os campos a partir da descrição da seção.
+  // Formulário genérico do editor de sistemas: desenha os campos a partir da descrição da seção.
   import { avaliar } from '../lib/motor/formula'
   import { pontosDeAtributo } from '../lib/motor/origem'
   import type { Sistema } from '../lib/motor/tipos'
-  import { idDe, idLivre, type Campo, type ItemSecao, type Secao } from '../lib/oficina'
+  import { idDe, idLivre, type Campo, type ItemSecao, type Secao } from '../lib/editor-sistemas'
   import FormItem from './FormItem.svelte'
 
   let { secao, sistema, inicial, novo, idsUsados, salvar, cancelar, camposFixos }: {

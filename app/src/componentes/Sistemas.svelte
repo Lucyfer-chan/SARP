@@ -1,6 +1,6 @@
 <script lang="ts">
   import { estado, lerArquivo } from '../lib/estado.svelte'
-  import { novoPacote } from '../lib/oficina'
+  import { novoPacote } from '../lib/editor-sistemas'
   import { salvarArquivo } from '../lib/plataforma'
 
   let { irPara }: { irPara: (rota: string) => void } = $props()
@@ -87,11 +87,13 @@
             {#if m.modulos?.length} · módulos: {m.modulos.join(', ')}{/if}
             {#if s.importado} · importado{/if}
             {#if s.mesa} · da mesa "{s.mesa}"{/if}
+            {#if s.oficina} · <a href="#/oficina/item/{s.oficina}">da Oficina</a>{/if}
           </p>
         </div>
         <div class="acoes">
           <a class="botao" href="#/pacote/{m.id}/geral">Editar</a>
           <button class="sutil" onclick={() => baixar(m.id)}>Baixar</button>
+          {#if s.importado && estado.conta}<a class="botao" href="#/oficina/publicar/pacote:{encodeURIComponent(m.id)}">Publicar</a>{/if}
           {#if s.importado}
             <button class="sutil perigo" onclick={() => {
               const msg = estado.idsEmbutidos.has(m.id) ? `Apagar suas mudanças em "${m.nome}" e voltar ao original do app?` : `Remover o pacote "${m.nome}" deste aparelho?`

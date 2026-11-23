@@ -1,277 +1,218 @@
 <script lang="ts">
-  // Oficina: editar um pacote (cenário ou módulo) por formulários.
+  // Oficina: explorar o que outras pessoas publicaram, as suas inscrições e as suas publicações.
   import { estado } from '../lib/estado.svelte'
-  import type { Pacote, Sistema } from '../lib/motor/tipos'
-  import { validar } from '../lib/motor/validar'
-  import {
-    completo, definir, herdado, LISTAS, ler, linhas, REGRAS, removerItem, restaurarItem, salvarItem, SECOES,
-    type ItemSecao, type Origem,
-  } from '../lib/oficina'
-  import { salvarArquivo } from '../lib/plataforma'
-  import FormItem from './FormItem.svelte'
+  import { nomeTipo, quando, TIPOS, type ItemOficina } from '../lib/oficina'
+  import Avatar from './Avatar.svelte'
 
-  let { id, secaoAtual, irPara }: { id: string; secaoAtual: string; irPara: (rota: string) => void } = $props()
+  let { aba, irPara }: { aba: string; irPara: (rota: string) => void } = $props()
 
-  const pacote = $derived(estado.catalogo.get(id))
-  const calc = $derived.by(() => {
-    if (!pacote) return null
+  const abaAtual = $derived(['explorar', 'inscricoes', 'minhas'].includes(aba) ? aba : 'explorar')
+
+  // ----- filtros (explorar e minhas) -----
+  let busca = $state('')
+  let tipo = $state('')
+  let sistema = $state('')
+  let ordem = $state('populares')
+  let itens = $state<ItemOficina[]>([])
+  let mais = $state(false)
+  let pagina = $state(0)
+  let carregando = $state(false)
+  let erro = $state('')
+
+  const sistemasConhecidos = $derived(estado.sistemas.filter((s) => s.pacote.pacote.tipo !== 'modulo').map((s) => s.pacote.pacote))
+
+  async function buscar(continuar = false) {
+    if (!estado.conta || abaAtual === 'inscricoes') return
+    carregando = true; erro = ''
     try {
-      const base = herdado(pacote, estado.catalogo)
-      const sistema = completo(pacote, estado.catalogo)
-      const v = pacote.pacote.tipo === 'modulo' ? { erros: [], avisos: [] } : validar(sistema)
-      return { base, sistema, ...v, falha: '' }
-    } catch (e) {
-      return { base: null, sistema: null, erros: [], avisos: [], falha: (e as Error).message }
-    }
+      const r = await estado.oficina.listar({
+        q: busca.trim(), tipo, sistema, ordem, pagina: continuar ? pagina + 1 : 0, meus: abaAtual === 'minhas' ? 1 : undefined,
+      })
+      itens = continuar ? [...itens, ...r.itens] : r.itens
+      mais = r.mais; pagina = r.pagina
+    } catch (e) { erro = (e as Error).message }
+    carregando = false
+  }
+  // busca de novo quando muda aba ou filtro (o texto espera a pessoa parar de digitar)
+  let espera: ReturnType<typeof setTimeout>
+  $effect(() => {
+    void abaAtual; void tipo; void sistema; void ordem
+    const b = busca
+    clearTimeout(espera)
+    espera = setTimeout(() => buscar(), b ? 300 : 0)
   })
-  const embutido = $derived(estado.idsEmbutidos.has(id))
-  const info = $derived(estado.sistemas.find((s) => s.pacote.pacote.id === id))
-  const daMesa = $derived(!!info?.mesa)
-  const copiaLocal = $derived(!!info?.importado)
 
-  let mensagem = $state('')
-  function gravar(novo: Pacote) {
-    estado.salvarPacote(novo)
-    mensagem = 'Salvo neste aparelho.'
-    setTimeout(() => (mensagem = ''), 2000)
+  // ----- inscrições -----
+  let atualizando = $state(false)
+  let avisoInscricoes = $state('')
+  async function atualizarAgora() {
+    atualizando = true; avisoInscricoes = ''
+    try {
+      const n = await estado.atualizarInscricoes()
+      avisoInscricoes = n ? `${n} item(ns) atualizado(s).` : 'Tudo em dia.'
+    } catch (e) { avisoInscricoes = (e as Error).message }
+    atualizando = false
   }
+  const precisaSistema = (sid: string | null) => !!sid && !estado.sistema(sid)
 
-  const abas = $derived([
-    { id: 'geral', nome: 'Geral' },
-    { id: 'regras', nome: 'Regras' },
-    { id: 'listas', nome: 'Listas' },
-    ...SECOES.map((s) => ({ id: s.chave, nome: s.titulo })),
-  ])
-  const aba = $derived(abas.some((a) => a.id === secaoAtual) ? secaoAtual : 'geral')
-  const secao = $derived(SECOES.find((s) => s.chave === aba))
+  // ----- publicar algo seu -----
+  let escolhendo = $state(false)
+  const fichasMinhas = $derived(estado.fichas.map((f) => ({ id: f.id, nome: f.dados.ficha.nome || 'Sem nome', publicada: f.dados.ficha.publicada })))
+  const pacotesMeus = $derived(estado.sistemas.filter((s) => s.importado).map((s) => s.pacote.pacote))
 
-  // ----- lista da seção -----
-  let editando = $state<{ item: ItemSecao; novo: boolean } | null>(null)
-  let filtro = $state('')
-  $effect(() => { void aba; editando = null; filtro = '' })
-
-  const linhasSecao = $derived(calc?.sistema && secao && pacote ? linhas(pacote, calc.base, calc.sistema, secao.chave) : [])
-  const visiveis = $derived(linhasSecao.filter((l) =>
-    !filtro.trim() || String(l.item.nome ?? l.item.id).toLowerCase().includes(filtro.trim().toLowerCase())))
-  const ROTULO: Record<Origem, string> = { herdado: 'herdado', novo: 'novo', alterado: 'alterado', removido: 'removido' }
-
-  function novoItem() {
-    if (!secao) return
-    const base: ItemSecao = { id: '', nome: '' }
-    if (secao.chave === 'itens') base.tipo = 'comum'
-    if (secao.chave === 'atributos') base.sigla = ''
-    editando = { item: base, novo: true }
-  }
-
-  // ----- geral -----
-  const pais = $derived([...estado.catalogo.values()].filter((p) =>
-    p.pacote.id !== id && (pacote?.pacote.tipo === 'modulo' ? p.pacote.tipo === 'core' : p.pacote.tipo !== 'modulo')))
-  const modulos = $derived([...estado.catalogo.values()].filter((p) => p.pacote.tipo === 'modulo' && p.pacote.id !== id))
-  function mudarMeta(m: Partial<Pacote['pacote']>) {
-    if (!pacote) return
-    gravar({ ...pacote, pacote: { ...pacote.pacote, ...m } })
-  }
-
-  async function baixar() {
-    const y = estado.pacoteEmYaml(id)
-    if (!y) return
-    const r = await salvarArquivo(y.nome, y.texto)
-    if (r) mensagem = r
-  }
-
-  const valorRegra = (s: Sistema | null, c: string) => (s ? ler(s, c) : undefined)
+  const estrelas = (n: number | null) => (n === null ? '' : '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n)))
 </script>
 
 <header>
-  <button class="sutil voltar" onclick={() => irPara('#/sistemas')} aria-label="Voltar para Sistemas">←</button>
+  <button class="sutil voltar" onclick={() => irPara('#/')} aria-label="Voltar para as fichas">←</button>
   <div class="titulo">
-    <h1>{pacote?.pacote.nome ?? id}</h1>
-    {#if pacote}<p class="pequeno mudo">{pacote.pacote.tipo === 'modulo' ? 'Módulo' : pacote.pacote.tipo === 'core' ? 'Core' : 'Cenário'} · {id}
-      {#if pacote.pacote.herda} · herda de {pacote.pacote.herda}{/if}{#if pacote.pacote.requer} · requer {pacote.pacote.requer}{/if}</p>{/if}
+    <h1>Oficina</h1>
+    <p class="mudo pequeno">Personagens, NPCs, sistemas e módulos que as pessoas deste servidor compartilham.</p>
   </div>
-  {#if mensagem}<span class="ok pequeno" role="status">{mensagem}</span>{/if}
-  <button onclick={baixar} disabled={!pacote}>Baixar YAML</button>
+  {#if estado.conta}<button class="primario" onclick={() => (escolhendo = !escolhendo)} aria-expanded={escolhendo}>Publicar</button>{/if}
 </header>
 
-{#if !pacote}
-  <p class="erro">Pacote "{id}" não encontrado.</p>
+{#if !estado.conta}
+  <div class="painel vazio">
+    <p>A Oficina fica no servidor. Entre numa conta para explorar, publicar e se inscrever.</p>
+    <button class="primario" onclick={() => irPara('#/conta')}>Entrar</button>
+    {#if estado.inscricoes.length}<p class="pequeno mudo">Suas {estado.inscricoes.length} inscrições continuam neste aparelho.</p>{/if}
+  </div>
 {:else}
-  {#if embutido && !copiaLocal}
-    <p class="aviso">Este pacote vem com o app. Uma mudança aqui cria uma cópia sua, com o mesmo id, que substitui o original
-      neste aparelho. Para um homebrew, prefira criar um pacote novo que herde deste (em Sistemas).</p>
-  {:else if embutido && copiaLocal}
-    <p class="aviso">Você está usando uma cópia editada de um pacote do app.
-      <button class="sutil" onclick={() => { if (confirm('Apagar suas mudanças e voltar ao pacote original do app?')) estado.removerPacote(id) }}>Voltar ao original</button></p>
-  {:else if daMesa && !copiaLocal}
-    <p class="aviso">Este pacote veio de uma mesa. Mudanças ficam só neste aparelho até o mestre reenviar.</p>
+  {#if escolhendo}
+    <section class="painel publicar">
+      <h2>O que você quer publicar?</h2>
+      <div class="colunas">
+        <div>
+          <h3>Fichas</h3>
+          {#if fichasMinhas.length}
+            <ul>{#each fichasMinhas as f (f.id)}
+              <li><a href="#/oficina/publicar/ficha:{f.id}">{f.nome}</a>{#if f.publicada}<span class="mudo pequeno"> · publicada: nova versão</span>{/if}</li>
+            {/each}</ul>
+          {:else}<p class="mudo pequeno">Nenhuma ficha neste aparelho.</p>{/if}
+        </div>
+        <div>
+          <h3>Sistemas e módulos seus</h3>
+          {#if pacotesMeus.length}
+            <ul>{#each pacotesMeus as p (p.id)}<li><a href="#/oficina/publicar/pacote:{p.id}">{p.nome}</a> <span class="mudo pequeno">· {p.tipo === 'modulo' ? 'módulo' : 'sistema'}</span></li>{/each}</ul>
+          {:else}<p class="mudo pequeno">Crie ou importe um pacote em <a href="#/sistemas">Sistemas</a>. Os que vêm com o app não podem ser publicados.</p>{/if}
+        </div>
+      </div>
+    </section>
   {/if}
 
-  {#if calc?.falha}
-    <p class="erro">{calc.falha}</p>
-  {:else if calc && (calc.erros.length || calc.avisos.length)}
-    <details class="problemas" open={calc.erros.length > 0}>
-      <summary class:erro={calc.erros.length > 0}>{calc.erros.length ? `${calc.erros.length} erro(s)` : 'Sem erros'}{calc.avisos.length ? `, ${calc.avisos.length} aviso(s)` : ''}</summary>
-      <ul>{#each calc.erros as e}<li class="erro">{e}</li>{/each}{#each calc.avisos as a}<li class="mudo">{a}</li>{/each}</ul>
-    </details>
-  {:else if calc}
-    <p class="pequeno ok">Sem erros: o sistema pode ser usado em fichas.</p>
-  {/if}
-
-  <nav class="abas" aria-label="Partes do pacote">
-    {#each abas as a}
-      <a href="#/pacote/{id}/{a.id}" class:ativa={a.id === aba} aria-current={a.id === aba ? 'page' : undefined}>{a.nome}</a>
-    {/each}
+  <nav class="abas" aria-label="Partes da Oficina">
+    <a href="#/oficina/explorar" class:ativa={abaAtual === 'explorar'} aria-current={abaAtual === 'explorar' ? 'page' : undefined}>Explorar</a>
+    <a href="#/oficina/inscricoes" class:ativa={abaAtual === 'inscricoes'} aria-current={abaAtual === 'inscricoes' ? 'page' : undefined}>Inscrições ({estado.inscricoes.length})</a>
+    <a href="#/oficina/minhas" class:ativa={abaAtual === 'minhas'} aria-current={abaAtual === 'minhas' ? 'page' : undefined}>Minhas publicações</a>
   </nav>
 
-  {#if aba === 'geral'}
-    <section class="painel grade">
-      <label class="campo"><span>Nome</span>
-        <input value={pacote.pacote.nome} onchange={(e) => e.currentTarget.value.trim() && mudarMeta({ nome: e.currentTarget.value.trim() })} /></label>
-      <label class="campo"><span>Versão</span>
-        <input value={pacote.pacote.versao ?? ''} onchange={(e) => mudarMeta({ versao: e.currentTarget.value.trim() || undefined })} /></label>
-      {#if pacote.pacote.tipo === 'cenario'}
-        <label class="campo"><span>Herda de</span>
-          <select value={pacote.pacote.herda ?? ''} onchange={(e) => mudarMeta({ herda: e.currentTarget.value || undefined })}>
-            {#each pais as p}<option value={p.pacote.id}>{p.pacote.nome}</option>{/each}
-          </select></label>
-        {#if modulos.length}
-          <fieldset><legend>Módulos ligados</legend>
-            {#each modulos as m}
-              {@const on = (pacote.pacote.modulos ?? []).includes(m.pacote.id)}
-              <label class="check"><input type="checkbox" checked={on} onchange={(e) => {
-                const l = new Set(pacote.pacote.modulos ?? [])
-                if (e.currentTarget.checked) l.add(m.pacote.id); else l.delete(m.pacote.id)
-                mudarMeta({ modulos: [...l] })
-              }} /> {m.pacote.nome}</label>
-            {/each}
-          </fieldset>
-        {/if}
-      {:else if pacote.pacote.tipo === 'modulo'}
-        <label class="campo"><span>Requer</span>
-          <select value={pacote.pacote.requer ?? ''} onchange={(e) => mudarMeta({ requer: e.currentTarget.value || undefined })}>
-            {#each pais as p}<option value={p.pacote.id}>{p.pacote.nome}</option>{/each}
-          </select></label>
-      {/if}
-    </section>
-    <p class="pequeno mudo ajuda">O pacote guarda só o que muda em relação ao que herda. Itens marcados como "herdado"
-      vêm de {pacote.pacote.herda ?? pacote.pacote.requer ?? 'nenhum outro pacote'}; editar um deles grava só a diferença.</p>
-
-  {:else if aba === 'regras'}
-    <section class="painel grade">
-      {#each REGRAS as r}
-        {@const proprio = ler(pacote, r.caminho)}
-        {@const herd = valorRegra(calc?.base ?? null, r.caminho)}
-        <label class="campo"><span>{r.rotulo}</span>
-          <input type="number" step="any" value={proprio ?? ''} placeholder={herd !== undefined ? `${herd} (herdado)` : ''}
-            onchange={(e) => { const v = e.currentTarget.value; gravar(definir(pacote, calc?.base ?? null, r.caminho, v === '' ? undefined : Number(v))) }} />
-          {#if r.ajuda}<small>{r.ajuda}</small>{/if}
-        </label>
-      {/each}
-    </section>
-    <p class="pequeno mudo ajuda">Campo vazio = usa o valor herdado. A Tabela de Acerto e as anatomias ainda se editam no YAML.</p>
-
-  {:else if aba === 'listas'}
-    <section class="painel grade">
-      <label class="campo"><span>Nome da moeda</span>
-        <input value={(ler(pacote, 'moedas.nome') as string) ?? ''} placeholder={(valorRegra(calc?.base ?? null, 'moedas.nome') as string) ?? 'ex.: Koronan'}
-          onchange={(e) => gravar(definir(pacote, calc?.base ?? null, 'moedas.nome', e.currentTarget.value.trim() || undefined))} /></label>
-      {#each LISTAS as l}
-        {@const atual = (valorRegra(calc?.sistema ?? null, l.caminho) as string[] | undefined) ?? []}
-        <label class="campo largo"><span>{l.rotulo} — uma por linha</span>
-          <textarea rows="4" value={atual.join('\n')}
-            onchange={(e) => {
-              const v = e.currentTarget.value.split('\n').map((x) => x.trim()).filter(Boolean)
-              gravar(definir(pacote, calc?.base ?? null, l.caminho, v.length ? v : undefined))
-            }}></textarea></label>
-      {/each}
-    </section>
-
-  {:else if secao && calc?.sistema}
-    <section>
-      <p class="mudo ajuda">{secao.explicacao}</p>
-      <div class="barra-acoes">
-        {#if linhasSecao.length > 8}<input type="search" placeholder="Procurar {secao.titulo.toLowerCase()}…" bind:value={filtro} aria-label="Procurar" />{/if}
-        <button class="primario" onclick={novoItem} disabled={!!editando?.novo}>{secao.fem ? 'Nova' : 'Novo'} {secao.singular}</button>
-      </div>
-
-      {#if editando?.novo}
-        <div class="painel">
-          <h3>{secao.fem ? 'Nova' : 'Novo'} {secao.singular}</h3>
-          <FormItem {secao} sistema={calc.sistema} inicial={editando.item} novo={true}
-            idsUsados={linhasSecao.map((l) => l.item.id)}
-            salvar={(x) => { gravar(salvarItem(pacote, calc.base, secao.chave, x)); editando = null }}
-            cancelar={() => (editando = null)} />
-        </div>
-      {/if}
-
-      {#if !visiveis.length}<p class="mudo">Nada aqui ainda.</p>{/if}
-      <ul>
-        {#each visiveis as l (l.item.id + l.origem)}
-          <li class="painel o-{l.origem}">
-            {#if editando && !editando.novo && editando.item.id === l.item.id}
-              <h3>{l.item.nome ?? l.item.id}</h3>
-              <FormItem {secao} sistema={calc.sistema} inicial={l.item} novo={false} idsUsados={[]}
-                salvar={(x) => { gravar(salvarItem(pacote, calc.base, secao.chave, x)); editando = null }}
-                cancelar={() => (editando = null)} />
-            {:else}
-              <div class="info">
-                <strong>{l.item.nome ?? l.item.sigla ?? l.item.id}</strong>
-                <span class="etiqueta e-{l.origem}">{ROTULO[l.origem]}</span>
-                {#if secao.resumo}<p class="pequeno mudo">{secao.resumo(l.item, calc.sistema)}</p>{/if}
-              </div>
-              <div class="acoes">
-                {#if l.origem === 'removido'}
-                  <button class="sutil" onclick={() => gravar(restaurarItem(pacote, secao.chave, l.item.id))}>Restaurar</button>
-                {:else}
-                  <button class="sutil" onclick={() => (editando = { item: l.item, novo: false })}>Editar</button>
-                  {#if l.origem === 'alterado'}
-                    <button class="sutil" onclick={() => gravar(restaurarItem(pacote, secao.chave, l.item.id))}>Desfazer mudança</button>
-                  {/if}
-                  <button class="sutil perigo" onclick={() => gravar(removerItem(pacote, calc.base, secao.chave, l.item.id))}>Remover</button>
-                {/if}
-              </div>
-            {/if}
+  {#if abaAtual === 'inscricoes'}
+    <div class="barra">
+      <p class="mudo pequeno">Tudo aqui fica no aparelho e funciona sem conexão. As versões novas chegam sozinhas na sincronização.</p>
+      <button onclick={atualizarAgora} disabled={atualizando}>{atualizando ? 'Procurando…' : 'Procurar versões novas'}</button>
+    </div>
+    {#if avisoInscricoes}<p class="pequeno" role="status">{avisoInscricoes}</p>{/if}
+    {#if !estado.inscricoes.length}
+      <p class="mudo vazio">Você ainda não se inscreveu em nada. Explore a Oficina e toque em <strong>Inscrever</strong>.</p>
+    {:else}
+      <ul class="grade">
+        {#each estado.inscricoes as i (i.id)}
+          <li class="cartao">
+            <a class="capa t-{i.tipo}" href="#/oficina/item/{i.id}"><span>{nomeTipo(i.tipo)}</span></a>
+            <div class="corpo">
+              <a href="#/oficina/item/{i.id}"><strong>{i.titulo}</strong></a>
+              <p class="pequeno mudo">versão {i.rotulo}{i.sistema && i.tipo !== 'sistema' ? ` · ${i.sistema}` : ''}</p>
+              {#if i.removido}<p class="pequeno erro">Apagado da Oficina. A cópia continua aqui, sem atualizações.</p>
+              {:else if i.oculto}<p class="pequeno erro">Escondido pela moderação: não recebe versões novas.</p>{/if}
+              {#if precisaSistema(i.sistema) && i.tipo !== 'sistema'}
+                <p class="pequeno erro">Precisa do sistema "{i.sistema}". <a href="#/oficina/explorar" onclick={() => { sistema = i.sistema ?? ''; tipo = 'sistema' }}>Procurar</a></p>
+              {/if}
+              {#if i.removido}<button class="sutil pequeno" onclick={() => estado.esquecerInscricao(i.id)}>Tirar do aparelho</button>{/if}
+            </div>
           </li>
         {/each}
       </ul>
-    </section>
+    {/if}
+  {:else}
+    <div class="filtros">
+      <input type="search" bind:value={busca} placeholder="Procurar por nome, descrição, etiqueta ou autor…" aria-label="Procurar na Oficina" />
+      <div class="chips" role="radiogroup" aria-label="Tipo">
+        <button role="radio" aria-checked={tipo === ''} class:ativo={tipo === ''} onclick={() => (tipo = '')}>Tudo</button>
+        {#each TIPOS as t}
+          <button role="radio" aria-checked={tipo === t.id} class:ativo={tipo === t.id} onclick={() => (tipo = t.id)}>{t.plural}</button>
+        {/each}
+      </div>
+      <select bind:value={sistema} aria-label="Sistema">
+        <option value="">Qualquer sistema</option>
+        {#each sistemasConhecidos as s (s.id)}<option value={s.id}>{s.nome}</option>{/each}
+      </select>
+      <select bind:value={ordem} aria-label="Ordem">
+        <option value="populares">Mais inscritos</option>
+        <option value="nota">Melhor avaliados</option>
+        <option value="atualizados">Atualizados há pouco</option>
+        <option value="novos">Mais novos</option>
+      </select>
+    </div>
+
+    {#if erro}<p class="erro">{erro}</p>{/if}
+    {#if !carregando && !itens.length && !erro}
+      <p class="mudo vazio">{abaAtual === 'minhas' ? 'Você ainda não publicou nada. Toque em Publicar.' : busca || tipo || sistema ? 'Nada encontrado com esses filtros.' : 'A Oficina está vazia. Seja a primeira pessoa a publicar algo!'}</p>
+    {/if}
+    <ul class="grade">
+      {#each itens as it (it.id)}
+        <li class="cartao" class:oculto={it.oculto}>
+          <a class="capa t-{it.tipo}" href="#/oficina/item/{it.id}"><span>{nomeTipo(it.tipo)}</span>
+            {#if it.inscrito}<span class="selo">inscrito</span>{/if}</a>
+          <div class="corpo">
+            <a href="#/oficina/item/{it.id}"><strong>{it.titulo}</strong></a>
+            <p class="autor pequeno mudo"><Avatar usuario={it.autor} nome={it.autorNome} tamanho={16} /> {it.autorNome}</p>
+            <p class="pequeno mudo">
+              {#if it.nota.votos}<span class="estrelas" aria-label="Nota {it.nota.media} de 5">{estrelas(it.nota.media)}</span> ({it.nota.votos}) · {/if}
+              {it.inscritos} inscrito{it.inscritos === 1 ? '' : 's'} · v{it.versao.rotulo}
+            </p>
+            <p class="pequeno mudo">{it.sistema && it.tipo !== 'sistema' ? `${it.sistema} · ` : ''}atualizado em {quando(it.atualizado)}</p>
+            {#if it.oculto}<p class="pequeno erro">Escondido pela moderação</p>{/if}
+          </div>
+        </li>
+      {/each}
+    </ul>
+    {#if mais}<button class="mais" onclick={() => buscar(true)} disabled={carregando}>{carregando ? 'Carregando…' : 'Mostrar mais'}</button>{/if}
   {/if}
 {/if}
 
 <style>
-  header { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 0; flex-wrap: wrap; }
-  .titulo { flex: 1; min-width: 12rem; }
+  header { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 0; }
+  .titulo { flex: 1; }
   .voltar { font-size: 1.3rem; padding: 0.3rem 0.7rem; }
-  .ok { color: var(--g-moderado); font-weight: 700; }
-  .aviso { background: rgba(227, 178, 60, 0.18); border-radius: var(--raio); padding: 0.6rem 0.8rem; margin-bottom: 0.75rem; }
-  .problemas { margin-bottom: 0.75rem; }
-  .problemas ul { margin: 0.4rem 0 0; padding-left: 1.2rem; font-size: 0.9rem; }
-  summary { cursor: pointer; }
-  .abas { display: flex; gap: 0.25rem; flex-wrap: wrap; border-bottom: 1px solid var(--linha); margin: 0.5rem 0 1rem; }
+  .vazio { padding: 2rem 0; max-width: 60ch; }
+  .painel.vazio { padding: 1.5rem; display: grid; gap: 0.75rem; justify-items: start; }
+  .publicar { margin-bottom: 1rem; display: grid; gap: 0.5rem; }
+  .colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+  .colunas ul { padding-left: 1.1rem; margin: 0.3rem 0 0; display: grid; gap: 0.25rem; }
+  .abas { display: flex; gap: 0.25rem; flex-wrap: wrap; border-bottom: 1px solid var(--linha); margin-bottom: 1rem; }
   .abas a { padding: 0.5rem 0.75rem; text-decoration: none; color: var(--tinta-2); border-bottom: 3px solid transparent; margin-bottom: -1px; }
   .abas a.ativa { color: var(--tinta); border-bottom-color: var(--tinta); font-weight: 700; }
-  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.75rem; align-items: start; }
-  .largo { grid-column: 1 / -1; }
-  .grade textarea { min-height: 6rem; }
-  small { color: var(--tinta-2); font-size: 0.8rem; }
-  fieldset { border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.4rem 0.75rem 0.6rem; margin: 0; }
-  legend { font-size: 0.9rem; color: var(--tinta-2); }
-  .check { display: flex; gap: 0.4rem; align-items: center; }
-  .ajuda { margin: 0.5rem 0 0.75rem; max-width: 70ch; }
-  section { display: grid; gap: 0.6rem; }
-  .barra-acoes { display: flex; gap: 0.5rem; justify-content: space-between; flex-wrap: wrap; }
-  .barra-acoes input { flex: 1 1 14rem; width: auto; }
-  .barra-acoes button { margin-left: auto; }
-  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
-  li.painel { display: flex; justify-content: space-between; gap: 0.5rem 1rem; align-items: center; flex-wrap: wrap; }
-  li.painel :global(form) { flex: 1 1 100%; }
-  li.painel h3 { flex: 1 1 100%; }
-  li.o-removido { opacity: 0.6; }
-  li.o-removido strong { text-decoration: line-through; }
-  .info { flex: 1 1 14rem; }
-  .acoes { display: flex; gap: 0.25rem; flex-wrap: wrap; }
-  .etiqueta { font-size: 0.75rem; border: 1px solid var(--linha); border-radius: 999px; padding: 0 0.45rem; margin-left: 0.35rem; color: var(--tinta-2); }
-  .e-novo { border-color: var(--g-moderado); color: var(--g-moderado); }
-  .e-alterado { border-color: var(--g-parcial); color: #8a6512; }
-  .e-removido { border-color: var(--perigo); color: var(--perigo); }
+  .barra { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; align-items: center; }
+  .filtros input { flex: 1 1 100%; }
+  .filtros select { width: auto; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; flex: 1 1 auto; }
+  .chips button { border-radius: 999px; padding: 0.3rem 0.8rem; min-height: 2.25rem; }
+  .chips .ativo { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+  .grade { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.75rem; }
+  .cartao { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+  .cartao.oculto { opacity: 0.65; }
+  .capa { position: relative; display: flex; align-items: flex-end; height: 4.5rem; padding: 0.5rem 0.75rem; text-decoration: none; color: #fff; font-weight: 700; letter-spacing: 0.02em; }
+  .t-personagem { background: var(--g-sucesso); }
+  .t-npc { background: var(--g-catastrofica); }
+  .t-sistema { background: var(--g-excepcional); }
+  .t-modulo { background: var(--g-moderado); }
+  .selo { position: absolute; top: 0.5rem; right: 0.5rem; font-size: 0.75rem; font-weight: 400; background: rgba(0, 0, 0, 0.35); border-radius: 999px; padding: 0 0.5rem; }
+  .corpo { padding: 0.65rem 0.75rem 0.8rem; display: grid; gap: 0.2rem; align-content: start; }
+  .corpo > a { color: var(--tinta); text-decoration: none; }
+  .corpo > a:hover strong { text-decoration: underline; }
+  .autor { display: flex; align-items: center; gap: 0.35rem; }
+  .estrelas { color: #b8860b; letter-spacing: 0.05em; }
+  .mais { margin: 1rem auto; display: block; }
 </style>

@@ -3,6 +3,7 @@
   import { onMount } from 'svelte'
   import { estado, type ConviteCadastro, type UsuarioAdmin } from '../lib/estado.svelte'
   import { copiarTexto } from '../lib/copiar'
+  import type { DenunciaOficina } from '../lib/oficina'
 
   let { irPara }: { irPara: (rota: string) => void } = $props()
 
@@ -13,11 +14,13 @@
   let erro = $state('')
   let aviso = $state('')
   let carregou = $state(false)
+  let denuncias = $state<DenunciaOficina[]>([])
 
   async function carregar() {
     try {
-      const [u, c, cfg] = await Promise.all([estado.admin.usuarios(), estado.admin.convites(), estado.admin.config()])
-      usuarios = u; convites = c; cadastro = cfg.cadastro; emailDisponivel = cfg.emailDisponivel
+      const [u, c, cfg, d] = await Promise.all([estado.admin.usuarios(), estado.admin.convites(), estado.admin.config(),
+        estado.oficina.denuncias().catch(() => [] as DenunciaOficina[])])
+      usuarios = u; convites = c; cadastro = cfg.cadastro; emailDisponivel = cfg.emailDisponivel; denuncias = d
       erro = ''
     } catch (e) { erro = (e as Error).message } finally { carregou = true }
   }
@@ -61,6 +64,33 @@
 
 {#if carregou && !erro.includes('administração')}
   <div class="secoes">
+    <section class="painel">
+      <h2>Denúncias da Oficina ({denuncias.length})</h2>
+      {#if !denuncias.length}
+        <p class="mudo pequeno">Nenhuma denúncia aberta.</p>
+      {:else}
+        <ul class="denuncias">
+          {#each denuncias as d (d.id)}
+            <li>
+              <p><strong>{d.alvo === 'item' ? 'Item' : 'Comentário'}</strong> em
+                {#if d.itemId}<a href="#/oficina/item/{d.itemId}">{d.titulo ?? d.itemId}</a>{:else}(apagado){/if}
+                <span class="mudo pequeno">· por {d.por} · {quando(d.criada)}</span></p>
+              {#if d.comentario}<blockquote>{d.comentario}</blockquote>{/if}
+              <p class="pequeno">Motivo: {d.motivo}</p>
+              <div class="acoes">
+                {#if d.alvo === 'item' && d.itemId}
+                  <button onclick={() => fazer(() => estado.oficina.ocultar(d.itemId!, !d.itemOculto, d.motivo), d.itemOculto ? 'Item visível de novo.' : 'Item escondido.')}>
+                    {d.itemOculto ? 'Mostrar o item' : 'Esconder o item'}</button>
+                {:else if d.itemId}
+                  <button onclick={() => fazer(() => estado.oficina.ocultarComentario(d.itemId!, Number(d.alvoId), true), 'Comentário escondido.')}>Esconder o comentário</button>
+                {/if}
+                <button class="sutil" onclick={() => fazer(() => estado.oficina.resolverDenuncia(d.id), 'Denúncia arquivada.')}>Arquivar sem mudar nada</button>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </section>
     <section class="painel">
       <h2>Cadastro de contas</h2>
       <div class="modos" role="radiogroup" aria-label="Cadastro de contas">
@@ -185,4 +215,9 @@
   .perigo-selo { background: rgba(155, 44, 44, 0.15); color: var(--perigo); }
   .ok { color: var(--g-moderado); font-weight: 700; margin-bottom: 0.75rem; }
   .erro { margin-bottom: 0.75rem; }
+  .denuncias { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.9rem; }
+  .denuncias li { border-left: 3px solid var(--perigo); padding-left: 0.7rem; display: grid; gap: 0.3rem; }
+  .denuncias p { margin: 0; }
+  blockquote { margin: 0; padding: 0.3rem 0.6rem; background: var(--fundo); border-radius: var(--raio); white-space: pre-wrap; }
+  .denuncias .acoes { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 </style>

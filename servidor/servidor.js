@@ -27,6 +27,7 @@ import {
   conferirSenha, DIA, EMAIL_VALIDO, ErroHttp, gerarHashSenha, nomeAparelho, sha256, USUARIO_VALIDO, validarSenhaNova,
 } from './comum.js'
 import { criarRotasConta } from './contas.js'
+import { criarRotasOficina, criarTabelasOficina } from './oficina.js'
 import { enviarEmail } from './email.js'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -169,6 +170,7 @@ export function abrirBanco(arquivo = ARQ_DADOS) {
   // Bancos criados antes das mesas: acrescenta a coluna da mesa nas fichas.
   const colunas = db.prepare('PRAGMA table_info(fichas)').all().map((c) => c.name)
   if (!colunas.includes('mesa_id')) db.exec('ALTER TABLE fichas ADD COLUMN mesa_id TEXT')
+  criarTabelasOficina(db)
   return db
 }
 
@@ -313,6 +315,7 @@ export function criarApi(db, opcoes = {}) {
     return { id: s.usuario_id, usuario: s.usuario, token }
   }
   const rotasConta = criarRotasConta(db, { autenticar, email, config })
+  const rotasOficina = criarRotasOficina(db, { autenticar })
 
   const formatar = (f) => ({
     id: f.id, atualizada: f.atualizada, apagada: !!f.apagada, dados: f.dados ? JSON.parse(f.dados) : null,
@@ -370,6 +373,8 @@ export function criarApi(db, opcoes = {}) {
 
     const daConta = await rotasConta(metodo, caminho, corpo, req)
     if (daConta) return daConta
+    const daOficina = await rotasOficina(metodo, caminho, corpo, req)
+    if (daOficina) return daOficina
 
     const quem = autenticar(req)
 

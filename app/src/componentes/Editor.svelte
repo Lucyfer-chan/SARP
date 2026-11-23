@@ -110,6 +110,7 @@
       <p class="mudo pequeno">{[sistema.pacote.nome, resumoOrigem(calc.origem)].filter(Boolean).join(' · ')}{ficha.ficha.tiefling ? ' (Tiefling)' : ''}</p>
     </div>
     <div class="acoes">
+      {#if estado.conta}<a class="botao" href="#/oficina/publicar/ficha:{id}">{ficha.ficha.publicada ? 'Nova versão na Oficina' : 'Publicar'}</a>{/if}
       <button onclick={exportar} aria-expanded={!!exportado}>Exportar</button>
       {#if confirmarApagar}
         <button class="perigo" onclick={() => { estado.apagarFicha(id); irPara('#/') }}>Confirmar: apagar</button>
@@ -203,4 +204,6 @@
   .exportar { display: grid; gap: 0.75rem; margin-bottom: 1.25rem; }
   .exp-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
   .exportar textarea { font-family: ui-monospace, monospace; font-size: 0.85rem; min-height: 14rem; }
+  .botao { border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.45rem 0.85rem; text-decoration: none;
+           color: var(--tinta); background: var(--papel); min-height: 2.5rem; display: inline-flex; align-items: center; }
 </style>

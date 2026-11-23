@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { parse, stringify } from 'yaml'
 import type { Pacote } from './motor/tipos'
 import { validar } from './motor/validar'
-import { completo, definir, herdado, linhas, novoPacote, removerItem, restaurarItem, salvarItem } from './oficina'
+import { completo, definir, herdado, linhas, novoPacote, removerItem, restaurarItem, salvarItem } from './editor-sistemas'
 
 const RAIZ = join(__dirname, '../../..')
 const catalogo = new Map<string, Pacote>(
@@ -14,7 +14,7 @@ const catalogo = new Map<string, Pacote>(
   }),
 )
 
-describe('Oficina de pacotes', () => {
+describe('Editor de sistemas', () => {
   let p = novoPacote({ nome: 'Meu Mundo', tipo: 'cenario', herda: 'sarp-core', modulos: ['modulo-magia'] }, catalogo.keys())
   const base = herdado(p, catalogo)!
 

@@ -3,7 +3,10 @@
   //   #/                       lista de fichas
   //   #/ficha/<id>/<aba>       editor
   //   #/sistemas               pacotes instalados
-  //   #/pacote/<id>/<parte>    oficina: editar um pacote por formulário
+  //   #/oficina/<aba>          Oficina: explorar, inscrições, minhas publicações
+  //   #/oficina/item/<id>      um item da Oficina
+  //   #/oficina/publicar/<de>  publicar uma ficha (ficha:<id>) ou um pacote (pacote:<id>)
+  //   #/pacote/<id>/<parte>    editor de sistemas: editar um pacote por formulário
   //   #/conta                  entrar / minha conta
   //   #/admin                  administração do servidor
   //   #/mesas                  mesas da conta
@@ -18,7 +21,10 @@
   import Lista from './componentes/Lista.svelte'
   import Mesas from './componentes/Mesas.svelte'
   import MesaAoVivo from './componentes/MesaAoVivo.svelte'
+  import EditorSistemas from './componentes/EditorSistemas.svelte'
+  import ItemOficina from './componentes/ItemOficina.svelte'
   import Oficina from './componentes/Oficina.svelte'
+  import PublicarOficina from './componentes/PublicarOficina.svelte'
   import Sistemas from './componentes/Sistemas.svelte'
   import { estado } from './lib/estado.svelte'
 
@@ -41,7 +47,13 @@
   {:else if partes[0] === 'mesa' && partes[1]}
     {#key partes[1]}<MesaAoVivo id={partes[1]} {irPara} />{/key}
   {:else if partes[0] === 'pacote' && partes[1]}
-    {#key partes[1]}<Oficina id={decodeURIComponent(partes[1])} secaoAtual={partes[2] ?? 'geral'} {irPara} />{/key}
+    {#key partes[1]}<EditorSistemas id={decodeURIComponent(partes[1])} secaoAtual={partes[2] ?? 'geral'} {irPara} />{/key}
+  {:else if partes[0] === 'oficina' && partes[1] === 'item' && partes[2]}
+    {#key partes[2]}<ItemOficina id={partes[2]} {irPara} />{/key}
+  {:else if partes[0] === 'oficina' && partes[1] === 'publicar' && partes[2]}
+    {#key partes[2]}<PublicarOficina origem={partes.slice(2).join('/')} {irPara} />{/key}
+  {:else if partes[0] === 'oficina'}
+    <Oficina aba={partes[1] ?? 'explorar'} {irPara} />
   {:else if partes[0] === 'mesas'}
     <Mesas {irPara} />
   {:else if partes[0] === 'admin'}
@@ -55,6 +67,7 @@
     <footer>
       <span class="links">
         <a href="#/sistemas">Sistemas instalados</a>
+        <a href="#/oficina">Oficina</a>
         {#if estado.conta}<a href="#/mesas">Mesas</a>{/if}
       </span>
       <a href="#/conta" class="sync est-{estado.status}">

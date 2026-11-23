@@ -49,6 +49,10 @@ export function criarRotasConta(db, ctx) {
     exportarMesas: db.prepare(`SELECT m.id, m.nome, (m.mestre_id = ?) AS sou_mestre FROM mesas m
                                JOIN membros mb ON mb.mesa_id = m.id WHERE mb.usuario_id = ?`),
     exportarRolagens: db.prepare('SELECT mesa_id, quando, secreta, dados FROM rolagens WHERE usuario_id = ? ORDER BY id'),
+    exportarOficina: db.prepare(`SELECT i.id, i.tipo, i.titulo, i.descricao, i.versao, v.rotulo, v.conteudo, i.criado,
+                                   (SELECT count(*) FROM oficina_inscricoes x WHERE x.item_id = i.id) AS inscritos
+                                 FROM oficina_itens i JOIN oficina_versoes v ON v.item_id = i.id AND v.numero = i.versao
+                                 WHERE i.autor_id = ?`),
     exportarNotas: db.prepare('SELECT mesa_id, titulo, texto, privada, criada, atualizada FROM notas WHERE autor_id = ? ORDER BY id'),
     // administração
     listaUsuarios: db.prepare(`SELECT u.id, u.usuario, u.nome, u.email, u.email_confirmado, u.admin, u.bloqueado, u.criado,
@@ -246,6 +250,8 @@ export function criarRotasConta(db, ctx) {
         fichas: q.exportarFichas.all(eu.id).map((f) => ({ id: f.id, atualizada: f.atualizada, dados: JSON.parse(f.dados) })),
         mesas: q.exportarMesas.all(eu.id, eu.id).map((x) => ({ id: x.id, nome: x.nome, souMestre: !!x.sou_mestre })),
         rolagens: q.exportarRolagens.all(eu.id).map((r) => ({ mesa: r.mesa_id, quando: new Date(r.quando).toISOString(), secreta: !!r.secreta, ...JSON.parse(r.dados) })),
+        oficina: q.exportarOficina.all(eu.id).map((o) => ({ id: o.id, tipo: o.tipo, titulo: o.titulo, descricao: o.descricao,
+          versao: o.rotulo, inscritos: o.inscritos, publicado: new Date(o.criado).toISOString(), conteudo: o.conteudo })),
         notas: q.exportarNotas.all(eu.id).map((n) => ({ mesa: n.mesa_id, titulo: n.titulo, texto: n.texto, privada: !!n.privada,
           criada: new Date(n.criada).toISOString(), atualizada: new Date(n.atualizada).toISOString() })),
       }

@@ -7,6 +7,7 @@
   import { nomeGrau, rolar as rolarD20 } from '../lib/motor/acerto'
   import { calcular } from '../lib/motor/ficha'
   import { gerarNpc, modelosNpc, nomesEmGrupo, NIVEIS_NPC } from '../lib/motor/npc'
+  import { lerFicha } from '../lib/oficina'
   import type { Ficha, Sistema } from '../lib/motor/tipos'
   import Avatar from './Avatar.svelte'
   import CartaoFicha from './CartaoFicha.svelte'
@@ -136,17 +137,27 @@
   let gerando = $state(false)
   const sistemaDoNpc = $derived(sistemaNpc ? estado.sistema(sistemaNpc) : undefined)
   const modelos = $derived(sistemaDoNpc ? modelosNpc(sistemaDoNpc) : [])
+  /** NPCs da Oficina em que a conta está inscrita, do mesmo sistema. */
+  const npcsOficina = $derived(estado.inscricoes.filter((i) => i.tipo === 'npc' && i.sistema === sistemaNpc && !i.removido))
+  const daOficina = $derived(modeloNpc.startsWith('oficina:') ? npcsOficina.find((i) => i.id === modeloNpc.slice(8)) : undefined)
   $effect(() => { void sistemaNpc; modeloNpc = ''; especieNpc = '' })
   function novoNpc() {
     const sid = sistemaNpc || jogaveis[0]?.pacote.pacote.id
     const s = sid ? estado.sistema(sid) : undefined
     if (!s) return
     const qtd = Math.max(1, Math.min(20, Math.floor(qtdNpc) || 1))
-    const base = nomeNpc.trim() || modelos.find((m) => m.id === modeloNpc)?.nome || 'NPC'
+    const molde = daOficina ? lerFicha(daOficina.texto) : null
+    const base = nomeNpc.trim() || molde?.ficha.nome || modelos.find((m) => m.id === modeloNpc)?.nome || 'NPC'
     const nomes = qtd === 1 && !modeloNpc ? [base] : nomesEmGrupo(base, qtd, fichas.map((x) => x.dados.ficha.nome))
     let ultimo = ''
-    for (const nome of nomes)
-      ultimo = estado.criarFichaCom(gerarNpc(s, { nome, modelo: modeloNpc, nivel: nivelNpc, especie: especieNpc, mesa: id }))
+    for (const nome of nomes) {
+      if (molde) {
+        const f = structuredClone(molde)
+        f.ficha.nome = nome
+        f.ficha.mesa = id
+        ultimo = estado.criarFichaCom(f)
+      } else ultimo = estado.criarFichaCom(gerarNpc(s, { nome, modelo: modeloNpc, nivel: nivelNpc, especie: especieNpc, mesa: id }))
+    }
     nomeNpc = ''
     if (!modeloNpc && qtd === 1) { irPara(`#/ficha/${ultimo}/atributos`); return }
     gerando = false
@@ -232,14 +243,19 @@
             <select bind:value={modeloNpc} aria-label="Modelo do NPC">
               <option value="">Em branco (preencher à mão)</option>
               {#each modelos as m (m.id)}<option value={m.id}>{m.nome}</option>{/each}
+              {#if npcsOficina.length}
+                <optgroup label="Da Oficina (inscrições)">
+                  {#each npcsOficina as n (n.id)}<option value="oficina:{n.id}">{n.titulo}</option>{/each}
+                </optgroup>
+              {/if}
             </select></label>
-          {#if modeloNpc}
+          {#if modeloNpc && !daOficina}
             <label class="campo"><span>Nível</span>
               <select bind:value={nivelNpc} aria-label="Nível do NPC">
                 {#each NIVEIS_NPC as n}<option value={n.id}>{n.nome}</option>{/each}
               </select></label>
           {/if}
-          {#if sistemaDoNpc?.especies?.length}
+          {#if sistemaDoNpc?.especies?.length && !daOficina}
             <label class="campo"><span>Espécie</span>
               <select bind:value={especieNpc} aria-label="Espécie do NPC">
                 <option value="">Nenhuma</option>

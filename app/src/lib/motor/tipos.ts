@@ -154,6 +154,7 @@ export interface Ficha {
     olhos?: string
     cabelo?: string
     mesa?: string       // id da mesa no servidor, se a ficha estiver numa
+    publicada?: string  // id do item na Oficina, se a ficha foi publicada
   }
   atributos: Record<string, number>
   /** escolhas da criação: chave "fonte/escolha" → opções escolhidas */

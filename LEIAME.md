@@ -157,15 +157,15 @@ Na aba **Itens** da ficha:
 
 Na ficha YAML, isso vira `itens_proprios`, `dinheiro` e os campos `guardado` e `nota` no `equipamento`.
 
-### Oficina: editar pacotes sem YAML
+### Editor de sistemas: editar pacotes sem YAML
 
-Em **Sistemas**, **Criar pacote** faz um cenário (que herda de outro) ou um módulo. **Editar** abre a oficina de qualquer pacote, com abas:
+Em **Sistemas**, **Criar pacote** faz um cenário (que herda de outro) ou um módulo. **Editar** abre o editor de sistemas em qualquer pacote, com abas:
 - **Geral:** nome, versão, de quem herda e módulos ligados.
 - **Regras:** valores iniciais, pontos de criação e dano base. Campo vazio = usa o herdado.
 - **Listas:** povos, raridades e moedas.
 - **Espécies** (com subespécies e a soma dos bônus conferida na hora), **Atributos**, **Perícias**, **Itens** (os campos mudam com o tipo), **Valores derivados** (a fórmula é testada enquanto você digita), **Tipos de dano**, **Ações de combate**, **Modelos de NPC** e **Condições**.
 
-Cada item mostra se é **herdado**, **novo**, **alterado** ou **removido**. O pacote guarda só a diferença: mudar o nome de uma perícia herdada grava `{id: combate, nome: Luta}`, e remover grava `{id: arcanismo, remover: true}`. "Desfazer mudança" e "Restaurar" voltam ao herdado. Os erros de validação aparecem no topo da oficina.
+Cada item mostra se é **herdado**, **novo**, **alterado** ou **removido**. O pacote guarda só a diferença: mudar o nome de uma perícia herdada grava `{id: combate, nome: Luta}`, e remover grava `{id: arcanismo, remover: true}`. "Desfazer mudança" e "Restaurar" voltam ao herdado. Os erros de validação aparecem no topo do editor.
 
 Os pacotes editados ficam no aparelho. **Baixar YAML** gera o arquivo, que pode ir para a pasta `pacotes/` ou para uma mesa. Editar um pacote que vem com o app cria uma cópia sua com o mesmo id; "Voltar ao original" apaga a cópia. A Tabela de Acerto e as anatomias ainda se editam só no YAML.
 
@@ -294,6 +294,21 @@ Limites desta versão:
 - **App offline no celular:** pela rede de casa (HTTP), o celular não guarda o app para abrir sem o servidor ligado. As fichas continuam salvas, mas a página precisa do servidor para carregar. No computador, por `localhost`, isso funciona. Com Tailscale e HTTPS, funciona também no celular.
 - **Pacotes importados:** um pacote importado em Sistemas fica só naquele aparelho. Para todos da mesa receberem, o mestre envia o pacote pela tela Mesas (veja abaixo).
 
+### Oficina
+
+A **Oficina** é a página de compartilhar, como a oficina da Steam. O link fica no rodapé da lista de fichas. Ela mora no servidor: quem tem conta nele vê o que as outras pessoas publicaram.
+
+- **Publicar:** uma ficha vira **Personagem** ou **NPC** (botão **Publicar** no topo da ficha), e um pacote seu vira **Sistema** ou **Módulo** (botão **Publicar** em Sistemas). Os pacotes que vêm com o app não podem ser publicados. Vai sem o que é pessoal: a mesa e o dano. O id de um pacote fica reservado para quem o publicou primeiro.
+- **Versões:** publicar de novo a mesma ficha ou o mesmo pacote lança uma **versão nova**, com número e "o que mudou". Quem está inscrito recebe na próxima sincronização.
+- **Inscrever:** o item fica no aparelho, funciona sem conexão e se atualiza sozinho. Sistemas e módulos inscritos aparecem em Sistemas como "da Oficina"; NPCs inscritos aparecem no **Novo NPC** da mesa, em "Da Oficina". Se o autor apagar o item, a cópia continua no aparelho, sem atualizações.
+- **Copiar para mim:** vira uma ficha ou um pacote seu, para mudar à vontade, sem atualizações.
+- **Explorar:** busca por nome, descrição, etiqueta ou autor; filtros por tipo e sistema; ordem por mais inscritos, melhor avaliados, atualizados ou mais novos.
+- **Avaliação** de 1 a 5 estrelas (não dá para avaliar o que você publicou) e **comentários**. Quem publicou pode apagar comentários no próprio item.
+- **Moderação:** qualquer pessoa denuncia um item ou comentário. As denúncias aparecem em **Administração do servidor**, onde dá para esconder o item ou o comentário, ou arquivar. Item escondido some para os outros, e o autor vê o motivo. Quem está inscrito fica com a versão que tem e não recebe as novas.
+- Excluir a conta apaga o que ela publicou; "Baixar meus dados" inclui as publicações.
+
+**Oficina central:** a API da Oficina (`/api/oficina`) é separada do resto e não depende de mesas nem de fichas. Hoje o app usa a Oficina do próprio servidor da conta; um servidor SARP na internet pode servir de Oficina central quando o app ganhar a opção de apontar para outro endereço.
+
 ### Mesas
 
 Com a conta conectada, o rodapé da lista ganha o link **Mesas**.
@@ -316,7 +331,7 @@ O mestre manda só a diferença ("+300 de dano no tronco"), nunca a ficha inteir
 - **Quantos:** cria um grupo de uma vez ("Guarda", "Guarda 2", "Guarda 3"…).
 - **Em branco:** cria a ficha vazia e abre o editor, como antes.
 
-Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cenário acrescenta os itens. Dá para criar os seus na oficina. "Duplicar" continua fazendo cópias numeradas com a saúde cheia.
+Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cenário acrescenta os itens. Dá para criar os seus no editor de sistemas. "Duplicar" continua fazendo cópias numeradas com a saúde cheia.
 
 **Diário:** o botão **Diário** na tela da mesa abre as notas da campanha. Todos da mesa leem e escrevem; quem escreveu ou o mestre editam e apagam. O mestre pode marcar uma nota como **privada** (só ele vê) e **fixar** notas no topo. Se duas pessoas editarem a mesma nota, quem salvar por último é avisado e escolhe se fica com o próprio texto. Sem conexão, o diário mostra a última cópia guardada.
 
