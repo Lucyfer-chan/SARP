@@ -139,7 +139,7 @@ O mesmo app vira programa de desktop (Tauri) e app de Android (Capacitor). Nas d
 
 A compilação roda no GitHub (aba *Actions*), de graça, em computadores Linux, Windows e Android do próprio GitHub:
 - **A cada envio:** só roda os testes.
-- **Para gerar os instaladores:** crie uma tag de versão (`git tag v0.3.0 && git push --tags`) ou use o botão *Run workflow* na aba Actions. Em uns 15 minutos aparece uma Release nova com o APK e os instaladores.
+- **Para gerar os instaladores:** use o botão *Run workflow* na aba Actions, ou faça um envio com `[compilar]` na mensagem (`git commit -m "Versão 0.3.0 [compilar]"`). Em uns 15 a 20 minutos aparece uma Release com o número de versão do `app/package.json` e o APK e os instaladores.
 
 Antes de criar a tag, atualize a versão nestes três lugares:
 - `app/src-tauri/tauri.conf.json`, em `version`;

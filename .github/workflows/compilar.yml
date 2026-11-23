@@ -1,8 +1,11 @@
 # Compila o SARP para Android, Windows e Linux.
 #
 # - A cada envio (push): só roda os testes (rápido e barato).
-# - Ao criar uma tag de versão (ex.: v0.2.0) ou pelo botão "Run workflow" na aba Actions:
-#   compila tudo e publica uma Release com os instaladores para baixar.
+# - Para compilar tudo e publicar uma Release com os instaladores, qualquer um destes:
+#     * botão "Run workflow" na aba Actions;
+#     * um envio cuja mensagem tenha [compilar];
+#     * uma tag de versão (ex.: v0.2.0).
+#   A Release recebe o nome da versão em app/package.json (ex.: v0.2.0).
 name: Compilar
 
 on:
@@ -35,7 +38,7 @@ jobs:
 
   android:
     needs: testes
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[compilar]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -55,7 +58,7 @@ jobs:
 
   desktop:
     needs: testes
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[compilar]')
     strategy:
       fail-fast: false
       matrix:
@@ -98,14 +101,17 @@ jobs:
     needs: [android, desktop]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - id: versao
+        run: echo "tag=v$(node -p "require('./app/package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with: { path: arquivos, merge-multiple: true }
       - run: ls -la arquivos
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('teste-{0}', github.run_number) }}
-          name: SARP ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('teste {0}', github.run_number) }}
-          prerelease: ${{ !startsWith(github.ref, 'refs/tags/') }}
+          tag_name: ${{ steps.versao.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: SARP ${{ steps.versao.outputs.tag }}
           files: arquivos/*
           body: |
             **Android:** baixe `SARP-android.apk` no celular e abra (permita "instalar apps desconhecidos" se ele pedir).
