@@ -30,6 +30,8 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   const teste = variaveisDeFormula(s, Object.fromEntries([...siglas].map((x) => [x, 10])))
   // Core sozinho: ainda sem atributos, os papéis valem 10
   if (!siglas.size) for (const papel of Object.keys(PAPEIS_PADRAO)) teste[papel.toUpperCase()] = 10
+  teste.FADIGA = 0   // o app calcula a partir do equipamento
+  teste.PESO = 0
   for (const d of s.derivados ?? []) {
     try { avaliar(d.formula, teste) } catch (e) { erros.push(`Derivado ${d.id}: ${(e as Error).message}`) }
   }
@@ -45,7 +47,9 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   const pericias = new Set(s.pericias.map((p) => p.id))
   const tracos = new Set((s.tracos ?? []).map((t) => t.id))
   const linguas = new Set((s.linguas ?? []).map((l) => l.id))
+  const profs = new Set((s.proficiencias ?? []).map((p) => p.id))
   const conferir = (nome: string, c: Concessao) => {
+    for (const k of c.proficiencias ?? []) if (!profs.has(k)) erros.push(`${nome}: proficiência '${k}' não existe`)
     for (const k of Object.keys(c.bonus ?? {})) if (!siglas.has(k)) erros.push(`${nome}: atributo '${k}' não existe`)
     for (const k of Object.keys(c.pericias ?? {})) if (!pericias.has(k)) erros.push(`${nome}: perícia '${k}' não existe`)
     for (const k of c.tracos ?? []) if (!tracos.has(k)) erros.push(`${nome}: traço '${k}' não existe`)
@@ -115,7 +119,10 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     for (const t of Object.keys(it.resistencia ?? {}))
       if (!tiposDano.has(t)) erros.push(`Item ${it.id}: resistência a '${t}' não existe`)
     for (const m of it.membros ?? []) if (!membros.has(m)) erros.push(`Item ${it.id}: membro '${m}' não existe`)
+    if (it.classe && !s.armadura?.classes?.[it.classe]) erros.push(`Item ${it.id}: classe de armadura '${it.classe}' não existe`)
+    if (it.proficiencia && !profs.has(it.proficiencia)) erros.push(`Item ${it.id}: proficiência '${it.proficiencia}' não existe`)
   }
+  for (const p of s.proficiencias_iniciais ?? []) if (!profs.has(p)) erros.push(`Proficiência inicial '${p}' não existe`)
 
   const itens = new Set((s.itens ?? []).map((i) => i.id))
   for (const mo of modelosNpc(s)) {

@@ -28,7 +28,7 @@
   const calc = $derived(ficha && sistema ? calcular(sistema, ficha) : undefined)
   const abaAtual = $derived(ABAS.some(([k]) => k === aba) ? aba : 'personagem')
 
-  let alvo = $state<{ nome: string; nivel: number } | null>(null)
+  let alvo = $state<{ nome: string; nivel: number; modo?: 'normal' | 'vantagem' | 'desvantagem' } | null>(null)
   let confirmarApagar = $state(false)
 
   function mudar(fn: (f: Ficha) => void) {

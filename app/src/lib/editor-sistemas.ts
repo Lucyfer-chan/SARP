@@ -47,19 +47,21 @@ const camposConcessao = (s: Sistema): Campo[] => [
   { chave: 'pericias', rotulo: 'Bônus em perícias', tipo: 'mapa_numeros', opcoes: opPericias(s) },
   ...((s.tracos ?? []).length ? [{ chave: 'tracos', rotulo: 'Traços', tipo: 'marcar', opcoes: opTracos(s) } as Campo] : []),
   ...((s.linguas ?? []).length ? [{ chave: 'linguas', rotulo: 'Línguas', tipo: 'marcar', opcoes: opLinguas(s) } as Campo] : []),
+  ...((s.proficiencias ?? []).length ? [{ chave: 'proficiencias', rotulo: 'Proficiências', tipo: 'marcar', opcoes: (s.proficiencias ?? []).map((p) => ({ valor: p.id, nome: p.nome })) } as Campo] : []),
 ]
 const grupos = (lista: { grupo?: string }[]) => [...new Set(lista.map((x) => x.grupo).filter(Boolean) as string[])]
 const fmtMapa = (m: unknown) =>
   Object.entries((m as Record<string, number>) ?? {}).filter(([, v]) => v).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(', ')
 
 const NUMERICOS_ITEM = new Set(['peso_kg', 'mod_dano', 'energia', 'alcance_m', 'alcance_efetivo_m', 'alcance_maximo_m',
-  'cartucho', 'disparos_por_turno', 'energia_recarga', 'mod_agilidade', 'durabilidade'])
+  'cartucho', 'disparos_por_turno', 'energia_recarga', 'mod_agilidade', 'durabilidade', 'mobilidade', 'preco'])
 const ROTULOS_ITEM: Record<string, string> = {
   nome: 'Nome', peso_kg: 'Peso (kg)', raridade: 'Raridade', descricao: 'Descrição', mod_dano: 'Mod de dano',
   tipo_dano: 'Tipo de dano', alcance_m: 'Alcance (m)', alcance_efetivo_m: 'Alcance efetivo (m)',
   alcance_maximo_m: 'Alcance máximo (m)', energia: 'Energia por ataque', cartucho: 'Cartucho',
   disparos_por_turno: 'Disparos por turno', energia_recarga: 'Energia para recarregar',
-  mod_agilidade: 'Mod de AGI', durabilidade: 'Durabilidade', membros: 'Membros cobertos', resistencia: 'Resistência',
+  mod_agilidade: 'Mod de AGI (legado)', durabilidade: 'Durabilidade', mobilidade: 'Mobilidade (−5 por ponto)',
+  classe: 'Classe de armadura', proficiencia: 'Exige proficiência', ignora_mp: 'Ignora o MP (mecanismo)', preco: 'Preço', membros: 'Membros cobertos', resistencia: 'Resistência',
 }
 
 function camposItem(s: Sistema, item?: ItemSecao): Campo[] {
@@ -76,6 +78,9 @@ function camposItem(s: Sistema, item?: ItemSecao): Campo[] {
     else if (k === 'raridade') campos.push({ chave: k, rotulo, tipo: 'opcao', opcoes: (s.raridades ?? []).map((r) => ({ valor: r, nome: r })) })
     else if (k === 'tipo_dano') campos.push({ chave: k, rotulo, tipo: 'opcao', opcoes: s.tipos_dano.map((t) => ({ valor: t.id, nome: t.nome })) })
     else if (k === 'membros') campos.push({ chave: k, rotulo, tipo: 'marcar', opcoes: membros.map(([valor, nome]) => ({ valor, nome })) })
+    else if (k === 'classe') campos.push({ chave: k, rotulo, tipo: 'opcao', opcoes: Object.entries(s.armadura?.classes ?? {}).map(([valor, c]) => ({ valor, nome: `${c.nome ?? valor} (até ${Math.round(c.teto * 100)}%)` })) })
+    else if (k === 'proficiencia') campos.push({ chave: k, rotulo, tipo: 'opcao', opcoes: (s.proficiencias ?? []).map((p) => ({ valor: p.id, nome: p.nome })) })
+    else if (k === 'ignora_mp') campos.push({ chave: k, rotulo, tipo: 'sim_nao' })
     else if (k === 'resistencia') campos.push({ chave: k, rotulo, tipo: 'mapa_numeros', opcoes: s.tipos_dano.map((t) => ({ valor: t.id, nome: t.nome })) })
     else campos.push({ chave: k, rotulo, tipo: 'texto' })
   }
@@ -143,6 +148,7 @@ export const SECOES: Secao[] = [
       { chave: 'descricao', rotulo: 'Descrição', tipo: 'texto_longo' },
       { chave: 'pericias', rotulo: 'Bônus em perícias', tipo: 'mapa_numeros', opcoes: opPericias(s) },
       { chave: 'bonus', rotulo: 'Bônus de atributo', tipo: 'mapa_numeros', opcoes: siglas(s) },
+      ...((s.proficiencias ?? []).length ? [{ chave: 'proficiencias', rotulo: 'Proficiências', tipo: 'marcar', opcoes: (s.proficiencias ?? []).map((p) => ({ valor: p.id, nome: p.nome })) } as Campo] : []),
       { chave: 'a_definir', rotulo: 'Regra ainda a definir', tipo: 'sim_nao' },
     ],
     resumo: (t) => String(t.descricao ?? '').slice(0, 90),

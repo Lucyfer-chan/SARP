@@ -35,7 +35,19 @@ atributos:
   - {id: empatia,       sigla: EMP, nome: Empatia,       grupo: social}
   - {id: sociabilidade, sigla: SOC, nome: Sociabilidade, grupo: social}
 
-papeis: {agilidade: AGI, vida: CON, forca: FOR, aprendizado: INT, social: SOC}
+papeis: {agilidade: AGI, folego: CON, vida: CON, forca: FOR, aprendizado: INT, social: SOC}
+
+# PROFICIÊNCIAS (Manual 1.7). Todo personagem tem armadura leve e as armas
+# simples (adagas, porretes, fundas): estas não exigem nada. Armas marciais
+# exigem a proficiência do grupo; sem ela, o ataque tem Desvantagem.
+# Quem dá cada uma: os treinamentos de cultura e as posições (a calibrar).
+proficiencias_iniciais: [armadura_leve]
+proficiencias:
+  - {id: espadas,           nome: Espadas}
+  - {id: machados_martelos, nome: Machados e martelos}
+  - {id: lancas,            nome: Lanças}
+  - {id: arcos,             nome: Arcos}
+  - {id: bestas,            nome: Bestas}
 
 # Todo atributo começa com 1 ponto, para que nenhum fique em 0.
 # Total de um atributo = 1 + base + bônus + espécie.
@@ -169,14 +181,14 @@ tracos:
   - {id: saqueador_estepes, nome: Saqueador das estepes, descricao: Sem penalidades na estepe e no deserto; +5 em Sobrevivência nesses terrenos.}
   - {id: criador_cidade, nome: Criador da cidade, descricao: "Criação de cavalos e cabras (+5 em Adestramento); conhece os ritos de mudança da cidade.", pericias: {adestramento: 5}}
   - {id: mascara_natureza, nome: Máscara da natureza, descricao: "Pode se esconder mesmo só levemente encoberto por folhagem, chuva forte, névoa ou outro fenômeno natural."}
-  - {id: guerreiro_floresta, nome: Guerreiro da floresta, descricao: Treinado com lanças e arcos.}
+  - {id: guerreiro_floresta, nome: Guerreiro da floresta, descricao: Treinado com lanças e arcos., proficiencias: [lancas, arcos]}
   - {id: canoeiro, nome: Canoeiro, descricao: Canoas e pesca; +5 em Ofícios (navegação de rio ou costa)., pericias: {oficios: 5}}
   - {id: corredor_savana, nome: Corredor da savana, descricao: Vantagem em testes de fôlego e marcha.}
   - {id: negociador_rios, nome: Negociador dos rios, descricao: "Cerâmica e redes de troca; +5 em Persuasão (negociação entre povos).", pericias: {persuasao: 5}}
   - {id: filho_mata, nome: Filho da mata, descricao: +5 em Sobrevivência na mata densa; conhece plantas de poder.}
   - {id: danca_luta, nome: A dança que é luta, descricao: "Treinado numa arte marcial disfarçada de dança: luta desarmado sem que um anão perceba que está treinando."}
-  - {id: treinamento_elfico_armas, nome: Treinamento élfico com armas, descricao: "Espadas longas e curtas, arcos longos e curtos."}
-  - {id: treinamento_anao_combate, nome: Treinamento anão em combate, descricao: "Machados de batalha, machadinhas, martelos leves e de guerra."}
+  - {id: treinamento_elfico_armas, nome: Treinamento élfico com armas, descricao: "Espadas longas e curtas, arcos longos e curtos; armadura média.", proficiencias: [espadas, arcos, armadura_media]}
+  - {id: treinamento_anao_combate, nome: Treinamento anão em combate, descricao: "Machados de batalha, machadinhas, martelos leves e de guerra; armadura média.", proficiencias: [machados_martelos, armadura_media]}
   - {id: ferramenta_ana, nome: Ferramenta anã, descricao: "Ofício com uma ferramenta: ferreiro, cervejeiro ou pedreiro."}
   - {id: especializacao_rochas, nome: Especialização em rochas, descricao: +5 em História sobre a origem de um trabalho em pedra.}
   - {id: jogo_longo, nome: O jogo longo, descricao: Vantagem em planejamento de longo prazo e em perceber intenções ocultas (a calibrar).}
@@ -205,9 +217,9 @@ tracos:
     escolhas:
       - {id: pericia, nome: Perícia do Prodígio, tipo: pericia, valor: 5}
       - {id: lingua, nome: Língua do Prodígio, tipo: lingua}
-  - {id: arqueiro_montado, nome: Arqueiro montado, descricao: "Montado e não incapacitado: vantagem nos ataques a distância; com estribos, conduz a montaria sem as mãos e se move sem largar a arma."}
+  - {id: arqueiro_montado, nome: Arqueiro montado, descricao: "Proficiência com arcos. Montado e não incapacitado: vantagem nos ataques a distância; com estribos, conduz a montaria sem as mãos e se move sem largar a arma.", proficiencias: [arcos]}
   - {id: adepto_marcial, nome: Adepto marcial, descricao: "Treinamento marcial com manobras especiais. No original eram manobras e dados de superioridade do D&D; falta a versão SARP.", a_definir: true}
-  - {id: iniciado_combatente, nome: Iniciado combatente, descricao: "Treinamento militar básico. No original era um Estilo de Combate do D&D; falta a versão SARP.", a_definir: true}
+  - {id: iniciado_combatente, nome: Iniciado combatente, descricao: "Treinamento militar básico: proficiência em espadas e armadura média. (No original havia também um Estilo de Combate do D&D, ainda sem versão SARP.)", proficiencias: [espadas, armadura_media]}
 
 # ---------------------------------------------------------------------
 # ESPÉCIES — o corpo. 6 pontos de atributo (sobretudo físicos).
@@ -438,7 +450,8 @@ posicoes:
   - id: nobre
     nome: Nobre
     recursos: Altos
-    descricao: Etiqueta de corte; um idioma de prestígio.
+    descricao: Etiqueta de corte; um idioma de prestígio; proficiência em espadas e armadura média.
+    proficiencias: [espadas, armadura_media]
     contatos: Família e aliados; deveres de linhagem.
     onde: Norte, Império, anões, cidades orcs.
     pericias: {politica: 5}
@@ -453,7 +466,8 @@ posicoes:
   - id: guerreiro
     nome: Guerreiro
     recursos: Médios
-    descricao: Uma arma ou armadura a mais no equipamento inicial.
+    descricao: Uma arma ou armadura a mais no equipamento inicial; proficiência em todas as armas marciais e em armaduras médias e pesadas.
+    proficiencias: [espadas, machados_martelos, lancas, arcos, bestas, armadura_media, armadura_pesada]
     contatos: Senhor, clã ou companhia.
     onde: Quase todas.
   - id: mercador
@@ -550,7 +564,8 @@ itens:
     tipo: armadura
     peso_kg: 5
     raridade: Comum
-    mod_agilidade: -1
+    classe: leve        # a calibrar
+    mobilidade: 1       # antes: −1 de Agilidade
     durabilidade: 3200
     membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
     resistencia: {cortante: 600, perfurante: 600, impacto: 500}
@@ -567,6 +582,8 @@ itens:
     cartucho: 12
     disparos_por_turno: 3
     energia_recarga: 8
+    proficiencia: bestas
+    ignora_mp: true        # mecanismo: o MP não limita
 
   - id: adaga_arremesso
     nome: Adaga de Arremesso
@@ -588,6 +605,7 @@ itens:
     tipo_dano: cortante    # suposição
     alcance_m: 1.5
     energia: 8
+    proficiencia: espadas
 
   - {id: kit_disfarce,   nome: Kit de disfarce,   tipo: kit}
   - {id: kit_palhacaria, nome: Kit de palhaçaria, tipo: kit}

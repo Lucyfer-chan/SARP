@@ -132,7 +132,7 @@ def grau(sistema, nivel, d20):
 # ---------------------------------------------------------------------------
 # Validação do sistema
 # ---------------------------------------------------------------------------
-PAPEIS_PADRAO = {"agilidade": "AGI", "vida": "CON", "forca": "FOR", "aprendizado": "INT", "social": "SOC"}
+PAPEIS_PADRAO = {"agilidade": "AGI", "folego": "CON", "vida": "CON", "forca": "FOR", "aprendizado": "INT", "social": "SOC"}
 
 
 def sigla_do_papel(sistema, papel):
@@ -189,6 +189,7 @@ def validar(sistema):
 
     # Fórmulas usam só siglas e papéis conhecidos
     valores_teste = variaveis(sistema, {s: 10 for s in siglas})
+    valores_teste.update({"FADIGA": 0, "PESO": 0})   # o app calcula a partir do equipamento
     if not siglas:  # Core sozinho: ainda sem atributos, os papéis valem 10
         valores_teste.update({p.upper(): 10 for p in PAPEIS_PADRAO})
     for d in sistema.get("derivados", []):
@@ -217,7 +218,12 @@ def validar(sistema):
     tracos_ids = {t["id"] for t in sistema.get("tracos", [])}
     linguas_ids = {l["id"] for l in sistema.get("linguas", [])}
 
+    profs_ids = {p["id"] for p in sistema.get("proficiencias", [])}
+
     def conferir(nome, c):
+        for k in c.get("proficiencias", []):
+            if k not in profs_ids:
+                erros.append(f"{nome}: proficiência '{k}' não existe")
         for k in c.get("bonus", {}):
             if k not in siglas:
                 erros.append(f"{nome}: atributo '{k}' não existe")
@@ -307,6 +313,10 @@ def validar(sistema):
         for m in it.get("membros", []):
             if m not in membros:
                 erros.append(f"Item {it['id']}: membro '{m}' não existe")
+        if it.get("classe") and it["classe"] not in (sistema.get("armadura", {}).get("classes") or {}):
+            erros.append(f"Item {it['id']}: classe de armadura '{it['classe']}' não existe")
+        if it.get("proficiencia") and it["proficiencia"] not in {p["id"] for p in sistema.get("proficiencias", [])}:
+            erros.append(f"Item {it['id']}: proficiência '{it['proficiencia']}' não existe")
 
     # Modelos de NPC: referências a siglas, perícias e itens
     pericias = pericias_ids
@@ -398,7 +408,8 @@ def calcular_origem(sistema, dados):
     """Soma as camadas. Devolve bônus de atributo, de perícia, traços, línguas e membros extras."""
     tracos = {t["id"]: t for t in sistema.get("tracos", [])}
     escolhidas = dados.get("escolhas", {})
-    r = {"atributos": {}, "pericias": {}, "tracos": [], "linguas": [], "membros_extra": []}
+    r = {"atributos": {}, "pericias": {}, "tracos": [], "linguas": [], "membros_extra": [],
+         "proficiencias": list(sistema.get("proficiencias_iniciais", []))}
     fila = list(fontes(sistema, dados["ficha"]))
     vistos = set()
 
@@ -432,6 +443,9 @@ def calcular_origem(sistema, dados):
                 r["membros_extra"].append({"localizacao": [], **m})
         for t in c.get("tracos", []):
             dar_traco(t)
+        for pr in c.get("proficiencias", []):
+            if pr not in r["proficiencias"]:
+                r["proficiencias"].append(pr)
         for e in c.get("escolhas", []):
             ops = opcoes_de(sistema, e)
             livre = e["tipo"] == "lingua" and not e.get("opcoes")
@@ -451,6 +465,9 @@ def calcular_origem(sistema, dados):
                     r["pericias"][x[8:]] = r["pericias"].get(x[8:], 0) + e.get("valor", 5)
     for l in dados.get("linguas_extras", []):
         dar_lingua(l)
+    for pr in dados.get("proficiencias", []):
+        if pr not in r["proficiencias"]:
+            r["proficiencias"].append(pr)
     return r
 
 
@@ -489,8 +506,31 @@ def calcular_ficha(caminho):
         it = itens.get(eq["item"])
         if it is None:
             raise SystemExit(f"Item não existe no sistema: {eq['item']}")
-        if eq.get("equipado") and not eq.get("guardado") and "mod_agilidade" in it:
+        if eq.get("equipado") and not eq.get("guardado") and "mod_agilidade" in it:   # legado
             totais[sigla_do_papel(sistema, "agilidade")] += it["mod_agilidade"]
+
+    # Equipamento (Core 1.7): Fadiga = peso carregado ÷ FORÇA, armadura sem
+    # proficiência na classe em dobro; Mobilidade −5 por ponto em algumas perícias
+    regras = sistema.get("armadura", {})
+    profs = set(origem["proficiencias"])
+    peso_fadiga = 0
+    mobilidade = 0
+    vistos = set()
+    for eq in dados.get("equipamento", []):
+        it = itens[eq["item"]]
+        if eq.get("guardado"):
+            continue
+        peso = it.get("peso_kg", 0) * eq.get("quantidade", 1)
+        peso_fadiga += peso
+        if eq.get("equipado") and it.get("tipo") in ("armadura", "escudo") and it["id"] not in vistos:
+            vistos.add(it["id"])
+            mobilidade += it.get("mobilidade", 0)
+            if regras.get("exige_proficiencia") and it.get("classe") and f"armadura_{it['classe']}" not in profs:
+                peso_fadiga += peso
+    forca = totais.get(sigla_do_papel(sistema, "forca"), 0)
+    fadiga = round(peso_fadiga / forca, 1) if forca > 0 else 0
+    regra_mob = regras.get("mobilidade") or {"por_ponto": 0, "pericias": []}
+    penal_mob = mobilidade * regra_mob["por_ponto"]
 
     camadas = " — ".join(n for _c, n, _x in fontes(sistema, cab))
     print(f"\n{cab['nome']} — {sistema['pacote']['nome']} — {camadas}\n")
@@ -527,13 +567,21 @@ def calcular_ficha(caminho):
     for p in sistema["pericias"]:
         total = inicial + dados.get("pericias", {}).get(p["id"], 0) + origem["pericias"].get(p["id"], 0)
         total += bonus_poder.get(p["id"], 0)
+        if p["id"] in regra_mob["pericias"]:
+            total += penal_mob
         total += sum(b["valor"] for b in dados.get("bonus", []) if b["alvo"] == p["id"])
         print(linha(p["nome"], total))
 
     print("\nDERIVADOS")
+    vars_f = {**variaveis(sistema, totais), "FADIGA": fadiga, "PESO": peso_fadiga}
+    derivados = {}
     for d in sistema["derivados"]:
-        v = avaliar(d["formula"], variaveis(sistema, totais))
+        v = avaliar(d["formula"], vars_f)
+        derivados[d["id"]] = v
         print(f"  {d['nome']:<45}{v:>8.1f}")
+    print(f"  {'Fadiga':<45}{fadiga:>8.1f}")
+    if mobilidade:
+        print(f"  {'Mobilidade (penalidade nas perícias)':<45}{penal_mob:>8.0f}")
 
     an = next(a for a in sistema["anatomias"] if a["id"] == cab.get("anatomia", "humanoide"))
     print("\nSAÚDE (PV por membro)")
@@ -549,9 +597,16 @@ def calcular_ficha(caminho):
     for eq in dados.get("equipamento", []):
         it = itens[eq["item"]]
         if it.get("tipo") == "arma" and not eq.get("guardado"):
-            b = base_mod * it["mod_dano"]
-            cols = "".join(f"{b * graus[g]:>6.0f}" for g in GRAUS_LIMIAR)
-            print(f"  {it['nome']:<22}{b:>4.0f} {cols}")
+            mod = it["mod_dano"]
+            nota = ""
+            mp = derivados.get("modificador_porte")
+            if mp is not None and not it.get("ignora_mp") and mod > mp:
+                mod, nota = mp, f"  (limitada pelo MP {mp:g})"
+            if it.get("proficiencia") and it["proficiencia"] not in profs:
+                nota += "  (sem proficiência: Desvantagem)"
+            b = round(base_mod * mod)
+            cols = "".join(f"{round(b * graus[g]):>6}" for g in GRAUS_LIMIAR)
+            print(f"  {it['nome']:<22}{b:>4} {cols}{nota}")
     print()
 
 

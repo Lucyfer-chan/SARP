@@ -7,7 +7,7 @@
 
   let { sistema, alvo, fechar, aoRolar, podeSegredo = false }: {
     sistema: Sistema
-    alvo: { nome: string; nivel: number } | null
+    alvo: { nome: string; nivel: number; modo?: ModoRolagem; aviso?: string } | null
     fechar: () => void
     /** Chamado a cada rolagem (ex.: para mandar ao histórico da mesa). */
     aoRolar?: (r: Rolagem, info: { modo: ModoRolagem; secreta: boolean; grauNome: string }) => void
@@ -26,7 +26,7 @@
   }
   // Rola uma vez cada vez que o alvo muda. untrack: o resto (modo, aoRolar…) não dispara nova rolagem.
   $effect(() => {
-    if (alvo) untrack(() => { resultado = null; jogar() })
+    if (alvo) untrack(() => { resultado = null; modo = alvo.modo ?? 'normal'; jogar() })
   })
 </script>
 

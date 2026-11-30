@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { grau, moverGrau, rolar } from './acerto'
+import { faixa, grau, moverGrau, rolar } from './acerto'
 import { absorverArmadura, aplicarDano, calcular, gastaParaIniciarCombate } from './ficha'
 import { avaliar } from './formula'
 import { gerarNpc, nomesEmGrupo } from './npc'
@@ -70,26 +70,71 @@ describe('Fórmulas', () => {
   })
 })
 
+const limiaresDe = (n: number) => (['parcial', 'moderado', 'sucesso', 'excepcional', 'critico'] as const).map((g) => faixa(aerthe, n)[g])
+
 describe('Ficha do Dany (igual ao sarp.py; regra de espécie + cultura)', () => {
   const c = calcular(aerthe, dany)
   const linha = (lista: typeof c.atributos, id: string) => lista.find((l) => l.id === id)!
   it('atributos', () => {
-    // Humano (+2 AGI; +1 CON, FOR, CAR, EMP) + cultura Imperial (+2 VON, +2 AGI); armadura −1 AGI
-    expect(c.totais).toEqual({ AGI: 21, CON: 16, FOR: 14, INT: 15, SAB: 14, VON: 14, CAR: 69, EMP: 16, SOC: 15 })
-    expect(linha(c.atributos, 'AGI').limiares).toEqual([5, 12, 16, 19, 20])
+    // Humano (+2 AGI; +1 CON, FOR, CAR, EMP) + cultura Imperial (+2 VON, +2 AGI). Core 1.7: armadura não tira AGI
+    expect(c.totais).toEqual({ AGI: 22, CON: 16, FOR: 14, INT: 15, SAB: 14, VON: 14, CAR: 69, EMP: 16, SOC: 15 })
+    expect(linha(c.atributos, 'AGI').limiares).toEqual(limiaresDe(22))
     expect(linha(c.atributos, 'CAR').limiares).toEqual([3, 4, 7, 13, 20])
   })
   it('perícias', () => {
-    expect(linha(c.pericias, 'acrobacia')).toMatchObject({ total: 90, limiares: [3, 4, 5, 8, 20] })
-    expect(linha(c.pericias, 'esquiva')).toMatchObject({ total: 64, limiares: [3, 4, 7, 14, 20] })
+    // couro fervido: Mobilidade 1 = −5 em Acrobacia, Esquiva, Furtividade, Atletismo
+    expect(c.mobilidade).toMatchObject({ pontos: 1, penalidade: -5 })
+    expect(linha(c.pericias, 'acrobacia').total).toBe(85)
+    expect(linha(c.pericias, 'esquiva').total).toBe(59)
     expect(linha(c.pericias, 'combate')).toMatchObject({ total: 1, limiares: [16, 17, 18, 19, 20] })
   })
   it('saúde, energia e armas', () => {
     expect(c.saude.map((m) => m.base)).toEqual([400, 1600, 720, 720, 880, 880])
-    // Core 1.7: inicial 20 + AGI, máxima 20 + AGI × 2, recupera 5 + AGI ÷ 2; dano 200 × Mod
-    expect(c.energia).toMatchObject({ inicial: 41, maxima: 62, porTurno: 15.5 })
-    expect(c.armas.find((a) => a.item.id === 'wakizashi')?.porGrau).toEqual([100, 200, 300, 400, 800])
+    // Core 1.7: inicial 20 + AGI, máxima 20 + AGI × 2, recupera 5 + (AGI + FÔLEGO) ÷ 4 − Fadiga; dano 200 × Mod
+    expect(c.fadiga.valor).toBe(Math.round((c.pesoTotal / 14) * 10) / 10)
+    expect(c.energia).toMatchObject({ inicial: 42, maxima: 64 })
+    expect(c.energia.porTurno).toBeCloseTo(5 + (22 + 16) / 4 - c.fadiga.valor)
+    const wak = c.armas.find((a) => a.item.id === 'wakizashi')!
+    expect(wak.porGrau).toEqual([100, 200, 300, 400, 800])
+    expect(wak.semProficiencia).toBe(false)                       // Iniciado combatente (Imperial): espadas
+    expect(c.armas.find((a) => a.item.id === 'besta_repeticao')!.semProficiencia).toBe(true)
     expect(c.armas.find((a) => a.item.id === 'adaga_arremesso')?.base).toBe(100)
+  })
+})
+
+describe('Core 1.7: MP, classes de armadura, Fadiga e proficiência', () => {
+  const vestir = (itens: string[], extra: Partial<Ficha> = {}): Ficha => ({
+    ficha: { sistema: 'cybervamp-2277', nome: 'X', especie: 'casa_drakul' }, atributos: { AGI: 11, VIG: 11, FOR: 11 },
+    equipamento: itens.map((item) => ({ item, equipado: true })), ...extra,
+  })
+  it('acima do MP, a arma causa dano como se o Mod fosse o MP; arma de fogo ignora', () => {
+    const c = calcular(cyber, vestir(['machado', 'revolver']))
+    const mp = c.derivados.find((d) => d.id === 'modificador_porte')!.valor
+    const machado = c.armas.find((a) => a.item.id === 'machado')!
+    expect(mp).toBeLessThan(4)
+    expect(machado).toMatchObject({ limitadaPeloMP: true, mod: mp, base: Math.round(200 * mp) })
+    expect(c.armas.find((a) => a.item.id === 'revolver')!.limitadaPeloMP).toBe(false)
+  })
+  it('peças no mesmo membro não se somam; vale a que mais protege', () => {
+    const f = vestir(['colete_balistico', 'jaqueta_de_fibra'])
+    // colete (média, 50%): balístico 600; jaqueta (leve, 25%): 200 → vale o colete
+    expect(absorverArmadura(cyber, f, 'tronco', 1000, 'balistico')).toMatchObject({ absorvido: 500, desgaste: { colete_balistico: 500 } })
+    expect(absorverArmadura(cyber, f, 'braco_direito', 1000, 'balistico')).toMatchObject({ absorvido: 200 })
+  })
+  it('armadura pesada sem Treinamento tático: peso em dobro na Fadiga e Desvantagem na Esquiva', () => {
+    const sem = calcular(cyber, vestir(['armadura_tatica']))
+    const com = calcular(cyber, vestir(['armadura_tatica'], { tracos_comprados: { treinamento_tatico: 2 } }))
+    expect(sem.esquivaComDesvantagem).toBe(true)
+    expect(com.esquivaComDesvantagem).toBe(false)
+    expect(sem.fadiga.valor).toBeCloseTo(com.fadiga.valor * 2, 0)
+    expect(com.mobilidade).toMatchObject({ pontos: 2, penalidade: -10 })
+    expect(com.energia.porTurno).toBeGreaterThan(sem.energia.porTurno)
+    expect(com.totais.AGI).toBe(sem.totais.AGI)   // armadura não tira Agilidade
+  })
+  it('recuperação nunca fica abaixo de 2', () => {
+    const f = vestir(['armadura_de_assalto'])
+    f.equipamento!.push({ item: 'machado', quantidade: 80 })
+    expect(calcular(cyber, f).energia.porTurno).toBe(2)
   })
 })
 
@@ -335,16 +380,17 @@ describe('Cybervamp 2277 (igual ao sarp.py)', () => {
   })
   it('saúde por VIGOR, energia do Core 1.7 e contadores', () => {
     expect(c.saude.map((m) => m.base)).toEqual([325, 1300, 585, 585, 715, 715])
-    expect(c.energia).toMatchObject({ inicial: 37, maxima: 54, porTurno: 13.5 })
+    expect(c.energia).toMatchObject({ inicial: 37, maxima: 54 })
+    expect(c.energia.porTurno).toBeCloseTo(12.1)   // 5 + (AGI 17 + VIG 13) ÷ 4 − Fadiga 0,4
     expect(gastaParaIniciarCombate(c)).toBe(17)
     const fome = c.contadores.find((x) => x.contador.id === 'fome')!
     expect(fome).toMatchObject({ atual: 3, max: 5 })
     expect(fome.estado).toMatch(/^Faminto/)
     expect(c.contadores.find((x) => x.contador.id === 'virtude')).toMatchObject({ inicial: 22, atual: 22 })
   })
-  it('armadura absorve até a Resistência, no máximo metade do golpe, e se desgasta', () => {
-    // Jaqueta de couro sintético: tronco e braços; Corte 150, Balístico 50; Durabilidade 1000
-    expect(absorverArmadura(cyber, mara, 'tronco', 200, 'cortante')).toMatchObject({ absorvido: 100, passa: 100 })
+  it('armadura absorve até a Resistência, até o teto da classe, e se desgasta', () => {
+    // Jaqueta de couro sintético (leve, teto 25%): tronco e braços; Corte 150, Balístico 50; Durabilidade 1000
+    expect(absorverArmadura(cyber, mara, 'tronco', 200, 'cortante')).toMatchObject({ absorvido: 50, passa: 150 })
     expect(absorverArmadura(cyber, mara, 'tronco', 800, 'cortante')).toMatchObject({ absorvido: 150, passa: 650 })
     expect(absorverArmadura(cyber, mara, 'cabeca', 800, 'cortante')).toMatchObject({ absorvido: 0 })
     const f = aplicarDano(cyber, mara, 'tronco', 800, 'cortante')

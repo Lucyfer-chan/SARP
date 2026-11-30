@@ -20,7 +20,12 @@ export interface MembroCalc {
   ao_zerar?: string; ao_destruir?: string
 }
 
-export interface ArmaCalc { item: Item; base: number; porGrau: number[] }
+export interface ArmaCalc {
+  item: Item; base: number; porGrau: number[]
+  mod: number               // o Mod que conta (limitado pelo MP)
+  limitadaPeloMP: boolean   // Mod da arma acima do Modificador de Porte
+  semProficiencia: boolean  // exige proficiência que o personagem não tem: ataca com Desvantagem
+}
 
 export interface PoderCalc {
   poder: Poder; nivel: number
@@ -31,7 +36,11 @@ export interface PoderCalc {
 export interface ContadorCalc {
   contador: Contador; min: number; max: number; inicial: number; atual: number; estado?: string
 }
-export interface ArmaduraCalc { item: Item; durabilidade: number; gasta: number; restante: number }
+export interface ArmaduraCalc {
+  item: Item; durabilidade: number; gasta: number; restante: number
+  teto: number              // fração máxima de cada golpe que ela absorve (classe)
+  semProficiencia: boolean  // sem a proficiência na classe: peso em dobro na Fadiga, Desvantagem na Esquiva
+}
 
 export interface FichaCalc {
   especie?: Subespecie & Partial<Especie>
@@ -52,6 +61,12 @@ export interface FichaCalc {
   pesoTotal: number      // o que o personagem carrega (sem os itens guardados)
   pesoGuardado: number
   carga: { limite: number; carregado: number; sobrecarregado: boolean }
+  /** Fadiga = peso carregado ÷ FORÇA (armadura sem proficiência conta em dobro); sai da recuperação de Energia */
+  fadiga: { valor: number; peso: number }
+  /** Mobilidade das armaduras: penalidade em Esquiva, Acrobacia, Furtividade, Atletismo */
+  mobilidade: { pontos: number; penalidade: number; pericias: string[] }
+  proficiencias: Set<string>
+  esquivaComDesvantagem: boolean
   erros: string[]
 }
 
@@ -79,7 +94,7 @@ export function itensDaFicha(s: Sistema, f: Ficha): Map<string, Item> {
 }
 
 /** Papéis de atributo do Core (ex.: vida → CON). Sem papel declarado, usa a sigla antiga. */
-export const PAPEIS_PADRAO: Record<string, string> = { agilidade: 'AGI', vida: 'CON', forca: 'FOR', aprendizado: 'INT', social: 'SOC' }
+export const PAPEIS_PADRAO: Record<string, string> = { agilidade: 'AGI', folego: 'CON', vida: 'CON', forca: 'FOR', aprendizado: 'INT', social: 'SOC' }
 export function siglaDoPapel(s: Sistema, papel: string): string {
   return s.papeis?.[papel] ?? PAPEIS_PADRAO[papel] ?? papel.toUpperCase()
 }
@@ -115,6 +130,38 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     return { id: a.sigla, nome: a.nome, entrada, bonus, extra, total, limiares: limiares(s, total) }
   })
 
+  // Equipamento: peso, armaduras, Fadiga e Mobilidade (Core 1.7)
+  const profs = new Set(origem.proficiencias.map((p) => p.id))
+  const regrasArm = s.armadura ?? {}
+  const classes = regrasArm.classes ?? {}
+  let pesoTotal = 0
+  let pesoGuardado = 0
+  let pesoFadiga = 0
+  let pontosMob = 0
+  const armaduras: ArmaduraCalc[] = []
+  for (const e of f.equipamento ?? []) {
+    const it = itens.get(e.item)
+    if (!it) { erros.push(`Item não existe no sistema: ${e.item}`); continue }
+    const peso = (it.peso_kg ?? 0) * (e.quantidade ?? 1)
+    if (e.guardado) { pesoGuardado += peso; continue }
+    pesoTotal += peso
+    pesoFadiga += peso
+    const protege = it.tipo === 'armadura' || it.tipo === 'escudo'
+    if (!protege || !e.equipado || armaduras.some((a) => a.item.id === it.id)) continue
+    const semProficiencia = !!regrasArm.exige_proficiencia && !!it.classe && !profs.has(`armadura_${it.classe}`)
+    if (semProficiencia) pesoFadiga += peso   // conta em dobro
+    pontosMob += it.mobilidade ?? 0
+    const durabilidade = it.durabilidade ?? 0
+    const gasta = Math.min(durabilidade, f.estado?.desgaste?.[it.id] ?? 0)
+    const teto = it.classe && classes[it.classe] ? classes[it.classe].teto : regrasArm.teto_sem_classe ?? 0.5
+    armaduras.push({ item: it, durabilidade, gasta, restante: durabilidade - gasta, teto, semProficiencia })
+  }
+  const forca = totais[siglaDoPapel(s, 'forca')] ?? 0
+  const fadiga = { valor: forca > 0 ? Math.round((pesoFadiga / forca) * 10) / 10 : 0, peso: Math.round(pesoFadiga * 1000) / 1000 }
+  const regraMob = regrasArm.mobilidade
+  const mobilidade = { pontos: pontosMob, penalidade: regraMob ? pontosMob * regraMob.por_ponto : 0, pericias: regraMob?.pericias ?? [] }
+  const esquivaComDesvantagem = armaduras.some((a) => a.semProficiencia)
+
   // Poderes: cada nível dá bônus na perícia ligada
   const bonusPoder: Record<string, number> = {}
   const poderes: PoderCalc[] = []
@@ -135,11 +182,12 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     const entrada = f.pericias?.[p.id] ?? 0
     const bonus = somaBonus(f, p.id)
     const extra = (origem.pericias[p.id]?.valor ?? 0) + (bonusPoder[p.id] ?? 0)
+      + (mobilidade.pericias.includes(p.id) ? mobilidade.penalidade : 0)
     const total = iniPer + entrada + bonus + extra
     return { id: p.id, nome: p.nome, entrada, bonus, extra, total, limiares: limiares(s, total) }
   })
 
-  const vars = variaveisDeFormula(s, totais)
+  const vars = { ...variaveisDeFormula(s, totais), FADIGA: fadiga.valor, PESO: pesoTotal }
   const derivados = (s.derivados ?? []).map((d) => {
     let valor = NaN
     try { valor = avaliar(d.formula, vars) } catch (e) { erros.push(`${d.nome}: ${(e as Error).message}`) }
@@ -170,31 +218,19 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const energia = { inicial: temInicial ? dv('energia_inicial') : maxima, maxima, gasta, restante: maxima - gasta,
                     porTurno: dv('energia_por_turno') }
 
+  // Armas: dano = base × Mod; acima do Modificador de Porte, o Mod conta como o MP
   const mult = GRAUS_LIMIAR.map((g) => s.graus.find((x) => x.id === g)?.multiplicador ?? 0)
+  const temMP = derivados.some((d) => d.id === 'modificador_porte')
+  const mp = dv('modificador_porte')
   const armas: ArmaCalc[] = []
-  let pesoTotal = 0
-  let pesoGuardado = 0
   for (const e of f.equipamento ?? []) {
     const it = itens.get(e.item)
-    if (!it) { erros.push(`Item não existe no sistema: ${e.item}`); continue }
-    const peso = (it.peso_kg ?? 0) * (e.quantidade ?? 1)
-    if (e.guardado) { pesoGuardado += peso; continue }
-    pesoTotal += peso
-    if (it.tipo === 'arma' && it.mod_dano !== undefined && !armas.some((a) => a.item.id === it.id)) {
-      const base = s.dano.base_por_mod * it.mod_dano
-      armas.push({ item: it, base, porGrau: mult.map((m) => base * m) })
-    }
-  }
-
-  // Armaduras e escudos equipados, com a Durabilidade que sobra
-  const armaduras: ArmaduraCalc[] = []
-  for (const e of f.equipamento ?? []) {
-    const it = itens.get(e.item)
-    if (!it || !e.equipado || e.guardado || !(it.tipo === 'armadura' || it.tipo === 'escudo')) continue
-    if (armaduras.some((a) => a.item.id === it.id)) continue
-    const durabilidade = it.durabilidade ?? 0
-    const gasta = Math.min(durabilidade, f.estado?.desgaste?.[it.id] ?? 0)
-    armaduras.push({ item: it, durabilidade, gasta, restante: durabilidade - gasta })
+    if (!it || e.guardado || it.tipo !== 'arma' || it.mod_dano === undefined || armas.some((a) => a.item.id === it.id)) continue
+    const limitadaPeloMP = temMP && !it.ignora_mp && it.mod_dano > mp
+    const mod = limitadaPeloMP ? mp : it.mod_dano
+    const base = Math.round(s.dano.base_por_mod * mod)
+    armas.push({ item: it, base, porGrau: mult.map((m) => Math.round(base * m)), mod, limitadaPeloMP,
+                 semProficiencia: !!it.proficiencia && !profs.has(it.proficiencia) })
   }
 
   // Contadores (Fome, Virtude…): o estado guarda a diferença em relação ao inicial
@@ -227,29 +263,30 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const carga = { limite, carregado: pesoTotal, sobrecarregado: limite > 0 && pesoTotal > limite }
 
   return { especie, origem, atributos, pericias, totais, derivados, anatomia, saude, energia, armas,
-           poderes, contadores, armaduras, tracosComprados, pesoTotal, pesoGuardado, carga, erros }
+           poderes, contadores, armaduras, tracosComprados, pesoTotal, pesoGuardado, carga,
+           fadiga, mobilidade, proficiencias: profs, esquivaComDesvantagem, erros }
 }
 
 /**
- * Quanto as armaduras equipadas absorvem de um golpe num membro (Core 1.7):
- * cada uma até a sua Resistência ao tipo e à Durabilidade que sobra, e todas
- * juntas nunca mais que metade do golpe.
+ * Quanto a armadura absorve de um golpe num membro (Core 1.7): a Resistência
+ * ao tipo, até o teto da classe (leve 25%, média 50%, pesada 60% do golpe) e
+ * a Durabilidade que sobra. Peças no mesmo membro não se somam: vale a que mais
+ * protege. Sem regra de classes, o teto é metade do golpe.
  */
 export function absorverArmadura(s: Sistema, f: Ficha, membroId: string, valor: number, tipo: string):
   { passa: number; absorvido: number; desgaste: Record<string, number> } {
   const calc = calcular(s, f)
-  const limite = (s.armadura as { limite?: string } | undefined)?.limite === 'sem_limite' ? valor : Math.floor(valor / 2)
-  let absorvido = 0
-  const desgaste: Record<string, number> = {}
+  const semLimite = (s.armadura as { limite?: string } | undefined)?.limite === 'sem_limite'
+  let melhor: { id: string; r: number } | null = null
   for (const a of calc.armaduras) {
     if (a.item.tipo === 'escudo') continue   // escudo só pela reação de aparar
     if (a.item.membros?.length && !a.item.membros.includes(membroId)) continue
-    const r = Math.min(a.item.resistencia?.[tipo] ?? 0, a.restante, limite - absorvido)
-    if (r <= 0) continue
-    absorvido += r
-    desgaste[a.item.id] = r
+    const teto = semLimite ? valor : Math.floor(valor * a.teto)
+    const r = Math.min(a.item.resistencia?.[tipo] ?? 0, a.restante, teto)
+    if (r > 0 && (!melhor || r > melhor.r)) melhor = { id: a.item.id, r }
   }
-  return { passa: valor - absorvido, absorvido, desgaste }
+  const absorvido = melhor?.r ?? 0
+  return { passa: valor - absorvido, absorvido, desgaste: melhor ? { [melhor.id]: melhor.r } : {} }
 }
 
 /**

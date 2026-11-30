@@ -99,9 +99,10 @@ tabela_acerto:
 # PAPÉIS DE ATRIBUTO
 # O Core não fixa a lista de atributos: cada cenário declara os seus e diz
 # qual deles cumpre cada papel. Nas fórmulas, o nome do papel em
-# maiúsculas (AGILIDADE, VIDA, FORCA, APRENDIZADO, SOCIAL) vale pelo
-# atributo que o cenário ligou a ele.
-#   agilidade   → Energia e Recuperação de Energia
+# maiúsculas (AGILIDADE, FOLEGO, VIDA, FORCA, APRENDIZADO, SOCIAL) vale
+# pelo atributo que o cenário ligou a ele.
+#   agilidade   → Energia inicial e máxima, e metade da Recuperação
+#   folego      → a outra metade da Recuperação de Energia
 #   vida        → Saúde (PV dos membros) e Regeneração
 #   forca       → Carga e Modificador de Porte
 #   aprendizado → tempo para aprender perícias e línguas
@@ -132,12 +133,14 @@ pericia_valor_inicial: 1   # todas as perícias começam com 1: total = 1 + pont
 derivados:
   - {id: energia_inicial,    nome: Energia inicial (começo do combate), formula: "20 + AGILIDADE"}
   - {id: energia_maxima,     nome: Energia máxima,             formula: "20 + AGILIDADE * 2"}
-  - {id: energia_por_turno,  nome: Energia recuperada/turno,   formula: "5 + AGILIDADE / 2"}
+  # FADIGA = peso carregado (kg) ÷ FORÇA, com a armadura sem proficiência em dobro (o app calcula)
+  - {id: energia_por_turno,  nome: Recuperação de Energia/turno, formula: "max(2, 5 + (AGILIDADE + FOLEGO) / 4 - FADIGA)"}
   - {id: carga_kg,           nome: Carga (kg),                 formula: "FORCA * 5"}
   - {id: modificador_porte,  nome: Modificador de Porte (MP),  formula: "FORCA / 5 + 1"}
   - {id: regen_comum_hora,   nome: PV recuperados/hora (por membro), formula: "VIDA"}
   - {id: dias_por_pericia,   nome: Dias para +1 em perícia,    formula: "50 / APRENDIZADO"}
   - {id: dias_por_lingua,    nome: Dias para aprender língua,  formula: "250 / APRENDIZADO"}
+  # Aliados (50 dias ÷ SOCIAL) fica com o cenário que tem o papel SOCIAL
 
 # ---------------------------------------------------------------------
 # SAÚDE
@@ -170,8 +173,12 @@ dano_agravado: true
 # ---------------------------------------------------------------------
 # COMBATE (Manual 1.7)
 # Turno de ~6 s. Energia inicial 20 + AGILIDADE, sem recuperação no 1º
-# turno; depois recupera 5 + AGILIDADE ÷ 2 por turno, até 20 + AGILIDADE × 2.
-# Sem limite de ataques: a Energia decide quantas ações cabem no turno.
+# turno; depois recupera 5 + (AGILIDADE + FÔLEGO) ÷ 4 − Fadiga por turno
+# (nunca menos que 2), até 20 + AGILIDADE × 2. Sem limite de ataques.
+# Quem passa o turno inteiro sem gastar Energia recupera o dobro no seguinte.
+# Energia zerada: só ações de custo 0 e uma ação básica por turno, com Desvantagem.
+# Modificador de Porte: acima do MP, a arma causa dano como se o Mod fosse o MP
+# (armas com ignora_mp, como bestas e armas de fogo, não têm esse limite).
 # ---------------------------------------------------------------------
 dano:
   base_por_mod: 200     # dano = 200 × Mod × grau; Crítico = 2 × 100%
@@ -193,6 +200,9 @@ acoes:
   - {id: atacar,       nome: Atacar,                          custo: arma, custo_desarmado: 10}
   - {id: acao_pericia, nome: Ação de perícia,                 custo: 10}
   - {id: investida,    nome: "Investida (9 m)",               custo: 15}
+  - {id: disparo,      nome: Disparo de arma de ação simples (cada disparo), custo: 8}
+  - {id: rajada,       nome: Disparo automático ou rajada (todos os disparos do turno), custo: 12}
+  - {id: recarregar,   nome: Recarregar,                      custo: arma}
 
 reacoes:
   - {id: aparar,         pericia: combate, sucesso: nenhum_dano, falha: dano_total,     restricao: "Desarmado: desvantagem"}
@@ -205,9 +215,26 @@ distancia:
   dano: por_grau
 
 armadura:
-  absorcao: ate_resistencia_do_tipo   # o resto passa ao membro
-  limite: metade_do_golpe             # nunca absorve mais que metade de cada golpe
+  # Cada armadura é um conjunto completo. Reduz cada golpe do tipo contra o qual
+  # protege pela Resistência, até o teto da classe; o absorvido sai da Durabilidade.
+  # Peças no mesmo membro não se somam: vale a que mais protege.
+  absorcao: ate_resistencia_do_tipo
   desgaste: absorvido_sai_da_durabilidade
+  classes:
+    leve:   {nome: Leve,   teto: 0.25}
+    media:  {nome: Média,  teto: 0.5}
+    pesada: {nome: Pesada, teto: 0.6}
+  teto_sem_classe: 0.5
+  # Mobilidade: −5 por ponto nestas perícias (as que o cenário tiver). Não mexe na Energia.
+  mobilidade: {por_ponto: -5, pericias: [esquiva, acrobacia, furtividade, atletismo]}
+  # Sem a proficiência na classe (armadura_leve, _media, _pesada): o peso conta
+  # em dobro na Fadiga e a Esquiva tem Desvantagem. O cenário diz de onde vem.
+  exige_proficiencia: true
+
+proficiencias:
+  - {id: armadura_leve,   nome: Armadura leve}
+  - {id: armadura_media,  nome: Armadura média}
+  - {id: armadura_pesada, nome: Armadura pesada}
 
 # ---------------------------------------------------------------------
 # CRIAÇÃO E PROGRESSÃO
@@ -231,9 +258,9 @@ progressao:
 # ---------------------------------------------------------------------
 esquema_itens:
   comum: [nome, peso_kg, raridade, descricao, preco]
-  arma: [mod_dano, tipo_dano, alcance_m, alcance_efetivo_m, alcance_maximo_m, energia, cartucho, disparos_por_turno, energia_recarga, pericia, categoria, mp_minimo]
-  armadura: [mod_agilidade, durabilidade, membros, resistencia]
-  escudo: [durabilidade, resistencia, mod_agilidade]
+  arma: [mod_dano, tipo_dano, alcance_m, alcance_efetivo_m, alcance_maximo_m, energia, cartucho, disparos_por_turno, energia_recarga, pericia, categoria, proficiencia, ignora_mp]
+  armadura: [classe, mobilidade, durabilidade, membros, resistencia, proficiencia]
+  escudo: [durabilidade, resistencia, mobilidade, proficiencia]
   condicoes_uso: [proficiencia]
 
 raridades: [Comum, Incomum, Raro]   # cenário pode acrescentar

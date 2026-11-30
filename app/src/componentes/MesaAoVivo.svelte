@@ -68,7 +68,7 @@
   const daVez = $derived(combate?.ordem[combate.vez]?.chave)
 
   // ---- rolagens feitas pelo mestre no painel ----
-  let alvo = $state<{ nome: string; nivel: number } | null>(null)
+  let alvo = $state<{ nome: string; nivel: number; modo?: 'normal' | 'vantagem' | 'desvantagem' } | null>(null)
   let alvoPersonagem = ''
   let sistemaRolagem = $state<Sistema | null>(null)
   function rolarPor(s: Sistema, personagem: string, teste: string, nivel: number) {

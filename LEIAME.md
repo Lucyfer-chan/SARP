@@ -98,15 +98,22 @@ Valores derivados usam as siglas dos atributos (valor total), `+ - * /`, parênt
 
 ### Core neutro e papéis
 
-O Core não tem atributos nem perícias de cenário: só as perícias básicas de combate (combate, esquiva, iniciativa, mira, furtividade) e as regras do Manual 1.7. As fórmulas do Core usam **papéis** em maiúsculas (`AGILIDADE`, `VIDA`, `FORCA`, `APRENDIZADO`, `SOCIAL`), e cada cenário diz qual atributo faz cada papel:
+O Core não tem atributos nem perícias de cenário: só as perícias básicas de combate (combate, esquiva, iniciativa, mira, furtividade) e as regras do Manual 1.7. As fórmulas do Core usam **papéis** em maiúsculas (`AGILIDADE`, `FOLEGO`, `VIDA`, `FORCA`, `APRENDIZADO`, `SOCIAL`), e cada cenário diz qual atributo faz cada papel:
 
 ```yaml
-papeis: {agilidade: AGI, vida: VIG, forca: FOR, aprendizado: INT}
+papeis: {agilidade: AGI, folego: VIG, vida: VIG, forca: FOR, aprendizado: INT}
 ```
 
-Sem `papeis`, vale AGI, CON, FOR, INT e SOC. `agilidade`, `vida` e `forca` são obrigatórios quando o cenário tem atributos. O papel `vida` é o atributo que multiplica a saúde dos membros.
+Sem `papeis`, vale AGI, CON (fôlego e vida), FOR, INT e SOC. As fórmulas também podem usar `FADIGA` e `PESO` (o peso carregado), que o app calcula a partir do equipamento. `agilidade`, `vida` e `forca` são obrigatórios quando o cenário tem atributos. O papel `vida` é o atributo que multiplica a saúde dos membros.
 
-Regras do Core 1.7: dano base 200 por modificador de porte; ataque surpresa dobra o dano; energia inicial `20 + AGILIDADE`, máxima `20 + AGILIDADE × 2` e `5 + AGILIDADE ÷ 2` por turno, sem recuperar na primeira rodada; a armadura absorve no máximo metade do golpe.
+Regras do Core 1.7 (Manual do Jogador beta 1.7):
+- **Dano** = 200 × Mod × grau; ataque surpresa dobra o dano e o alvo não reage.
+- **Modificador de Porte** (FORÇA ÷ 5 + 1): com uma arma de Mod acima do MP, o dano é calculado como se o Mod fosse o MP. Armas com `ignora_mp: true` (bestas e armas de fogo) não têm esse limite.
+- **Energia:** inicial `20 + AGILIDADE`, sem recuperar na primeira rodada; máxima `20 + AGILIDADE × 2`; recuperação `5 + (AGILIDADE + FÔLEGO) ÷ 4 − Fadiga`, nunca menos que 2. Quem passa o turno sem gastar Energia recupera o dobro (botão "Recuperar o fôlego").
+- **Fadiga** = peso carregado (kg) ÷ FORÇA, com uma casa decimal. O que está guardado não conta.
+- **Armadura:** cada uma tem `classe` (`leve` absorve até 25% do golpe, `media` 50%, `pesada` 60%) e `mobilidade` (−5 por ponto em Esquiva, Acrobacia, Furtividade e Atletismo). Ela não tira mais Agilidade. Peças no mesmo membro não se somam: vale a que mais protege.
+- **Proficiência:** uma arma com `proficiencia: espadas` ataca com Desvantagem para quem não tem `espadas`. Armadura sem a proficiência na classe (`armadura_leve`, `armadura_media`, `armadura_pesada`) conta em dobro na Fadiga e dá Desvantagem na Esquiva. Proficiências vêm de `proficiencias_iniciais` do cenário, de `proficiencias:` em espécies, culturas, posições e traços, e das treinadas na ficha.
+- **Ações:** falar 0, mover 1,5 m 2, sacar 4, usar objeto 4, aparar 6, esquivar 8, levantar 8, atacar 10 (ou a arma), disparo 8, rajada 12, ação de perícia 10, investida 15, recarregar (a arma).
 
 ### Recursos novos dos pacotes
 
@@ -140,7 +147,8 @@ O `sarp.py` também é a referência das regras: o app vai ser testado contra el
 
 ## Pendências nos pacotes
 
-- **Aerthe:** os números de espécie, cultura e posição estão "a calibrar" (do rascunho). Falta a versão SARP de Adepto marcial, Iniciado combatente e A cor como fé. Os atributos do kraak são uma proposta. O fator de saúde da cauda dos orcs xamanistas está "a definir" (usei 35). O câmbio das moedas Koronan. O tipo de dano das três armas é uma suposição.
+- **Cybervamp 2277:** a classe, o peso e a Mobilidade das armaduras e escudos são propostas (o peso não estava nos dados). Leve e média são de uso comum; a pesada exige a Qualidade Treinamento tático. Nenhuma arma exige proficiência.
+- **Aerthe:** os números de espécie, cultura e posição estão "a calibrar" (do rascunho). Falta a versão SARP de Adepto marcial e A cor como fé (Iniciado combatente agora dá proficiência em espadas e armadura média). Quem dá cada proficiência (armas e armaduras) é uma proposta; a classe e a Mobilidade da armadura de couro fervido também. Os atributos do kraak são uma proposta. O fator de saúde da cauda dos orcs xamanistas está "a definir" (usei 35). O câmbio das moedas Koronan. O tipo de dano das três armas é uma suposição.
 - **Cybervamp 2277:** o teto da perícia por atributo ainda não é cobrado pelo app. O conjunto de pontos de Antecedentes está aproximado em 10 pontos de Qualidades. As posições de cada grau da Qualidade Status de Coalizão ficam para depois.
 - **Ficha do Dany:** a origem do bônus de +53 em Carisma; a perícia da Versatilidade e a posição ainda não foram escolhidas.
 

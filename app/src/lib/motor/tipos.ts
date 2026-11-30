@@ -34,8 +34,13 @@ export interface Item {
   mod_dano?: number; tipo_dano?: string; energia?: number
   alcance_m?: number; alcance_efetivo_m?: number; alcance_maximo_m?: number
   cartucho?: number; disparos_por_turno?: number; energia_recarga?: number
-  mod_agilidade?: number; durabilidade?: number; membros?: string[]
+  mod_agilidade?: number      // legado: no Core 1.7 a armadura tira Mobilidade, não Agilidade
+  durabilidade?: number; membros?: string[]
   resistencia?: Record<string, number>
+  classe?: string             // armadura: leve, media, pesada (limita quanto absorve de cada golpe)
+  mobilidade?: number         // armadura/escudo: −5 por ponto em Esquiva, Acrobacia, Furtividade, Atletismo
+  proficiencia?: string       // arma ou item que exige esta proficiência (sem ela: Desvantagem)
+  ignora_mp?: boolean         // arma de mecanismo (besta, arma de fogo): o MP não limita o Mod
   [campo: string]: unknown
 }
 /**
@@ -61,6 +66,7 @@ export interface Concessao {
   linguas?: string[]
   escolhas?: Escolha[]
   membros_extra?: Membro[]           // ex.: cauda
+  proficiencias?: string[]           // ex.: armadura_media, espadas
 }
 
 export interface Traco extends Concessao {
@@ -164,6 +170,17 @@ export interface Sistema {
   contadores?: Contador[]
   /** como o cenário chama as camadas de origem (ex.: especie: Clã) */
   rotulos?: Record<string, string>
+  /** proficiências que existem no cenário e as que todo personagem tem */
+  proficiencias?: { id: string; nome: string; descricao?: string }[]
+  proficiencias_iniciais?: string[]
+  /** regras de armadura (Core 1.7): classes com o teto do que absorvem, Mobilidade, proficiência */
+  armadura?: {
+    classes?: Record<string, { nome?: string; teto: number }>
+    teto_sem_classe?: number
+    exige_proficiencia?: boolean
+    mobilidade?: { por_ponto: number; pericias: string[] }
+    [chave: string]: unknown
+  }
   /** traços que o jogador compra com pontos (Qualidades, Defeitos…) */
   regras_tracos?: { pontos?: number; maximo_negativos?: number; nome?: string }
   [chave: string]: unknown
@@ -211,6 +228,7 @@ export interface Ficha {
   poderes?: Record<string, number>
   /** traços comprados e o custo pago (ex.: {sorte: 3, inimigo: -2}) */
   tracos_comprados?: Record<string, number>
+  proficiencias?: string[]         // treinadas depois da criação
   equipamento?: ItemEquipado[]
   itens_proprios?: Item[]          // itens criados só nesta ficha
   dinheiro?: Record<string, number> // quantidade por unidade de moeda

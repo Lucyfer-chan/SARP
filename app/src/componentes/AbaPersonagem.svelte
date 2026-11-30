@@ -13,6 +13,7 @@
   const opcaoCultura = $derived(cultura?.opcoes?.find((o) => o.id === ficha.ficha.cultura_opcao))
   const posicao = $derived(sistema.posicoes?.find((p) => p.id === ficha.ficha.posicao))
   const origem = $derived(calc.origem)
+  const faltamProfs = $derived((sistema.proficiencias ?? []).filter((p) => !origem.proficiencias.some((x) => x.id === p.id)))
 
   const compra = $derived(
     ((sistema.criacao.atributos as { metodos?: { id: string; base?: number; pontos?: number }[] }).metodos ?? [])
@@ -404,6 +405,38 @@
       <button onclick={aprender} disabled={!novaLingua.trim()}>Acrescentar</button>
     </div>
     {#if cultura?.letramento}<p class="pequeno mudo">Ler e escrever depende da cultura e da posição: {cultura.letramento}</p>{/if}
+  </section>
+{/if}
+
+{#if sistema.proficiencias?.length}
+  <section>
+    <h3>Proficiências</h3>
+    {#if origem.proficiencias.length}
+      <ul class="linguas">
+        {#each origem.proficiencias as p (p.id)}
+          <li>
+            <span>{p.nome} <span class="mudo pequeno">· {p.de}</span></span>
+            {#if p.de === 'Treinada'}
+              <button class="sutil pequeno" aria-label="Tirar {p.nome}"
+                onclick={() => mudar((f) => { f.proficiencias = (f.proficiencias ?? []).filter((x) => x !== p.id) })}>Tirar</button>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {:else}<p class="mudo pequeno">Nenhuma ainda.</p>{/if}
+    {#if faltamProfs.length}
+      <div class="aprender">
+        <select aria-label="Proficiência treinada" onchange={(e) => {
+          const v = e.currentTarget.value
+          if (v) mudar((f) => { f.proficiencias = [...new Set([...(f.proficiencias ?? []), v])] })
+          e.currentTarget.value = ''
+        }}>
+          <option value="">Acrescentar proficiência treinada…</option>
+          {#each faltamProfs as p (p.id)}<option value={p.id}>{p.nome}</option>{/each}
+        </select>
+      </div>
+    {/if}
+    <p class="pequeno mudo">Arma sem a proficiência que exige: ataque com Desvantagem. Armadura sem a proficiência na classe: o peso conta em dobro na Fadiga e a Esquiva tem Desvantagem.</p>
   </section>
 {/if}
 

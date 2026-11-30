@@ -85,7 +85,10 @@
     <p class="mudo">Crie uma com <strong>Nova ficha</strong>, ou traga um arquivo .yaml com <strong>Importar ficha</strong>.</p>
     <button class="sutil" onclick={restaurar}>Restaurar um backup</button>
     {#each Object.values(exemplos) as texto}
-      <button onclick={() => irPara(`#/ficha/${estado.importarFicha(texto)}/atributos`)}>Abrir a ficha de exemplo do Dany Devito-sama</button>
+      {@const nome = /^\s+nome:\s*["']?(.+?)["']?\s*$/m.exec(texto)?.[1] ?? 'exemplo'}
+      {@const sistemaEx = /^\s+sistema:\s*(\S+)/m.exec(texto)?.[1]}
+      <button onclick={() => irPara(`#/ficha/${estado.importarFicha(texto)}/atributos`)}>
+        Abrir a ficha de exemplo: {nome}{sistemaEx ? ` (${estado.sistemas.find((x) => x.pacote.pacote.id === sistemaEx)?.pacote.pacote.nome ?? sistemaEx})` : ''}</button>
     {/each}
   </div>
 {:else}

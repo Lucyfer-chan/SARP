@@ -6,7 +6,7 @@
     sistema: Sistema; ficha: Ficha; calc: FichaCalc
     mudar: (fn: (f: Ficha) => void) => void
     substituir: (f: Ficha) => void
-    rolar: (alvo: { nome: string; nivel: number }) => void
+    rolar: (alvo: { nome: string; nivel: number; modo?: 'normal' | 'vantagem' | 'desvantagem' }) => void
     publicarLocal?: (d: number, membro: string) => void
   } = $props()
 
@@ -57,10 +57,11 @@
     f.estado ??= {}
     f.estado.energia_gasta = Math.min(calc.energia.maxima, (f.estado.energia_gasta ?? 0) + custo)
   })
-  const novoTurno = () => mudar((f) => {
+  const novoTurno = (vezes = 1) => mudar((f) => {
     f.estado ??= {}
-    f.estado.energia_gasta = Math.max(0, (f.estado.energia_gasta ?? 0) - calc.energia.porTurno)
+    f.estado.energia_gasta = Math.max(0, (f.estado.energia_gasta ?? 0) - calc.energia.porTurno * vezes)
   })
+  const nomeClasse = (c: string) => sistema.armadura?.classes?.[c]?.nome ?? c
   const descansar = () => mudar((f) => { f.estado ??= {}; f.estado.energia_gasta = 0 })
   // Core 1.7: o combate começa com a Energia inicial, sem recuperar no 1º turno
   const iniciarCombate = () => mudar((f) => { f.estado ??= {}; f.estado.energia_gasta = gastaParaIniciarCombate(calc) })
@@ -92,7 +93,8 @@
     if (p) rolar({ nome: `${n.nome} (${p.nome})`, nivel: p.total })
   }
 
-  const acoes = $derived(sistema.acoes.filter((a) => a.custo !== 0))
+  // ações cujo custo vem da arma e não têm custo desarmado (ex.: recarregar) ficam na tabela de armas
+  const acoes = $derived(sistema.acoes.filter((a) => a.custo !== 0 && !(a.custo === 'arma' && a.custo_desarmado === undefined)))
   const custoAcao = (a: (typeof sistema.acoes)[number]) => (a.custo === 'arma' ? a.custo_desarmado ?? 0 : a.custo)
   const nomeAcao = (a: (typeof sistema.acoes)[number]) => (a.custo === 'arma' ? `${a.nome} desarmado` : a.nome)
 
@@ -100,7 +102,9 @@
     const distancia = it.alcance_efetivo_m !== undefined
     const p = pericia(distancia ? 'mira' : 'combate')
     if (it.energia) gastar(it.energia)
-    if (p) rolar({ nome: `${it.nome} (${p.nome})`, nivel: p.total })
+    // arma que exige proficiência que o personagem não tem: ataca com Desvantagem
+    const semProf = calc.armas.find((a) => a.item.id === it.id)?.semProficiencia
+    if (p) rolar({ nome: `${it.nome} (${p.nome})${semProf ? ' — sem proficiência' : ''}`, nivel: p.total, modo: semProf ? 'desvantagem' : 'normal' })
   }
   const fmt = (n: number) => (Number.isInteger(n) ? n.toString() : n.toFixed(1).replace('.', ','))
 </script>
@@ -122,10 +126,13 @@
   {#if ultimoGolpe}<p class="local" aria-live="polite">{ultimoGolpe}</p>{/if}
   {#if calc.armaduras.length}
     <p class="pequeno mudo">
-      Armadura absorve até a Resistência ao tipo, no máximo metade do golpe:
-      {#each calc.armaduras as a, i (a.item.id)}{i ? ' · ' : ''}{a.item.nome} {a.restante}/{a.durabilidade}{/each}
+      A armadura absorve até a Resistência ao tipo, no máximo o teto da classe; peças no mesmo membro não se somam:
+      {#each calc.armaduras as a, i (a.item.id)}{i ? ' · ' : ''}{a.item.nome}{a.item.classe ? ` (${nomeClasse(a.item.classe)}, até ${Math.round(a.teto * 100)}%)` : ''} {a.restante}/{a.durabilidade}{/each}
       {#if calc.armaduras.some((a) => a.gasta > 0)}<button class="sutil pequeno" onclick={consertar}>Consertar</button>{/if}
     </p>
+    {#if calc.esquivaComDesvantagem}
+      <p class="pequeno erro">Sem proficiência em {calc.armaduras.filter((a) => a.semProficiencia).map((a) => a.item.nome).join(', ')}: Esquiva com Desvantagem e o peso conta em dobro na Fadiga.</p>
+    {/if}
   {/if}
   {#if localizacao}
     <p class="local" aria-live="polite">{calc.anatomia?.dado_localizacao} = {localizacao.d}: <strong>{localizacao.membro}</strong></p>
@@ -160,7 +167,8 @@
     <h2>Energia</h2>
     <div class="botoes">
       <button onclick={iniciarCombate} title="Começa o combate com a Energia inicial; não recupera no 1º turno">Iniciar combate ({fmt(calc.energia.inicial)})</button>
-      <button onclick={novoTurno}>Novo turno (+{fmt(calc.energia.porTurno)})</button>
+      <button onclick={() => novoTurno()}>Novo turno (+{fmt(calc.energia.porTurno)})</button>
+      <button onclick={() => novoTurno(2)} title="Quem passou o turno inteiro sem gastar Energia recupera o dobro">Recuperar o fôlego (+{fmt(calc.energia.porTurno * 2)})</button>
       <button class="sutil" onclick={descansar}>Descansar</button>
     </div>
   </div>
@@ -170,6 +178,11 @@
       <span style="width: {calc.energia.maxima > 0 ? (Math.max(0, calc.energia.restante) / calc.energia.maxima) * 100 : 0}%"></span>
     </div>
   </div>
+  <p class="pequeno mudo">
+    Recupera {fmt(calc.energia.porTurno)} por turno{calc.fadiga.valor ? `, já descontada a Fadiga de ${fmt(calc.fadiga.valor)} (${fmt(calc.fadiga.peso)} kg ÷ Força)` : ''}.
+    {#if calc.mobilidade.penalidade}Mobilidade {calc.mobilidade.pontos}: {calc.mobilidade.penalidade} em {calc.mobilidade.pericias.map((id) => calc.pericias.find((p) => p.id === id)?.nome).filter(Boolean).join(', ')}.{/if}
+    {#if calc.energia.restante <= 0}<strong class="erro">Energia zerada: só ações de custo 0 e uma ação básica por turno, com Desvantagem.</strong>{/if}
+  </p>
   <div class="acoes">
     {#each acoes as a (a.id)}
       <button disabled={custoAcao(a) > calc.energia.restante} onclick={() => gastar(custoAcao(a))}>
@@ -234,10 +247,14 @@
           {#each calc.armas as a (a.item.id)}
             <tr>
               <td><strong>{a.item.nome}</strong>
-                <span class="pequeno mudo">{a.item.tipo_dano ?? ''}{a.item.alcance_efetivo_m !== undefined ? ` · ${fmt(a.item.alcance_efetivo_m)}/${fmt(a.item.alcance_maximo_m ?? 0)} m` : ''}</span></td>
+                <span class="pequeno mudo">{a.item.tipo_dano ?? ''}{a.item.alcance_efetivo_m !== undefined ? ` · ${fmt(a.item.alcance_efetivo_m)}/${fmt(a.item.alcance_maximo_m ?? 0)} m` : ''}</span>
+                {#if a.limitadaPeloMP}<span class="pequeno aviso-arma">Mod {fmt(a.item.mod_dano ?? 0)} acima do seu MP: conta como {fmt(a.mod)}</span>{/if}
+                {#if a.semProficiencia}<span class="pequeno aviso-arma">Sem proficiência: ataque com Desvantagem</span>{/if}</td>
               {#each a.porGrau as v}<td class="n">{fmt(v * multSurpresa)}</td>{/each}
               <td class="n">{a.item.energia ?? '—'}</td>
-              <td><button onclick={() => atacar(a.item)} disabled={(a.item.energia ?? 0) > calc.energia.restante}>Atacar</button></td>
+              <td class="botoes-arma"><button onclick={() => atacar(a.item)} disabled={(a.item.energia ?? 0) > calc.energia.restante}>Atacar</button>
+                {#if a.item.energia_recarga}<button class="sutil" onclick={() => gastar(a.item.energia_recarga ?? 0)}
+                  disabled={(a.item.energia_recarga ?? 0) > calc.energia.restante}>Recarregar −{a.item.energia_recarga}</button>{/if}</td>
             </tr>
           {/each}
         </tbody>
@@ -251,6 +268,8 @@
   section { display: grid; gap: 0.75rem; margin-bottom: 2rem; }
   .titulo { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
   .botoes { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .aviso-arma { display: block; color: var(--perigo); }
+  .botoes-arma { display: flex; gap: 0.3rem; flex-wrap: wrap; }
   .local { padding: 0.5rem 0.75rem; background: rgba(227, 178, 60, 0.2); border-radius: var(--raio); }
   .membros { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.75rem; }
   .membro { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.75rem; display: grid; gap: 0.4rem; }
