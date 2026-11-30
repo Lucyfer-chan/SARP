@@ -1,6 +1,7 @@
 <script lang="ts">
   // Formulário genérico do editor de sistemas: desenha os campos a partir da descrição da seção.
   import { avaliar } from '../lib/motor/formula'
+  import { variaveisDeFormula } from '../lib/motor/ficha'
   import { pontosDeAtributo } from '../lib/motor/origem'
   import type { Sistema } from '../lib/motor/tipos'
   import { idDe, idLivre, type Campo, type ItemSecao, type Secao } from '../lib/editor-sistemas'
@@ -26,7 +27,7 @@
   function erroFormula(f: unknown): string {
     if (!String(f ?? '').trim()) return ''
     try {
-      const v = avaliar(String(f), Object.fromEntries(siglas.map((s) => [s, 10])))
+      const v = avaliar(String(f), variaveisDeFormula(sistema, Object.fromEntries(siglas.map((s) => [s, 10]))))
       return `Com todos os atributos em 10: ${Number.isInteger(v) ? v : v.toFixed(2)}`
     } catch (e) { return '!' + (e as Error).message }
   }

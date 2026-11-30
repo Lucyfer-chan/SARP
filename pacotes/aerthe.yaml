@@ -1,5 +1,5 @@
 # =====================================================================
-# Aerthe — cenário medieval de baixa-média fantasia para o SARP 2
+# Aerthe — cenário medieval de baixa-média fantasia para o SARP
 # Só o que difere do Core está aqui.
 #
 # Fonte: Aerthe/claude/Espécie, Cultura e Posição.md (estrutura decidida,
@@ -19,9 +19,72 @@ pacote:
   herda: sarp-core
   modulos: [modulo-magia]
 
+# ---------------------------------------------------------------------
+# ATRIBUTOS, PERÍCIAS E CRIAÇÃO
+# Vieram do Core quando ele ficou neutro (Manual 1.7). Antes eram as
+# regras do SARP Clássico e do rascunho do SARP 2.
+# ---------------------------------------------------------------------
+atributos:
+  - {id: agilidade,     sigla: AGI, nome: Agilidade,     grupo: fisico}
+  - {id: constituicao,  sigla: CON, nome: Constituição,  grupo: fisico}
+  - {id: forca,         sigla: FOR, nome: Força,         grupo: fisico}
+  - {id: inteligencia,  sigla: INT, nome: Inteligência,  grupo: mental}
+  - {id: sabedoria,     sigla: SAB, nome: Sabedoria,     grupo: mental}
+  - {id: vontade,       sigla: VON, nome: Vontade,       grupo: mental}
+  - {id: carisma,       sigla: CAR, nome: Carisma,       grupo: social}
+  - {id: empatia,       sigla: EMP, nome: Empatia,       grupo: social}
+  - {id: sociabilidade, sigla: SOC, nome: Sociabilidade, grupo: social}
+
+papeis: {agilidade: AGI, vida: CON, forca: FOR, aprendizado: INT, social: SOC}
+
+# Todo atributo começa com 1 ponto, para que nenhum fique em 0.
+# Total de um atributo = 1 + base + bônus + espécie.
+atributo_valor_inicial: 1
+
+pericias:
+  - {id: acrobacia,          nome: Acrobacia,           grupo: fisica}
+  - {id: atletismo,          nome: Atletismo,           grupo: fisica}
+  - {id: camuflagem,         nome: Camuflagem,          grupo: fisica}
+  - {id: conducao,           nome: Condução,            grupo: fisica}
+  - {id: prestidigitacao,    nome: Prestidigitação,     grupo: fisica}
+  - {id: arrombamento,       nome: Arrombamento,        grupo: tecnica}
+  - {id: medicina,           nome: Medicina,            grupo: tecnica}
+  - {id: oficios,            nome: Ofícios,             grupo: tecnica}
+  - {id: primeiros_socorros, nome: Primeiros Socorros,  grupo: tecnica}
+  - {id: tecnologia,         nome: Tecnologia,          grupo: tecnica}
+  - {id: adestramento,       nome: Adestramento,        grupo: natureza}
+  - {id: caca,               nome: Caça,                grupo: natureza}
+  - {id: orientacao_espacial, nome: Orientação Espacial, grupo: natureza}
+  - {id: percepcao_natural,  nome: Percepção Natural,   grupo: natureza}
+  - {id: sobrevivencia,      nome: Sobrevivência,       grupo: natureza}
+  - {id: atuacao,            nome: Atuação,             grupo: social}
+  - {id: conviccao,          nome: Convicção,           grupo: social}
+  - {id: intimidacao,        nome: Intimidação,         grupo: social}
+  - {id: malandragem,        nome: Malandragem,         grupo: social}
+  - {id: persuasao,          nome: Persuasão,           grupo: social}
+  - {id: politica,           nome: Política,            grupo: social}
+  - {id: historia,           nome: História,            grupo: saber}
+  - {id: investigacao,       nome: Investigação,        grupo: saber}
+
+derivados:
+  - {id: regen_agravado_dia, nome: Saúde base recuperada/dia com tratamento, formula: "VIDA * 10"}
+  - {id: dias_por_aliado,    nome: Dias para fazer um aliado, formula: "50 / SOCIAL"}
+
 criacao:
   pontos_especie: 6
   pontos_cultura: 4
+  atributos:
+    maximo_na_criacao: 25
+    metodos:
+      - {id: compra,  base: 5, pontos: 60}   # total 6 antes dos 60 (1 inicial + 5)
+      - {id: padrao,  valores: [4, 7, 8, 10, 11, 13, 15, 17, 19]}
+      - {id: rolagem, vezes: 9}
+  pericias:
+    pontos: 120
+    maximo_na_criacao: 25
+
+esquema_itens:
+  condicoes_uso: [proficiencia, afinamento]
 
 # Personagem entre culturas: recebe o pacote completo da cultura de adoção
 # e, da cultura de origem, a língua base e um traço ou perícia (+5).
@@ -64,7 +127,7 @@ linguas:
 # TRAÇOS E TALENTOS
 # "pericias" soma direto no nível da perícia. Bônus que só valem numa
 # situação (ex.: +5 em Sobrevivência na estepe) ficam na descrição: some
-# na hora da rolagem. Vantagem = o grau do resultado sobe um passo.
+# na hora da rolagem. Vantagem = rola 2 d20 e fica com o maior (Core 1.7).
 # a_definir: true = o efeito ainda não tem regra no SARP.
 # ---------------------------------------------------------------------
 tracos:
@@ -497,7 +560,7 @@ itens:
     tipo: arma
     peso_kg: 3.5
     raridade: Raro
-    mod_dano: 1            # arquivo dizia "Dano 300" = 300 × 1
+    mod_dano: 1            # Mod 1: dano base 200 (Core 1.7)
     tipo_dano: perfurante  # suposição
     alcance_efetivo_m: 80
     alcance_maximo_m: 250
@@ -510,7 +573,7 @@ itens:
     tipo: arma
     peso_kg: 0.25
     raridade: Comum
-    mod_dano: 0.5          # dano base 150 (era 250 no arquivo)
+    mod_dano: 0.5          # dano base 100 (Core 1.7: 200 × 0,5)
     tipo_dano: perfurante  # suposição
     alcance_efetivo_m: 7.5
     alcance_maximo_m: 20
@@ -532,14 +595,20 @@ itens:
   - {id: maco_cingaro_artista, nome: Maço de çingaro de artista, tipo: consumivel}
 
 # ---------------------------------------------------------------------
-# MODELOS DE NPC — o Core define os papéis; aqui entram os itens de Aerthe.
+# MODELOS DE NPC — o mestre gera um NPC pronto a partir deles.
+# atributos: os que recebem mais pontos. pericias: as treinadas.
+# O nível escolhido na hora multiplica os pontos da criação:
+#   Fraco 0,5 · Comum 1 · Experiente 1,5 · Veterano 2 · Lendário 3
 # ---------------------------------------------------------------------
 modelos_npc:
-  - {id: guarda,   itens: [armadura_couro_fervido, wakizashi]}
-  - {id: soldado,  itens: [armadura_couro_fervido, wakizashi, besta_repeticao]}
-  - {id: atirador, itens: [besta_repeticao, adaga_arremesso]}
-  - {id: bandido,  itens: [adaga_arremesso, wakizashi]}
-  - {id: ladrao,   itens: [adaga_arremesso, kit_disfarce]}
-  - {id: cacador,  itens: [besta_repeticao, adaga_arremesso, armadura_couro_fervido]}
-  - {id: nobre,    itens: [kit_escriba]}
-  - {id: mercador, itens: [kit_escriba]}
+  - {id: plebeu,      nome: Plebeu,       atributos: [CON, SOC],      pericias: [oficios, persuasao, percepcao_natural]}
+  - {id: guarda,      nome: Guarda,       atributos: [FOR, CON, AGI], pericias: [combate, esquiva, iniciativa, intimidacao, percepcao_natural], itens: [armadura_couro_fervido, wakizashi]}
+  - {id: soldado,     nome: Soldado,      atributos: [FOR, CON, AGI], pericias: [combate, mira, esquiva, iniciativa, atletismo], itens: [armadura_couro_fervido, wakizashi, besta_repeticao]}
+  - {id: atirador,    nome: Atirador,     atributos: [AGI, SAB],      pericias: [mira, furtividade, iniciativa, percepcao_natural, camuflagem], itens: [besta_repeticao, adaga_arremesso]}
+  - {id: bandido,     nome: Bandido,      atributos: [AGI, FOR],      pericias: [combate, furtividade, malandragem, intimidacao, esquiva], itens: [adaga_arremesso, wakizashi]}
+  - {id: ladrao,      nome: Ladrão,       atributos: [AGI, INT],      pericias: [furtividade, prestidigitacao, arrombamento, acrobacia, malandragem], itens: [adaga_arremesso, kit_disfarce]}
+  - {id: cacador,     nome: Caçador,      atributos: [AGI, SAB, CON], pericias: [mira, caca, sobrevivencia, orientacao_espacial, furtividade], itens: [besta_repeticao, adaga_arremesso, armadura_couro_fervido]}
+  - {id: mercador,    nome: Mercador,     atributos: [CAR, INT, SOC], pericias: [persuasao, malandragem, politica, investigacao], itens: [kit_escriba]}
+  - {id: nobre,       nome: Nobre,        atributos: [CAR, INT, SOC], pericias: [politica, persuasao, historia, conviccao], itens: [kit_escriba]}
+  - {id: curandeiro,  nome: Curandeiro,   atributos: [INT, EMP, SAB], pericias: [medicina, primeiros_socorros, percepcao_natural, persuasao]}
+  - {id: fera,        nome: Fera,         atributos: [FOR, AGI, CON], pericias: [combate, esquiva, iniciativa, furtividade, percepcao_natural]}

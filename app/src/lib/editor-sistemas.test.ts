@@ -50,6 +50,9 @@ describe('Editor de sistemas', () => {
   })
 
   it('espécie nova com bônus; item novo; sobrevive a YAML ida e volta', () => {
+    // o Core é neutro: o cenário declara os atributos que usa
+    for (const [id, sigla, nome] of [['agilidade', 'AGI', 'Agilidade'], ['vigor', 'CON', 'Vigor'], ['forca', 'FOR', 'Força'], ['intelecto', 'INT', 'Intelecto']])
+      p = salvarItem(p, base, 'atributos', { id, sigla, nome, grupo: 'fisico' })
     p = salvarItem(p, base, 'especies', { id: 'gnomo', nome: 'Gnomo', bonus: { INT: 6, AGI: 4, FOR: 0 } })
     p = salvarItem(p, base, 'itens', { id: 'cajado', nome: 'Cajado', tipo: 'arma', mod_dano: 1, tipo_dano: 'impacto', peso_kg: 2 })
     const volta = parse(stringify(p)) as Pacote
@@ -71,7 +74,7 @@ describe('Editor de sistemas', () => {
   })
 
   it('regras soltas e listas: só grava o que difere', () => {
-    let q = definir(p, base, 'dano.base_por_mod', 300)
+    let q = definir(p, base, 'dano.base_por_mod', 200)
     expect(q.dano).toBeUndefined()
     q = definir(q, base, 'dano.base_por_mod', 250)
     expect(q.dano).toEqual({ base_por_mod: 250 })

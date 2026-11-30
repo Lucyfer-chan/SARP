@@ -1,6 +1,7 @@
 // Validação de um sistema. Mesmas checagens do ferramentas/sarp.py.
 import { GRAUS_LIMIAR } from './acerto'
 import { avaliar } from './formula'
+import { PAPEIS_PADRAO, siglaDoPapel, variaveisDeFormula } from './ficha'
 import { modelosNpc } from './npc'
 import { opcoesDe, pontosDeAtributo } from './origem'
 import type { Concessao, Sistema } from './tipos'
@@ -9,6 +10,11 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   const erros: string[] = []
   const avisos: string[] = []
   const siglas = new Set(s.atributos.map((a) => a.sigla))
+
+  for (const [papel, sigla] of Object.entries(s.papeis ?? {}))
+    if (!siglas.has(sigla)) erros.push(`Papel ${papel}: atributo '${sigla}' não existe`)
+  if (s.atributos.length) for (const papel of ['agilidade', 'vida', 'forca'])
+    if (!siglas.has(siglaDoPapel(s, papel))) erros.push(`Falta o atributo do papel '${papel}' (declare em papeis)`)
 
   let esperado = s.teste.nivel_minimo
   for (const f of s.tabela_acerto.faixas) {
@@ -21,7 +27,9 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   if (esperado - 1 !== s.teste.nivel_maximo)
     erros.push(`Tabela termina em ${esperado - 1}, não em ${s.teste.nivel_maximo}`)
 
-  const teste = Object.fromEntries([...siglas].map((x) => [x, 10]))
+  const teste = variaveisDeFormula(s, Object.fromEntries([...siglas].map((x) => [x, 10])))
+  // Core sozinho: ainda sem atributos, os papéis valem 10
+  if (!siglas.size) for (const papel of Object.keys(PAPEIS_PADRAO)) teste[papel.toUpperCase()] = 10
   for (const d of s.derivados ?? []) {
     try { avaliar(d.formula, teste) } catch (e) { erros.push(`Derivado ${d.id}: ${(e as Error).message}`) }
   }
@@ -64,7 +72,7 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     for (const v of esp.variantes ?? []) conferir(`Variante ${esp.id}/${v.id}`, v)
     for (const sub of esp.subespecies?.length ? esp.subespecies : [null]) {
       const soma = base + (sub ? pontosDeAtributo(sub) : 0)
-      if (soma !== alvo) erros.push(`Espécie ${sub?.id ?? esp.id}: bônus soma ${soma}, esperado ${alvo}`)
+      if (alvo !== undefined && soma !== alvo) erros.push(`Espécie ${sub?.id ?? esp.id}: bônus soma ${soma}, esperado ${alvo}`)
     }
   }
   const pc = s.criacao.pontos_cultura
@@ -83,6 +91,18 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   for (const t of s.tracos ?? []) {
     conferir(`Traço ${t.id}`, t)
     if (t.a_definir) avisos.push(`Traço ${t.id}: efeito a definir`)
+  }
+
+  const contadores = new Set((s.contadores ?? []).map((c) => c.id))
+  for (const c of s.contadores ?? []) for (const campo of ['min', 'max', 'inicial'] as const) {
+    const v = c[campo]
+    if (typeof v === 'string') try { avaliar(v, teste) } catch (e) { erros.push(`Contador ${c.id}, ${campo}: ${(e as Error).message}`) }
+  }
+  for (const pd of s.poderes ?? []) {
+    if (pd.pericia && !pericias.has(pd.pericia)) erros.push(`Poder ${pd.id}: perícia '${pd.pericia}' não existe`)
+    if (!pd.niveis?.length) erros.push(`Poder ${pd.id}: sem níveis`)
+    for (const n of pd.niveis ?? []) for (const k of Object.keys(n.contadores ?? {}))
+      if (!contadores.has(k)) erros.push(`Poder ${pd.id}, nível ${n.nivel}: contador '${k}' não existe`)
   }
 
   const tiposDano = new Set(s.tipos_dano.map((t) => t.id))

@@ -264,15 +264,20 @@ export function criarApi(db, opcoes = {}) {
     apagarCombate: db.prepare('DELETE FROM combates WHERE mesa_id = ?'),
   }
 
-  /** Soma as diferenças de estado (dano, agravado, energia) numa ficha, sem deixar valores negativos. */
+  /**
+   * Soma as diferenças de estado (dano, agravado, energia, desgaste de armadura e
+   * contadores) numa ficha. Só os contadores podem ficar negativos: eles guardam a
+   * diferença em relação ao valor inicial.
+   */
   function somarEstado(dados, delta) {
     const e = (dados.estado ??= {})
-    for (const campo of ['dano', 'agravado']) {
-      if (!delta[campo]) continue
+    for (const campo of ['dano', 'agravado', 'desgaste', 'contadores']) {
+      if (!delta[campo] || typeof delta[campo] !== 'object') continue
       e[campo] ??= {}
       for (const [membro, v] of Object.entries(delta[campo])) {
         if (!/^[A-Za-z0-9_-]{1,64}$/.test(membro) || !Number.isFinite(v)) continue
-        const novo = Math.max(0, (e[campo][membro] ?? 0) + v)
+        const soma = (e[campo][membro] ?? 0) + v
+        const novo = campo === 'contadores' ? soma : Math.max(0, soma)
         if (novo) e[campo][membro] = novo
         else delete e[campo][membro]
       }

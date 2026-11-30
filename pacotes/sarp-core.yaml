@@ -1,13 +1,16 @@
 # =====================================================================
-# SARP 2 — Pacote Core
-# Sistema Aberto de Role-Play. Regras genéricas das quais todo cenário herda.
-# Fonte: "SARP 2 — Regras Core (rascunho)", decisões fechadas em 2026-11-23.
+# SARP — Pacote Core
+# Sistema Aberto de Role-Play. Só as mecânicas básicas, das quais todo
+# cenário herda. Atributos, perícias de cenário, espécies, magia e itens
+# ficam nos cenários e módulos.
+# Fonte: "O Manuel do Jogador — SARP beta 1.7" (2026-11-30). O que o 1.7
+# não cobre continua como no rascunho do SARP 2 (2026-11-23).
 # =====================================================================
 
 pacote:
   id: sarp-core
   nome: SARP Core
-  versao: 2.0.0-rascunho
+  versao: 1.7.0
   tipo: core            # core | modulo | cenario
 
 # ---------------------------------------------------------------------
@@ -29,10 +32,10 @@ teste:
   nivel_minimo: 1
   nivel_maximo: 100       # níveis acima disso contam como 100
   empate: reacao          # em teste resistido, empate favorece quem reage
-  # Vantagem: o grau do resultado sobe um passo (Sucesso Parcial → Moderado).
-  # Desvantagem: desce um passo. Um cenário pode trocar por "maior_de_2"
-  # (rola 2 d20 e fica com o maior; na desvantagem, com o menor).
-  vantagem: sobe_um_grau
+  # Vantagem: rola 2 d20 e fica com o maior; desvantagem, com o menor (1.7).
+  # Um cenário pode trocar por "sobe_um_grau" (um d20; o grau sobe ou desce
+  # um passo).
+  vantagem: maior_de_2
 
 # Tabela de Acerto. Cada faixa vale para os níveis "de" até "ate".
 # Os números são o MENOR resultado do d20 que alcança cada grau.
@@ -93,74 +96,53 @@ tabela_acerto:
     - {de: 100, ate: 100, catastrofica_ate: 1, parcial:  3, moderado:  4, sucesso:  5, excepcional:  6, critico:  7}
 
 # ---------------------------------------------------------------------
-# ATRIBUTOS E PERÍCIAS
+# PAPÉIS DE ATRIBUTO
+# O Core não fixa a lista de atributos: cada cenário declara os seus e diz
+# qual deles cumpre cada papel. Nas fórmulas, o nome do papel em
+# maiúsculas (AGILIDADE, VIDA, FORCA, APRENDIZADO, SOCIAL) vale pelo
+# atributo que o cenário ligou a ele.
+#   agilidade   → Energia e Recuperação de Energia
+#   vida        → Saúde (PV dos membros) e Regeneração
+#   forca       → Carga e Modificador de Porte
+#   aprendizado → tempo para aprender perícias e línguas
+#   social      → tempo para fazer Aliados (opcional)
 # ---------------------------------------------------------------------
-atributos:
-  - {id: agilidade,     sigla: AGI, nome: Agilidade,     grupo: fisico}
-  - {id: constituicao,  sigla: CON, nome: Constituição,  grupo: fisico}
-  - {id: forca,         sigla: FOR, nome: Força,         grupo: fisico}
-  - {id: inteligencia,  sigla: INT, nome: Inteligência,  grupo: mental}
-  - {id: sabedoria,     sigla: SAB, nome: Sabedoria,     grupo: mental}
-  - {id: vontade,       sigla: VON, nome: Vontade,       grupo: mental}
-  - {id: carisma,       sigla: CAR, nome: Carisma,       grupo: social}
-  - {id: empatia,       sigla: EMP, nome: Empatia,       grupo: social}
-  - {id: sociabilidade, sigla: SOC, nome: Sociabilidade, grupo: social}
+atributos: []
+papeis: {}
 
-# Todo atributo e toda perícia começam com 1 ponto, para que nenhum fique em 0.
-# Total de um atributo = 1 + base + bônus + espécie.
-atributo_valor_inicial: 1
+# Total de um atributo = valor inicial + base + bônus + origem.
+atributo_valor_inicial: 0
 
+# Perícias que as regras de combate do Core usam. O cenário acrescenta as
+# suas (e pode renomear estas).
 pericias:
-  - {id: combate,            nome: Combate,             grupo: combate}
-  - {id: esquiva,            nome: Esquiva,             grupo: combate}
-  - {id: iniciativa,         nome: Iniciativa,          grupo: combate}
-  - {id: mira,               nome: Mira,                grupo: combate}
-  - {id: acrobacia,          nome: Acrobacia,           grupo: fisica}
-  - {id: atletismo,          nome: Atletismo,           grupo: fisica}
-  - {id: camuflagem,         nome: Camuflagem,          grupo: fisica}
-  - {id: conducao,           nome: Condução,            grupo: fisica}
-  - {id: furtividade,        nome: Furtividade,         grupo: fisica}
-  - {id: prestidigitacao,    nome: Prestidigitação,     grupo: fisica}
-  - {id: arrombamento,       nome: Arrombamento,        grupo: tecnica}
-  - {id: medicina,           nome: Medicina,            grupo: tecnica}
-  - {id: oficios,            nome: Ofícios,             grupo: tecnica}
-  - {id: primeiros_socorros, nome: Primeiros Socorros,  grupo: tecnica}
-  - {id: tecnologia,         nome: Tecnologia,          grupo: tecnica}
-  - {id: adestramento,       nome: Adestramento,        grupo: natureza}
-  - {id: caca,               nome: Caça,                grupo: natureza}
-  - {id: orientacao_espacial, nome: Orientação Espacial, grupo: natureza}
-  - {id: percepcao_natural,  nome: Percepção Natural,   grupo: natureza}
-  - {id: sobrevivencia,      nome: Sobrevivência,       grupo: natureza}
-  - {id: atuacao,            nome: Atuação,             grupo: social}
-  - {id: conviccao,          nome: Convicção,           grupo: social}
-  - {id: intimidacao,        nome: Intimidação,         grupo: social}
-  - {id: malandragem,        nome: Malandragem,         grupo: social}
-  - {id: persuasao,          nome: Persuasão,           grupo: social}
-  - {id: politica,           nome: Política,            grupo: social}
-  - {id: historia,           nome: História,            grupo: saber}
-  - {id: investigacao,       nome: Investigação,        grupo: saber}
+  - {id: combate,     nome: Combate,     grupo: combate}
+  - {id: esquiva,     nome: Esquiva,     grupo: combate}
+  - {id: iniciativa,  nome: Iniciativa,  grupo: combate}
+  - {id: mira,        nome: Mira,        grupo: combate}
+  - {id: furtividade, nome: Furtividade, grupo: fisica}
 
-pericia_valor_inicial: 1   # total = 1 + pontos + bônus
+pericia_valor_inicial: 1   # todas as perícias começam com 1: total = 1 + pontos + bônus
 
 # ---------------------------------------------------------------------
-# VALORES DERIVADOS
-# Fórmulas usam as siglas dos atributos (valor total). Operações: + - * /
-# e as funções min(), max(), arred_cima(), arred_baixo().
+# VALORES DERIVADOS (Manual 1.7, Mecânicas específicas de atributos)
+# Fórmulas usam as siglas dos atributos ou os nomes dos papéis.
+# Operações: + - * / e as funções min(), max(), arred_cima(), arred_baixo().
 # ---------------------------------------------------------------------
 derivados:
-  - {id: energia_maxima,     nome: Energia máxima,             formula: "AGI * 2.5"}
-  - {id: energia_por_turno,  nome: Energia recuperada/turno,   formula: "AGI"}
-  - {id: carga_kg,           nome: Carga (kg),                 formula: "FOR * 5"}
-  - {id: regen_comum_hora,   nome: PV recuperados/hora (por membro),            formula: "CON"}
-  - {id: regen_agravado_dia, nome: Saúde base recuperada/dia com tratamento,    formula: "CON * 10"}
-  - {id: dias_por_pericia,   nome: Dias para +1 em perícia,    formula: "50 / INT"}
-  - {id: dias_por_lingua,    nome: Dias para aprender língua,  formula: "250 / INT"}
-  - {id: dias_por_aliado,    nome: Dias para fazer um aliado,  formula: "25 / SOC"}
+  - {id: energia_inicial,    nome: Energia inicial (começo do combate), formula: "20 + AGILIDADE"}
+  - {id: energia_maxima,     nome: Energia máxima,             formula: "20 + AGILIDADE * 2"}
+  - {id: energia_por_turno,  nome: Energia recuperada/turno,   formula: "5 + AGILIDADE / 2"}
+  - {id: carga_kg,           nome: Carga (kg),                 formula: "FORCA * 5"}
+  - {id: modificador_porte,  nome: Modificador de Porte (MP),  formula: "FORCA / 5 + 1"}
+  - {id: regen_comum_hora,   nome: PV recuperados/hora (por membro), formula: "VIDA"}
+  - {id: dias_por_pericia,   nome: Dias para +1 em perícia,    formula: "50 / APRENDIZADO"}
+  - {id: dias_por_lingua,    nome: Dias para aprender língua,  formula: "250 / APRENDIZADO"}
 
 # ---------------------------------------------------------------------
 # SAÚDE
-# PV de cada membro = CON × fator. "localizacao" = faces do dado de
-# localização (1dN, N = número de membros) que acertam esse membro.
+# PV de cada membro = atributo de VIDA × fator. "localizacao" = faces do
+# dado de localização (1dN) que acertam esse membro.
 # ---------------------------------------------------------------------
 anatomias:
   - id: humanoide
@@ -186,10 +168,14 @@ condicoes:
 dano_agravado: true
 
 # ---------------------------------------------------------------------
-# COMBATE
+# COMBATE (Manual 1.7)
+# Turno de ~6 s. Energia inicial 20 + AGILIDADE, sem recuperação no 1º
+# turno; depois recupera 5 + AGILIDADE ÷ 2 por turno, até 20 + AGILIDADE × 2.
+# Sem limite de ataques: a Energia decide quantas ações cabem no turno.
 # ---------------------------------------------------------------------
 dano:
-  base_por_mod: 300     # dano base da arma = 300 × Mod de Dano (Mod pode ser fracionário)
+  base_por_mod: 200     # dano = 200 × Mod × grau; Crítico = 2 × 100%
+  ataque_surpresa: 2    # alvo desprevenido: dano × 2 e não reage
 
 tipos_dano:
   - {id: cortante,   nome: Cortante}
@@ -197,18 +183,21 @@ tipos_dano:
   - {id: impacto,    nome: Impacto}
 
 acoes:
-  - {id: andar,      nome: "Andar (1,5 m)",     custo: 5}
-  - {id: equipar,    nome: Equipar/Desequipar,  custo: 5}
-  - {id: defender,   nome: Defender (reação),   custo: 8}
-  - {id: levantar,   nome: Levantar-se,         custo: 10}
-  - {id: atacar,     nome: Atacar,              custo: arma, custo_desarmado: 12}
-  - {id: investida,  nome: "Investida (9 m)",   custo: 20}
-  - {id: falar,      nome: Falar,               custo: 0}
+  - {id: falar,        nome: Falar,                           custo: 0}
+  - {id: andar,        nome: "Mover (1,5 m)",                 custo: 2}
+  - {id: equipar,      nome: "Sacar, guardar ou trocar arma", custo: 4}
+  - {id: usar_objeto,  nome: Usar um objeto,                  custo: 4}
+  - {id: aparar,       nome: Aparar (reação),                 custo: 6}
+  - {id: esquivar,     nome: Esquivar (reação),               custo: 8}
+  - {id: levantar,     nome: Levantar-se,                     custo: 8}
+  - {id: atacar,       nome: Atacar,                          custo: arma, custo_desarmado: 10}
+  - {id: acao_pericia, nome: Ação de perícia,                 custo: 10}
+  - {id: investida,    nome: "Investida (9 m)",               custo: 15}
 
 reacoes:
   - {id: aparar,         pericia: combate, sucesso: nenhum_dano, falha: dano_total,     restricao: "Desarmado: desvantagem"}
   - {id: aparar_escudo,  pericia: combate, sucesso: nenhum_dano, falha: escudo_absorve_diferenca, restricao: "Precisa de escudo"}
-  - {id: esquivar,       pericia: esquiva, sucesso: nenhum_dano, falha: dano_diferenca, restricao: "Sem 1,5 m para mover: desvantagem"}
+  - {id: esquivar,       pericia: esquiva, sucesso: nenhum_dano, falha: dano_diferenca, restricao: "Sem 1,5 m para mover: desvantagem. Contra tiros: sempre com desvantagem"}
 
 distancia:
   pericia: mira
@@ -217,21 +206,21 @@ distancia:
 
 armadura:
   absorcao: ate_resistencia_do_tipo   # o resto passa ao membro
+  limite: metade_do_golpe             # nunca absorve mais que metade de cada golpe
   desgaste: absorvido_sai_da_durabilidade
 
 # ---------------------------------------------------------------------
 # CRIAÇÃO E PROGRESSÃO
+# O Core dá os métodos; os números ficam com o cenário.
 # ---------------------------------------------------------------------
 criacao:
-  pontos_especie: 10    # padrão; um cenário pode dar exceções por espécie
+  # pontos_especie: quanto cada espécie soma em bônus (o cenário define; sem ele, não é conferido)
   atributos:
     maximo_na_criacao: 25
     metodos:
-      - {id: compra,  base: 5, pontos: 60}   # total 6 antes dos 60 (1 inicial + 5)
-      - {id: padrao,  valores: [4, 7, 8, 10, 11, 13, 15, 17, 19]}
-      - {id: rolagem, dados: 6d4, descarta_menor: 1, modificador: -1, vezes: 9}
+      - {id: rolagem, dados: 6d4, descarta_menor: 1, modificador: -1, vezes: 0}   # vezes = número de atributos
   pericias:
-    pontos: 120
+    pontos: 0
     maximo_na_criacao: 25
 
 progressao:
@@ -241,30 +230,12 @@ progressao:
 # ESQUEMA DE ITENS — campos que um cenário pode preencher
 # ---------------------------------------------------------------------
 esquema_itens:
-  comum: [nome, peso_kg, raridade, descricao]
-  arma: [mod_dano, tipo_dano, alcance_m, alcance_efetivo_m, alcance_maximo_m, energia, cartucho, disparos_por_turno, energia_recarga]
+  comum: [nome, peso_kg, raridade, descricao, preco]
+  arma: [mod_dano, tipo_dano, alcance_m, alcance_efetivo_m, alcance_maximo_m, energia, cartucho, disparos_por_turno, energia_recarga, pericia, categoria, mp_minimo]
   armadura: [mod_agilidade, durabilidade, membros, resistencia]
-  escudo: [durabilidade]
-  condicoes_uso: [proficiencia, afinamento]
+  escudo: [durabilidade, resistencia, mod_agilidade]
+  condicoes_uso: [proficiencia]
 
 raridades: [Comum, Incomum, Raro]   # cenário pode acrescentar
 
-# ---------------------------------------------------------------------
-# MODELOS DE NPC — o mestre gera um NPC pronto a partir deles.
-# atributos: os que recebem mais pontos. pericias: as treinadas.
-# itens: ids de itens do cenário (o Core não tem itens; o cenário completa).
-# O nível escolhido na hora multiplica os pontos da criação:
-#   Fraco 0,5 · Comum 1 · Experiente 1,5 · Veterano 2 · Lendário 3
-# ---------------------------------------------------------------------
-modelos_npc:
-  - {id: plebeu,      nome: Plebeu,       atributos: [CON, SOC],      pericias: [oficios, persuasao, percepcao_natural]}
-  - {id: guarda,      nome: Guarda,       atributos: [FOR, CON, AGI], pericias: [combate, esquiva, iniciativa, intimidacao, percepcao_natural]}
-  - {id: soldado,     nome: Soldado,      atributos: [FOR, CON, AGI], pericias: [combate, mira, esquiva, iniciativa, atletismo]}
-  - {id: atirador,    nome: Atirador,     atributos: [AGI, SAB],      pericias: [mira, furtividade, iniciativa, percepcao_natural, camuflagem]}
-  - {id: bandido,     nome: Bandido,      atributos: [AGI, FOR],      pericias: [combate, furtividade, malandragem, intimidacao, esquiva]}
-  - {id: ladrao,      nome: Ladrão,       atributos: [AGI, INT],      pericias: [furtividade, prestidigitacao, arrombamento, acrobacia, malandragem]}
-  - {id: cacador,     nome: Caçador,      atributos: [AGI, SAB, CON], pericias: [mira, caca, sobrevivencia, orientacao_espacial, furtividade]}
-  - {id: mercador,    nome: Mercador,     atributos: [CAR, INT, SOC], pericias: [persuasao, malandragem, politica, investigacao]}
-  - {id: nobre,       nome: Nobre,        atributos: [CAR, INT, SOC], pericias: [politica, persuasao, historia, conviccao]}
-  - {id: curandeiro,  nome: Curandeiro,   atributos: [INT, EMP, SAB], pericias: [medicina, primeiros_socorros, percepcao_natural, persuasao]}
-  - {id: fera,        nome: Fera,         atributos: [FOR, AGI, CON], pericias: [combate, esquiva, iniciativa, furtividade, percepcao_natural]}
+# Modelos de NPC ficam nos cenários (dependem dos atributos e perícias deles).

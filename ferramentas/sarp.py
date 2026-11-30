@@ -132,9 +132,39 @@ def grau(sistema, nivel, d20):
 # ---------------------------------------------------------------------------
 # Validação do sistema
 # ---------------------------------------------------------------------------
+PAPEIS_PADRAO = {"agilidade": "AGI", "vida": "CON", "forca": "FOR", "aprendizado": "INT", "social": "SOC"}
+
+
+def sigla_do_papel(sistema, papel):
+    """Papéis de atributo do Core (ex.: vida → CON). Sem papel declarado, usa a sigla antiga."""
+    return (sistema.get("papeis") or {}).get(papel) or PAPEIS_PADRAO.get(papel, papel.upper())
+
+
+def variaveis(sistema, totais):
+    """Variáveis das fórmulas: as siglas e os papéis em maiúsculas (AGILIDADE, VIDA…)."""
+    v = dict(totais)
+    for papel in set(PAPEIS_PADRAO) | set(sistema.get("papeis") or {}):
+        sigla = sigla_do_papel(sistema, papel)
+        if sigla in totais:
+            v[papel.upper()] = totais[sigla]
+    return v
+
+
 def validar(sistema):
     erros, avisos = [], []
     siglas = {a["sigla"] for a in sistema["atributos"]}
+
+    # Contadores e poderes
+    contadores_ids = {c["id"] for c in sistema.get("contadores", [])}
+    for pd in sistema.get("poderes", []):
+        if pd.get("pericia") and pd["pericia"] not in {p["id"] for p in sistema["pericias"]}:
+            erros.append(f"Poder {pd['id']}: perícia '{pd['pericia']}' não existe")
+        if not pd.get("niveis"):
+            erros.append(f"Poder {pd['id']}: sem níveis")
+        for n in pd.get("niveis", []):
+            for k in n.get("contadores", {}):
+                if k not in contadores_ids:
+                    erros.append(f"Poder {pd['id']}, nível {n['nivel']}: contador '{k}' não existe")
 
     # Tabela cobre 1..100 sem buracos e com limiares em ordem
     esperado = sistema["teste"]["nivel_minimo"]
@@ -148,13 +178,32 @@ def validar(sistema):
     if esperado - 1 != sistema["teste"]["nivel_maximo"]:
         erros.append(f"Tabela termina em {esperado - 1}, não em {sistema['teste']['nivel_maximo']}")
 
-    # Fórmulas usam só siglas conhecidas
-    valores_teste = {s: 10 for s in siglas}
+    # Papéis apontam para atributos que existem
+    for papel, sigla in (sistema.get("papeis") or {}).items():
+        if sigla not in siglas:
+            erros.append(f"Papel {papel}: atributo '{sigla}' não existe")
+    if siglas:
+        for papel in ("agilidade", "vida", "forca"):
+            if sigla_do_papel(sistema, papel) not in siglas:
+                erros.append(f"Falta o atributo do papel '{papel}' (declare em papeis)")
+
+    # Fórmulas usam só siglas e papéis conhecidos
+    valores_teste = variaveis(sistema, {s: 10 for s in siglas})
+    if not siglas:  # Core sozinho: ainda sem atributos, os papéis valem 10
+        valores_teste.update({p.upper(): 10 for p in PAPEIS_PADRAO})
     for d in sistema.get("derivados", []):
         try:
             avaliar(d["formula"], valores_teste)
         except ValueError as e:
             erros.append(f"Derivado {d['id']}: {e}")
+
+    for c in sistema.get("contadores", []):
+        for campo in ("min", "max", "inicial"):
+            if isinstance(c.get(campo), str):
+                try:
+                    avaliar(c[campo], valores_teste)
+                except ValueError as e:
+                    erros.append(f"Contador {c['id']}, {campo}: {e}")
 
     # Anatomias: o dado de localização cobre todas as faces uma vez
     for an in sistema.get("anatomias", []):
@@ -194,7 +243,7 @@ def validar(sistema):
             if ops and e.get("quantidade", 1) > len(ops):
                 erros.append(f"{nome}, escolha {e['id']}: pede {e.get('quantidade')} de {len(ops)} opções")
 
-    padrao = sistema["criacao"]["pontos_especie"]
+    padrao = sistema["criacao"].get("pontos_especie")
     for esp in sistema.get("especies", []):
         alvo = esp.get("pontos_especie", padrao)
         conferir(f"Espécie {esp['id']}", esp)
@@ -205,7 +254,7 @@ def validar(sistema):
             conferir(f"Variante {esp['id']}/{v['id']}", v)
         for sub in esp.get("subespecies") or [None]:
             soma = base + (pontos_de_atributo(sub) if sub else 0)
-            if soma != alvo:
+            if alvo is not None and soma != alvo:
                 erros.append(f"Espécie {(sub or esp)['id']}: bônus soma {soma}, esperado {alvo}")
     pc = sistema["criacao"].get("pontos_cultura")
     for c in sistema.get("culturas", []):
@@ -364,6 +413,10 @@ def calcular_origem(sistema, dados):
         if i not in r["linguas"]:
             r["linguas"].append(i)
 
+    # traços comprados com pontos (Qualidades, Defeitos…) entram como os outros
+    for i in dados.get("tracos_comprados", {}):
+        dar_traco(i)
+
     k = 0
     while k < len(fila):
         chave, _nome, c = fila[k]
@@ -437,7 +490,7 @@ def calcular_ficha(caminho):
         if it is None:
             raise SystemExit(f"Item não existe no sistema: {eq['item']}")
         if eq.get("equipado") and not eq.get("guardado") and "mod_agilidade" in it:
-            totais["AGI"] += it["mod_agilidade"]
+            totais[sigla_do_papel(sistema, "agilidade")] += it["mod_agilidade"]
 
     camadas = " — ".join(n for _c, n, _x in fontes(sistema, cab))
     print(f"\n{cab['nome']} — {sistema['pacote']['nome']} — {camadas}\n")
@@ -458,22 +511,34 @@ def calcular_ficha(caminho):
     for a in sistema["atributos"]:
         print(linha(a["nome"], totais[a["sigla"]]))
 
+    # Poderes: cada nível dá bônus na perícia ligada
+    bonus_poder = {}
+    poderes = {x["id"]: x for x in sistema.get("poderes", [])}
+    for pid, nv in dados.get("poderes", {}).items():
+        pd = poderes.get(pid)
+        if pd is None:
+            raise SystemExit(f"Poder não existe no sistema: {pid}")
+        if pd.get("pericia"):
+            n = max(0, min(nv, len(pd["niveis"])))
+            bonus_poder[pd["pericia"]] = bonus_poder.get(pd["pericia"], 0) + n * pd.get("bonus_por_nivel", 5)
+
     print("\nPERÍCIAS"); print(cab_tab)
     inicial = sistema.get("pericia_valor_inicial", 1)
     for p in sistema["pericias"]:
         total = inicial + dados.get("pericias", {}).get(p["id"], 0) + origem["pericias"].get(p["id"], 0)
+        total += bonus_poder.get(p["id"], 0)
         total += sum(b["valor"] for b in dados.get("bonus", []) if b["alvo"] == p["id"])
         print(linha(p["nome"], total))
 
     print("\nDERIVADOS")
     for d in sistema["derivados"]:
-        v = avaliar(d["formula"], totais)
+        v = avaliar(d["formula"], variaveis(sistema, totais))
         print(f"  {d['nome']:<45}{v:>8.1f}")
 
     an = next(a for a in sistema["anatomias"] if a["id"] == cab.get("anatomia", "humanoide"))
     print("\nSAÚDE (PV por membro)")
     for m in an["membros"] + [x for x in origem["membros_extra"] if x["id"] not in {y["id"] for y in an["membros"]}]:
-        base = totais["CON"] * m["fator"] - dados.get("estado", {}).get("agravado", {}).get(m["id"], 0)
+        base = totais[sigla_do_papel(sistema, "vida")] * m["fator"] - dados.get("estado", {}).get("agravado", {}).get(m["id"], 0)
         atual = base - dados.get("estado", {}).get("dano", {}).get(m["id"], 0)
         print(f"  {m['nome']:<22}{atual:>6} / {base}")
 

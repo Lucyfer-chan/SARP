@@ -15,6 +15,7 @@
   } = $props()
 
   let membro = $state('')
+  let tipo = $state('')   // tipo de dano: com ele, a armadura absorve (até metade do golpe)
   let valor = $state('')
   let energia = $state('')
   let ocupado = $state(false)
@@ -30,10 +31,13 @@
     if (!(v > 0) || !membro) return
     // calcula o dano comum e o agravado com as regras do sistema; manda só a diferença
     const antes = f.dados.estado ?? {}
-    const depois = aplicarDano(s, f.dados, membro, v).estado ?? {}
+    const depois = aplicarDano(s, f.dados, membro, v, tipo || undefined).estado ?? {}
     const delta: DeltaEstado = { dano: {}, agravado: {} }
     delta.dano![membro] = (depois.dano?.[membro] ?? 0) - (antes.dano?.[membro] ?? 0)
     delta.agravado![membro] = (depois.agravado?.[membro] ?? 0) - (antes.agravado?.[membro] ?? 0)
+    const desgaste: Record<string, number> = {}
+    for (const [k, x] of Object.entries(depois.desgaste ?? {})) if (x - (antes.desgaste?.[k] ?? 0)) desgaste[k] = x - (antes.desgaste?.[k] ?? 0)
+    if (Object.keys(desgaste).length) delta.desgaste = desgaste
     enviar(delta).then(() => { valor = ''; localRolado = null })
   }
   function curar() {
@@ -78,6 +82,14 @@
   </div>
 
   {#if !membro}<p class="pequeno mudo dica">Toque num membro (ou role o {c.anatomia?.dado_localizacao ?? 'd6'}) para aplicar dano ou cura.</p>{/if}
+  {#if c.armaduras.length}
+    <label class="pequeno tipo">Tipo de dano
+      <select bind:value={tipo} aria-label="Tipo de dano do golpe em {f.dados.ficha.nome}">
+        <option value="">Direto (sem armadura)</option>
+        {#each s.tipos_dano as t (t.id)}<option value={t.id}>{t.nome}</option>{/each}
+      </select>
+    </label>
+  {/if}
   <div class="acao">
     <button class="sutil pequeno" onclick={rolarLocal} title="Rolar o local do golpe">{c.anatomia?.dado_localizacao ?? 'd6'}{localRolado ? ` = ${localRolado}` : ''}</button>
     <input type="number" inputmode="numeric" min="1" placeholder={membro ? 'Valor' : 'Membro?'} bind:value={valor}
@@ -93,6 +105,16 @@
     <button onclick={() => { const v = parseInt(energia, 10); if (v > 0) gastar(v) }} disabled={ocupado}>Gastar</button>
     <button class="sutil" onclick={() => gastar(-c.energia.porTurno)} disabled={ocupado} title="Recupera a energia de um turno">+{Math.round(c.energia.porTurno)}</button>
   </div>
+  {#if c.contadores.length}
+    <div class="testes" aria-label="Contadores">
+      {#each c.contadores as k (k.contador.id)}
+        <span class="pequeno contador">{k.contador.nome} <strong>{k.atual}</strong>{k.estado ? ` (${k.estado})` : ''}
+          <button class="sutil" disabled={ocupado || k.atual <= k.min} aria-label="Diminuir {k.contador.nome}" onclick={() => enviar({ contadores: { [k.contador.id]: -1 } })}>−</button>
+          <button class="sutil" disabled={ocupado || k.atual >= k.max} aria-label="Aumentar {k.contador.nome}" onclick={() => enviar({ contadores: { [k.contador.id]: 1 } })}>+</button>
+        </span>
+      {/each}
+    </div>
+  {/if}
   {#if erro}<p class="erro pequeno">{erro}</p>{/if}
 
   <div class="testes" aria-label="Atributos">
@@ -137,4 +159,7 @@
   .testes { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .testes button { min-height: 2rem; padding: 0.15rem 0.5rem; font-size: 0.9rem; }
   .pericias button { background: rgba(27, 36, 48, 0.04); }
+  .tipo { display: flex; gap: 0.4rem; align-items: center; }
+  .contador { display: inline-flex; gap: 0.25rem; align-items: center; }
+  .contador button { min-height: 1.8rem; padding: 0 0.45rem; }
 </style>

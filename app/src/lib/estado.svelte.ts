@@ -53,7 +53,10 @@ export interface Nota {
 }
 export interface NovaNota { titulo: string; texto: string; privada?: boolean; fixada?: boolean }
 export interface Combate { rodada: number; vez: number; ordem: ParticipanteCombate[] }
-export type DeltaEstado = { dano?: Record<string, number>; agravado?: Record<string, number>; energia_gasta?: number }
+export type DeltaEstado = {
+  dano?: Record<string, number>; agravado?: Record<string, number>; energia_gasta?: number
+  desgaste?: Record<string, number>; contadores?: Record<string, number>
+}
 
 export type FichaSalva = FichaLocal
 export type StatusSync = 'desligado' | 'sincronizando' | 'ok' | 'offline' | 'erro'

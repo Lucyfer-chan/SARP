@@ -1,23 +1,1807 @@
 # =====================================================================
-# Cybervamp 2277 — cyberpunk e vampiros para o SARP 2
-# Esqueleto: só as regras já definidas. O resto ainda será escrito.
+# Cybervamp 2277 — horror cyberpunk com vampiros para o SARP
+# Herda o Core 1.7. Fontes: documentos do módulo (Clãs, Perícias, Coalizões,
+# Qualidades e Defeitos, Fome e Sangue, Experiência, Equipamento e
+# Implantes, Cyberdroids) e as planilhas Ficha de Personagem e Arsenal e
+# Itens (2026-11-30).
+#
+# Camadas de origem: espécie = Clã, cultura = Coalizão, posição = Classe.
+# Montado a partir das tabelas desses documentos. Pode ser editado à mão
+# ou pelo editor de sistemas do app.
 # =====================================================================
 pacote:
   id: cybervamp-2277
   nome: Cybervamp 2277
-  versao: 0.1.0
+  versao: 1.0.0
   tipo: cenario
   herda: sarp-core
-  modulos: []           # sem Módulo Magia; ocultismo próprio PENDENTE
-
+  modulos: []
+rotulos: {especie: Clã, cultura: Coalizão, posicao: Classe}
+atributos:
+- {id: forca, sigla: FOR, nome: Força, grupo: fisico}
+- {id: agilidade, sigla: AGI, nome: Agilidade, grupo: fisico}
+- {id: vigor, sigla: VIG, nome: Vigor, grupo: fisico}
+- {id: intelecto, sigla: INT, nome: Intelecto, grupo: mental}
+- {id: carisma, sigla: CAR, nome: Carisma, grupo: social}
+- {id: vontade, sigla: VON, nome: Vontade, grupo: mental}
+papeis: {agilidade: AGI, vida: VIG, forca: FOR, aprendizado: INT}
+pericias:
+- {id: combate, grupo: fisica}
+- {id: esquiva, grupo: fisica}
+- {id: iniciativa, grupo: fisica}
+- {id: mira, grupo: fisica}
+- id: acrobacia
+  nome: Acrobacia
+  grupo: fisica
+  atributos: [AGI]
+- id: arrombamento
+  nome: Arrombamento
+  grupo: fisica
+  atributos: [AGI]
+- id: atletismo
+  nome: Atletismo
+  grupo: fisica
+  atributos: [FOR, VIG]
+- id: conducao
+  nome: Condução
+  grupo: fisica
+  atributos: [AGI]
+- id: furto
+  nome: Furto
+  grupo: fisica
+  atributos: [AGI]
+- id: caca
+  nome: Caça
+  grupo: mental
+  atributos: [INT, CAR]
+- id: cibernetica
+  nome: Cibernética
+  grupo: mental
+  atributos: [INT]
+- id: conhecimento
+  nome: Conhecimento
+  grupo: mental
+  atributos: [INT]
+- id: hacking
+  nome: Hacking
+  grupo: mental
+  atributos: [INT]
+- id: investigacao
+  nome: Investigação
+  grupo: mental
+  atributos: [INT]
+- id: medicina
+  nome: Medicina
+  grupo: mental
+  atributos: [INT]
+- id: ocultismo
+  nome: Ocultismo
+  grupo: mental
+  atributos: [INT]
+- id: oficios
+  nome: Ofícios
+  grupo: mental
+  atributos: [INT]
+- id: percepcao
+  nome: Percepção
+  grupo: mental
+  atributos: [INT, VON]
+- id: sobrevivencia
+  nome: Sobrevivência
+  grupo: mental
+  atributos: [INT, VIG]
+- id: tecnologia
+  nome: Tecnologia
+  grupo: mental
+  atributos: [INT]
+- id: adestramento
+  nome: Adestramento
+  grupo: social
+  atributos: [CAR, VON]
+- id: atuacao
+  nome: Atuação
+  grupo: social
+  atributos: [CAR]
+- id: conviccao
+  nome: Convicção
+  grupo: social
+  atributos: [VON, VIG]
+- id: intimidacao
+  nome: Intimidação
+  grupo: social
+  atributos: [VON, FOR]
+- id: intuicao
+  nome: Intuição
+  grupo: social
+  atributos: [VON]
+- id: malandragem
+  nome: Malandragem
+  grupo: social
+  atributos: [CAR]
+- id: persuasao
+  nome: Persuasão
+  grupo: social
+  atributos: [CAR]
+- id: politica
+  nome: Política
+  grupo: social
+  atributos: [CAR]
+- id: seducao
+  nome: Sedução
+  grupo: social
+  atributos: [CAR]
+derivados:
+- {id: reserva_vontade, nome: Reserva de Vontade, formula: VON}
+- {id: virtude_inicial, nome: Virtude inicial, formula: VON * 2}
+contadores:
+- id: fome
+  nome: Fome
+  min: 0
+  max: 5
+  inicial: 2
+  estados: {0: Saciado, 1: Satisfeito, 2: Com fome, 3: 'Faminto: Desvantagem social com mortais', 4: 'Sedento: teste
+      contra a Besta ao ver sangue; Energia recupera pela metade', 5: 'Voraz: teste contra a Besta com mortais por
+      perto; só Disciplinas de nível 1 e 2'}
+  descricao: +1 ao despertar (+2 para os Orlok e com Sede Constante), ao usar o sangue, ao usar Disciplina de nível
+    4 ou 5 e com a Energia zerada. Desce ao se alimentar.
+- {id: vontade, nome: Vontade, min: 0, max: VON, inicial: VON, descricao: Reserva gastável. Volta ao máximo no sepulcro.
+    Cada implante mantido depois do Abraço prende 1 ponto.}
+- {id: virtude, nome: Virtude, min: 0, max: 100, inicial: VON * 2, descricao: 'Teste contra a Besta: nível = Virtude
+    − 5 × Mácula.'}
+- {id: macula, nome: Mácula, min: 0, max: 10, inicial: 0}
+- {id: xp, nome: XP disponível, min: 0, inicial: 0, descricao: Uma sessão rende de 2 a 5 XP. Custos no documento
+    Experiência.}
+criacao:
+  pontos_especie: 2
+  pontos_cultura: 0
+  atributos:
+    maximo_na_criacao: 25
+    metodos:
+    - {id: compra, base: 5, pontos: 40}
+    - id: padrao
+      valores: [6, 9, 11, 13, 14, 16]
+    - {id: rolagem, vezes: 6}
+  pericias: {pontos: 120, maximo_na_criacao: 25}
+regras_tracos: {nome: 'Qualidades, Defeitos e Antecedentes', pontos: 10, maximo_negativos: 7}
+regras_poderes: {nome: Disciplinas, niveis_iniciais: 1, maximo: 5}
+tipos_dano:
+- {id: balistico, nome: Balístico}
+- {id: fogo, nome: Fogo}
+- {id: uv, nome: Ultravioleta (UV)}
+raridades: [Comum, Incomum, Raro, Ilegal]
+moedas:
+  nome: Créditos
+  unidades: [Créditos (Cr)]
+esquema_itens:
+  implante: [onde, para_no_abraco]
+  droga: [duracao, efeito_colateral, risco_vicio, no_sangue]
+  municao: []
+  equipamento: []
 regras_especiais:
-  - id: regeneracao_vampirica
-    nome: Regeneração vampírica
-    aplica_a: vampiro
-    texto: >
-      O vampiro recupera todo o dano comum após dormir um dia em seu sepulcro.
-      O dano agravado diminui CON pontos por dia de descanso.
-    substitui: [regen_comum_hora, regen_agravado_dia]
-
-# Afinamento (Core) representa a instalação de implantes neste cenário.
-# PENDENTE: espécies/linhagens, implantes, disciplinas, ações extras.
+- id: regeneracao_vampirica
+  nome: Regeneração vampírica
+  aplica_a: vampiro
+  texto: O vampiro recupera todo o dano comum ao dormir um dia no sepulcro. O dano agravado diminui VIGOR pontos
+    por membro a cada dia de descanso.
+  substitui: [regen_comum_hora]
+- {id: dano_em_vampiros, nome: Como um vampiro sofre dano, aplica_a: vampiro, texto: 'Balas e perfuração: metade
+    do dano (salvo munição incendiária e de prata). Corte e impacto: normal. Fogo, sol e UV: todo o dano é agravado.
+    Estaca no tronco com Sucesso Excepcional ou Crítico: paralisado. Cabeça destruída: Morte Final.'}
+- {id: sol, nome: Luz do sol, aplica_a: vampiro, texto: 'Por turno, em cada membro exposto: 20 de dano agravado
+    no amanhecer e no entardecer, 50 de manhã e à tarde, 100 das 11h às 14h. Sol filtrado: ¼. Roupa opaca corta
+    pela metade. Resiliência: −10% por nível.'}
+especies:
+- id: casa_drakul
+  nome: Casa Drakul
+  bonus: {CAR: 2, VON: 2, AGI: -2}
+  pericias: {politica: 5, intimidacao: 5}
+  tracos: [perdicao_terra_natal_e_limiar]
+  descricao: 'Disciplinas do clã: Domínio, Metamorfose, Senhor das Bestas. Escolha 2 delas e 1 livre (que não seja
+    exclusiva de outro clã).'
+- id: linhagem_karnstein
+  nome: Linhagem Karnstein
+  bonus: {VIG: 2, CAR: 2, VON: -2}
+  pericias: {atuacao: 5, seducao: 5}
+  tracos: [perdicao_anagrama_e_obsessao]
+  descricao: 'Disciplinas do clã: Fascínio, Sonho, Forma do Gato. Escolha 2 delas e 1 livre (que não seja exclusiva
+    de outro clã).'
+- id: os_orlok
+  nome: Os Orlok
+  bonus: {FOR: 2, VIG: 2, CAR: -2}
+  pericias: {furtividade: 5, sobrevivencia: 5}
+  tracos: [perdicao_fome_sem_fundo_e_rosto_da_morte]
+  descricao: 'Disciplinas do clã: Praga, Enxame, Ofuscação. Escolha 2 delas e 1 livre (que não seja exclusiva de
+    outro clã).'
+- id: os_varcolac
+  nome: Os Vârcolac
+  bonus: {FOR: 2, AGI: 2, INT: -2}
+  pericias: {combate: 5, intimidacao: 5}
+  tracos: [perdicao_sangue_quente]
+  descricao: 'Disciplinas do clã: Fúria, Metamorfose, Celeridade. Escolha 2 delas e 1 livre (que não seja exclusiva
+    de outro clã).'
+- id: casa_mammon
+  nome: Casa Mammon
+  bonus: {INT: 2, VON: 2, CAR: -2}
+  pericias: {investigacao: 5, malandragem: 5}
+  tracos: [perdicao_mania_de_contar]
+  descricao: 'Disciplinas do clã: Pacto, Necromancia, Avaliação. Escolha 2 delas e 1 livre (que não seja exclusiva
+    de outro clã).'
+- id: os_sem_reflexo
+  nome: Os Sem-Reflexo
+  bonus: {AGI: 2, CAR: 2, VIG: -2}
+  pericias: {furtividade: 5, hacking: 5}
+  tracos: [perdicao_sem_reflexo]
+  descricao: 'Disciplinas do clã: Mimese, Eco, Ofuscação. Escolha 2 delas e 1 livre (que não seja exclusiva de outro
+    clã).'
+- id: os_letargicos
+  nome: Os Letárgicos
+  bonus: {VIG: 2, INT: 2, AGI: -2}
+  pericias: {hacking: 5, conhecimento: 5}
+  tracos: [perdicao_sono_profundo]
+  descricao: 'Disciplinas do clã: Projeção, Laço de Sangue, Auspício. Escolha 2 delas e 1 livre (que não seja exclusiva
+    de outro clã).'
+culturas:
+- id: a_diretoria
+  nome: A Diretoria
+  descricao: 'Qualidade exclusiva (Status 2+): Olhos da FINH.'
+  pericias: {politica: 5}
+- id: ordem_do_setimo_selo
+  nome: Ordem do Sétimo Selo
+  descricao: 'Qualidade exclusiva (Status 2+): Penitência.'
+  pericias: {conviccao: 5}
+- id: a_ascensao
+  nome: A Ascensão
+  descricao: 'Qualidade exclusiva (Status 2+): Implante Ancorado.'
+  pericias: {cibernetica: 5}
+- id: as_republicas
+  nome: As Repúblicas
+  descricao: 'Qualidade exclusiva (Status 2+): Rede de Repúblicas.'
+  pericias: {persuasao: 5}
+- id: a_raiz
+  nome: A Raiz
+  descricao: 'Qualidade exclusiva (Status 2+): Conversa com a Besta.'
+  pericias: {sobrevivencia: 5}
+- id: as_filhas_de_lilith
+  nome: As Filhas de Lilith
+  descricao: 'Qualidade exclusiva (Status 2+): Sangue da Lua.'
+  pericias: {ocultismo: 5}
+- id: os_avulsos
+  nome: Os Avulsos
+  descricao: 'Qualidade exclusiva (Status 2+): Nome na Rua.'
+  escolhas:
+  - {id: pericia, nome: +5 numa perícia à escolha, tipo: pericia, valor: 5}
+posicoes:
+- {id: operario, nome: Operário, recursos: Recursos 0, descricao: '85% da população. Renda de 13.466 Cr por mês,
+    que não cobre nem os preços do dia do pagamento.'}
+- {id: classe_media, nome: Classe média, recursos: Recursos 1, descricao: 13% da população. Renda de 46.176 Cr por
+    mês.}
+- {id: executivo_junior, nome: Executivo júnior, recursos: Recursos 2, descricao: '1,9% da população. Renda de 165.481
+    Cr por mês.'}
+- {id: alto_executivo, nome: Alto executivo, recursos: Recursos 3 a 4, descricao: '0,09% da população. Renda de
+    3.017.219 Cr por mês.'}
+- {id: elite, nome: Elite das arcologias, recursos: Recursos 5, descricao: '0,01% da população. Donos dos cartéis
+    e o Conselho Administrativo Central.'}
+tracos:
+- {id: ambidestro, nome: Ambidestro, categoria: Qualidades físicas, custo: 1, descricao: Usa as duas mãos sem Desvantagem.}
+- {id: sentido_agucado, nome: Sentido Aguçado, categoria: Qualidades físicas, custo: 1, descricao: Vantagem em Percepção
+    com um sentido escolhido.}
+- {id: comer_de_fachada, nome: Comer de Fachada, categoria: Qualidades físicas, custo: 1, descricao: 'Consegue comer
+    e beber em público, mas precisa pôr tudo para fora antes do amanhecer.'}
+- {id: voz_de_veludo, nome: Voz de Veludo, categoria: Qualidades físicas, custo: 2, descricao: 'Vantagem em Persuasão,
+    Sedução ou Intimidação quando a voz é o centro da ação.'}
+- {id: rubor_da_vida, nome: Rubor da Vida, categoria: Qualidades físicas, custo: 2, descricao: 'Pele com cor e temperatura
+    quase vivas. Passa por scanners térmicos simples e por um olhar atento, e fingir vida não custa Fome.'}
+- {id: tolerancia_a_dor, nome: Tolerância à Dor, categoria: Qualidades físicas, custo: 2, descricao: Ignora as penalidades
+    de membros feridos que ainda não estão inoperantes.}
+- {id: digestao_eficiente, nome: Digestão Eficiente, categoria: Qualidades físicas, custo: 2, descricao: Toda alimentação
+    reduz 1 de Fome a mais.}
+- {id: corpo_grande, nome: Corpo Grande, categoria: Qualidades físicas, custo: 3, descricao: Cada membro tem 20%
+    mais pontos de vida. Desvantagem em Furtividade em meio a gente comum.}
+- {id: bom_senso, nome: Bom Senso, categoria: Qualidades mentais, custo: 1, descricao: O Mestre avisa quando o personagem
+    está prestes a fazer algo claramente insensato.}
+- {id: concentracao, nome: Concentração, categoria: Qualidades mentais, custo: 1, descricao: 'Ignora Desvantagens
+    causadas por distrações, como barulho, luzes e chuva.'}
+- {id: linguista_nato, nome: Linguista Nato, categoria: Qualidades mentais, custo: 1, descricao: Aprende línguas
+    na metade do tempo.}
+- {id: memoria_eidetica, nome: Memória Eidética, categoria: Qualidades mentais, custo: 2, descricao: 'Lembra com
+    perfeição tudo o que viu e ouviu. Sob pressão, precisa de um teste de Percepção.'}
+- {id: sono_leve, nome: Sono Leve, categoria: Qualidades mentais, custo: 2, descricao: 'Acorda na hora ao menor
+    sinal de perigo durante o dia. Para os Letárgicos, só tira a Desvantagem do teste.'}
+- {id: codigo_de_honra, nome: Código de Honra, categoria: Qualidades mentais, custo: 2, descricao: 'Vantagem em
+    testes de Virtude quando agir segundo um código pessoal, escrito na ficha.'}
+- id: temperamento_frio
+  nome: Temperamento Frio
+  categoria: Qualidades mentais
+  custo: 3
+  requisito: Não Os Vârcolac
+  exceto: [os_varcolac]
+  descricao: Vantagem nos testes contra a Besta causados por provocação. Vârcolac não podem comprar.
+- {id: mente_blindada, nome: Mente Blindada, categoria: Qualidades mentais, custo: 3, descricao: 'Vantagem contra
+    Domínio, Fascínio e leitura de mente. Pode gastar 1 ponto de Vontade para anular um desses efeitos.'}
+- {id: aprendiz_precoce, nome: Aprendiz Precoce, categoria: Qualidades mentais, custo: 3, descricao: O treino de
+    perícias leva metade do tempo.}
+- id: status_de_coalizao
+  nome: Status de Coalizão
+  categoria: Qualidades sociais
+  custo: [1, 5]
+  requisito: Ter coalizão
+  descricao: '1 ponto por nível de Status. Cada grau é uma posição na coalizão: 1 Membro reconhecido, 2 Membro de
+    confiança, 3 Responsável, 4 Liderança, 5 Cúpula.'
+- {id: inofensivo, nome: Inofensivo, categoria: Qualidades sociais, custo: 1, descricao: 'Ninguém na Família o vê
+    como ameaça, o que o protege, até ele provar o contrário.'}
+- {id: rosto_conhecido_na_corte, nome: Rosto Conhecido na Corte, categoria: Qualidades sociais, custo: 1, descricao: Os
+    vampiros influentes da cidade sabem quem ele é e o recebem.}
+- {id: senhor_de_prestigio, nome: Senhor de Prestígio, categoria: Qualidades sociais, custo: 1, descricao: 'Quem
+    o Abraçou tem grande prestígio, e isso abre portas e desperta inveja.'}
+- id: favor
+  nome: Favor
+  categoria: Qualidades sociais
+  custo: [1, 5]
+  descricao: 'Alguém lhe deve um favor. O custo define quem: de um neófito (1) ao Príncipe (5).'
+- {id: velho_companheiro, nome: Velho Companheiro, categoria: Qualidades sociais, custo: 2, descricao: Um amigo
+    dos tempos de vivo foi Abraçado com ele e é um aliado muito fiel.}
+- id: dominio
+  nome: Domínio
+  categoria: Qualidades sociais
+  custo: [2, 4]
+  descricao: 'Território de caça exclusivo concedido pelo Príncipe: alguns quarteirões (2) até parte de um distrito
+    (4).'
+- {id: identidade_alternativa, nome: Identidade Alternativa, categoria: Qualidades sociais, custo: 3, descricao: 'Uma
+    segunda identidade completa, com registros e biometria aceitos pelos sistemas da FINH.'}
+- {id: aura_enganosa, nome: Aura Enganosa, categoria: Qualidades sobrenaturais, custo: 1, descricao: Ler a Aura
+    mostra um humano.}
+- {id: afinidade_com_o_sepulcro, nome: Afinidade com o Sepulcro, categoria: Qualidades sobrenaturais, custo: 2,
+  descricao: 'Vantagem em todos os testes dentro do sepulcro, e sempre sabe o caminho até ele.'}
+- {id: medium, nome: Médium, categoria: Qualidades sobrenaturais, custo: 2, descricao: 'Sente e conversa com fantasmas,
+    mesmo sem Necromancia. Eles sempre cobram um preço.'}
+- {id: reconhecer_a_familia, nome: Reconhecer a Família, categoria: Qualidades sobrenaturais, custo: 2, descricao: Percebe
+    se alguém a até 10 m é vampiro.}
+- {id: imunidade_ao_laco, nome: Imunidade ao Laço, categoria: Qualidades sobrenaturais, custo: 3, descricao: Nunca
+    fica preso a um laço de sangue.}
+- {id: sorte, nome: Sorte, categoria: Qualidades sobrenaturais, custo: 3, descricao: 'Pode refazer 3 testes por
+    história, cada um uma vez só.'}
+- {id: amor_verdadeiro, nome: Amor Verdadeiro, categoria: Qualidades sobrenaturais, custo: 4, descricao: 'Uma vez
+    por noite, passa automaticamente num teste de Virtude, salvo em Falha Catastrófica. O amado é mortal e pode
+    virar alvo.'}
+- {id: disciplina_extra, nome: Disciplina Extra, categoria: Qualidades sobrenaturais, custo: 5, requisito: Não exclusiva
+    de outro clã, descricao: 'Uma quarta Disciplina, que não pode ser exclusiva de outro clã.'}
+- {id: implante_reativado, nome: Implante Reativado, categoria: Qualidades cibernéticas, custo: 1, descricao: Um
+    implante que parou no Abraço foi hackeado e voltou a funcionar.}
+- id: cromado_antes_do_abraco
+  nome: Cromado Antes do Abraço
+  categoria: Qualidades cibernéticas
+  custo: [1, 3]
+  descricao: Começa com implantes instalados em vida. Eles fazem parte da forma do Abraço e não prendem Vontade.
+    O custo depende do porte dos implantes.
+- {id: registro_de_vivo, nome: Registro de Vivo, categoria: Qualidades cibernéticas, custo: 2, descricao: 'Os sistemas
+    ainda o reconhecem como vivo: documentos, contas e biometria antiga continuam valendo.'}
+- {id: interface_direta, nome: Interface Direta, categoria: Qualidades cibernéticas, custo: 2, descricao: Vantagem
+    em Hacking quando conectado à Rede por um implante ou cabo.}
+- {id: cyberdroid_abracado, nome: Cyberdroid Abraçado, categoria: Qualidades cibernéticas, custo: 5, requisito: Aprovação
+    do Mestre, descricao: 'Exige aprovação do Mestre. O personagem foi um cyberdroid antes do Abraço e pertence
+    ao clã de quem o Abraçou. Implantes nunca são expulsos, mente digital, conexão nata à Rede e memória perfeita;
+    em troca, pode ser hackeado, é atordoado por choque e PEM e as partes sintéticas só saram com reparo. Regras
+    completas no doc Cyberdroids.'}
+- id: convite_eterno
+  nome: Convite Eterno
+  categoria: Qualidade de clã
+  custo: 2
+  requisito: 'Clã: Casa Drakul'
+  de: [casa_drakul]
+  descricao: Um convite para entrar num lar vale para sempre, mesmo que o dono mude de ideia.
+- id: beleza_eterna
+  nome: Beleza Eterna
+  categoria: Qualidade de clã
+  custo: 2
+  requisito: 'Clã: Linhagem Karnstein'
+  de: [linhagem_karnstein]
+  descricao: Vantagem no primeiro teste social com qualquer pessoa.
+- id: rato_de_esgoto
+  nome: Rato de Esgoto
+  categoria: Qualidade de clã
+  custo: 2
+  requisito: 'Clã: Os Orlok'
+  de: [os_orlok]
+  descricao: Vantagem em Furtividade e Sobrevivência nos subterrâneos da cidade.
+- id: faro_de_cacador
+  nome: Faro de Caçador
+  categoria: Qualidade de clã
+  custo: 1
+  requisito: 'Clã: Os Vârcolac'
+  de: [os_varcolac]
+  descricao: Rastreia pelo cheiro, sem precisar de Disciplina.
+- id: livro_de_dividas
+  nome: Livro de Dívidas
+  categoria: Qualidade de clã
+  custo: 2
+  requisito: 'Clã: Casa Mammon'
+  de: [casa_mammon]
+  descricao: Sabe automaticamente quem lhe deve qualquer coisa, e quanto.
+- id: reflexo_falso
+  nome: Reflexo Falso
+  categoria: Qualidade de clã
+  custo: 3
+  requisito: 'Clã: Os Sem-Reflexo'
+  de: [os_sem_reflexo]
+  descricao: Aparece normal em câmeras mesmo sem Mimese. Espelhos ainda o mostram distorcido.
+- id: sono_vigilante
+  nome: Sono Vigilante
+  categoria: Qualidade de clã
+  custo: 2
+  requisito: 'Clã: Os Letárgicos'
+  de: [os_letargicos]
+  descricao: Durante o dia, percebe intrusos no sepulcro mesmo dormindo.
+- id: olhos_da_finh
+  nome: Olhos da FINH
+  categoria: Qualidade de coalizão
+  custo: 3
+  requisito: 'Coalizão: A Diretoria, Status 2+'
+  de: [a_diretoria]
+  descricao: Uma vez por noite, obtém ou apaga as imagens de câmeras de um distrito.
+- id: penitencia
+  nome: Penitência
+  categoria: Qualidade de coalizão
+  custo: 3
+  requisito: 'Coalizão: Ordem do Sétimo Selo, Status 2+'
+  de: [ordem_do_setimo_selo]
+  descricao: Ao cumprir uma penitência dada por um Confessor, com custo real para o personagem, remove 1 Mácula.
+- id: implante_ancorado
+  nome: Implante Ancorado
+  categoria: Qualidade de coalizão
+  custo: 3
+  requisito: 'Coalizão: A Ascensão, Status 2+'
+  de: [a_ascensao]
+  descricao: Um implante instalado depois do Abraço não prende ponto de Vontade. Pode ser comprada mais vezes, uma
+    por implante.
+- id: rede_de_republicas
+  nome: Rede de Repúblicas
+  categoria: Qualidade de coalizão
+  custo: 2
+  requisito: 'Coalizão: As Repúblicas, Status 2+'
+  de: [as_republicas]
+  descricao: Abrigo de uma noite em qualquer república da Orla e ajuda de companheiros numa emergência.
+- id: conversa_com_a_besta
+  nome: Conversa com a Besta
+  categoria: Qualidade de coalizão
+  custo: 3
+  requisito: 'Coalizão: A Raiz, Status 2+'
+  de: [a_raiz]
+  descricao: Vantagem nos testes contra a Besta e, uma vez por noite, pode sair de um frenesi por vontade própria.
+- id: sangue_da_lua
+  nome: Sangue da Lua
+  categoria: Qualidade de coalizão
+  custo: 3
+  requisito: 'Coalizão: As Filhas de Lilith, Status 2+'
+  de: [as_filhas_de_lilith]
+  descricao: Nas noites de lua cheia, Vantagem em Ocultismo e nos testes de Disciplina, e pode refazer um teste
+    contra a Besta por noite.
+- id: nome_na_rua
+  nome: Nome na Rua
+  categoria: Qualidade de coalizão
+  custo: 2
+  requisito: 'Coalizão: Os Avulsos, Status 2+'
+  de: [os_avulsos]
+  descricao: Vantagem em Malandragem para conseguir informação ou mercadoria na Feira e no submundo.
+- {id: cheiro_de_tumulo, nome: Cheiro de Túmulo, categoria: Defeitos físicos, custo: -1, descricao: Desvantagem
+    em testes sociais com mortais que cheguem perto.}
+- {id: estatura_baixa, nome: Estatura Baixa, categoria: Defeitos físicos, custo: -1, descricao: 'Menos de 1,50 m:
+    alcance e deslocamento menores.'}
+- {id: toque_frio, nome: Toque Frio, categoria: Defeitos físicos, custo: -1, descricao: 'A pele é gelada ao toque,
+    e qualquer contato denuncia que há algo errado.'}
+- {id: ferida_do_abraco, nome: Ferida do Abraço, categoria: Defeitos físicos, custo: -2, descricao: A ferida que
+    o matou faz parte da forma do Abraço e reabre toda noite. Sangra e precisa ser escondida.}
+- {id: mordida_infecciosa, nome: Mordida Infecciosa, categoria: Defeitos físicos, custo: -2, descricao: 'A mordida
+    pode infectar a vítima, a critério do Mestre.'}
+- {id: pele_cadaverica, nome: Pele Cadavérica, categoria: Defeitos físicos, custo: -2, descricao: 'Cor de morto
+    e nenhum calor: não passa por vivo sem maquiagem e dispara sensores térmicos.'}
+- {id: presas_permanentes, nome: Presas Permanentes, categoria: Defeitos físicos, custo: -2, descricao: 'As presas
+    não recolhem. Desvantagem em testes sociais com mortais, salvo Intimidação.'}
+- id: sede_constante
+  nome: Sede Constante
+  categoria: Defeitos físicos
+  custo: -2
+  requisito: Não Os Orlok
+  exceto: [os_orlok]
+  descricao: Desperta com +2 de Fome, não +1. Os Orlok não podem ter, porque já é a Perdição deles.
+- {id: sem_presas, nome: Sem Presas, categoria: Defeitos físicos, custo: -2, descricao: Precisa de uma lâmina ou
+    de uma agulha para se alimentar.}
+- {id: vulnerabilidade, nome: Vulnerabilidade, categoria: Defeitos físicos, custo: -2, descricao: 'Um material escolhido
+    (prata, ferro, cobre ou outro) causa dano agravado.'}
+- id: deformidade
+  nome: Deformidade
+  categoria: Defeitos físicos
+  custo: [-2, -3]
+  descricao: Um defeito físico visível. O efeito é combinado com o Mestre.
+- {id: cura_lenta, nome: Cura Lenta, categoria: Defeitos físicos, custo: -3, descricao: 'Regenera metade do normal,
+    inclusive no sepulcro.'}
+- {id: sono_pesado, nome: Sono Pesado, categoria: Defeitos mentais, custo: -1, descricao: 'Desvantagem para acordar
+    durante o dia, mesmo em perigo.'}
+- {id: pesadelos, nome: Pesadelos, categoria: Defeitos mentais, custo: -1, descricao: 'Depois de uma noite ruim,
+    Desvantagem no primeiro teste da noite seguinte.'}
+- {id: exclusao_de_presa, nome: Exclusão de Presa, categoria: Defeitos mentais, custo: -1, descricao: Recusa-se
+    a se alimentar de um tipo de pessoa. Fazer isso exige um teste de Virtude.}
+- {id: coracao_mole, nome: Coração Mole, categoria: Defeitos mentais, custo: -1, descricao: Evita causar dor. Ferir
+    alguém indefeso exige um teste de Virtude.}
+- {id: fobia, nome: Fobia, categoria: Defeitos mentais, custo: -2, descricao: 'Diante do objeto do medo, teste de
+    Virtude para não fugir.'}
+- id: mania_de_contar
+  nome: Mania de Contar
+  categoria: Defeitos mentais
+  custo: -2
+  requisito: Não Casa Mammon
+  exceto: [casa_mammon]
+  descricao: 'Como a Perdição da Casa Mammon: diante de grãos ou moedas espalhados, para e conta.'
+- {id: negacao, nome: Negação, categoria: Defeitos mentais, custo: -2, descricao: 'Não aceita que é vampiro e age
+    como se ainda estivesse vivo, o que ameaça a Máscara.'}
+- {id: sede_de_inocencia, nome: Sede de Inocência, categoria: Defeitos mentais, custo: -2, descricao: 'A inocência
+    desperta a fome: teste contra a Besta diante de alguém puro.'}
+- {id: vinganca, nome: Vingança, categoria: Defeitos mentais, custo: -2, descricao: Obcecado por vingar-se de alguém.
+    Abrir mão de uma chance exige um teste de Virtude.}
+- id: vicio
+  nome: Vício
+  categoria: Defeitos mentais
+  custo: [-2, -3]
+  descricao: Só se satisfaz com sangue misturado a uma substância. Sem ela, Desvantagem até se alimentar.
+- {id: culpa, nome: Culpa, categoria: Defeitos mentais, custo: -3, descricao: 'Alimentar-se de humanos exige um
+    teste de Virtude. Na falha, Desvantagem até o fim da noite.'}
+- {id: vontade_fraca, nome: Vontade Fraca, categoria: Defeitos mentais, custo: -3, descricao: 'A reserva de Vontade
+    é metade da VONTADE, e Domínio e Fascínio têm Vantagem contra ele.'}
+- {id: sem_registro, nome: Sem Registro, categoria: Defeitos sociais, custo: -1, descricao: 'Não existe nos sistemas
+    da cidade: não compra, não aluga e não viaja sem ajuda ou fraude.'}
+- id: reputacao_ruim
+  nome: Reputação Ruim
+  categoria: Defeitos sociais
+  custo: [-1, -2]
+  descricao: Desvantagem em testes sociais com quem conhece a sua fama.
+- id: segredo_sombrio
+  nome: Segredo Sombrio
+  categoria: Defeitos sociais
+  custo: [-1, -3]
+  descricao: Um segredo que, se vier à tona, pode destruí-lo.
+- id: divida
+  nome: Dívida
+  categoria: Defeitos sociais
+  custo: [-1, -3]
+  descricao: Deve um favor, de um neófito (1) a um ancião poderoso (3).
+- id: inimigo
+  nome: Inimigo
+  categoria: Defeitos sociais
+  custo: [-1, -5]
+  descricao: Alguém quer destruí-lo, de um rival (1) a um ancião ou uma coalizão (5).
+- {id: exilado, nome: Exilado, categoria: Defeitos sociais, custo: -2, descricao: Proibido de entrar numa região
+    da cidade.}
+- {id: cacado, nome: Caçado, categoria: Defeitos sociais, custo: -3, descricao: 'A Auditoria, um caçador ou uma
+    corporação está no seu rastro.'}
+- {id: presenca_sinistra, nome: Presença Sinistra, categoria: Defeitos sobrenaturais, custo: -1, descricao: Animais
+    e crianças fogem dele.}
+- {id: assombrado, nome: Assombrado, categoria: Defeitos sobrenaturais, custo: -2, descricao: Um fantasma o persegue
+    e atrapalha nas piores horas.}
+- {id: aura_marcada, nome: Aura Marcada, categoria: Defeitos sobrenaturais, custo: -2, descricao: 'Ler a Aura sempre
+    mostra a sua Mácula, por menor que seja.'}
+- {id: laco_preso, nome: Laço Preso, categoria: Defeitos sobrenaturais, custo: -3, descricao: Está sob um laço de
+    sangue com outro vampiro.}
+- {id: implante_morto, nome: Implante Morto, categoria: Defeitos cibernéticos, custo: -1, descricao: Um implante
+    parou no Abraço e não pode ser reativado. É visível e inútil.}
+- {id: rastreado, nome: Rastreado, categoria: Defeitos cibernéticos, custo: -2, descricao: Um implante corporativo
+    antigo ainda transmite a sua localização. Comum entre ex-profissionais de carreira.}
+- {id: rejeicao_violenta, nome: Rejeição Violenta, categoria: Defeitos cibernéticos, custo: -2, descricao: 'Manter
+    um implante depois do Abraço custa 2 pontos de Vontade, não 1.'}
+- id: brasao
+  nome: Brasão
+  categoria: Defeito de clã
+  custo: -2
+  requisito: 'Clã: Casa Drakul'
+  de: [casa_drakul]
+  descricao: Recusar um desafio público exige um teste de Virtude.
+- id: ciume
+  nome: Ciúme
+  categoria: Defeito de clã
+  custo: -2
+  requisito: 'Clã: Linhagem Karnstein'
+  de: [linhagem_karnstein]
+  descricao: Quando o Amado se aproxima de outra pessoa, teste contra a Besta.
+- id: putrefacao
+  nome: Putrefação
+  categoria: Defeito de clã
+  custo: -3
+  requisito: 'Clã: Os Orlok'
+  de: [os_orlok]
+  descricao: Todo dano agravado arranca um pedaço visível do corpo, que só volta no sepulcro.
+- id: lua_cheia
+  nome: Lua Cheia
+  categoria: Defeito de clã
+  custo: -2
+  requisito: 'Clã: Os Vârcolac'
+  de: [os_varcolac]
+  descricao: Desvantagem contra a Besta nas noites de lua cheia.
+- id: avareza_compulsiva
+  nome: Avareza Compulsiva
+  categoria: Defeito de clã
+  custo: -2
+  requisito: 'Clã: Casa Mammon'
+  de: [casa_mammon]
+  descricao: Gastar os próprios Recursos exige um teste de Virtude.
+- id: rosto_esquecido
+  nome: Rosto Esquecido
+  categoria: Defeito de clã
+  custo: -2
+  requisito: 'Clã: Os Sem-Reflexo'
+  de: [os_sem_reflexo]
+  descricao: Depois de uma Mimese longa, abandonar a identidade roubada exige um teste de Virtude.
+- id: torpor_longo
+  nome: Torpor Longo
+  categoria: Defeito de clã
+  custo: -2
+  requisito: 'Clã: Os Letárgicos'
+  de: [os_letargicos]
+  descricao: O torpor dura o dobro do tempo.
+- id: aliados
+  nome: Aliados
+  categoria: Antecedentes
+  custo: [1, 5]
+  descricao: 'Pessoas que ajudam o vampiro por amizade ou interesse. Nível 1: Um amigo com poucos recursos. Nível
+    5: Vários aliados poderosos.'
+- id: contatos
+  nome: Contatos
+  categoria: Antecedentes
+  custo: [1, 5]
+  descricao: 'Fontes de informação em áreas da cidade (polícia, mídia, corporações, submundo, Rede). Nível 1: Uma
+    área. Nível 5: Cinco áreas.'
+- id: fama
+  nome: Fama
+  categoria: Antecedentes
+  custo: [1, 5]
+  descricao: 'Reconhecimento entre os mortais. Dá Vantagem social com fãs e põe a Máscara em risco. Nível 1: Conhecido
+    num bairro. Nível 5: Celebridade da cidade.'
+- id: influencia
+  nome: Influência
+  categoria: Antecedentes
+  custo: [1, 5]
+  descricao: 'Poder sobre instituições humanas: a FINH, as polícias, a mídia. Nível 1: Um funcionário que faz favores.
+    Nível 5: Peso num Conselho Regional.'
+- id: lacaios
+  nome: Lacaios
+  categoria: Antecedentes
+  custo: [1, 5]
+  descricao: 'Servos leais, mortais ou ghouls, que cumprem ordens. Nível 1: Um servo. Nível 5: Uma pequena equipe
+    treinada.'
+- id: mentor
+  nome: Mentor
+  categoria: Antecedentes
+  custo: [1, 5]
+  descricao: 'Um vampiro mais velho que orienta e ensina. Cumpre o requisito de mentor para subir Disciplinas. Nível
+    1: Um neófito experiente. Nível 5: Um ancião da cúpula de uma coalizão.'
+- id: rebanho
+  nome: Rebanho
+  categoria: Antecedentes
+  custo: [1, 5]
+  descricao: 'Mortais de quem o vampiro se alimenta com segurança, uma vez por noite e sem teste de Caça (gole nos
+    níveis 1 e 2, refeição no 3 e 4, banquete no 5). Nível 1: Duas ou três pessoas. Nível 5: Uma pequena multidão
+    fiel.'
+- id: recursos
+  nome: Recursos
+  categoria: Antecedentes
+  custo: [1, 5]
+  descricao: 'Riqueza de um tipo definido pelo jogador: Créditos corporativos, caixa e estoque do submundo, ou dados
+    e informação. Nível 1: Vive de bicos. Nível 5: Riqueza de arcologia.'
+- id: refugio
+  nome: Refúgio
+  categoria: Antecedentes
+  custo: [1, 5]
+  descricao: 'O quão seguro, escondido e confortável é o sepulcro. Nível 1: Um buraco seguro. Nível 5: Uma fortaleza
+    com segurança própria.'
+- {id: perdicao_terra_natal_e_limiar, nome: Terra Natal e Limiar, categoria: Perdição, descricao: 'Sem terra natal
+    no sepulcro, não recupera vida; não entra num lar sem convite. Defeito fixo do clã: não dá pontos e não pode
+    ser removido. Texto completo no documento dos clãs.'}
+- {id: perdicao_anagrama_e_obsessao, nome: Anagrama e Obsessão, categoria: Perdição, descricao: 'Só usa nomes feitos
+    com as letras do nome verdadeiro; prende-se a um Amado. Defeito fixo do clã: não dá pontos e não pode ser removido.
+    Texto completo no documento dos clãs.'}
+- {id: perdicao_fome_sem_fundo_e_rosto_da_morte, nome: Fome Sem Fundo e Rosto da Morte, categoria: Perdição, descricao: 'Precisa
+    do dobro de sangue; aparência monstruosa. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto
+    completo no documento dos clãs.'}
+- {id: perdicao_sangue_quente, nome: Sangue Quente, categoria: Perdição, descricao: 'Desvantagem contra a Besta
+    quando provocado. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto completo no documento dos
+    clãs.'}
+- {id: perdicao_mania_de_contar, nome: Mania de Contar, categoria: Perdição, descricao: 'Para e conta grãos, moedas
+    e dados; não dá nada de graça. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto completo no
+    documento dos clãs.'}
+- {id: perdicao_sem_reflexo, nome: Sem Reflexo, categoria: Perdição, descricao: 'Aparece distorcido em câmeras e
+    espelhos; não tem identidade. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto completo no
+    documento dos clãs.'}
+- {id: perdicao_sono_profundo, nome: Sono Profundo, categoria: Perdição, descricao: 'Desvantagem para acordar; torpor
+    longo quando a cabeça chega a 0. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto completo
+    no documento dos clãs.'}
+poderes:
+- id: dominio
+  nome: Domínio
+  tipo: Exclusiva
+  pericia: intimidacao
+  niveis:
+  - {nivel: 1, nome: Olhar de Comando, energia: 4, efeito: 'Uma ordem de uma palavra a quem encara o vampiro ("Pare",
+      "Fuja", "Durma"). Dura um turno por grau de sucesso.'}
+  - {nivel: 2, nome: Sugestão, energia: 6, efeito: 'Uma ordem complexa que o alvo cumpre até o fim da cena, achando
+      que a ideia foi dele.'}
+  - {nivel: 3, nome: Esquecimento, energia: 8, efeito: 'Apaga ou reescreve até 1 hora de memória recente do alvo.
+      Com Sucesso Excepcional, até uma noite.'}
+  - nivel: 4
+    nome: Voz Corporativa
+    energia: 10
+    efeito: Usa os níveis 1 a 3 por chamada, vídeo ou áudio ao vivo, sem contato visual. Gravações não funcionam.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Cativeiro da Mente
+    energia: 12
+    efeito: Implanta uma ordem permanente ou toma o controle total do alvo por uma noite. Custa também 1 ponto de
+      Vontade.
+    contadores: {fome: 1, vontade: -1}
+  de: [casa_drakul]
+  exclusivo: true
+- id: fascinio
+  nome: Fascínio
+  tipo: Exclusiva
+  pericia: seducao
+  niveis:
+  - {nivel: 1, nome: Centro das Atenções, energia: 4, efeito: O vampiro vira o foco do ambiente. Testes sociais
+      com quem está presente têm Vantagem até o fim da cena. Não há resistência.}
+  - {nivel: 2, nome: Olhar Apaixonado, energia: 6, efeito: 'Um alvo passa a desejar o vampiro: não o ataca e tenta
+      agradá-lo até o fim da cena.'}
+  - {nivel: 3, nome: Transmissão, energia: 8, efeito: 'Os níveis 1 e 2 alcançam quem assiste ao vampiro ao vivo,
+      por stream, feed ou braindance. O grau de sucesso define o tamanho do público afetado.'}
+  - nivel: 4
+    nome: Majestade do Desejo
+    energia: 10
+    efeito: Ninguém consegue agir com hostilidade contra o vampiro sem passar num teste de VONTADE com Desvantagem.
+      Dura a cena.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Amado Eterno
+    energia: 12
+    efeito: Cria devoção permanente num alvo, como um Laço de Sangue sem sangue. Prende 1 ponto de Vontade enquanto
+      durar.
+    contadores: {fome: 1}
+  de: [linhagem_karnstein]
+  exclusivo: true
+- id: sonho
+  nome: Sonho
+  tipo: Exclusiva
+  pericia: atuacao
+  niveis:
+  - {nivel: 1, nome: Sussurro Noturno, energia: 4, efeito: 'Envia ao sonho do alvo uma imagem, uma voz ou uma mensagem
+      curta. O alvo lembra dela ao acordar.'}
+  - {nivel: 2, nome: Ler o Sonho, energia: 6, efeito: 'Vê os sonhos, medos e desejos do alvo. Cada grau de sucesso
+      responde a uma pergunta do jogador.'}
+  - {nivel: 3, nome: Pesadelo ou Delírio, energia: 8, efeito: 'Molda o sonho. Num pesadelo, o alvo acorda sem Energia
+      e com Desvantagem por uma noite. Num delírio, acorda com Vantagem e mais apegado ao vampiro.'}
+  - nivel: 4
+    nome: Braindance Vivo
+    energia: 10
+    efeito: Altera uma gravação de braindance. Quem assistir depois sofre o efeito do nível 3 ou recebe uma sugestão
+      simples.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Banquete Onírico
+    energia: 12
+    efeito: Alimenta-se do alvo pelo sonho, a qualquer distância. O alvo acorda fraco e sem sangue, e o vampiro
+      sacia a fome. Uma vez por noite. Custa também 1 ponto de Vontade.
+    contadores: {fome: 1, vontade: -1}
+  de: [linhagem_karnstein]
+  exclusivo: true
+- id: forma_do_gato
+  nome: Forma do Gato
+  tipo: Exclusiva
+  pericia: acrobacia
+  niveis:
+  - {nivel: 1, nome: Olhos de Gato, energia: 4, efeito: Vê no escuro e sempre cai em pé. Vantagem em Percepção à
+      noite e nenhum dano por quedas de até 10 m. Dura a noite.}
+  - {nivel: 2, nome: Garras e Silêncio, energia: 6, efeito: 'Garras retráteis (arma leve) e passos sem som: Vantagem
+      em Furtividade até o fim da cena.'}
+  - {nivel: 3, nome: Gato Negro, energia: 8, efeito: 'Vira um gato doméstico negro. Mantém a mente, mas não fala
+      nem usa outras Disciplinas. Sistemas de reconhecimento humano não o identificam.'}
+  - nivel: 4
+    nome: A Grande Fera
+    energia: 10
+    efeito: Vira um felino negro do tamanho de uma pantera. Vantagem em Combate e Atletismo, e as garras viram arma
+      pesada.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Sete Vidas
+    energia: 12
+    efeito: Quando um golpe destruiria o vampiro, ele se desfaz em gato e foge, com a cabeça e o tronco em 1 ponto
+      de vida. Uma vez por noite. Custa também 1 ponto de Vontade.
+    contadores: {fome: 1, vontade: -1}
+  de: [linhagem_karnstein]
+  exclusivo: true
+- id: praga
+  nome: Praga
+  tipo: Exclusiva
+  pericia: medicina
+  niveis:
+  - {nivel: 1, nome: Hálito de Túmulo, energia: 4, efeito: Um sopro de podridão. Quem está a até 3 m tem Desvantagem
+      em ações físicas por um turno por grau de sucesso.}
+  - {nivel: 2, nome: Mordida Infecta, energia: 6, efeito: A próxima mordida ou toque transmite uma doença. O alvo
+      perde pontos de vida do tronco a cada hora até ser tratado com Medicina.}
+  - {nivel: 3, nome: Nanovírus, energia: 8, efeito: 'Pelo toque, infecta implantes e aparelhos do alvo. Eles falham
+      até o fim da cena ou até serem limpos com Cibernética.'}
+  - nivel: 4
+    nome: Portador
+    energia: 10
+    efeito: A doença passa de pessoa para pessoa por contato durante uma noite. Cada infectado contamina outros.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Peste Negra
+    energia: 12
+    efeito: Uma epidemia toma um quarteirão inteiro. O Orlok sabe onde cada infectado está enquanto a doença durar.
+      Custa também 1 ponto de Vontade.
+    contadores: {fome: 1, vontade: -1}
+  de: [os_orlok]
+  exclusivo: true
+- id: enxame
+  nome: Enxame
+  tipo: Exclusiva
+  pericia: adestramento
+  niveis:
+  - {nivel: 1, nome: Olhos dos Ratos, energia: 4, efeito: 'Vê e ouve através de um rato, inseto ou nanodrone próximo.'}
+  - {nivel: 2, nome: Chamado da Praga, energia: 6, efeito: Convoca um enxame que obedece ordens simples até o fim
+      da cena. Quem está dentro dele tem Desvantagem em tudo.}
+  - {nivel: 3, nome: Colmeia, energia: 8, efeito: 'Assume o controle de nanodrones e drones de enxame, inclusive
+      industriais e de segurança, até o fim da cena.'}
+  - nivel: 4
+    nome: Corpo de Enxame
+    energia: 10
+    efeito: Desfaz-se em ratos ou insetos. Passa por frestas e só sofre dano de fogo e de ataques em área. Não usa
+      outras Disciplinas nessa forma.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Rei dos Esgotos
+    energia: 12
+    efeito: Todo verme e nanodrone de um distrito obedece ao Orlok por uma noite, e ele percebe através de todos
+      ao mesmo tempo. Custa também 1 ponto de Vontade.
+    contadores: {fome: 1, vontade: -1}
+  de: [os_orlok]
+  exclusivo: true
+- id: furia
+  nome: Fúria
+  tipo: Exclusiva
+  pericia: combate
+  niveis:
+  - {nivel: 1, nome: Sangue Quente, energia: 4, efeito: Golpes desarmados contam como arma média e testes de força
+      bruta têm Vantagem até o fim da cena.}
+  - {nivel: 2, nome: Punho de Aço, energia: 6, efeito: Os ataques ignoram 300 pontos de Resistência da armadura
+      e arrombam portas comuns com um golpe.}
+  - {nivel: 3, nome: Ira Canalizada, energia: 8, efeito: 'Frenesi controlado até o fim da cena: Vantagem em Combate
+      e imunidade a dor e Intimidação. Parar antes exige um teste de Virtude.'}
+  - nivel: 4
+    nome: Tremor
+    energia: 10
+    efeito: Um golpe no chão ou numa estrutura derruba todos a até 5 m (teste de Atletismo para ficar de pé) ou
+      abre uma parede.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Cólera do Lobo
+    energia: 12
+    efeito: Até o fim da cena, os ataques causam dano agravado e o Vârcolac ganha um ataque extra por turno, sem
+      custo de Energia. Custa também 1 ponto de Vontade.
+    contadores: {fome: 1, vontade: -1}
+  de: [os_varcolac]
+  exclusivo: true
+- id: pacto
+  nome: Pacto
+  tipo: Exclusiva
+  pericia: politica
+  niveis:
+  - {nivel: 1, nome: Palavra Empenhada, energia: 4, efeito: Sabe se alguém pretende cumprir a promessa que está
+      fazendo.}
+  - {nivel: 2, nome: Contrato de Sangue, energia: 6, efeito: Sela um acordo com uma gota de sangue das duas partes.
+      Quem o quebrar sofre dor intensa e Desvantagem em tudo por uma noite.}
+  - {nivel: 3, nome: Cobrança, energia: 8, efeito: 'Sabe onde está qualquer pessoa que lhe deva um Contrato de Sangue.
+      Pode cobrá-la à distância: o devedor cumpre ou passa num teste de VONTADE.'}
+  - nivel: 4
+    nome: Herança
+    energia: 10
+    efeito: 'Transfere uma dívida ou um contrato para outra pessoa ligada ao devedor: um herdeiro, um sócio, uma
+      corporação.'
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Contrato Eterno
+    energia: 12
+    efeito: Um pacto que nem a morte quebra. Quem o violar sofre dano agravado no tronco a cada noite até cumprir
+      ou ser destruído. Prende 1 ponto de Vontade enquanto durar.
+    contadores: {fome: 1}
+  de: [casa_mammon]
+  exclusivo: true
+- id: necromancia
+  nome: Necromancia
+  tipo: Exclusiva
+  pericia: ocultismo
+  niveis:
+  - {nivel: 1, nome: Ver os Mortos, energia: 4, efeito: 'Percebe fantasmas e ecos digitais, como perfis de mortos
+      ainda ativos na Rede, até o fim da cena.'}
+  - {nivel: 2, nome: Conversa com os Mortos, energia: 6, efeito: Interroga um fantasma ou um backup de personalidade.
+      Uma pergunta por grau de sucesso.}
+  - {nivel: 3, nome: Invocação, energia: 8, efeito: 'Chama um fantasma pelo nome, por um objeto dele ou por um arquivo
+      seu.'}
+  - nivel: 4
+    nome: Possessão Fantasma
+    energia: 10
+    efeito: Põe um fantasma dentro de um cadáver, de um drone ou de um sistema por uma cena.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Cofre de Almas
+    energia: 12
+    efeito: Prende um fantasma num objeto ou servidor, obrigado a servir ao vampiro. Prende 1 ponto de Vontade enquanto
+      durar.
+    contadores: {fome: 1}
+  de: [casa_mammon]
+  exclusivo: true
+- id: avaliacao
+  nome: Avaliação
+  tipo: Exclusiva
+  pericia: malandragem
+  niveis:
+  - {nivel: 1, nome: Olho do Avaliador, energia: 4, efeito: 'Sabe o valor e a autenticidade de um objeto, de um
+      implante ou de um pacote de dados.'}
+  - {nivel: 2, nome: O Preço de Cada Um, energia: 6, efeito: Descobre o que um alvo mais deseja. Vantagem em Persuasão
+      e Política com ele até o fim da cena.}
+  - {nivel: 3, nome: Livro-Razão, energia: 8, efeito: 'Com um aperto de mão, sabe a fortuna, as dívidas e os bens
+      de alguém.'}
+  - nivel: 4
+    nome: Ponto Fraco
+    energia: 10
+    efeito: Descobre o maior vício, segredo ou medo do alvo. Vantagem em Intimidação com ele até o fim da noite.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Todo Mundo Tem um Preço
+    energia: 12
+    efeito: Faz uma oferta que o alvo só recusa passando num teste de VONTADE com Desvantagem. Custa também 1 ponto
+      de Vontade.
+    contadores: {fome: 1, vontade: -1}
+  de: [casa_mammon]
+  exclusivo: true
+- id: mimese
+  nome: Mimese
+  tipo: Exclusiva
+  pericia: atuacao
+  niveis:
+  - {nivel: 1, nome: Voz Roubada, energia: 4, efeito: 'Imita perfeitamente a voz de quem bebeu, até o fim da cena.'}
+  - {nivel: 2, nome: Rosto Roubado, energia: 6, efeito: 'Assume o rosto e o corpo de quem bebeu, até o fim da noite.'}
+  - {nivel: 3, nome: Biometria Roubada, energia: 8, efeito: 'Digitais, retina e padrão de voz passam por scanners
+      de segurança.'}
+  - nivel: 4
+    nome: Vida Roubada
+    energia: 10
+    efeito: Mantém a Mimese por dias sem renovar e imita os trejeitos. Pessoas íntimas só desconfiam com Sucesso
+      Excepcional em Percepção.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Duplo
+    energia: 12
+    efeito: Toma a identidade inteira do alvo, e ele fica com o rosto borrado do vampiro até a Mimese acabar. Custa
+      também 1 ponto de Vontade.
+    contadores: {fome: 1, vontade: -1}
+  de: [os_sem_reflexo]
+  exclusivo: true
+- id: eco
+  nome: Eco
+  tipo: Exclusiva
+  pericia: investigacao
+  niveis:
+  - {nivel: 1, nome: Gosto da Verdade, energia: 4, efeito: Sabe a emoção dominante do alvo e se ele mentiu na última
+      hora.}
+  - {nivel: 2, nome: Lembrança Recente, energia: 6, efeito: Vê a última hora de memória do alvo.}
+  - {nivel: 3, nome: Memória Profunda, energia: 8, efeito: 'Busca uma memória específica: uma senha, um rosto, um
+      segredo.'}
+  - nivel: 4
+    nome: Eco Residual
+    energia: 10
+    efeito: Lê memórias em sangue seco ou numa amostra de até uma semana, mesmo de alguém que já morreu.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Vida Inteira
+    energia: 12
+    efeito: Absorve as memórias do alvo e usa uma perícia dele, com o valor dele, até o fim da noite. Custa também
+      1 ponto de Vontade.
+    contadores: {fome: 1, vontade: -1}
+  de: [os_sem_reflexo]
+  exclusivo: true
+- id: projecao
+  nome: Projeção
+  tipo: Exclusiva
+  pericia: hacking
+  niveis:
+  - {nivel: 1, nome: Olhar Ausente, energia: 4, efeito: 'Os sentidos saem do corpo e viajam até 100 m, atravessando
+      paredes.'}
+  - {nivel: 2, nome: Mente na Rede, energia: 6, efeito: 'Entra na Rede por qualquer conexão perto do corpo e navega
+      como um netrunner, sem interface.'}
+  - {nivel: 3, nome: Habitar a Máquina, energia: 8, efeito: 'Controla um aparelho, drone ou IA simples conectado
+      à Rede, até o fim da cena.'}
+  - nivel: 4
+    nome: Sonho Compartilhado
+    energia: 10
+    efeito: Entra no sonho de quem dorme e conversa com ele, ou reúne várias mentes adormecidas num mesmo sonho.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Avatar
+    energia: 12
+    efeito: A mente age a qualquer distância, até durante o dia enquanto o corpo dorme, e usa pela Rede só Disciplinas
+      mentais, sem efeito físico. Enquanto isso, o corpo fica em transe e indefeso. Custa também 1 ponto de Vontade.
+    contadores: {fome: 1, vontade: -1}
+  de: [os_letargicos]
+  exclusivo: true
+- id: laco_de_sangue
+  nome: Laço de Sangue
+  tipo: Exclusiva
+  pericia: conviccao
+  niveis:
+  - {nivel: 1, nome: Gosto do Mestre, energia: 4, efeito: Sabe onde o servo está e se ele mentiu desde a última
+      noite.}
+  - {nivel: 2, nome: Servo Fiel, energia: 6, efeito: 'O servo tem Vantagem em todo teste para cumprir uma ordem
+      do vampiro, até o fim da noite.'}
+  - {nivel: 3, nome: Elo Sensorial, energia: 8, efeito: 'Vê e ouve pelo servo, a qualquer distância, até o fim da
+      cena.'}
+  - nivel: 4
+    nome: Rede de Servos
+    energia: 10
+    efeito: Dá ordens mentais a todos os servos ao mesmo tempo, a qualquer distância.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Marionete
+    energia: 12
+    efeito: Controla o corpo de um servo diretamente e usa as próprias perícias através dele, até o fim da noite.
+      Custa também 1 ponto de Vontade.
+    contadores: {fome: 1, vontade: -1}
+  de: [os_letargicos]
+  exclusivo: true
+- id: metamorfose
+  nome: Metamorfose
+  tipo: Compartilhada
+  pericia: atletismo
+  niveis:
+  - {nivel: 1, nome: Sentidos da Fera, energia: 4, efeito: 'Faro e audição de lobo: Vantagem em Percepção e para
+      rastrear, até o fim da cena.'}
+  - {nivel: 2, nome: Garras e Presas, energia: 6, efeito: 'Garras e presas que contam como arma média, até o fim
+      da cena.'}
+  - {nivel: 3, nome: Forma Menor, energia: 8, efeito: 'Drakul: vira morcego ou lobo. Vârcolac: vira lobo. Mantém
+      a mente, mas não fala.'}
+  - nivel: 4
+    nome: Forma de Guerra
+    energia: 10
+    efeito: 'Drakul: uma criatura alada e monstruosa. Vârcolac: o lobisomem, metade homem e metade lobo. Vantagem
+      em Combate e Atletismo, e as garras viram arma pesada.'
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Névoa ou Lua de Sangue
+    energia: 12
+    efeito: 'Drakul: vira névoa, imune a dano físico comum (fogo, sol e UV ainda ferem), e passa por qualquer fresta.
+      Vârcolac: na Forma de Guerra, regenera os pontos de vida de um membro por turno. Dura a cena e custa também
+      1 ponto de Vontade.'
+    contadores: {fome: 1}
+  de: [casa_drakul, os_varcolac]
+  exclusivo: true
+- id: ofuscacao
+  nome: Ofuscação
+  tipo: Comum
+  pericia: furtividade
+  niveis:
+  - {nivel: 1, nome: Silêncio, energia: 4, efeito: Passos e movimentos não fazem som. Vantagem em Furtividade até
+      o fim da cena.}
+  - {nivel: 2, nome: Rosto na Multidão, energia: 6, efeito: 'Ninguém presta atenção no vampiro nem lembra do seu
+      rosto, enquanto ele não chamar atenção.'}
+  - {nivel: 3, nome: Ponto Cego, energia: 8, efeito: 'Câmeras, sensores e drones não registram o vampiro até o fim
+      da cena. Para os Sem-Reflexo, isso também suspende a Perdição.'}
+  - nivel: 4
+    nome: Invisível
+    energia: 10
+    efeito: Some até para quem está olhando diretamente para ele.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Véu Coletivo
+    energia: 12
+    efeito: Estende o nível 4 a um grupo de pessoas igual à VONTADE do vampiro. Custa também 1 ponto de Vontade.
+    contadores: {fome: 1, vontade: -1}
+  de: [os_orlok, os_sem_reflexo]
+- id: auspicio
+  nome: Auspício
+  tipo: Comum
+  pericia: percepcao
+  niveis:
+  - {nivel: 1, nome: Sentidos Aguçados, energia: 4, efeito: Vantagem em Percepção até o fim da cena.}
+  - {nivel: 2, nome: Ler a Aura, energia: 6, efeito: 'Vê as emoções de alguém, se é vampiro e se carrega muita Mácula.'}
+  - {nivel: 3, nome: Toque Psicométrico, energia: 8, efeito: 'Ao tocar um objeto ou lugar, vê as últimas emoções
+      fortes ligadas a ele.'}
+  - nivel: 4
+    nome: Mente Aberta
+    energia: 10
+    efeito: Lê os pensamentos superficiais de um alvo, que resiste com um teste de VONTADE.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Presságio
+    energia: 12
+    efeito: 'Tem uma visão do futuro próximo: o Mestre revela um perigo ou uma oportunidade da noite. Custa também
+      1 ponto de Vontade.'
+    contadores: {fome: 1, vontade: -1}
+  de: [os_letargicos]
+- id: celeridade
+  nome: Celeridade
+  tipo: Comum
+  pericia: iniciativa
+  niveis:
+  - {nivel: 1, nome: Reflexos, energia: 4, efeito: Vantagem em Iniciativa e Esquiva até o fim da cena.}
+  - {nivel: 2, nome: Passo Rápido, energia: 6, efeito: Move o dobro da distância num turno.}
+  - {nivel: 3, nome: Surto de Energia, energia: 8, efeito: 'Recupera de novo a sua Recuperação de Energia neste
+      turno, sem passar da Energia máxima.'}
+  - nivel: 4
+    nome: Borrão
+    energia: 10
+    efeito: 'Olhos e câmeras veem só um borrão: ataques à distância contra ele têm Desvantagem até o fim da cena.'
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Tempo Parado
+    energia: 12
+    efeito: Recupera duas vezes a sua Recuperação de Energia neste turno, sem passar da Energia máxima. Custa também
+      1 ponto de Vontade.
+    contadores: {fome: 1, vontade: -1}
+  de: [os_varcolac]
+- id: senhor_das_bestas
+  nome: Senhor das Bestas
+  tipo: Comum
+  pericia: adestramento
+  niveis:
+  - {nivel: 1, nome: Voz das Feras, energia: 4, efeito: Conversa com animais e entende sinais de drones autônomos.}
+  - {nivel: 2, nome: Chamado, energia: 6, efeito: 'Convoca os animais ou drones domésticos da área, que obedecem
+      ordens simples até o fim da cena.'}
+  - {nivel: 3, nome: Olhos Emprestados, energia: 8, efeito: Vê e age através de um animal ou drone autônomo.}
+  - nivel: 4
+    nome: Matilha
+    energia: 10
+    efeito: 'Comanda um grupo inteiro: uma alcateia, um bando de aves ou uma frota de drones de segurança, até o
+      fim da cena.'
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Senhor da Noite
+    energia: 12
+    efeito: Animais e drones autônomos de um distrito obedecem ao vampiro por uma noite. Custa também 1 ponto de
+      Vontade.
+    contadores: {fome: 1, vontade: -1}
+  de: [casa_drakul]
+- id: potencia
+  nome: Potência
+  tipo: Comum
+  pericia: atletismo
+  niveis:
+  - {nivel: 1, nome: Força Maior, energia: 4, efeito: Vantagem em testes de força e carga dobrada até o fim da cena.}
+  - {nivel: 2, nome: Golpe Pesado, energia: 6, efeito: Golpes desarmados contam como arma pesada até o fim da cena.}
+  - {nivel: 3, nome: Salto, energia: 8, efeito: Salta até 10 m de altura ou 20 m de distância.}
+  - nivel: 4
+    nome: Demolição
+    energia: 10
+    efeito: Arromba portas blindadas e paredes, e levanta um carro.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: Titã
+    energia: 12
+    efeito: Até o fim da cena, a carga fica 5 vezes maior e os golpes causam dano agravado. Custa também 1 ponto
+      de Vontade.
+    contadores: {fome: 1, vontade: -1}
+- id: resiliencia
+  nome: Resiliência
+  tipo: Comum
+  pericia: conviccao
+  niveis:
+  - {nivel: 1, nome: Pele Fria, energia: 4, efeito: 'Ignora dor: sem penalidades por ferimentos até o fim da cena.'}
+  - {nivel: 2, nome: Carne Densa, energia: 6, efeito: 'Reduz o dano de cada golpe em VIGOR × 20, até o fim da cena.
+      Soma-se à armadura.'}
+  - {nivel: 3, nome: Encarar o Fogo, energia: 8, efeito: Reduz pela metade o dano de fogo e de sol neste turno.}
+  - nivel: 4
+    nome: Inabalável
+    energia: 10
+    efeito: Um membro com 0 pontos de vida continua funcionando até o fim da cena.
+    contadores: {fome: 1}
+  - nivel: 5
+    nome: O Morto que Não Cai
+    energia: 12
+    efeito: 'Até o fim da cena, nenhum dano vira dano agravado, nem o de fogo, sol e UV: esse dano continua, mas
+      como dano comum. Custa também 1 ponto de Vontade.'
+    contadores: {fome: 1, vontade: -1}
+itens:
+- {id: presas, nome: Presas, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 1, tipo_dano: perfurante,
+  mp_minimo: 1, energia: 10, alcance_m: 1.5, peso_kg: 0, descricao: Arma natural do vampiro. Morder um alvo contido
+    permite se alimentar.}
+- {id: faca_ou_canivete, nome: Faca ou canivete, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 1, tipo_dano: cortante,
+  mp_minimo: 1, energia: 10, alcance_m: 1.5, peso_kg: 0.25, raridade: Comum, preco: 554, descricao: Fácil de esconder.}
+- {id: soco_ingles, nome: Soco-inglês, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 1, tipo_dano: impacto,
+  mp_minimo: 1, energia: 10, alcance_m: 1.5, peso_kg: 0.2, raridade: Comum, preco: 314, descricao: Aparar com ele
+    não tem a Desvantagem de estar desarmado.}
+- {id: estaca_de_madeira, nome: Estaca de madeira, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 1,
+  tipo_dano: perfurante, mp_minimo: 1, energia: 10, alcance_m: 1.5, peso_kg: 0.5, raridade: Comum, preco: 70.5,
+  descricao: 'No tronco de um vampiro, com Sucesso Excepcional ou Crítico, paralisa até ser removida.'}
+- {id: adaga, nome: Adaga, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 1, tipo_dano: perfurante,
+  mp_minimo: 1, energia: 10, alcance_m: 1.5, peso_kg: 0.3, raridade: Comum, preco: 1092, descricao: Fácil de esconder.
+    Vantagem para atacar um alvo contido ou surpreso.}
+- {id: punhal_de_prata, nome: Punhal de prata, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 1, tipo_dano: perfurante,
+  mp_minimo: 1, energia: 10, alcance_m: 1.5, peso_kg: 0.3, raridade: Raro, preco: 24869, descricao: 'Contra vampiros,
+    não sofre a redução à metade da perfuração.'}
+- {id: facao, nome: Facão, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: cortante, mp_minimo: 2,
+  energia: 10, alcance_m: 1.5, peso_kg: 1, raridade: Comum, preco: 1308}
+- {id: bastao_retratil, nome: Bastão retrátil, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
+  mp_minimo: 2, energia: 10, alcance_m: 1.5, peso_kg: 0.8, raridade: Comum, preco: 2018, descricao: Fácil de esconder.}
+- {id: bastao_de_choque, nome: Bastão de choque, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
+  mp_minimo: 2, energia: 10, alcance_m: 1.5, peso_kg: 1, raridade: Incomum, preco: 8274, descricao: 'Com Sucesso
+    ou mais, um alvo vivo perde o próximo turno se falhar num teste de VIGOR. Os implantes de qualquer alvo falham
+    por 1 turno. Não atordoa vampiros, salvo cyberdroids Abraçados.'}
+- {id: lamina_monofilamento, nome: Lâmina monofilamento, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2,
+  tipo_dano: cortante, mp_minimo: 2, energia: 10, alcance_m: 1.5, peso_kg: 0.3, raridade: Ilegal, preco: 44834,
+  descricao: Ignora 300 pontos de Resistência da armadura.}
+- {id: garra_de_combate, nome: Garra de combate, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: cortante,
+  mp_minimo: 2, energia: 10, alcance_m: 1.5, peso_kg: 0.6, raridade: Incomum, preco: 4861, descricao: 'Luva com
+    lâminas: deixa a mão livre para agarrar e segurar.'}
+- {id: porrete, nome: Porrete, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
+  mp_minimo: 2, energia: 10, alcance_m: 1.5, peso_kg: 1, raridade: Comum, preco: 147, descricao: Arma improvisada.}
+- {id: nunchaku, nome: Nunchaku, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
+  mp_minimo: 2, energia: 10, alcance_m: 1.5, peso_kg: 0.5, raridade: Incomum, preco: 2628, descricao: 'Com Sucesso
+    Excepcional ou Crítico, desarma o alvo.'}
+- {id: espada_curta, nome: Espada curta, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: cortante,
+  mp_minimo: 2, energia: 10, alcance_m: 1.5, peso_kg: 1, raridade: Incomum, preco: 5634}
+- {id: bastao_longo, nome: Bastão longo, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
+  mp_minimo: 2, energia: 10, alcance_m: 1.5, peso_kg: 1.8, raridade: Comum, preco: 934, descricao: Duas mãos. Alcance
+    de 3 m. Vantagem para Aparar.}
+- {id: bastao_mortal, nome: Bastão mortal, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
+  mp_minimo: 2, energia: 10, alcance_m: 1.5, peso_kg: 1, raridade: Ilegal, preco: 36417, descricao: 'Versão letal
+    do bastão de choque. Com Sucesso ou mais, um alvo vivo sofre +300 de dano e cai inconsciente se falhar num teste
+    de VIGOR; com Crítico, tem parada cardíaca e morre em 3 turnos sem Medicina. Os implantes de qualquer alvo falham
+    por 2 turnos. Num vampiro, só o dano de Impacto, salvo cyberdroids Abraçados, que ficam atordoados.'}
+- {id: katana, nome: Katana, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: cortante,
+  mp_minimo: 4, energia: 10, alcance_m: 1.5, peso_kg: 1.2, raridade: Incomum, preco: 14120}
+- {id: taco_ou_cano, nome: Taco ou cano, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: impacto,
+  mp_minimo: 4, energia: 10, alcance_m: 1.5, peso_kg: 1.5, raridade: Comum, preco: 183, descricao: 'Arma improvisada,
+    encontrada em qualquer lugar.'}
+- {id: machado, nome: Machado, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: cortante,
+  mp_minimo: 4, energia: 10, alcance_m: 1.5, peso_kg: 2, raridade: Comum, preco: 2287}
+- {id: lamina_termica, nome: Lâmina térmica, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: fogo,
+  mp_minimo: 4, energia: 10, alcance_m: 1.5, peso_kg: 1.5, raridade: Ilegal, preco: 73820, descricao: Agravado contra
+    vampiros e provoca Pavor. A arma favorita da Auditoria e dos caçadores.}
+- {id: sabre, nome: Sabre, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: cortante, mp_minimo: 4,
+  energia: 10, alcance_m: 1.5, peso_kg: 1.3, raridade: Incomum, preco: 11755, descricao: Vantagem para Aparar armas
+    brancas.}
+- {id: maca, nome: Maça, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: impacto, mp_minimo: 4,
+  energia: 10, alcance_m: 1.5, peso_kg: 2.5, raridade: Comum, preco: 4145, descricao: Ignora 100 pontos de Resistência
+    a Impacto.}
+- {id: lanca, nome: Lança, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: perfurante,
+  mp_minimo: 4, energia: 10, alcance_m: 1.5, peso_kg: 2, raridade: Comum, preco: 3370, descricao: Duas mãos. Alcance
+    de 3 m.}
+- {id: chicote_monofilamento, nome: Chicote monofilamento, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4,
+  tipo_dano: cortante, mp_minimo: 4, energia: 10, alcance_m: 1.5, peso_kg: 0.4, raridade: Ilegal, preco: 92026,
+  descricao: 'Alcance de 4 m. Ignora 300 pontos de Resistência. Com Falha Catastrófica, atinge o próprio usuário.'}
+- {id: bastao_de_densidade_variavel, nome: Bastão de densidade variável, tipo: arma, categoria: Branca, pericia: combate,
+  mod_dano: 4, tipo_dano: impacto, mp_minimo: 4, energia: 10, alcance_m: 1.5, peso_kg: 1, raridade: Raro, preco: 100448,
+  descricao: 'Muda de densidade a cada ataque: Leve (Mod 2), Média (Mod 4) ou Densa (Mod 6). O MP mínimo é o do
+    Mod escolhido.'}
+- {id: marreta, nome: Marreta, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 6, tipo_dano: impacto,
+  mp_minimo: 6, energia: 10, alcance_m: 1.5, peso_kg: 6, raridade: Comum, preco: 2874, descricao: Duas mãos.}
+- {id: machado_de_incendio, nome: Machado de incêndio, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 6,
+  tipo_dano: cortante, mp_minimo: 6, energia: 10, alcance_m: 1.5, peso_kg: 4, raridade: Comum, preco: 3183, descricao: Duas
+    mãos.}
+- {id: montante, nome: Montante, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 6, tipo_dano: cortante,
+  mp_minimo: 6, energia: 10, alcance_m: 1.5, peso_kg: 3.5, raridade: Incomum, preco: 19469, descricao: Duas mãos.}
+- {id: lamina_de_plasma, nome: Lâmina de plasma, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 6, tipo_dano: fogo,
+  mp_minimo: 6, energia: 10, alcance_m: 1.5, peso_kg: 2, raridade: Ilegal, preco: 171761, descricao: Agravado contra
+    vampiros e provoca Pavor. Ignora 200 pontos de Resistência. Bateria de 20 ataques.}
+- {id: motosserra, nome: Motosserra, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 8, tipo_dano: cortante,
+  mp_minimo: 8, energia: 10, alcance_m: 1.5, peso_kg: 8, raridade: Incomum, preco: 12424, descricao: 'Duas mãos.
+    Barulhenta: Desvantagem em Furtividade. Com Crítico, decepa o membro atingido.'}
+- {id: martelo_pneumatico, nome: Martelo pneumático, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 8,
+  tipo_dano: impacto, mp_minimo: 8, energia: 10, alcance_m: 1.5, peso_kg: 10, raridade: Incomum, preco: 21241, descricao: 'Duas
+    mãos. Barulhento: Desvantagem em Furtividade. Vantagem para arrombar portas e paredes.'}
+- {id: faca_de_arremesso, nome: Faca de arremesso, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 1,
+  tipo_dano: perfurante, mp_minimo: 1, energia: 10, alcance_efetivo_m: 10, alcance_maximo_m: 20, raridade: Comum,
+  preco: 451, descricao: Pode ser usada corpo a corpo como Faca.}
+- {id: shuriken, nome: Shuriken, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 1, tipo_dano: cortante,
+  mp_minimo: 1, energia: 10, alcance_efetivo_m: 8, alcance_maximo_m: 15, raridade: Incomum, preco: 390, descricao: Fácil
+    de esconder. Dois por turno.}
+- {id: coquetel_molotov, nome: Coquetel molotov, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 2, tipo_dano: fogo,
+  mp_minimo: 1, energia: 10, alcance_efetivo_m: 10, alcance_maximo_m: 25, raridade: Comum, preco: 97.5, descricao: 'Arma
+    caseira. Raio de 2 m, em chamas por 2 turnos. Agravado contra vampiros e provoca Pavor.'}
+- {id: granada_uv, nome: Granada UV, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 2, tipo_dano: uv,
+  mp_minimo: 1, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Ilegal, preco: 16745, descricao: 'Clarão
+    de UVC num raio de 5 m: agravado contra vampiros e provoca Pavor. Mortais ficam ofuscados por 1 turno.'}
+- {id: bomba_caseira, nome: Bomba caseira, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 4, tipo_dano: balistico,
+  mp_minimo: 1, energia: 10, alcance_efetivo_m: 10, alcance_maximo_m: 25, raridade: Ilegal, preco: 1387, descricao: 'Raio
+    de 3 m. Com Falha Catastrófica, explode na mão.'}
+- {id: granada_incendiaria, nome: Granada incendiária, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 4,
+  tipo_dano: fogo, mp_minimo: 1, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Ilegal, preco: 12093,
+  descricao: 'Raio de 3 m, em chamas por 3 turnos. Agravado contra vampiros e provoca Pavor.'}
+- {id: granada_de_fragmentacao, nome: Granada de fragmentação, tipo: arma, categoria: Arremesso, pericia: mira,
+  mod_dano: 6, tipo_dano: balistico, mp_minimo: 1, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Ilegal,
+  preco: 18996, descricao: Raio de 5 m. Quem está no raio pode Esquivar para metade do dano.}
+- {id: granada_de_fumaca, nome: Granada de fumaça, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 0,
+  mp_minimo: 1, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Comum, preco: 1366, descricao: 'Nuvem
+    de 8 m de raio por 5 turnos: Desvantagem em Mira e em Percepção visual através dela.'}
+- {id: granada_atordoante, nome: Granada atordoante, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 0,
+  mp_minimo: 1, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Incomum, preco: 3459, descricao: 'Raio
+    de 6 m: vivos perdem o próximo turno se falharem num teste de VIGOR; vampiros têm Desvantagem por 1 turno.'}
+- {id: granada_de_gas, nome: Granada de gás, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 0, mp_minimo: 1,
+  energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Ilegal, preco: 7843, descricao: 'Raio de 6
+    m por 3 turnos: vivos têm Desvantagem se falharem num teste de VIGOR. Não afeta vampiros.'}
+- {id: granada_de_pem, nome: Granada de PEM, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 0, mp_minimo: 1,
+  energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Incomum, preco: 10347, descricao: 'Raio de
+    10 m: desliga implantes e eletrônicos por 1 turno e atordoa cyberdroids, inclusive os Abraçados.'}
+- {id: taser, nome: Taser, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 1, tipo_dano: impacto, mp_minimo: 1,
+  alcance_efetivo_m: 5, alcance_maximo_m: 10, cartucho: 1, disparos_por_turno: 1, energia: 8, energia_recarga: 6,
+  peso_kg: 0.4, raridade: Comum, preco: 3659, descricao: Como o bastão de choque.}
+- {id: pistola_de_agulhas, nome: Pistola de agulhas, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 1, tipo_dano: perfurante,
+  mp_minimo: 1, alcance_efetivo_m: 10, alcance_maximo_m: 30, cartucho: 20, disparos_por_turno: 2, energia: 8, energia_recarga: 6,
+  peso_kg: 0.6, raridade: Incomum, preco: 17124, descricao: 'Silenciosa. Dardos sedativos: um vivo atingido dorme
+    em 2 turnos se falhar num teste de VIGOR.'}
+- {id: pistola_sinalizadora, nome: Pistola sinalizadora, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 1,
+  tipo_dano: fogo, mp_minimo: 1, alcance_efetivo_m: 30, alcance_maximo_m: 100, cartucho: 1, disparos_por_turno: 1,
+  energia: 8, energia_recarga: 6, peso_kg: 0.8, raridade: Comum, preco: 1683, descricao: Ilumina 30 m por 5 turnos.
+    Agravado contra vampiros e provoca Pavor.}
+- {id: pistola_leve, nome: Pistola leve, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 2, tipo_dano: balistico,
+  mp_minimo: 1, alcance_efetivo_m: 15, alcance_maximo_m: 50, cartucho: 12, disparos_por_turno: 2, energia: 8, energia_recarga: 6,
+  peso_kg: 0.7, raridade: Comum, preco: 11558, descricao: Fácil de esconder.}
+- {id: submetralhadora, nome: Submetralhadora, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 2, tipo_dano: balistico,
+  mp_minimo: 2, alcance_efetivo_m: 25, alcance_maximo_m: 80, cartucho: 30, disparos_por_turno: 3, energia: 12, energia_recarga: 8,
+  peso_kg: 2.5, raridade: Incomum, preco: 36215, descricao: 'Automática. Rajada: os 3 disparos num teste só, dano
+    × 2.'}
+- {id: besta_de_estacas, nome: Besta de estacas, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 2, tipo_dano: perfurante,
+  mp_minimo: 2, alcance_efetivo_m: 40, alcance_maximo_m: 120, cartucho: 1, disparos_por_turno: 1, energia: 8, energia_recarga: 8,
+  peso_kg: 3, raridade: Raro, preco: 65835, descricao: Estacas que paralisam como a estaca. Arma de caçador.}
+- {id: pistola_de_pregos, nome: Pistola de pregos, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 2, tipo_dano: perfurante,
+  mp_minimo: 1, alcance_efetivo_m: 5, alcance_maximo_m: 15, cartucho: 50, disparos_por_turno: 2, energia: 8, energia_recarga: 8,
+  peso_kg: 2.5, raridade: Comum, preco: 2696, descricao: 'Ferramenta de obra: não chama atenção.'}
+- {id: arco_composto, nome: Arco composto, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 2, tipo_dano: perfurante,
+  mp_minimo: 2, alcance_efetivo_m: 30, alcance_maximo_m: 150, cartucho: 1, disparos_por_turno: 1, energia: 8, energia_recarga: 4,
+  peso_kg: 1.5, raridade: Comum, preco: 4998, descricao: Silencioso. Aceita flechas de madeira.}
+- {id: pistola_pesada, nome: Pistola pesada, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 4, tipo_dano: balistico,
+  mp_minimo: 3, alcance_efetivo_m: 20, alcance_maximo_m: 60, cartucho: 8, disparos_por_turno: 2, energia: 8, energia_recarga: 6,
+  peso_kg: 1.3, raridade: Incomum, preco: 30179}
+- {id: revolver, nome: Revólver, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 4, tipo_dano: balistico,
+  mp_minimo: 3, alcance_efetivo_m: 20, alcance_maximo_m: 60, cartucho: 6, disparos_por_turno: 1, energia: 8, energia_recarga: 8,
+  peso_kg: 1.2, raridade: Comum, preco: 16178, descricao: 'Confiável: uma Falha Catastrófica não trava a arma.'}
+- {id: arma_inteligente, nome: Arma inteligente, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 4, tipo_dano: balistico,
+  mp_minimo: 2, alcance_efetivo_m: 40, alcance_maximo_m: 150, cartucho: 15, disparos_por_turno: 2, energia: 8, energia_recarga: 6,
+  peso_kg: 1.5, raridade: Raro, preco: 117340, descricao: 'Com o implante Smartlink: Vantagem em Mira e ignora cobertura
+    parcial.'}
+- {id: rifle_de_assalto, nome: Rifle de assalto, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 4, tipo_dano: balistico,
+  mp_minimo: 3, alcance_efetivo_m: 80, alcance_maximo_m: 300, cartucho: 30, disparos_por_turno: 3, energia: 12,
+  energia_recarga: 8, peso_kg: 3.5, raridade: Ilegal, preco: 101595, descricao: 'Automático, com rajada.'}
+- {id: lanca_chamas, nome: Lança-chamas, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 4, tipo_dano: fogo,
+  mp_minimo: 3, alcance_efetivo_m: 8, alcance_maximo_m: 15, cartucho: 10, disparos_por_turno: 1, energia: 12, energia_recarga: 12,
+  peso_kg: 12, raridade: Ilegal, preco: 132345, descricao: Atinge todos num cone. Agravado contra vampiros e provoca
+    Pavor.}
+- {id: lanca_estacas_pneumatico, nome: Lança-estacas pneumático, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 4,
+  tipo_dano: perfurante, mp_minimo: 3, alcance_efetivo_m: 10, alcance_maximo_m: 30, cartucho: 5, disparos_por_turno: 1,
+  energia: 8, energia_recarga: 10, peso_kg: 4, raridade: Raro, preco: 78023, descricao: 'No tronco de um vampiro,
+    com Sucesso Excepcional ou Crítico, paralisa.'}
+- {id: metralhadora_leve, nome: Metralhadora leve, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 4, tipo_dano: balistico,
+  mp_minimo: 5, alcance_efetivo_m: 100, alcance_maximo_m: 600, cartucho: 100, disparos_por_turno: 3, energia: 12,
+  energia_recarga: 15, peso_kg: 9, raridade: Ilegal, preco: 246735, descricao: 'Automática, com rajada. Sem apoio
+    ou exoesqueleto, Desvantagem em Mira.'}
+- {id: escopeta, nome: Escopeta, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 6, tipo_dano: balistico,
+  mp_minimo: 4, alcance_efetivo_m: 10, alcance_maximo_m: 30, cartucho: 6, disparos_por_turno: 1, energia: 8, energia_recarga: 10,
+  peso_kg: 3.5, raridade: Incomum, preco: 33095, descricao: 'Vantagem em Mira a até 10 m. Além disso, metade do
+    dano.'}
+- {id: escopeta_de_cano_serrado, nome: Escopeta de cano serrado, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 6,
+  tipo_dano: balistico, mp_minimo: 4, alcance_efetivo_m: 5, alcance_maximo_m: 15, cartucho: 2, disparos_por_turno: 1,
+  energia: 8, energia_recarga: 8, peso_kg: 2.5, raridade: Ilegal, preco: 10378, descricao: 'Cabe sob um casaco.
+    Vantagem em Mira a até 5 m; além disso, metade do dano.'}
+- {id: rifle_de_precisao, nome: Rifle de precisão, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 6, tipo_dano: balistico,
+  mp_minimo: 3, alcance_efetivo_m: 300, alcance_maximo_m: 1200, cartucho: 5, disparos_por_turno: 1, energia: 8,
+  energia_recarga: 10, peso_kg: 7, raridade: Raro, preco: 165536, descricao: Um turno mirando dá Vantagem no disparo
+    seguinte.}
+- {id: fuzil_de_batalha, nome: Fuzil de batalha, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 6, tipo_dano: balistico,
+  mp_minimo: 4, alcance_efetivo_m: 150, alcance_maximo_m: 600, cartucho: 20, disparos_por_turno: 1, energia: 8,
+  energia_recarga: 8, peso_kg: 4.5, raridade: Ilegal, preco: 140747}
+- {id: lanca_granadas, nome: Lança-granadas, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 6, tipo_dano: balistico,
+  mp_minimo: 4, alcance_efetivo_m: 50, alcance_maximo_m: 200, cartucho: 6, disparos_por_turno: 1, energia: 8, energia_recarga: 10,
+  peso_kg: 5, raridade: Ilegal, preco: 285218, descricao: Dispara qualquer granada; o efeito é o da granada.}
+- {id: fuzil_gauss, nome: Fuzil gauss, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 8, tipo_dano: balistico,
+  mp_minimo: 5, alcance_efetivo_m: 500, alcance_maximo_m: 2000, cartucho: 4, disparos_por_turno: 1, energia: 8,
+  energia_recarga: 12, peso_kg: 10, raridade: Ilegal, preco: 1084248, descricao: Silencioso. Ignora 600 pontos de
+    Resistência balística.}
+- {id: lanca_foguetes, nome: Lança-foguetes, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 8, tipo_dano: balistico,
+  mp_minimo: 4, alcance_efetivo_m: 100, alcance_maximo_m: 500, cartucho: 1, disparos_por_turno: 1, energia: 8, energia_recarga: 15,
+  peso_kg: 8, raridade: Ilegal, preco: 438448, descricao: 'Raio de 5 m. Ignora 500 pontos de Resistência. Atrás
+    de quem dispara, 3 m de chamas.'}
+- {id: lampada_uv_de_pulso, nome: Lâmpada UV de pulso, tipo: arma, categoria: UV, pericia: mira, mod_dano: 1, tipo_dano: uv,
+  mp_minimo: 1, alcance_efetivo_m: 3, alcance_maximo_m: 6, cartucho: 3, disparos_por_turno: 1, energia: 8, energia_recarga: 6,
+  peso_kg: 0.4, raridade: Ilegal, preco: 24911, descricao: 'Do tamanho de um isqueiro: um clarão de UVC. Agravado
+    contra vampiros e provoca Pavor.'}
+- {id: lanterna_uvc_tatica, nome: Lanterna UVC tática, tipo: arma, categoria: UV, pericia: mira, mod_dano: 1, tipo_dano: uv,
+  mp_minimo: 1, alcance_efetivo_m: 5, alcance_maximo_m: 15, cartucho: 10, disparos_por_turno: 1, energia: 8, energia_recarga: 6,
+  peso_kg: 1, raridade: Ilegal, preco: 63115, descricao: 'Atinge todos num cone. Agravado contra vampiros e provoca
+    Pavor. Num vivo, metade do dano.'}
+- {id: canhao_uv_portatil, nome: Canhão UV portátil, tipo: arma, categoria: UV, pericia: mira, mod_dano: 4, tipo_dano: uv,
+  mp_minimo: 3, alcance_efetivo_m: 10, alcance_maximo_m: 30, cartucho: 5, disparos_por_turno: 1, energia: 12, energia_recarga: 12,
+  peso_kg: 9, raridade: Ilegal, preco: 560092, descricao: Feixe que atinge todos numa linha. Agravado contra vampiros
+    e provoca Pavor. Arma da Auditoria.}
+- id: roupa_reforcada
+  nome: Roupa reforçada
+  tipo: armadura
+  membros: [tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
+  resistencia: {cortante: 100, perfurante: 100, impacto: 50, balistico: 100}
+  durabilidade: 800
+  raridade: Comum
+  preco: 1757
+  descricao: Parece roupa comum.
+- id: jaqueta_de_couro_sintetico
+  nome: Jaqueta de couro sintético
+  tipo: armadura
+  membros: [tronco, braco_esquerdo, braco_direito]
+  resistencia: {cortante: 150, perfurante: 100, impacto: 100, balistico: 50}
+  durabilidade: 1000
+  raridade: Comum
+  preco: 3041
+  descricao: Passa por roupa comum.
+- id: jaqueta_de_fibra
+  nome: Jaqueta de fibra
+  tipo: armadura
+  membros: [tronco, braco_esquerdo, braco_direito]
+  resistencia: {cortante: 200, perfurante: 200, impacto: 100, balistico: 200}
+  durabilidade: 1500
+  raridade: Comum
+  preco: 5703
+  descricao: Passa por roupa comum.
+- id: colete_anticorte
+  nome: Colete anticorte
+  tipo: armadura
+  membros: [tronco]
+  resistencia: {cortante: 400, perfurante: 300, impacto: 100, balistico: 200}
+  durabilidade: 2000
+  raridade: Incomum
+  preco: 9479
+  descricao: Protege bem de lâminas. Passa sob a roupa.
+- id: colete_balistico
+  nome: Colete balístico
+  tipo: armadura
+  membros: [tronco]
+  resistencia: {cortante: 300, perfurante: 400, impacto: 200, balistico: 600}
+  durabilidade: 3000
+  raridade: Comum
+  preco: 8829
+- id: sobretudo_blindado
+  nome: Sobretudo blindado
+  tipo: armadura
+  membros: [tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
+  resistencia: {cortante: 300, perfurante: 300, impacto: 200, balistico: 400, fogo: 100}
+  durabilidade: 2500
+  raridade: Incomum
+  preco: 11442
+  descricao: Passa por roupa comum.
+- id: traje_de_infiltracao
+  nome: Traje de infiltração
+  tipo: armadura
+  membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
+  resistencia: {cortante: 100, perfurante: 100, impacto: 100, balistico: 200}
+  durabilidade: 1500
+  raridade: Raro
+  preco: 27024
+  descricao: Vantagem em Furtividade no escuro. Não aparece no infravermelho.
+- id: traje_antichamas
+  nome: Traje antichamas
+  tipo: armadura
+  membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
+  resistencia: {cortante: 100, perfurante: 100, impacto: 100, balistico: 100, fogo: 800}
+  durabilidade: 2000
+  mod_agilidade: -1
+  raridade: Incomum
+  preco: 14876
+- id: armadura_antimotim
+  nome: Armadura antimotim
+  tipo: armadura
+  membros: [tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
+  resistencia: {cortante: 300, perfurante: 300, impacto: 500, balistico: 400, fogo: 100}
+  durabilidade: 4000
+  mod_agilidade: -1
+  raridade: Incomum
+  preco: 23105
+  descricao: Forte contra Impacto. Chama atenção na rua.
+- id: armadura_tatica
+  nome: Armadura tática
+  tipo: armadura
+  membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
+  resistencia: {cortante: 500, perfurante: 600, impacto: 400, balistico: 800, fogo: 200}
+  durabilidade: 5000
+  mod_agilidade: -2
+  raridade: Raro
+  preco: 45330
+  descricao: Chama atenção na rua.
+- id: armadura_de_cacador
+  nome: Armadura de caçador
+  tipo: armadura
+  membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
+  resistencia: {cortante: 400, perfurante: 400, impacto: 300, balistico: 500, fogo: 600}
+  durabilidade: 4500
+  mod_agilidade: -1
+  raridade: Ilegal
+  preco: 117738
+  descricao: 'Usada pela Auditoria. Placas no pescoço: Presas têm Desvantagem contra quem a veste.'
+- id: armadura_de_assalto
+  nome: Armadura de assalto
+  tipo: armadura
+  membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
+  resistencia: {cortante: 700, perfurante: 700, impacto: 600, balistico: 1000, fogo: 300}
+  durabilidade: 7000
+  mod_agilidade: -2
+  raridade: Ilegal
+  preco: 200007
+  descricao: Placas pesadas de uso militar.
+- id: exoesqueleto_corporativo
+  nome: Exoesqueleto corporativo
+  tipo: armadura
+  membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
+  resistencia: {cortante: 800, perfurante: 800, impacto: 800, balistico: 1200, fogo: 400}
+  durabilidade: 9000
+  mod_agilidade: -3
+  raridade: Ilegal
+  preco: 834172
+  descricao: 'Motorizado: carrega o próprio peso e soma +2 ao MP de quem o veste.'
+- id: capacete_de_moto
+  nome: Capacete de moto
+  tipo: armadura
+  membros: [cabeca]
+  resistencia: {cortante: 100, perfurante: 100, impacto: 300, balistico: 100, fogo: 100}
+  durabilidade: 800
+  raridade: Comum
+  preco: 1017
+  descricao: Desvantagem em Percepção auditiva.
+- id: capacete_balistico
+  nome: Capacete balístico
+  tipo: armadura
+  membros: [cabeca]
+  resistencia: {cortante: 200, perfurante: 300, impacto: 300, balistico: 500, fogo: 100}
+  durabilidade: 1500
+  raridade: Incomum
+  preco: 6931
+- id: capacete_tatico_com_visor
+  nome: Capacete tático com visor
+  tipo: armadura
+  membros: [cabeca]
+  resistencia: {cortante: 300, perfurante: 400, impacto: 400, balistico: 600, fogo: 200}
+  durabilidade: 2000
+  raridade: Raro
+  preco: 27830
+  descricao: 'Visão noturna e filtro de clarões: imune ao ofuscamento das granadas atordoante e UV.'
+- id: mascara_antigas_tatica
+  nome: Máscara antigás tática
+  tipo: armadura
+  membros: [cabeca]
+  resistencia: {cortante: 50, perfurante: 50, impacto: 50, balistico: 50}
+  durabilidade: 300
+  raridade: Comum
+  preco: 1357
+  descricao: Imunidade à Granada de gás e à areia radioativa.
+- id: gargantilha_antimordida
+  nome: Gargantilha antimordida
+  tipo: armadura
+  membros: [cabeca]
+  resistencia: {cortante: 200, perfurante: 300, impacto: 100}
+  durabilidade: 300
+  raridade: Incomum
+  preco: 4529
+  descricao: Mordidas no pescoço têm Desvantagem. Moda entre mortais que sabem demais.
+- id: luvas_reforcadas
+  nome: Luvas reforçadas
+  tipo: armadura
+  membros: [braco_esquerdo, braco_direito]
+  resistencia: {cortante: 100, perfurante: 100, impacto: 100}
+  durabilidade: 400
+  raridade: Comum
+  preco: 1630
+  descricao: Soco desarmado sem a Desvantagem para Aparar.
+- id: joelheiras_e_cotoveleiras
+  nome: Joelheiras e cotoveleiras
+  tipo: armadura
+  membros: [braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
+  resistencia: {impacto: 200}
+  durabilidade: 600
+  raridade: Comum
+  preco: 1249
+  descricao: Nenhum dano por quedas de até 3 m.
+- id: botas_reforcadas
+  nome: Botas reforçadas
+  tipo: armadura
+  membros: [perna_esquerda, perna_direita]
+  resistencia: {cortante: 100, perfurante: 100, impacto: 100, balistico: 100}
+  durabilidade: 500
+  raridade: Comum
+  preco: 1738
+- {id: broquel_tatico, nome: Broquel tático, tipo: escudo, durabilidade: 1500, raridade: Incomum, preco: 4314, descricao: 'Preso
+    ao antebraço: deixa a mão livre.'}
+- {id: escudo_antimotim, nome: Escudo antimotim (Riot Shield), tipo: escudo, durabilidade: 3000, mod_agilidade: -1,
+  raridade: Incomum, preco: 12069, descricao: 'Transparente: dá para ver e mirar através dele. Vantagem para empurrar
+    e derrubar. Dano Balístico ao escudo conta em dobro.'}
+- {id: escudo_de_choque, nome: Escudo de choque, tipo: escudo, durabilidade: 3000, mod_agilidade: -1, raridade: Ilegal,
+  preco: 38256, descricao: 'Antimotim eletrificado: quem é empurrado por ele ou o golpeia desarmado sofre o efeito
+    do Bastão de choque.'}
+- {id: escudo_balistico, nome: Escudo balístico, tipo: escudo, durabilidade: 4000, mod_agilidade: -1, raridade: Incomum,
+  preco: 20438}
+- {id: escudo_de_cacador, nome: Escudo de caçador, tipo: escudo, durabilidade: 3500, mod_agilidade: -1, raridade: Ilegal,
+  preco: 75902, descricao: 'Painel de UVC na face: um vampiro que ataca corpo a corpo fica exposto a UVC Média e
+    testa Pavor.'}
+- {id: municao_comum, nome: Munição comum, tipo: municao, raridade: Comum, preco: 322, descricao: 'Armas de fogo.
+    Munição padrão. Contra vampiros, metade do dano.'}
+- {id: municao_nao_letal, nome: 'Munição: Não letal (borracha)', tipo: municao, raridade: Comum, preco: 249, descricao: 'Armas
+    de fogo. Impacto, metade do dano, nunca causa dano agravado.'}
+- {id: municao_perfurante, nome: 'Munição: Perfurante', tipo: municao, raridade: Ilegal, preco: 1348, descricao: Armas
+    de fogo. Ignora 300 pontos de Resistência balística.}
+- {id: municao_prata, nome: 'Munição: Prata', tipo: municao, raridade: Raro, preco: 2698, descricao: 'Armas de fogo.
+    Contra vampiros, não sofre a redução à metade das balas.'}
+- {id: municao_incendiaria, nome: 'Munição: Incendiária', tipo: municao, raridade: Ilegal, preco: 2013, descricao: 'Armas
+    de fogo. Fogo: agravado contra vampiros e provoca Pavor. A "mata-vampiro" do mercado negro.'}
+- {id: municao_chumbo_de_madeira, nome: 'Munição: Chumbo de madeira', tipo: municao, raridade: Raro, preco: 880,
+  descricao: 'Escopeta. Contra vampiros, não sofre a redução à metade das balas.'}
+- {id: municao_estaca_de_besta, nome: 'Munição: Estaca de besta', tipo: municao, raridade: Raro, preco: 165, descricao: Besta
+    de estacas. Paralisa como a estaca de madeira.}
+- {id: municao_estaca_pneumatica, nome: 'Munição: Estaca pneumática', tipo: municao, raridade: Raro, preco: 382,
+  descricao: Lança-estacas pneumático. Paralisa como a estaca de madeira.}
+- {id: municao_flecha, nome: 'Munição: Flecha', tipo: municao, raridade: Comum, preco: 48.5, descricao: Arco composto.
+    Munição padrão do arco.}
+- {id: municao_flecha_de_madeira, nome: 'Munição: Flecha de madeira', tipo: municao, raridade: Incomum, preco: 127,
+  descricao: 'Arco composto. Contra vampiros, não sofre a redução à metade da perfuração.'}
+- {id: municao_dardo_sedativo, nome: 'Munição: Dardo sedativo', tipo: municao, raridade: Incomum, preco: 168, descricao: Pistola
+    de agulhas. Sem efeito em vampiros.}
+- {id: municao_pregos, nome: 'Munição: Pregos', tipo: municao, raridade: Comum, preco: 69, descricao: Pistola de
+    pregos. Um pente de 50 pregos.}
+- {id: municao_combustivel, nome: 'Munição: Combustível', tipo: municao, raridade: Ilegal, preco: 1684, descricao: Lança-chamas.
+    Recarrega os 10 jatos.}
+- {id: municao_bateria_uv, nome: 'Munição: Bateria UV', tipo: municao, raridade: Ilegal, preco: 2552, descricao: Lanterna
+    UVC tática. Recarrega as 10 cargas.}
+- {id: municao_bateria_de_plasma, nome: 'Munição: Bateria de plasma', tipo: municao, raridade: Ilegal, preco: 5347,
+  descricao: Lâmina de plasma. Recarrega os 20 ataques.}
+- {id: municao_celula_gauss, nome: 'Munição: Célula gauss', tipo: municao, raridade: Ilegal, preco: 6111, descricao: Fuzil
+    gauss. Bateria e projéteis para 4 disparos.}
+- {id: municao_foguete, nome: 'Munição: Foguete', tipo: municao, raridade: Ilegal, preco: 19097, descricao: Lança-foguetes.
+    Um disparo.}
+- {id: interface_neural, nome: Interface neural, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Comum,
+  preco: 24503, descricao: 'Liga o cérebro à Rede, sem aparelho. Requisito do Chip de perícia, do Smartlink e da
+    Qualidade Interface Direta.'}
+- {id: olhos_ciberneticos, nome: Olhos cibernéticos, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Incomum,
+  preco: 66332, descricao: 'Visão noturna, zoom de 10 vezes e gravação. Vantagem em Percepção visual.'}
+- {id: ouvido_cibernetico, nome: Ouvido cibernético, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Incomum,
+  preco: 49039, descricao: Filtra e amplifica sons. Vantagem em Percepção auditiva.}
+- {id: radio_subvocal, nome: Rádio subvocal, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Comum,
+  preco: 10413, descricao: Comunicação silenciosa com quem tem o mesmo implante.}
+- {id: chip_de_pericia, nome: Chip de perícia, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Raro,
+  preco: 217599, descricao: 'Enquanto conectado, uma perícia escolhida vale no mínimo 25. Um chip por perícia.'}
+- {id: id_biometrico, nome: ID biométrico, tipo: implante, onde: Cabeça, para_no_abraco: true, raridade: Comum,
+  descricao: 'Identidade digital oficial, lida por scanners. Checa sinais vitais. Preço: Grátis (paga a empresa).'}
+- {id: simulador_vital, nome: Simulador vital, tipo: implante, onde: Tronco, para_no_abraco: false, raridade: Raro,
+  preco: 328570, descricao: 'Imita batimento, calor e respiração: fingir vida não custa Fome.'}
+- {id: derme_blindada, nome: Derme blindada, tipo: implante, onde: Tronco, para_no_abraco: false, raridade: Raro,
+  preco: 245380, descricao: 'Resistência 300 a Corte, Perfuração e Balístico em todos os membros, somada à da armadura.'}
+- {id: filtro_de_toxinas, nome: Filtro de toxinas, tipo: implante, onde: Tronco, para_no_abraco: true, raridade: Incomum,
+  preco: 74039, descricao: Imunidade a venenos e drogas.}
+- {id: bomba_de_adrenalina, nome: Bomba de adrenalina, tipo: implante, onde: Tronco, para_no_abraco: true, raridade: Raro,
+  preco: 161521, descricao: Uma ação extra por cena.}
+- {id: monitor_corporativo, nome: Monitor corporativo, tipo: implante, onde: Tronco, para_no_abraco: false, raridade: Comum,
+  descricao: 'Transmite saúde e localização à empresa. Origem do Defeito Rastreado. Preço: Grátis (paga a empresa).'}
+- {id: braco_cibernetico, nome: Braço cibernético, tipo: implante, onde: Braço, para_no_abraco: false, raridade: Incomum,
+  preco: 98339, descricao: Durabilidade 3.000 no lugar de pontos de vida e +1 de MP para armas usadas com ele.}
+- {id: laminas_retrateis, nome: Lâminas retráteis, tipo: implante, onde: Braço, para_no_abraco: false, raridade: Ilegal,
+  preco: 135311, descricao: 'Arma embutida: Mod 2, Corte, invisível quando recolhida.'}
+- {id: smartlink, nome: Smartlink, tipo: implante, onde: Braço, para_no_abraco: false, raridade: Raro, preco: 168030,
+  descricao: Vantagem em Mira com armas inteligentes.}
+- {id: maos_de_ferramenta, nome: Mãos de ferramenta, tipo: implante, onde: Braço, para_no_abraco: false, raridade: Incomum,
+  preco: 84082, descricao: Vantagem em Tecnologia e Arrombamento.}
+- {id: pernas_ciberneticas, nome: Pernas cibernéticas, tipo: implante, onde: Pernas, para_no_abraco: false, raridade: Incomum,
+  preco: 114702, descricao: 'Saltos 3 vezes maiores; mover 1,5 m custa 1 de Energia, não 2.'}
+- {id: amortecedores, nome: Amortecedores, tipo: implante, onde: Pernas, para_no_abraco: false, raridade: Comum,
+  preco: 33353, descricao: Nenhum dano por quedas de até 15 m.}
+- {id: terminal_pessoal, nome: Terminal pessoal, tipo: equipamento, raridade: Comum, preco: 1774, descricao: Comunicação
+    e acesso básico à Rede.}
+- {id: oculos_de_realidade_aumentada, nome: Óculos de realidade aumentada, tipo: equipamento, raridade: Comum, preco: 4193,
+  descricao: 'Mapas, tradução e identificação de rostos em bancos públicos.'}
+- {id: ferramentas_de_arrombamento, nome: Ferramentas de arrombamento, tipo: equipamento, raridade: Comum, preco: 1304,
+  descricao: 'Sem elas, Arrombamento tem Desvantagem.'}
+- {id: kit_medico, nome: Kit médico, tipo: equipamento, raridade: Comum, preco: 2180, descricao: 'Sem ele, Medicina
+    tem Desvantagem fora de um hospital.'}
+- {id: kit_de_disfarce, nome: Kit de disfarce, tipo: equipamento, raridade: Comum, preco: 1681, descricao: Vantagem
+    em Atuação para se disfarçar.}
+- {id: mascara_de_filtragem, nome: Máscara de filtragem, tipo: equipamento, raridade: Comum, preco: 619, descricao: Protege
+    mortais da areia radioativa das tempestades.}
+- {id: deck_de_hacking, nome: Deck de hacking, tipo: equipamento, raridade: Incomum, preco: 40311, descricao: 'Sem
+    ele (ou sem Interface neural), Hacking tem Desvantagem contra sistemas protegidos.'}
+- {id: drone_de_vigilancia, nome: Drone de vigilância, tipo: equipamento, raridade: Incomum, preco: 26805, descricao: Olhos
+    remotos. Pilotar usa Condução ou Tecnologia.}
+- {id: kit_de_cirurgia_cibernetica, nome: Kit de cirurgia cibernética, tipo: equipamento, raridade: Raro, preco: 92417,
+  descricao: Necessário para instalar ou reparar implantes.}
+- {id: quebrador_de_fechaduras_eletronicas, nome: Quebrador de fechaduras eletrônicas, tipo: equipamento, raridade: Ilegal,
+  preco: 23472, descricao: Vantagem em Hacking contra fechaduras e portas eletrônicas.}
+- {id: maquiagem_vital, nome: Maquiagem vital, tipo: equipamento, raridade: Comum, preco: 961, descricao: 'Cor de
+    pele viva e lentes que imitam o movimento dos olhos. Engana o olhar, não os scanners.'}
+- {id: bolsa_de_sangue, nome: Bolsa de sangue, tipo: equipamento, raridade: Incomum, preco: 4050, descricao: '−1
+    de Fome por bolsa, mas não abaixo de 2. O mercado é da Casa Mammon.'}
+- {id: sangue_sintetico, nome: Sangue sintético, tipo: equipamento, raridade: Raro, preco: 14137, descricao: '−1
+    de Fome, no máximo uma vez por noite. Produto dos alquimistas da Ascensão.'}
+- {id: capsula_de_terra_natal, nome: Cápsula de terra natal, tipo: equipamento, raridade: Raro, preco: 11829, descricao: Guarda
+    terra natal para o sepulcro de um Drakul em viagem.}
+- {id: sepulcro_portatil, nome: Sepulcro portátil, tipo: equipamento, raridade: Raro, preco: 49439, descricao: 'Caixão
+    selado contra luz, que vale como sepulcro fora do refúgio.'}
+- {id: interferidor_de_cameras, nome: Interferidor de câmeras, tipo: equipamento, raridade: Ilegal, preco: 33633,
+  descricao: Enche de ruído as câmeras a até 10 m. Quem tenta identificar alguém por elas tem Desvantagem.}
+- {id: traje_uv, nome: Traje UV, tipo: equipamento, raridade: Ilegal, preco: 398364, descricao: 'Protótipo da Ascensão:
+    reduz à metade o dano do sol por uma cena. O dano continua agravado.'}
+- {id: droga_bastao_da_morte, nome: Bastão da morte, tipo: droga, raridade: Ilegal, preco: 1287, duracao: 1 hora,
+  descricao: 'Euforia intensa e alucinações leves. Ignora a dor: sem Desvantagem por membros inoperantes e Vantagem
+    para resistir à dor e ao medo.', efeito_colateral: 'Ao fim, Desvantagem em testes físicos até dormir. Cada uso
+    tira 1 de VIGOR até o próximo descanso completo; o uso contínuo encurta a vida.', risco_vicio: Alto, no_sangue: Vantagem
+    em testes sociais e Desvantagem em Percepção por uma cena. Vício Médio.}
+- {id: droga_turno_extra, nome: Turno Extra, tipo: droga, raridade: Comum, preco: 83, duracao: 12 horas, descricao: Pílula
+    corporativa vendida na máquina da fábrica. Sem Desvantagem por cansaço ou falta de sono., efeito_colateral: 'Depois,
+    Desvantagem em todos os testes por 6 horas.', risco_vicio: Médio, no_sangue: Desperta 1 hora antes do pôr do
+    sol.}
+- {id: droga_po_de_areia, nome: Pó de Areia, tipo: droga, raridade: Comum, preco: 47.5, duracao: 30 minutos, descricao: 'A
+    droga mais barata da cidade, trazida dos Épsilon. Euforia rápida e Vantagem em Atletismo.', efeito_colateral: 'Radioativa:
+    50 de dano agravado no tronco a um vivo por uso.', risco_vicio: Alto, no_sangue: Euforia por meia cena. Vício
+    Alto.}
+- {id: droga_morfa, nome: Morfa, tipo: droga, raridade: Incomum, preco: 612, duracao: 2 horas, descricao: 'Ignora
+    a dor: sem Desvantagem por membros inoperantes.', efeito_colateral: Desvantagem em Percepção e em Iniciativa
+    enquanto dura., risco_vicio: Alto, no_sangue: Desvantagem em Iniciativa e Vantagem para resistir à dor por uma
+    cena.}
+- {id: droga_brisa, nome: Brisa, tipo: droga, raridade: Incomum, preco: 455, duracao: 3 horas, descricao: 'Vantagem
+    em testes de VONTADE contra medo e pânico, e em Convicção.', efeito_colateral: Desvantagem em Iniciativa e em
+    Esquiva., risco_vicio: Médio, no_sangue: Vantagem contra o Pavor por uma cena.}
+- {id: droga_neon, nome: Néon, tipo: droga, raridade: Ilegal, preco: 976, duracao: 4 horas, descricao: 'Visões:
+    Desvantagem em quase todos os testes, mas Vantagem para perceber o sobrenatural e em Auspício.', efeito_colateral: 'Pesadelos:
+    na noite seguinte, Desvantagem em testes de VONTADE.', risco_vicio: Baixo, no_sangue: Vantagem em Auspício e
+    Desvantagem em Mira por uma cena.}
+- {id: droga_sprint, nome: Sprint, tipo: droga, raridade: Incomum, preco: 2340, duracao: 10 turnos, descricao: Recuperação
+    de Energia +5 por turno., efeito_colateral: 'Ao fim, 100 de dano no tronco e Desvantagem em testes físicos por
+    1 hora.', risco_vicio: Médio, no_sangue: 'Recuperação de Energia +3 por turno, por 5 turnos.'}
+- {id: droga_furia, nome: Fúria, tipo: droga, raridade: Ilegal, preco: 6420, duracao: 1 cena, descricao: 'Droga
+    militar: +2 de MP, imune ao medo e ao Pavor, Vantagem em Combate.', efeito_colateral: 'Desvantagem em Mira e
+    em testes sociais. Ao fim, teste de VONTADE ou ataca o alvo mais próximo por 1 turno.', risco_vicio: Alto, no_sangue: +1
+    de MP; testes contra a Besta com Desvantagem por uma cena.}
+- {id: droga_lotus, nome: Lótus, tipo: droga, raridade: Raro, preco: 8930, duracao: 6 horas, descricao: 'A droga
+    das arcologias: prazer e calma.', efeito_colateral: 'Nenhum, além do vício e do preço.', risco_vicio: Médio,
+  no_sangue: 'Sangue de safra: a alimentação tira 1 de Fome a mais.'}
+- {id: droga_glitch, nome: Glitch, tipo: droga, raridade: Ilegal, preco: 3870, duracao: 1 hora, descricao: 'Programa
+    injetado pela Interface neural: euforia digital e Vantagem em Hacking. Afeta cyberdroids, inclusive os Abraçados.',
+  efeito_colateral: 'Desvantagem em Percepção. Na Falha Catastrófica de Hacking, trava por 1 turno.', risco_vicio: Alto,
+  no_sangue: Não passa pelo sangue; o cyberdroid Abraçado sente o efeito direto.}
+- {id: droga_coagulante, nome: Coagulante, tipo: droga, raridade: Comum, preco: 1150, duracao: Instantâneo, descricao: Estanca
+    o sangramento e recupera 300 pontos de vida num membro., efeito_colateral: Nenhum., risco_vicio: Nenhum, no_sangue: Nenhum
+    efeito.}
+- {id: droga_nano_reparo, nome: Nano-reparo, tipo: droga, raridade: Raro, preco: 38700, duracao: 1 hora, descricao: 'Recupera
+    1.000 pontos de vida, divididos entre os membros.', efeito_colateral: Desvantagem em testes físicos enquanto
+    age., risco_vicio: Nenhum, no_sangue: Nenhum efeito.}
+modelos_npc:
+- id: operario
+  nome: Operário
+  atributos: [VIG, FOR]
+  pericias: [oficios, atletismo, percepcao]
+- id: seguranca
+  nome: Segurança corporativa
+  atributos: [FOR, AGI, VIG]
+  pericias: [combate, mira, esquiva, iniciativa, intimidacao]
+  itens: [pistola_pesada, colete_balistico, bastao_de_choque]
+- id: policial
+  nome: Policial
+  atributos: [AGI, VIG, INT]
+  pericias: [mira, investigacao, intimidacao, conducao, esquiva]
+  itens: [pistola_leve, taser, jaqueta_de_fibra]
+- id: gangue
+  nome: Membro de gangue
+  atributos: [AGI, FOR]
+  pericias: [combate, mira, malandragem, intimidacao, furtividade]
+  itens: [faca_ou_canivete, pistola_leve, jaqueta_de_couro_sintetico]
+- id: netrunner
+  nome: Netrunner
+  atributos: [INT, AGI]
+  pericias: [hacking, tecnologia, cibernetica, investigacao, furtividade]
+  itens: [interface_neural, terminal_pessoal]
+- id: cacador
+  nome: Caçador da Auditoria
+  atributos: [AGI, VIG, VON]
+  pericias: [combate, mira, ocultismo, investigacao, percepcao]
+  itens: [lamina_termica, lanterna_uvc_tatica, besta_de_estacas, armadura_de_cacador]
+- id: ghoul
+  nome: Ghoul
+  atributos: [FOR, VIG]
+  pericias: [combate, furtividade, intimidacao, conducao]
+  itens: [taco_ou_cano, revolver]
+- id: neofito
+  nome: Vampiro neófito
+  atributos: [AGI, CAR, VON]
+  pericias: [combate, furtividade, caca, intimidacao, percepcao]
+  itens: [presas]

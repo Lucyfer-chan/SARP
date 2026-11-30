@@ -5,12 +5,13 @@ Cada sistema de RPG que roda no SARP é um conjunto de arquivos YAML. O app lê 
 ```
 SARP/
 ├── pacotes/
-│   ├── sarp-core.yaml        regras Core (todo sistema herda daqui)
+│   ├── sarp-core.yaml        regras Core neutras, do Manual 1.7 (todo sistema herda daqui)
 │   ├── modulo-magia.yaml     módulo opcional: Arcanismo, Percepção Arcana
-│   ├── aerthe.yaml           cenário: herda o Core e liga o Módulo Magia
-│   └── cybervamp-2277.yaml   cenário: esqueleto, só o que já está definido
+│   ├── aerthe.yaml           cenário de fantasia: atributos, perícias e origens; liga o Módulo Magia
+│   └── cybervamp-2277.yaml   cenário completo: clãs, coalizões, classes, Disciplinas, Qualidades, itens
 ├── fichas/
-│   └── dany-devito-sama.yaml ficha de exemplo
+│   ├── dany-devito-sama.yaml ficha de exemplo (Aerthe)
+│   └── exemplo-cybervamp.yaml ficha de exemplo (Cybervamp 2277)
 └── ferramentas/
     └── sarp.py               valida pacotes e calcula fichas
 ```
@@ -89,11 +90,31 @@ Os tipos são `atributo`, `pericia`, `lingua` e `traco`. Em `opcoes`, o nome de 
 
 ## Vantagem e desvantagem
 
-No Core, vantagem faz o grau do resultado **subir um passo** (Falha → Sucesso Parcial → Moderado…), e desvantagem faz descer, com um d20 só. Um cenário pode trocar para a regra de dois dados com `teste: {vantagem: maior_de_2}`.
+No Core (Manual 1.7), vantagem rola dois d20 e fica com o maior; desvantagem fica com o menor. Um cenário pode trocar para a regra antiga de um d20 só, em que o grau **sobe um passo** (Falha → Sucesso Parcial → Moderado…), com `teste: {vantagem: sobe_um_grau}`.
 
 ## Fórmulas
 
 Valores derivados usam as siglas dos atributos (valor total), `+ - * /`, parênteses e as funções `min()`, `max()`, `arred_cima()` e `arred_baixo()`. Por exemplo, `formula: "AGI * 2.5"`.
+
+### Core neutro e papéis
+
+O Core não tem atributos nem perícias de cenário: só as perícias básicas de combate (combate, esquiva, iniciativa, mira, furtividade) e as regras do Manual 1.7. As fórmulas do Core usam **papéis** em maiúsculas (`AGILIDADE`, `VIDA`, `FORCA`, `APRENDIZADO`, `SOCIAL`), e cada cenário diz qual atributo faz cada papel:
+
+```yaml
+papeis: {agilidade: AGI, vida: VIG, forca: FOR, aprendizado: INT}
+```
+
+Sem `papeis`, vale AGI, CON, FOR, INT e SOC. `agilidade`, `vida` e `forca` são obrigatórios quando o cenário tem atributos. O papel `vida` é o atributo que multiplica a saúde dos membros.
+
+Regras do Core 1.7: dano base 200 por modificador de porte; ataque surpresa dobra o dano; energia inicial `20 + AGILIDADE`, máxima `20 + AGILIDADE × 2` e `5 + AGILIDADE ÷ 2` por turno, sem recuperar na primeira rodada; a armadura absorve no máximo metade do golpe.
+
+### Recursos novos dos pacotes
+
+- **`poderes`** (Disciplinas, magias inatas…): cada poder tem `niveis`, e cada nível pode custar `energia`, mexer em `contadores` (ex.: `{fome: 1}`) e dar bônus a uma `pericia` (+5 por nível). `de: [clã]` limita a quem vem daquela origem e `exclusivo` impede de comprar fora dela. `regras_poderes` dá o nome da seção e o nível máximo.
+- **`contadores`** (Fome, Vontade, Virtude, Mácula…): `min`, `max` e `inicial` são número ou fórmula; `estados` nomeiam faixas de valor. Na ficha, `estado.contadores` guarda a diferença em relação ao inicial.
+- **Traços compráveis** (Qualidades e Defeitos): um traço com `custo` (número ou `[min, max]`, negativo para Defeito) pode ser comprado na criação, com `de` e `exceto` para limitar por origem. `regras_tracos` dá os `pontos`, o `maximo_negativos` e o nome. Na ficha, ficam em `tracos_comprados`.
+- **`rotulos`** renomeia as camadas de origem na tela (o Cybervamp chama espécie de Clã, cultura de Coalizão e posição de Classe).
+- **Desgaste de armadura:** cada golpe absorvido gasta a resistência da peça (`estado.desgaste`); o app tem o botão Consertar.
 
 ## Ferramenta
 
@@ -109,7 +130,9 @@ O `validar` confere:
 - se a Tabela de Acerto cobre os níveis 1 a 100 sem buracos;
 - se cada espécie e cada cultura somam os pontos certos;
 - se traços, línguas, perícias e escolhas citados existem;
-- se as fórmulas só usam siglas que existem;
+- se as fórmulas só usam siglas e papéis que existem;
+- se os papéis apontam para atributos que existem;
+- se poderes e contadores citam perícias, contadores e fórmulas válidos;
 - se o dado de localização cobre todos os membros;
 - se os itens usam tipos de dano e membros que existem.
 
@@ -118,7 +141,7 @@ O `sarp.py` também é a referência das regras: o app vai ser testado contra el
 ## Pendências nos pacotes
 
 - **Aerthe:** os números de espécie, cultura e posição estão "a calibrar" (do rascunho). Falta a versão SARP de Adepto marcial, Iniciado combatente e A cor como fé. Os atributos do kraak são uma proposta. O fator de saúde da cauda dos orcs xamanistas está "a definir" (usei 35). O câmbio das moedas Koronan. O tipo de dano das três armas é uma suposição.
-- **Cybervamp 2277:** espécies e linhagens, implantes, disciplinas, ocultismo.
+- **Cybervamp 2277:** o teto da perícia por atributo ainda não é cobrado pelo app. O conjunto de pontos de Antecedentes está aproximado em 10 pontos de Qualidades. As posições de cada grau da Qualidade Status de Coalizão ficam para depois.
 - **Ficha do Dany:** a origem do bônus de +53 em Carisma; a perícia da Versatilidade e a posição ainda não foram escolhidas.
 
 ## App (pasta `app/`)

@@ -19,7 +19,7 @@ export interface Faixa {
   parcial: number; moderado: number; sucesso: number; excepcional: number; critico: number
 }
 export interface Atributo { id: string; sigla: string; nome: string; grupo: string }
-export interface Pericia { id: string; nome: string; grupo: string }
+export interface Pericia { id: string; nome: string; grupo: string; atributos?: string[] }
 export interface Derivado { id: string; nome: string; formula: string }
 export interface Membro {
   id: string; nome: string; fator: number; localizacao: number[]
@@ -63,7 +63,17 @@ export interface Concessao {
   membros_extra?: Membro[]           // ex.: cauda
 }
 
-export interface Traco extends Concessao { id: string; nome: string; descricao?: string; a_definir?: boolean }
+export interface Traco extends Concessao {
+  id: string; nome: string; descricao?: string; a_definir?: boolean
+  /** traço comprável: custo em pontos (negativo = Defeito, dá pontos); [mín, máx] se varia */
+  custo?: number | [number, number]
+  categoria?: string
+  requisito?: string
+  /** só para estas origens (ids de espécie ou cultura); vazio = qualquer uma */
+  de?: string[]
+  /** proibido para estas origens */
+  exceto?: string[]
+}
 export interface Lingua { id: string; nome: string; escrita?: string; descricao?: string }
 
 export interface Subespecie extends Concessao { id: string; nome: string; descricao?: string }
@@ -88,6 +98,31 @@ export interface Posicao extends Concessao {
   recursos?: string; contatos?: string; onde?: string
 }
 
+/** Um nível de um poder (ex.: Disciplina nível 3). */
+export interface NivelPoder {
+  nivel: number; nome: string; energia?: number; efeito?: string
+  /** quanto o uso muda cada contador (ex.: {fome: 1}) */
+  contadores?: Record<string, number>
+}
+/** Poder com níveis (Disciplina, escola de magia…). */
+export interface Poder {
+  id: string; nome: string; tipo?: string; descricao?: string
+  /** quem pode ter sem restrição (ids de espécie/clã); vazio = qualquer um */
+  de?: string[]
+  /** true: só quem está em "de" pode ter */
+  exclusivo?: boolean
+  pericia?: string             // perícia ligada
+  bonus_por_nivel?: number     // bônus na perícia ligada por nível (padrão 5)
+  niveis: NivelPoder[]
+}
+/** Valor que muda durante o jogo (Fome, Virtude…). min/max/inicial: número ou fórmula. */
+export interface Contador {
+  id: string; nome: string; descricao?: string
+  min?: number | string; max?: number | string; inicial?: number | string
+  /** nomes dos estados por valor (ex.: {0: Saciado, 5: Voraz}) */
+  estados?: Record<string, string>
+}
+
 /** Sistema completo: Core + módulos + cenário, já mesclados. */
 export interface Sistema {
   pacote: MetaPacote
@@ -96,15 +131,17 @@ export interface Sistema {
   tabela_acerto: { faixas: Faixa[] }
   atributos: Atributo[]
   atributo_valor_inicial?: number
+  /** papel do Core → sigla do atributo (ex.: vida: VIG) */
+  papeis?: Record<string, string>
   pericias: Pericia[]
   pericia_valor_inicial?: number
   derivados: Derivado[]
   anatomias: Anatomia[]
   acoes: Acao[]
   tipos_dano: TipoDano[]
-  dano: { base_por_mod: number }
+  dano: { base_por_mod: number; ataque_surpresa?: number }
   criacao: {
-    pontos_especie: number
+    pontos_especie?: number
     pontos_cultura?: number
     atributos: { maximo_na_criacao: number }
     pericias: { pontos: number; maximo_na_criacao: number }
@@ -121,6 +158,14 @@ export interface Sistema {
   itens?: Item[]
   moedas?: { nome?: string; unidades: string[] }
   raridades?: string[]
+  poderes?: Poder[]
+  /** nome dos poderes neste cenário (ex.: Disciplinas) e regras da criação */
+  regras_poderes?: { nome?: string; niveis_iniciais?: number; maximo?: number }
+  contadores?: Contador[]
+  /** como o cenário chama as camadas de origem (ex.: especie: Clã) */
+  rotulos?: Record<string, string>
+  /** traços que o jogador compra com pontos (Qualidades, Defeitos…) */
+  regras_tracos?: { pontos?: number; maximo_negativos?: number; nome?: string }
   [chave: string]: unknown
 }
 
@@ -162,6 +207,10 @@ export interface Ficha {
   linguas_extras?: string[]   // línguas aprendidas depois (texto livre ou id)
   bonus?: Bonus[]
   pericias?: Record<string, number>
+  /** poderes e o nível de cada um (ex.: {dominio: 2}) */
+  poderes?: Record<string, number>
+  /** traços comprados e o custo pago (ex.: {sorte: 3, inimigo: -2}) */
+  tracos_comprados?: Record<string, number>
   equipamento?: ItemEquipado[]
   itens_proprios?: Item[]          // itens criados só nesta ficha
   dinheiro?: Record<string, number> // quantidade por unidade de moeda
@@ -169,6 +218,10 @@ export interface Ficha {
     dano?: Record<string, number>
     agravado?: Record<string, number>
     energia_gasta?: number
+    /** Durabilidade gasta de cada armadura (id do item) */
+    desgaste?: Record<string, number>
+    /** quanto cada contador está acima (+) ou abaixo (−) do valor inicial */
+    contadores?: Record<string, number>
   }
   anotacoes?: string
 }
