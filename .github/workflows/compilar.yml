@@ -6,6 +6,8 @@
 #     * um envio cuja mensagem tenha [compilar];
 #     * uma tag de versão (ex.: v0.2.0).
 #   A Release recebe o nome da versão em app/package.json (ex.: v0.2.0).
+# Cada compilação manda o instalador direto para a Release (sem "artifacts",
+# que ocupam a cota de armazenamento do GitHub Actions).
 name: Compilar
 
 on:
@@ -36,9 +38,30 @@ jobs:
         working-directory: servidor
         run: npm test
 
-  android:
+  release:
     needs: testes
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[compilar]')
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.versao.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: versao
+        run: echo "tag=v$(node -p "require('./app/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Criar a Release (ou reaproveitar a que já existe)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.versao.outputs.tag }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "${{ github.sha }}" --title "SARP $TAG" --notes "$(cat <<'NOTAS'
+          **Android:** baixe `SARP-android.apk` no celular e abra (permita "instalar apps desconhecidos" se ele pedir).
+          **Windows:** `SARP_..._x64-setup.exe` (instalador) ou `.msi`.
+          **Linux:** `.deb` (Ubuntu, Mint, Debian), `.rpm` (Fedora) ou `.AppImage` (qualquer distribuição: dê permissão de execução e abra).
+          NOTAS
+          )"
+
+  android:
+    needs: release
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,12 +76,12 @@ jobs:
         working-directory: app/android
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
       - run: mv app/android/app/build/outputs/apk/release/app-release.apk SARP-android.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: android, path: SARP-android.apk }
+      - name: Mandar para a Release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release upload "${{ needs.release.outputs.tag }}" SARP-android.apk --clobber
 
   desktop:
-    needs: testes
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[compilar]')
+    needs: release
     strategy:
       fail-fast: false
       matrix:
@@ -87,34 +110,10 @@ jobs:
       - name: Compilar programa
         working-directory: app
         run: npx tauri build --bundles ${{ matrix.pacotes }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.nome }}
-          path: |
-            app/src-tauri/target/release/bundle/deb/*.deb
-            app/src-tauri/target/release/bundle/rpm/*.rpm
-            app/src-tauri/target/release/bundle/appimage/*.AppImage
-            app/src-tauri/target/release/bundle/nsis/*.exe
-            app/src-tauri/target/release/bundle/msi/*.msi
-
-  publicar:
-    needs: [android, desktop]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - id: versao
-        run: echo "tag=v$(node -p "require('./app/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
-        with: { path: arquivos, merge-multiple: true }
-      - name: Juntar os instaladores numa pasta só
-        run: find arquivos -mindepth 2 -type f -exec mv {} arquivos/ \; && ls -la arquivos
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.versao.outputs.tag }}
-          target_commitish: ${{ github.sha }}
-          name: SARP ${{ steps.versao.outputs.tag }}
-          files: arquivos/*
-          body: |
-            **Android:** baixe `SARP-android.apk` no celular e abra (permita "instalar apps desconhecidos" se ele pedir).
-            **Windows:** `SARP_..._x64-setup.exe` (instalador) ou `.msi`.
-            **Linux:** `.deb` (Ubuntu, Mint, Debian), `.rpm` (Fedora) ou `.AppImage` (qualquer distribuição: dê permissão de execução e abra).
+      - name: Mandar para a Release
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          shopt -s nullglob
+          cd app/src-tauri/target/release/bundle
+          gh release upload "${{ needs.release.outputs.tag }}" deb/*.deb rpm/*.rpm appimage/*.AppImage nsis/*.exe msi/*.msi --clobber --repo "${{ github.repository }}"
