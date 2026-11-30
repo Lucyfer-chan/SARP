@@ -24,18 +24,20 @@ export interface Plano {
 }
 
 /**
- * Junta mudanças de dano, agravado e energia feitas dos dois lados desde a base.
+ * Junta mudanças de dano, agravado, energia, desgaste de armadura e contadores feitas dos dois lados desde a base.
  * Ex.: base 100 de dano; aqui virou 150 (+50); lá virou 400 (+300) → fica 450.
  */
 export function mesclarEstado(base: Estado | undefined, aqui: Estado | undefined, la: Estado | undefined): Estado {
   const b = base ?? {}, a = aqui ?? {}, l = la ?? {}
   const r: Estado = {}
-  for (const campo of ['dano', 'agravado'] as const) {
+  for (const campo of ['dano', 'agravado', 'desgaste', 'contadores'] as const) {
     const membros = new Set([...Object.keys(b[campo] ?? {}), ...Object.keys(a[campo] ?? {}), ...Object.keys(l[campo] ?? {})])
+    if (!membros.size && (campo === 'desgaste' || campo === 'contadores')) continue
     const m: Record<string, number> = {}
     for (const k of membros) {
       const v = (l[campo]?.[k] ?? 0) + (a[campo]?.[k] ?? 0) - (b[campo]?.[k] ?? 0)
-      if (v > 0) m[k] = v
+      // contadores guardam a diferença do valor inicial e podem ser negativos
+      if (campo === 'contadores' ? v !== 0 : v > 0) m[k] = v
     }
     r[campo] = m
   }

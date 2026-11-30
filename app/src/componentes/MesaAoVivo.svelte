@@ -5,7 +5,7 @@
   import { onDestroy, onMount } from 'svelte'
   import { estado, type Combate, type DeltaEstado, type FichaDaMesa, type Pessoa, type Rolagem } from '../lib/estado.svelte'
   import { nomeGrau, rolar as rolarD20 } from '../lib/motor/acerto'
-  import { calcular } from '../lib/motor/ficha'
+  import { calcular, gastaParaIniciarCombate } from '../lib/motor/ficha'
   import { gerarNpc, modelosNpc, nomesEmGrupo, NIVEIS_NPC } from '../lib/motor/npc'
   import { lerFicha } from '../lib/oficina'
   import type { Ficha, Sistema } from '../lib/motor/tipos'
@@ -28,6 +28,7 @@
   let erro = $state('')
   let carregou = $state(false)
   let recuperarEnergia = $state(true)
+  let iniciarComEnergiaInicial = $state(true)
   let ocupado = $state(false)
 
   let buscando = false
@@ -99,12 +100,18 @@
       const r = rolarD20(s, nivel)
       const grauNome = nomeGrau(s, r.grau)
       ordem.push({ chave, nome: f.dados.ficha.nome, dono: f.dono, npc, grau: r.grau, grauNome, d20: r.escolhido, nivel })
+      // Core 1.7: todos entram no combate com a Energia inicial
+      if (iniciarComEnergiaInicial) {
+        const delta = gastaParaIniciarCombate(c) - c.energia.gasta
+        if (delta) await estado.mudarEstadoDaFicha(id, f.dono, f.id, { energia_gasta: delta })
+      }
       await estado.publicarRolagem(id, { personagem: f.dados.ficha.nome, teste: 'Iniciativa', nivel, dados: r.dados,
         escolhido: r.escolhido, grau: r.grau, grauNome, modo: 'normal' })
     }
     // maior grau primeiro; empate: maior d20; depois maior nível
     ordem.sort((a, b) => ORDEM_GRAUS.indexOf(b.grau) - ORDEM_GRAUS.indexOf(a.grau) || b.d20 - a.d20 || b.nivel - a.nivel)
     await salvarCombate({ rodada: 1, vez: 0, ordem })
+    if (iniciarComEnergiaInicial) await buscar()
     ocupado = false
   }
   async function salvarCombate(c: Combate | null) {
@@ -117,7 +124,8 @@
     vez += 1
     if (vez >= combate.ordem.length) { vez = 0; rodada += 1 }
     await salvarCombate({ ...combate, vez, rodada })
-    if (recuperarEnergia) {
+    // Core 1.7: no 1º turno ninguém recupera; a recuperação começa na 2ª rodada
+    if (recuperarEnergia && rodada > 1) {
       const quem = cartoes.find((x) => x.chave === combate!.ordem[vez].chave)
       if (quem?.c && quem.c.energia.gasta > 0)
         await mudarEstado(quem.f, { energia_gasta: -Math.min(quem.c.energia.gasta, quem.c.energia.porTurno) })
@@ -197,7 +205,8 @@
       <h2>Rodada {combate.rodada}</h2>
       {#if souMestre}
         <div class="botoes">
-          <label class="check pequeno"><input type="checkbox" bind:checked={recuperarEnergia} /> Recuperar energia no começo da vez</label>
+          <label class="check pequeno"><input type="checkbox" bind:checked={recuperarEnergia} /> Recuperar energia no começo da vez (a partir da 2ª rodada)</label>
+          <label class="check pequeno"><input type="checkbox" bind:checked={iniciarComEnergiaInicial} /> Rolar iniciativa põe todos na Energia inicial</label>
           <button class="primario" onclick={proximaVez} disabled={ocupado}>Próxima vez</button>
           <button class="sutil" onclick={() => salvarCombate(null)}>Encerrar combate</button>
         </div>

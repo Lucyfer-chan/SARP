@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { grau, moverGrau, rolar } from './acerto'
-import { aplicarDano, calcular } from './ficha'
+import { absorverArmadura, aplicarDano, calcular, gastaParaIniciarCombate } from './ficha'
 import { avaliar } from './formula'
 import { gerarNpc, nomesEmGrupo } from './npc'
 import { mesclar, resolver } from './pacotes'
@@ -21,6 +21,8 @@ const catalogo = new Map<string, Pacote>(
 )
 const aerthe = resolver('aerthe', catalogo)
 const dany = parse(readFileSync(join(RAIZ, 'fichas/dany-devito-sama.yaml'), 'utf8')) as Ficha
+const cyber = resolver('cybervamp-2277', catalogo)
+const mara = parse(readFileSync(join(RAIZ, 'fichas/exemplo-cybervamp.yaml'), 'utf8')) as Ficha
 
 describe('Tabela de Acerto', () => {
   it('é idêntica às cores da planilha em todos os 100 níveis × 20 resultados', () => {
@@ -84,9 +86,10 @@ describe('Ficha do Dany (igual ao sarp.py; regra de espécie + cultura)', () => 
   })
   it('saúde, energia e armas', () => {
     expect(c.saude.map((m) => m.base)).toEqual([400, 1600, 720, 720, 880, 880])
-    expect(c.energia).toMatchObject({ maxima: 52.5, porTurno: 21 })
-    expect(c.armas.find((a) => a.item.id === 'wakizashi')?.porGrau).toEqual([150, 300, 450, 600, 1200])
-    expect(c.armas.find((a) => a.item.id === 'adaga_arremesso')?.base).toBe(150)
+    // Core 1.7: inicial 20 + AGI, máxima 20 + AGI × 2, recupera 5 + AGI ÷ 2; dano 200 × Mod
+    expect(c.energia).toMatchObject({ inicial: 41, maxima: 62, porTurno: 15.5 })
+    expect(c.armas.find((a) => a.item.id === 'wakizashi')?.porGrau).toEqual([100, 200, 300, 400, 800])
+    expect(c.armas.find((a) => a.item.id === 'adaga_arremesso')?.base).toBe(100)
   })
 })
 
@@ -136,12 +139,19 @@ describe('Espécie, cultura e posição', () => {
   })
 })
 
-describe('Vantagem sobe um grau', () => {
-  it('mesmo d20, grau um passo acima ou abaixo', () => {
+describe('Vantagem', () => {
+  it('Core 1.7: dois d20, fica o maior (ou o menor)', () => {
+    const seq = [0.1, 0.8]   // d20 = 3 e 17
+    const proximo = () => { let i = 0; return () => seq[i++ % 2] }
+    expect(rolar(aerthe, 21, 'vantagem', proximo())).toMatchObject({ dados: [3, 17], escolhido: 17 })
+    expect(rolar(aerthe, 21, 'desvantagem', proximo())).toMatchObject({ dados: [3, 17], escolhido: 3 })
+  })
+  it('regra "sobe_um_grau": mesmo d20, grau um passo acima ou abaixo', () => {
+    const umGrau = { ...aerthe, teste: { ...aerthe.teste, vantagem: 'sobe_um_grau' } } as typeof aerthe
     const fixo = () => 0.5   // d20 = 11
-    const n = rolar(aerthe, 21, 'normal', fixo)
-    const v = rolar(aerthe, 21, 'vantagem', fixo)
-    const d = rolar(aerthe, 21, 'desvantagem', fixo)
+    const n = rolar(umGrau, 21, 'normal', fixo)
+    const v = rolar(umGrau, 21, 'vantagem', fixo)
+    const d = rolar(umGrau, 21, 'desvantagem', fixo)
     expect([n.dados, v.dados, d.dados]).toEqual([[11], [11], [11]])
     expect(v.grau).toBe(moverGrau(n.grau, 1))
     expect(d.grau).toBe(moverGrau(n.grau, -1))
@@ -292,5 +302,54 @@ describe('Endereço do servidor', () => {
     } finally {
       globalThis.fetch = original
     }
+  })
+})
+
+describe('Core 1.7 neutro', () => {
+  it('o Core não tem atributos; os cenários declaram os seus e os papéis', () => {
+    const core = resolver('sarp-core', catalogo)
+    expect(core.atributos).toEqual([])
+    expect(aerthe.papeis).toMatchObject({ vida: 'CON', agilidade: 'AGI' })
+    expect(cyber.papeis).toMatchObject({ vida: 'VIG', agilidade: 'AGI' })
+    expect(core.dano.base_por_mod).toBe(200)
+    expect((core.teste as { vantagem?: string }).vantagem).toBe('maior_de_2')
+  })
+})
+
+describe('Cybervamp 2277 (igual ao sarp.py)', () => {
+  const c = calcular(cyber, mara)
+  const per = (id: string) => c.pericias.find((p) => p.id === id)!.total
+  it('clã, coalizão e traços comprados', () => {
+    expect(c.erros).toEqual([])
+    // Vârcolac: FOR +2, AGI +2, INT −2; sem valor inicial (compra de 5 em cada já está nos pontos)
+    expect(c.totais).toEqual({ FOR: 16, AGI: 17, VIG: 13, INT: 6, CAR: 9, VON: 11 })
+    expect(c.origem.tracos.map((t) => t.traco.id)).toEqual(expect.arrayContaining(['perdicao_sangue_quente', 'faro_de_cacador']))
+    expect(c.tracosComprados).toEqual({ gastos: 5, ganhos: 2, disponiveis: 12 })
+  })
+  it('Disciplinas somam +5 por nível na perícia ligada', () => {
+    expect(per('combate')).toBe(1 + 24 + 5 + 10)       // perícia de clã + Fúria 2
+    expect(per('iniciativa')).toBe(1 + 14 + 5)          // Celeridade 1
+    expect(per('sobrevivencia')).toBe(1 + 14 + 5)       // perícia da Raiz
+    expect(c.poderes.find((p) => p.poder.id === 'furia')?.atual?.nome).toBe('Punho de Aço')
+    expect(c.poderes.find((p) => p.poder.id === 'celeridade')?.poder.niveis[2].nome).toBe('Surto de Energia')
+  })
+  it('saúde por VIGOR, energia do Core 1.7 e contadores', () => {
+    expect(c.saude.map((m) => m.base)).toEqual([325, 1300, 585, 585, 715, 715])
+    expect(c.energia).toMatchObject({ inicial: 37, maxima: 54, porTurno: 13.5 })
+    expect(gastaParaIniciarCombate(c)).toBe(17)
+    const fome = c.contadores.find((x) => x.contador.id === 'fome')!
+    expect(fome).toMatchObject({ atual: 3, max: 5 })
+    expect(fome.estado).toMatch(/^Faminto/)
+    expect(c.contadores.find((x) => x.contador.id === 'virtude')).toMatchObject({ inicial: 22, atual: 22 })
+  })
+  it('armadura absorve até a Resistência, no máximo metade do golpe, e se desgasta', () => {
+    // Jaqueta de couro sintético: tronco e braços; Corte 150, Balístico 50; Durabilidade 1000
+    expect(absorverArmadura(cyber, mara, 'tronco', 200, 'cortante')).toMatchObject({ absorvido: 100, passa: 100 })
+    expect(absorverArmadura(cyber, mara, 'tronco', 800, 'cortante')).toMatchObject({ absorvido: 150, passa: 650 })
+    expect(absorverArmadura(cyber, mara, 'cabeca', 800, 'cortante')).toMatchObject({ absorvido: 0 })
+    const f = aplicarDano(cyber, mara, 'tronco', 800, 'cortante')
+    expect(f.estado?.dano?.tronco).toBe(650)
+    expect(f.estado?.desgaste).toEqual({ jaqueta_de_couro_sintetico: 150 })
+    expect(calcular(cyber, f).armaduras[0]).toMatchObject({ gasta: 150, restante: 850 })
   })
 })

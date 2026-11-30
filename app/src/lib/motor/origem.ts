@@ -143,6 +143,9 @@ export function calcularOrigem(s: Sistema, f: Ficha): OrigemCalc {
     fila.push({ chave: `traco:${id}`, nome: t.nome, c: t })   // o traço também pode dar bônus e escolhas
   }
 
+  // traços comprados com pontos (Qualidades, Defeitos…) entram como os outros
+  for (const id of Object.keys(f.tracos_comprados ?? {})) darTraco(id, 'Comprado')
+
   for (let i = 0; i < fila.length; i++) {
     const fo = fila[i]
     r.fontes.push(fo)
@@ -150,7 +153,7 @@ export function calcularOrigem(s: Sistema, f: Ficha): OrigemCalc {
     for (const [k, v] of Object.entries(c.bonus ?? {})) if (v) somarAttr(k, v, fo.nome)
     for (const [k, v] of Object.entries(c.pericias ?? {})) if (v) somarPer(k, v, fo.nome)
     for (const l of c.linguas ?? []) darLingua(l, fo.nome)
-    for (const m of c.membros_extra ?? []) if (!r.membrosExtra.some((x) => x.id === m.id)) r.membrosExtra.push({ localizacao: [], ...m })
+    for (const m of c.membros_extra ?? []) if (!r.membrosExtra.some((x) => x.id === m.id)) r.membrosExtra.push({ ...m, localizacao: m.localizacao ?? [] })
     for (const t of c.tracos ?? []) darTraco(t, fo.nome)
 
     for (const e of c.escolhas ?? []) {

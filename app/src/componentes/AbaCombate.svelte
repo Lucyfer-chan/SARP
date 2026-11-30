@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { aplicarDano, type FichaCalc, type Linha } from '../lib/motor/ficha'
-  import type { Ficha, Item, Sistema } from '../lib/motor/tipos'
+  import { aplicarDano, gastaParaIniciarCombate, type FichaCalc, type Linha } from '../lib/motor/ficha'
+  import type { Ficha, Item, NivelPoder, Poder, Sistema } from '../lib/motor/tipos'
 
   let { sistema, ficha, calc, mudar, substituir, rolar, publicarLocal }: {
     sistema: Sistema; ficha: Ficha; calc: FichaCalc
@@ -15,12 +15,21 @@
   const pericia = (id: string) => calc.pericias.find((p) => p.id === id) as Linha | undefined
 
   let danoDigitado = $state<Record<string, string>>({})
+  let tipoDano = $state('')          // '' = sem armadura (dano direto)
+  let surpresa = $state(false)       // ataque surpresa: dano × 2
+  const multSurpresa = $derived(surpresa ? sistema.dano.ataque_surpresa ?? 2 : 1)
+  let ultimoGolpe = $state('')
+  const nomePoderes = $derived(sistema.regras_poderes?.nome ?? 'Poderes')
   let localizacao = $state<{ d: number; membro: string } | null>(null)
 
   function aplicar(membro: string) {
     const v = parseInt(danoDigitado[membro] ?? '', 10)
     if (!(v > 0)) return
-    substituir(aplicarDano(sistema, ficha, membro, v))
+    const depois = aplicarDano(sistema, ficha, membro, v, tipoDano || undefined)
+    const passou = (depois.estado?.dano?.[membro] ?? 0) + (depois.estado?.agravado?.[membro] ?? 0)
+                 - (ficha.estado?.dano?.[membro] ?? 0) - (ficha.estado?.agravado?.[membro] ?? 0)
+    ultimoGolpe = tipoDano ? `Golpe de ${v}: a armadura absorveu ${v - passou}, passaram ${passou}.` : ''
+    substituir(depois)
     danoDigitado[membro] = ''
   }
   function curar(membro: string) {
@@ -53,6 +62,35 @@
     f.estado.energia_gasta = Math.max(0, (f.estado.energia_gasta ?? 0) - calc.energia.porTurno)
   })
   const descansar = () => mudar((f) => { f.estado ??= {}; f.estado.energia_gasta = 0 })
+  // Core 1.7: o combate começa com a Energia inicial, sem recuperar no 1º turno
+  const iniciarCombate = () => mudar((f) => { f.estado ??= {}; f.estado.energia_gasta = gastaParaIniciarCombate(calc) })
+  const consertar = () => mudar((f) => { if (f.estado) delete f.estado.desgaste })
+
+  function mudarContador(id: string, d: number) {
+    mudar((f) => {
+      f.estado ??= {}; f.estado.contadores ??= {}
+      const c = calc.contadores.find((x) => x.contador.id === id)
+      if (!c) return
+      const alvo = Math.max(c.min, Math.min(c.max, c.atual + d))
+      const v = alvo - c.inicial
+      if (v) f.estado.contadores[id] = v; else delete f.estado.contadores[id]
+    })
+  }
+  function usarPoder(pd: Poder, n: NivelPoder) {
+    mudar((f) => {
+      f.estado ??= {}
+      if (n.energia) f.estado.energia_gasta = Math.min(calc.energia.maxima, (f.estado.energia_gasta ?? 0) + n.energia)
+      for (const [id, d] of Object.entries(n.contadores ?? {})) {
+        const c = calc.contadores.find((x) => x.contador.id === id)
+        if (!c) continue
+        f.estado.contadores ??= {}
+        const v = Math.max(c.min, Math.min(c.max, c.atual + d)) - c.inicial
+        if (v) f.estado.contadores[id] = v; else delete f.estado.contadores[id]
+      }
+    })
+    const p = pd.pericia ? pericia(pd.pericia) : undefined
+    if (p) rolar({ nome: `${n.nome} (${p.nome})`, nivel: p.total })
+  }
 
   const acoes = $derived(sistema.acoes.filter((a) => a.custo !== 0))
   const custoAcao = (a: (typeof sistema.acoes)[number]) => (a.custo === 'arma' ? a.custo_desarmado ?? 0 : a.custo)
@@ -71,10 +109,24 @@
   <div class="titulo">
     <h2>Saúde</h2>
     <div class="botoes">
+      <label class="campo-linha"><span>Tipo de dano</span>
+        <select bind:value={tipoDano} aria-label="Tipo de dano do golpe">
+          <option value="">Direto (sem armadura)</option>
+          {#each sistema.tipos_dano as t (t.id)}<option value={t.id}>{t.nome}</option>{/each}
+        </select>
+      </label>
       <button onclick={rolarLocal}>Rolar local do golpe</button>
       <button class="sutil" onclick={curarTudo}>Curar dano comum</button>
     </div>
   </div>
+  {#if ultimoGolpe}<p class="local" aria-live="polite">{ultimoGolpe}</p>{/if}
+  {#if calc.armaduras.length}
+    <p class="pequeno mudo">
+      Armadura absorve até a Resistência ao tipo, no máximo metade do golpe:
+      {#each calc.armaduras as a, i (a.item.id)}{i ? ' · ' : ''}{a.item.nome} {a.restante}/{a.durabilidade}{/each}
+      {#if calc.armaduras.some((a) => a.gasta > 0)}<button class="sutil pequeno" onclick={consertar}>Consertar</button>{/if}
+    </p>
+  {/if}
   {#if localizacao}
     <p class="local" aria-live="polite">{calc.anatomia?.dado_localizacao} = {localizacao.d}: <strong>{localizacao.membro}</strong></p>
   {/if}
@@ -107,6 +159,7 @@
   <div class="titulo">
     <h2>Energia</h2>
     <div class="botoes">
+      <button onclick={iniciarCombate} title="Começa o combate com a Energia inicial; não recupera no 1º turno">Iniciar combate ({fmt(calc.energia.inicial)})</button>
       <button onclick={novoTurno}>Novo turno (+{fmt(calc.energia.porTurno)})</button>
       <button class="sutil" onclick={descansar}>Descansar</button>
     </div>
@@ -126,8 +179,49 @@
   </div>
 </section>
 
+{#if calc.poderes.length}
 <section>
-  <h2>Armas</h2>
+  <h2>{nomePoderes}</h2>
+  {#each calc.poderes as p (p.poder.id)}
+    <div class="poder">
+      <p><strong>{p.poder.nome}</strong> <span class="mudo pequeno">nível {p.nivel}{p.poder.pericia ? ` · ${pericia(p.poder.pericia)?.nome ?? ''}` : ''}</span>
+        {#if p.aviso}<span class="erro pequeno"> · {p.aviso}</span>{/if}</p>
+      <div class="acoes">
+        {#each p.niveis as n (n.nivel)}
+          <button disabled={(n.energia ?? 0) > calc.energia.restante} onclick={() => usarPoder(p.poder, n)} title={n.efeito}>
+            {n.nivel}. {n.nome} <span class="mudo">−{n.energia ?? 0}</span>
+          </button>
+        {/each}
+      </div>
+    </div>
+  {/each}
+</section>
+{/if}
+
+{#if calc.contadores.length}
+<section>
+  <h2>Contadores</h2>
+  <div class="contadores">
+    {#each calc.contadores as c (c.contador.id)}
+      <div class="membro">
+        <div class="linha1"><strong>{c.contador.nome}</strong><span><strong>{c.atual}</strong>{Number.isFinite(c.max) ? ` / ${c.max}` : ''}</span></div>
+        {#if c.estado}<p class="pequeno">{c.estado}</p>{/if}
+        <div class="botoes">
+          <button onclick={() => mudarContador(c.contador.id, -1)} disabled={c.atual <= c.min} aria-label="Diminuir {c.contador.nome}">−1</button>
+          <button onclick={() => mudarContador(c.contador.id, 1)} disabled={c.atual >= c.max} aria-label="Aumentar {c.contador.nome}">+1</button>
+        </div>
+        {#if c.contador.descricao}<p class="pequeno mudo">{c.contador.descricao}</p>{/if}
+      </div>
+    {/each}
+  </div>
+</section>
+{/if}
+
+<section>
+  <div class="titulo">
+    <h2>Armas</h2>
+    <label class="check pequeno"><input type="checkbox" bind:checked={surpresa} /> Ataque surpresa (dano ×{sistema.dano.ataque_surpresa ?? 2}, sem reação)</label>
+  </div>
   {#if calc.armas.length === 0}
     <p class="mudo">Nenhuma arma no equipamento. Adicione na aba Itens.</p>
   {:else}
@@ -141,7 +235,7 @@
             <tr>
               <td><strong>{a.item.nome}</strong>
                 <span class="pequeno mudo">{a.item.tipo_dano ?? ''}{a.item.alcance_efetivo_m !== undefined ? ` · ${fmt(a.item.alcance_efetivo_m)}/${fmt(a.item.alcance_maximo_m ?? 0)} m` : ''}</span></td>
-              {#each a.porGrau as v}<td class="n">{fmt(v)}</td>{/each}
+              {#each a.porGrau as v}<td class="n">{fmt(v * multSurpresa)}</td>{/each}
               <td class="n">{a.item.energia ?? '—'}</td>
               <td><button onclick={() => atacar(a.item)} disabled={(a.item.energia ?? 0) > calc.energia.restante}>Atacar</button></td>
             </tr>
@@ -172,6 +266,10 @@
   .energia { display: grid; gap: 0.4rem; }
   .grande { font-size: 1.4rem; }
   .acoes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .poder { display: grid; gap: 0.35rem; }
+  .poder p { margin: 0; }
+  .contadores { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.75rem; }
+  .campo-linha { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; }
   .acoes button { font-size: 0.92rem; }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   .rolagem-h { overflow-x: auto; }

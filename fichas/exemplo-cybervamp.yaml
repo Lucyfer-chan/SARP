@@ -1,0 +1,50 @@
+# Ficha de exemplo do Cybervamp 2277: uma Vârcolac da Raiz.
+ficha:
+  sistema: cybervamp-2277
+  nome: Mara Lobo
+  especie: os_varcolac      # Clã
+  cultura: a_raiz           # Coalizão
+  posicao: operario         # Classe
+  anatomia: humanoide
+
+atributos:          # compra: 5 em cada e 40 pontos (soma 70); o clã soma depois
+  FOR: 14
+  AGI: 15
+  VIG: 13
+  INT: 8
+  CAR: 9
+  VON: 11
+
+pericias:           # pontos distribuídos; o total soma o valor inicial 1
+  combate: 24
+  esquiva: 19
+  iniciativa: 14
+  mira: 9
+  furtividade: 9
+  intimidacao: 14
+  sobrevivencia: 14
+  atletismo: 9
+  percepcao: 7
+
+poderes:            # Disciplinas e nível
+  furia: 2
+  celeridade: 1
+  potencia: 1
+
+tracos_comprados:   # Qualidades (custo +) e Defeitos (custo −)
+  faro_de_cacador: 1
+  tolerancia_a_dor: 2
+  status_de_coalizao: 2
+  sede_de_inocencia: -2
+
+equipamento:
+  - {item: jaqueta_de_couro_sintetico, equipado: true}
+  - {item: machado, equipado: true}
+  - {item: revolver, equipado: true}
+  - {item: municao_comum, quantidade: 2}
+
+estado:
+  dano: {}
+  agravado: {}
+  energia_gasta: 0
+  contadores: {fome: 1}     # Fome 3 (inicial 2 + 1)

@@ -11,7 +11,7 @@
   let escolhendo = $state(false)
   let erro = $state('')
 
-  const jogaveis = $derived(estado.sistemas.filter((s) => s.pacote.pacote.tipo !== 'modulo' && s.sistema && !s.erros.length))
+  const jogaveis = $derived(estado.sistemas.filter((s) => s.pacote.pacote.tipo !== 'modulo' && s.sistema && !s.erros.length && (s.sistema.atributos?.length ?? 0) > 0))
   const nomeSistema = (id: string) => estado.sistemas.find((s) => s.pacote.pacote.id === id)?.pacote.pacote.nome ?? id
   const data = (t: number) => new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
 

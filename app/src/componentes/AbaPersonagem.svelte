@@ -74,6 +74,53 @@
     mudar((f) => { f.linguas_extras = [...new Set([...(f.linguas_extras ?? []), id])] })
     novaLingua = ''
   }
+  // ----- como o cenário chama as camadas -----
+  const rot = (k: string, padrao: string) => sistema.rotulos?.[k] ?? padrao
+
+  // ----- poderes (Disciplinas, magias…) -----
+  const nomePoderes = $derived(sistema.regras_poderes?.nome ?? 'Poderes')
+  const maxNivel = $derived(sistema.regras_poderes?.maximo ?? 5)
+  const poderesLivres = $derived((sistema.poderes ?? []).filter((p) => !(ficha.poderes ?? {})[p.id]))
+  const daOrigem = (de?: string[]) => !!de?.some((x) => x === ficha.ficha.especie || x === ficha.ficha.cultura)
+  let novoPoder = $state('')
+  function acrescentarPoder() {
+    if (!novoPoder) return
+    mudar((f) => { f.poderes = { ...(f.poderes ?? {}), [novoPoder]: 1 } })
+    novoPoder = ''
+  }
+  const nivelPoder = (id: string, n: number) => mudar((f) => {
+    f.poderes ??= {}
+    f.poderes[id] = Math.max(1, Math.min(maxNivel, n || 1))
+  })
+  const tirarPoder = (id: string) => mudar((f) => { if (f.poderes) delete f.poderes[id] })
+
+  // ----- traços comprados (Qualidades, Defeitos…) -----
+  const compraveis = $derived((sistema.tracos ?? []).filter((t) => t.custo !== undefined && !(ficha.tracos_comprados ?? {})[t.id] ))
+  const faixaCusto = (c: number | [number, number] | undefined): [number, number] => Array.isArray(c) ? c : [c ?? 0, c ?? 0]
+  let novoTraco = $state('')
+  function comprarTraco() {
+    const t = sistema.tracos?.find((x) => x.id === novoTraco)
+    if (!t) return
+    mudar((f) => { f.tracos_comprados = { ...(f.tracos_comprados ?? {}), [t.id]: faixaCusto(t.custo)[0] } })
+    novoTraco = ''
+  }
+  const custoTraco = (id: string, v: number) => mudar((f) => {
+    const t = sistema.tracos?.find((x) => x.id === id)
+    const [a, b] = faixaCusto(t?.custo)
+    const lo = Math.min(a, b), hi = Math.max(a, b)
+    f.tracos_comprados ??= {}
+    f.tracos_comprados[id] = Math.max(lo, Math.min(hi, Number.isFinite(v) ? v : lo))
+  })
+  const tirarTraco = (id: string) => mudar((f) => { if (f.tracos_comprados) delete f.tracos_comprados[id] })
+  function avisoTraco(id: string): string {
+    const t = sistema.tracos?.find((x) => x.id === id)
+    if (!t) return 'Não existe no sistema'
+    if (t.de?.length && !daOrigem(t.de)) return 'Não é da sua origem'
+    if (t.exceto?.length && daOrigem(t.exceto)) return 'Proibido para a sua origem'
+    return ''
+  }
+  const nomeRegrasTracos = $derived(sistema.regras_tracos?.nome ?? 'Qualidades e Defeitos')
+
   const bonusTexto = (m: Record<string, number> | undefined, nome: (x: string) => string) =>
     Object.entries(m ?? {}).filter(([, v]) => v).map(([k, v]) => `${nome(k)} ${v > 0 ? '+' : ''}${v}`).join(', ')
 </script>
@@ -89,7 +136,7 @@
     <h3>Origem</h3>
     <div class="grade">
       {#if sistema.especies?.length}
-        <label class="campo"><span>Espécie</span>
+        <label class="campo"><span>{rot('especie', 'Espécie')}</span>
           <select value={ficha.ficha.especie ?? ''} onchange={(e) => mudar((f) => {
             f.ficha.especie = e.currentTarget.value || undefined
             f.ficha.subespecie = undefined
@@ -129,7 +176,7 @@
       {/if}
 
       {#if sistema.culturas?.length}
-        <label class="campo"><span>Cultura</span>
+        <label class="campo"><span>{rot('cultura', 'Cultura')}</span>
           <select value={ficha.ficha.cultura ?? ''} onchange={(e) => mudar((f) => {
             f.ficha.cultura = e.currentTarget.value || undefined
             f.ficha.cultura_opcao = undefined
@@ -164,7 +211,7 @@
       {/if}
 
       {#if sistema.posicoes?.length}
-        <label class="campo"><span>Posição</span>
+        <label class="campo"><span>{rot('posicao', 'Posição')}</span>
           <select value={ficha.ficha.posicao ?? ''} onchange={(e) => mudar((f) => {
             f.ficha.posicao = e.currentTarget.value || undefined
             limparEscolhas(f, ['posicao'])
@@ -257,6 +304,83 @@
   </section>
 {/if}
 
+{#if sistema.tracos?.some((t) => t.custo !== undefined)}
+  <section>
+    <h3>{nomeRegrasTracos}</h3>
+    <p class="pequeno mudo">Pontos: {calc.tracosComprados.gastos} gastos de {calc.tracosComprados.disponiveis} disponíveis
+      {#if calc.tracosComprados.ganhos} (inclui {Math.min(calc.tracosComprados.ganhos, sistema.regras_tracos?.maximo_negativos ?? Infinity)} dos Defeitos){/if}
+      {#if calc.tracosComprados.gastos > calc.tracosComprados.disponiveis}<span class="erro"> · Passou do limite</span>{/if}
+    </p>
+    {#if Object.keys(ficha.tracos_comprados ?? {}).length}
+      <ul class="tracos">
+        {#each Object.entries(ficha.tracos_comprados ?? {}) as [id, custo] (id)}
+          {@const t = sistema.tracos?.find((x) => x.id === id)}
+          {@const [a, b] = faixaCusto(t?.custo)}
+          <li>
+            <strong>{t?.nome ?? id}</strong>
+            {#if a !== b}
+              <input class="custo" type="number" value={custo} min={Math.min(a, b)} max={Math.max(a, b)} aria-label="Custo de {t?.nome ?? id}"
+                onchange={(e) => custoTraco(id, parseInt(e.currentTarget.value, 10))} />
+            {:else}<span class="mudo pequeno">{custo > 0 ? `${custo} pt` : `dá ${-custo} pt`}</span>{/if}
+            {#if avisoTraco(id)}<span class="erro pequeno"> · {avisoTraco(id)}</span>{/if}
+            <button class="sutil pequeno" onclick={() => tirarTraco(id)}>Tirar</button>
+            {#if t?.requisito}<p class="pequeno mudo">Requisito: {t.requisito}</p>{/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <div class="aprender">
+      <select bind:value={novoTraco} aria-label="Escolher {nomeRegrasTracos}">
+        <option value="">Escolha…</option>
+        {#each [...new Set(compraveis.map((t) => t.categoria ?? ''))] as cat}
+          <optgroup label={cat || 'Outros'}>
+            {#each compraveis.filter((t) => (t.categoria ?? '') === cat) as t (t.id)}
+              {@const [a, b] = faixaCusto(t.custo)}
+              <option value={t.id}>{t.nome} ({a === b ? a : `${a} a ${b}`})</option>
+            {/each}
+          </optgroup>
+        {/each}
+      </select>
+      <button onclick={comprarTraco} disabled={!novoTraco}>Acrescentar</button>
+    </div>
+  </section>
+{/if}
+
+{#if sistema.poderes?.length}
+  <section>
+    <h3>{nomePoderes}</h3>
+    {#if calc.poderes.length}
+      <ul class="tracos">
+        {#each calc.poderes as p (p.poder.id)}
+          <li>
+            <strong>{p.poder.nome}</strong>
+            <input class="custo" type="number" min="1" max={maxNivel} value={p.nivel} aria-label="Nível de {p.poder.nome}"
+              onchange={(e) => nivelPoder(p.poder.id, parseInt(e.currentTarget.value, 10))} />
+            <span class="mudo pequeno">{p.poder.tipo ?? ''}{p.poder.pericia ? ` · +${p.nivel * (p.poder.bonus_por_nivel ?? 5)} em ${nomePer(p.poder.pericia)}` : ''}</span>
+            {#if p.aviso}<span class="erro pequeno"> · {p.aviso}</span>{/if}
+            <button class="sutil pequeno" onclick={() => tirarPoder(p.poder.id)}>Tirar</button>
+            {#if p.atual}<p class="pequeno"><strong>{p.atual.nome}</strong> ({p.atual.energia ?? 0} de Energia): {p.atual.efeito}</p>{/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <div class="aprender">
+      <select bind:value={novoPoder} aria-label="Escolher {nomePoderes}">
+        <option value="">Escolha…</option>
+        {#if poderesLivres.some((p) => daOrigem(p.de))}
+          <optgroup label="Da sua origem">
+            {#each poderesLivres.filter((p) => daOrigem(p.de)) as p (p.id)}<option value={p.id}>{p.nome}</option>{/each}
+          </optgroup>
+        {/if}
+        <optgroup label="Outros">
+          {#each poderesLivres.filter((p) => !daOrigem(p.de) && !p.exclusivo) as p (p.id)}<option value={p.id}>{p.nome}</option>{/each}
+        </optgroup>
+      </select>
+      <button onclick={acrescentarPoder} disabled={!novoPoder}>Acrescentar</button>
+    </div>
+  </section>
+{/if}
+
 {#if origem.linguas.length || sistema.linguas?.length}
   <section>
     <h3>Línguas</h3>
@@ -326,10 +450,10 @@
     Perícias: <strong>{somaPericias}</strong> de {limitePericias} na criação
   </p>
   {#if Object.keys(origem.atributos).length}
-    <p class="mudo">Bônus da origem nos atributos: {Object.entries(origem.atributos).map(([k, v]) => `${k} +${v.valor}`).join(', ')}</p>
+    <p class="mudo">Bônus da origem nos atributos: {Object.entries(origem.atributos).map(([k, v]) => `${k} ${v.valor >= 0 ? '+' : ''}${v.valor}`).join(', ')}</p>
   {/if}
   {#if Object.keys(origem.pericias).length}
-    <p class="mudo">Bônus da origem nas perícias: {Object.entries(origem.pericias).map(([k, v]) => `${nomePer(k)} +${v.valor}`).join(', ')}</p>
+    <p class="mudo">Bônus da origem nas perícias: {Object.entries(origem.pericias).map(([k, v]) => `${nomePer(k)} ${v.valor >= 0 ? '+' : ''}${v.valor}`).join(', ')}</p>
   {/if}
   {#if !especie && sistema.especies?.length}
     <p class="mudo">Escolha a espécie para aplicar os bônus dela.</p>
@@ -357,6 +481,7 @@
   ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
   .tracos li { border-left: 3px solid var(--linha); padding-left: 0.65rem; }
   .tracos p { margin: 0.15rem 0 0; max-width: 70ch; }
+  .custo { width: 4.5rem; padding: 0.2rem 0.35rem; }
   .etiqueta { font-size: 0.75rem; color: #8a6512; border: 1px solid var(--g-parcial); border-radius: 999px; padding: 0 0.45rem; margin-left: 0.3rem; }
   .linguas li { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; }
   .aprender { display: flex; gap: 0.5rem; }

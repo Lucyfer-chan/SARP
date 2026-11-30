@@ -2,7 +2,7 @@
 import { faixa, GRAUS_LIMIAR } from './acerto'
 import { avaliar } from './formula'
 import { calcularOrigem, type OrigemCalc } from './origem'
-import type { Anatomia, Especie, Ficha, Item, Sistema, Subespecie } from './tipos'
+import type { Anatomia, Contador, Especie, Ficha, Item, NivelPoder, Poder, Sistema, Subespecie } from './tipos'
 
 export interface Linha {
   id: string
@@ -22,6 +22,17 @@ export interface MembroCalc {
 
 export interface ArmaCalc { item: Item; base: number; porGrau: number[] }
 
+export interface PoderCalc {
+  poder: Poder; nivel: number
+  atual?: NivelPoder        // o poder do nível alcançado
+  niveis: NivelPoder[]      // todos os níveis até o alcançado
+  aviso?: string            // ex.: "exclusivo de outro clã"
+}
+export interface ContadorCalc {
+  contador: Contador; min: number; max: number; inicial: number; atual: number; estado?: string
+}
+export interface ArmaduraCalc { item: Item; durabilidade: number; gasta: number; restante: number }
+
 export interface FichaCalc {
   especie?: Subespecie & Partial<Especie>
   origem: OrigemCalc
@@ -31,8 +42,13 @@ export interface FichaCalc {
   derivados: { id: string; nome: string; valor: number }[]
   anatomia?: Anatomia
   saude: MembroCalc[]
-  energia: { maxima: number; gasta: number; restante: number; porTurno: number }
+  energia: { inicial: number; maxima: number; gasta: number; restante: number; porTurno: number }
   armas: ArmaCalc[]
+  poderes: PoderCalc[]
+  contadores: ContadorCalc[]
+  armaduras: ArmaduraCalc[]
+  /** pontos de traços comprados: gastos (Qualidades) e ganhos (Defeitos) */
+  tracosComprados: { gastos: number; ganhos: number; disponiveis: number }
   pesoTotal: number      // o que o personagem carrega (sem os itens guardados)
   pesoGuardado: number
   carga: { limite: number; carregado: number; sobrecarregado: boolean }
@@ -62,6 +78,21 @@ export function itensDaFicha(s: Sistema, f: Ficha): Map<string, Item> {
   return new Map([...(s.itens ?? []), ...(f.itens_proprios ?? [])].map((i) => [i.id, i]))
 }
 
+/** Papéis de atributo do Core (ex.: vida → CON). Sem papel declarado, usa a sigla antiga. */
+export const PAPEIS_PADRAO: Record<string, string> = { agilidade: 'AGI', vida: 'CON', forca: 'FOR', aprendizado: 'INT', social: 'SOC' }
+export function siglaDoPapel(s: Sistema, papel: string): string {
+  return s.papeis?.[papel] ?? PAPEIS_PADRAO[papel] ?? papel.toUpperCase()
+}
+/** Variáveis das fórmulas: as siglas e os papéis (AGILIDADE, VIDA, FORCA…). */
+export function variaveisDeFormula(s: Sistema, totais: Record<string, number>): Record<string, number> {
+  const vars: Record<string, number> = { ...totais }
+  for (const papel of new Set([...Object.keys(PAPEIS_PADRAO), ...Object.keys(s.papeis ?? {})])) {
+    const sigla = siglaDoPapel(s, papel)
+    if (sigla in totais) vars[papel.toUpperCase()] = totais[sigla]
+  }
+  return vars
+}
+
 export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const erros: string[] = []
   const itens = itensDaFicha(s, f)
@@ -72,30 +103,46 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
 
   // Atributos: 1 + base + bônus + espécie + armaduras equipadas
   const iniAttr = s.atributo_valor_inicial ?? 1
+  const siglaAgi = siglaDoPapel(s, 'agilidade')
   const totais: Record<string, number> = {}
   const atributos: Linha[] = s.atributos.map((a) => {
     const entrada = f.atributos?.[a.sigla] ?? 0
     const bonus = somaBonus(f, a.sigla)
     let extra = origem.atributos[a.sigla]?.valor ?? 0
-    if (a.sigla === 'AGI') for (const it of equipados) extra += it?.mod_agilidade ?? 0
+    if (a.sigla === siglaAgi) for (const it of equipados) extra += it?.mod_agilidade ?? 0
     const total = iniAttr + entrada + bonus + extra
     totais[a.sigla] = total
     return { id: a.sigla, nome: a.nome, entrada, bonus, extra, total, limiares: limiares(s, total) }
   })
 
-  // Perícias: 1 + pontos + bônus + origem (cultura, traços…)
+  // Poderes: cada nível dá bônus na perícia ligada
+  const bonusPoder: Record<string, number> = {}
+  const poderes: PoderCalc[] = []
+  for (const [id, nv] of Object.entries(f.poderes ?? {})) {
+    const pd = s.poderes?.find((x) => x.id === id)
+    if (!pd) { erros.push(`Poder não existe no sistema: ${id}`); continue }
+    const nivel = Math.max(0, Math.min(nv, pd.niveis.length))
+    const niveis = [...pd.niveis].sort((a, b) => a.nivel - b.nivel).filter((n) => n.nivel <= nivel)
+    if (pd.pericia) bonusPoder[pd.pericia] = (bonusPoder[pd.pericia] ?? 0) + nivel * (pd.bonus_por_nivel ?? 5)
+    const especie = f.ficha.especie
+    const aviso = pd.exclusivo && pd.de?.length && !(especie && pd.de.includes(especie)) ? 'Exclusivo de outra origem' : undefined
+    poderes.push({ poder: pd, nivel, atual: niveis[niveis.length - 1], niveis, aviso })
+  }
+
+  // Perícias: 1 + pontos + bônus + origem (cultura, traços…) + poderes
   const iniPer = s.pericia_valor_inicial ?? 1
   const pericias: Linha[] = s.pericias.map((p) => {
     const entrada = f.pericias?.[p.id] ?? 0
     const bonus = somaBonus(f, p.id)
-    const extra = origem.pericias[p.id]?.valor ?? 0
+    const extra = (origem.pericias[p.id]?.valor ?? 0) + (bonusPoder[p.id] ?? 0)
     const total = iniPer + entrada + bonus + extra
     return { id: p.id, nome: p.nome, entrada, bonus, extra, total, limiares: limiares(s, total) }
   })
 
+  const vars = variaveisDeFormula(s, totais)
   const derivados = (s.derivados ?? []).map((d) => {
     let valor = NaN
-    try { valor = avaliar(d.formula, totais) } catch (e) { erros.push(`${d.nome}: ${(e as Error).message}`) }
+    try { valor = avaliar(d.formula, vars) } catch (e) { erros.push(`${d.nome}: ${(e as Error).message}`) }
     return { id: d.id, nome: d.nome, valor }
   })
   const dv = (id: string) => derivados.find((d) => d.id === id)?.valor ?? 0
@@ -106,7 +153,7 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     ? { ...anatBase, membros: [...anatBase.membros, ...origem.membrosExtra.filter((m) => !anatBase.membros.some((x) => x.id === m.id))] }
     : anatBase
   const saude: MembroCalc[] = (anatomia?.membros ?? []).map((m) => {
-    const original = totais['CON'] * m.fator
+    const original = (totais[siglaDoPapel(s, 'vida')] ?? 0) * m.fator
     const agravado = f.estado?.agravado?.[m.id] ?? 0
     const dano = f.estado?.dano?.[m.id] ?? 0
     const base = original - agravado
@@ -118,7 +165,10 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
 
   const maxima = dv('energia_maxima')
   const gasta = f.estado?.energia_gasta ?? 0
-  const energia = { maxima, gasta, restante: maxima - gasta, porTurno: dv('energia_por_turno') }
+  // Sem 'energia_inicial' no sistema, o combate começa com a Energia máxima (regra antiga).
+  const temInicial = derivados.some((d) => d.id === 'energia_inicial')
+  const energia = { inicial: temInicial ? dv('energia_inicial') : maxima, maxima, gasta, restante: maxima - gasta,
+                    porTurno: dv('energia_por_turno') }
 
   const mult = GRAUS_LIMIAR.map((g) => s.graus.find((x) => x.id === g)?.multiplicador ?? 0)
   const armas: ArmaCalc[] = []
@@ -136,25 +186,93 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     }
   }
 
+  // Armaduras e escudos equipados, com a Durabilidade que sobra
+  const armaduras: ArmaduraCalc[] = []
+  for (const e of f.equipamento ?? []) {
+    const it = itens.get(e.item)
+    if (!it || !e.equipado || e.guardado || !(it.tipo === 'armadura' || it.tipo === 'escudo')) continue
+    if (armaduras.some((a) => a.item.id === it.id)) continue
+    const durabilidade = it.durabilidade ?? 0
+    const gasta = Math.min(durabilidade, f.estado?.desgaste?.[it.id] ?? 0)
+    armaduras.push({ item: it, durabilidade, gasta, restante: durabilidade - gasta })
+  }
+
+  // Contadores (Fome, Virtude…): o estado guarda a diferença em relação ao inicial
+  const num = (x: number | string | undefined, padrao: number) => {
+    if (x === undefined) return padrao
+    if (typeof x === 'number') return x
+    try { return avaliar(x, vars) } catch (e) { erros.push(`Contador: ${(e as Error).message}`); return padrao }
+  }
+  const contadores: ContadorCalc[] = (s.contadores ?? []).map((c) => {
+    const min = num(c.min, 0)
+    const max = num(c.max, Infinity)
+    const inicial = Math.max(min, Math.min(max, num(c.inicial, min)))
+    const atual = Math.max(min, Math.min(max, inicial + (f.estado?.contadores?.[c.id] ?? 0)))
+    let estado: string | undefined
+    for (const [k, v] of Object.entries(c.estados ?? {}).sort((a, b) => Number(a[0]) - Number(b[0])))
+      if (atual >= Number(k)) estado = v
+    return { contador: c, min, max, inicial, atual, estado }
+  })
+
+  // Traços comprados: custo positivo gasta pontos; negativo (Defeito) dá pontos, até o limite
+  let gastos = 0, ganhos = 0
+  for (const v of Object.values(f.tracos_comprados ?? {})) if (v > 0) gastos += v; else ganhos -= v
+  const rt = s.regras_tracos ?? {}
+  const tracosComprados = { gastos, ganhos,
+    disponiveis: (rt.pontos ?? 0) + Math.min(ganhos, rt.maximo_negativos ?? Infinity) }
+
   pesoTotal = Math.round(pesoTotal * 1000) / 1000
   pesoGuardado = Math.round(pesoGuardado * 1000) / 1000
   const limite = dv('carga_kg')
   const carga = { limite, carregado: pesoTotal, sobrecarregado: limite > 0 && pesoTotal > limite }
 
   return { especie, origem, atributos, pericias, totais, derivados, anatomia, saude, energia, armas,
-           pesoTotal, pesoGuardado, carga, erros }
+           poderes, contadores, armaduras, tracosComprados, pesoTotal, pesoGuardado, carga, erros }
 }
 
-/** Aplica dano a um membro, separando o dano agravado (regra Core). */
-export function aplicarDano(s: Sistema, f: Ficha, membroId: string, valor: number): Ficha {
+/**
+ * Quanto as armaduras equipadas absorvem de um golpe num membro (Core 1.7):
+ * cada uma até a sua Resistência ao tipo e à Durabilidade que sobra, e todas
+ * juntas nunca mais que metade do golpe.
+ */
+export function absorverArmadura(s: Sistema, f: Ficha, membroId: string, valor: number, tipo: string):
+  { passa: number; absorvido: number; desgaste: Record<string, number> } {
+  const calc = calcular(s, f)
+  const limite = (s.armadura as { limite?: string } | undefined)?.limite === 'sem_limite' ? valor : Math.floor(valor / 2)
+  let absorvido = 0
+  const desgaste: Record<string, number> = {}
+  for (const a of calc.armaduras) {
+    if (a.item.tipo === 'escudo') continue   // escudo só pela reação de aparar
+    if (a.item.membros?.length && !a.item.membros.includes(membroId)) continue
+    const r = Math.min(a.item.resistencia?.[tipo] ?? 0, a.restante, limite - absorvido)
+    if (r <= 0) continue
+    absorvido += r
+    desgaste[a.item.id] = r
+  }
+  return { passa: valor - absorvido, absorvido, desgaste }
+}
+
+/**
+ * Aplica dano a um membro, separando o dano agravado (regra Core).
+ * Com o tipo de dano, a armadura absorve primeiro e se desgasta.
+ */
+export function aplicarDano(s: Sistema, f: Ficha, membroId: string, valor: number, tipo?: string): Ficha {
+  let golpe = valor
+  const desgaste = { ...(f.estado?.desgaste ?? {}) }
+  if (tipo) {
+    const a = absorverArmadura(s, f, membroId, valor, tipo)
+    golpe = a.passa
+    for (const [k, v] of Object.entries(a.desgaste)) desgaste[k] = (desgaste[k] ?? 0) + v
+  }
   const calc = calcular(s, f)
   const m = calc.saude.find((x) => x.id === membroId)
   if (!m) return f
   const restante = Math.max(m.atual, 0)
-  const comum = Math.min(valor, restante)
-  const agravado = valor - comum
-  const estado = { dano: { ...(f.estado?.dano ?? {}) }, agravado: { ...(f.estado?.agravado ?? {}) },
-                   energia_gasta: f.estado?.energia_gasta ?? 0 }
+  const comum = Math.min(golpe, restante)
+  const agravado = golpe - comum
+  const estado = { ...(f.estado ?? {}), dano: { ...(f.estado?.dano ?? {}) }, agravado: { ...(f.estado?.agravado ?? {}) },
+                   energia_gasta: f.estado?.energia_gasta ?? 0, desgaste }
+  if (!Object.keys(desgaste).length) delete (estado as { desgaste?: unknown }).desgaste
   estado.dano[membroId] = (estado.dano[membroId] ?? 0) + comum
   if (agravado > 0) {
     // o agravado reduz a saúde base; o membro fica em 0 sobre a base nova
@@ -162,4 +280,9 @@ export function aplicarDano(s: Sistema, f: Ficha, membroId: string, valor: numbe
     estado.dano[membroId] = m.base - agravado
   }
   return { ...f, estado }
+}
+
+/** Energia gasta para começar o combate com a Energia inicial (Core 1.7). */
+export function gastaParaIniciarCombate(c: FichaCalc): number {
+  return Math.max(0, c.energia.maxima - c.energia.inicial)
 }
