@@ -82,7 +82,7 @@ escolhas:
   - {id: lingua, nome: Uma língua a mais, tipo: lingua}        # sem opcoes = qualquer uma
 ```
 
-Os tipos são `atributo`, `pericia`, `lingua`, `traco` e `proficiencia`. Em `opcoes`, o nome de um grupo de atributos (`fisico`, `mental`, `social`) vale pelo grupo todo. Na ficha, as escolhas ficam em `escolhas:`, com a chave `camada/id` (ex.: `especie/fisico: [AGI]`).
+Os tipos são `atributo`, `pericia`, `lingua`, `traco` e `proficiencia`. Uma escolha com `opcional: true` pode ficar em branco sem contar como pendente. Com `substitui: [traço]`, a opção escolhida entra **no lugar** desses traços (ex.: no antecedente, "Dom arcano" em vez do traço que ele dá); a escolha fica na mesma camada que dá o traço. Em `opcoes`, o nome de um grupo de atributos (`fisico`, `mental`, `social`) vale pelo grupo todo. Na ficha, as escolhas ficam em `escolhas:`, com a chave `camada/id` (ex.: `especie/fisico: [AGI]`).
 
 `criacao.pontos_especie` e `criacao.pontos_cultura` dizem quantos pontos de atributo cada espécie e cada cultura devem somar (bônus fixos mais escolhas); o `validar` confere. Com `adocao:` no pacote, a ficha pode ter uma **cultura de origem**, que dá a língua base e um traço dessa cultura.
 
@@ -125,7 +125,10 @@ Regras do Core 1.7 (Manual do Jogador beta 1.7):
 
 ### Recursos novos dos pacotes
 
-- **`poderes`** (Disciplinas, magias inatas…): cada poder tem `niveis`, e cada nível pode custar `energia`, mexer em `contadores` (ex.: `{fome: 1}`) e dar bônus a uma `pericia` (+5 por nível). `de: [clã]` limita a quem vem daquela origem e `exclusivo` impede de comprar fora dela. `regras_poderes` dá o nome da seção e o nível máximo.
+- **`poderes`** (Disciplinas, magias inatas…): cada poder tem `niveis`, e cada nível pode custar `energia`, mexer em `contadores` (ex.: `{fome: 1}`) e dar bônus a uma `pericia` (+5 por nível). `de: [clã]` limita a quem vem daquela origem e `exclusivo` impede de comprar fora dela. `regras_poderes` dá o nome da seção (`nome`) e o nível máximo (`maximo`). `bonus_por_nivel: 0` faz o poder não somar nada na perícia (ela só serve de teste).
+  - **Caminhos:** `regras_poderes.caminhos: [{id, nome, pericia}]` são os jeitos de lançar um poder (no Aerthe, Dom → Convicção e Estudo → Arcanismo). Um poder com `caminhos: [estudo]` só aceita esses; sem a lista, aceita todos. Na ficha, o poder vira `{nivel: 2, caminho: estudo}` (sem caminhos, continua só o número), e a perícia do teste e do bônus é a do caminho.
+  - **Teto por fórmula:** `regras_poderes.nivel_maximo` é um número ou uma fórmula que enxerga as perícias pelo id (ex.: `"arred_baixo(conviccao / 10)"`). O app avisa quando a ficha passa dele.
+  - **Regras por nível:** `regras_poderes.niveis` é uma lista (posição 1 = nível 1) com `energia`, `grau_minimo` e `teste_extra: {pericia, falha}` que vale para todo poder; o que o nível do próprio poder disser vence. Ao lançar, o app mostra se a rolagem chegou ao grau mínimo e oferece o teste extra, com o lembrete `falha` em caso de falha. Em `falha`, `{fórmula}` vira o valor (ex.: `"{VIDA * 5}"`).
 - **`contadores`** (Fome, Vontade, Virtude, Mácula…): `min`, `max` e `inicial` são número ou fórmula; `estados` nomeiam faixas de valor. Na ficha, `estado.contadores` guarda a diferença em relação ao inicial.
 - **Traços compráveis** (Qualidades e Defeitos): um traço com `custo` (número ou `[min, max]`, negativo para Defeito) pode ser comprado na criação, com `de` e `exceto` para limitar por origem. `regras_tracos` dá os `pontos`, o `maximo_negativos` e o nome. Na ficha, ficam em `tracos_comprados`.
 - **`rotulos`** renomeia as camadas de origem na tela (o Cybervamp chama espécie de Clã, cultura de Coalizão e posição de Classe).
@@ -147,7 +150,7 @@ O `validar` confere:
 - se traços, línguas, perícias e escolhas citados existem;
 - se as fórmulas só usam siglas e papéis que existem;
 - se os papéis apontam para atributos que existem;
-- se poderes e contadores citam perícias, contadores e fórmulas válidos;
+- se poderes e contadores citam perícias, contadores, caminhos, graus e fórmulas válidos, e se `substitui` cita traços que existem;
 - se o dado de localização cobre todos os membros;
 - se os itens usam tipos de dano e membros que existem.
 

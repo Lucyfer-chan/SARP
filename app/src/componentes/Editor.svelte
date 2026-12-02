@@ -9,6 +9,7 @@
   import AbaItens from './AbaItens.svelte'
   import AbaPersonagem from './AbaPersonagem.svelte'
   import Rolador from './Rolador.svelte'
+  import type { AlvoRolagem } from '../lib/motor/acerto'
   import TabelaTestes from './TabelaTestes.svelte'
 
   let { id, aba, irPara }: { id: string; aba: string; irPara: (rota: string) => void } = $props()
@@ -28,7 +29,7 @@
   const calc = $derived(ficha && sistema ? calcular(sistema, ficha) : undefined)
   const abaAtual = $derived(ABAS.some(([k]) => k === aba) ? aba : 'personagem')
 
-  let alvo = $state<{ nome: string; nivel: number; modo?: 'normal' | 'vantagem' | 'desvantagem'; aviso?: string } | null>(null)
+  let alvo = $state<AlvoRolagem | null>(null)
   let confirmarApagar = $state(false)
 
   function mudar(fn: (f: Ficha) => void) {

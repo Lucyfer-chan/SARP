@@ -60,3 +60,24 @@ export function rolar(s: Sistema, nivel: number, modo: ModoRolagem = 'normal',
   const escolhido = modo === 'vantagem' ? Math.max(...dados) : Math.min(...dados)
   return { dados, escolhido, grau: grau(s, nivel, escolhido) }
 }
+
+/** O que o painel de rolagem recebe. */
+export interface AlvoRolagem {
+  nome: string
+  nivel: number
+  modo?: ModoRolagem
+  aviso?: string
+  /** grau mínimo para a ação dar certo (ex.: nível de poder) */
+  minimo?: string
+  /** teste a mais depois deste (ex.: o preço do prodígio); `falha` é o lembrete se der falha */
+  extra?: { nome: string; nivel: number; falha: string }
+}
+
+/** O grau alcançado chega ao mínimo? */
+export function alcancaGrau(g: string, minimo: string): boolean {
+  const o = ORDEM_GRAUS as readonly string[]
+  return o.indexOf(g) >= o.indexOf(minimo)
+}
+
+/** Falha ou pior. */
+export const falhou = (g: string) => g === 'falha' || g === 'catastrofica'

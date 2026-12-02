@@ -4,7 +4,7 @@ import { avaliar } from './formula'
 import { PAPEIS_PADRAO, siglaDoPapel, variaveisDeFormula } from './ficha'
 import { modelosNpc } from './npc'
 import { opcoesDe, pontosDeAtributo } from './origem'
-import type { Concessao, Sistema } from './tipos'
+import type { Concessao, RegraNivelPoder, Sistema } from './tipos'
 
 export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   const erros: string[] = []
@@ -68,6 +68,7 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
           if (!(t === 'traco' ? tracos : t === 'pericia' ? pericias : new Set()).has(id)) erros.push(`${nome}, escolha ${e.id}: '${o}' não existe`)
         }
       }
+      for (const t of e.substitui ?? []) if (!tracos.has(t)) erros.push(`${nome}, escolha ${e.id}: substitui o traço '${t}', que não existe`)
       if ((e.quantidade ?? 1) > ops.length && ops.length) erros.push(`${nome}, escolha ${e.id}: pede ${e.quantidade} de ${ops.length} opções`)
     }
   }
@@ -125,8 +126,30 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     const v = c[campo]
     if (typeof v === 'string') try { avaliar(v, teste) } catch (e) { erros.push(`Contador ${c.id}, ${campo}: ${(e as Error).message}`) }
   }
+  // regras gerais dos poderes: caminhos, níveis (Energia, grau mínimo, teste extra) e teto
+  const rp = s.regras_poderes
+  const caminhos = new Set((rp?.caminhos ?? []).map((c) => c.id))
+  for (const c of rp?.caminhos ?? []) if (!pericias.has(c.pericia)) erros.push(`Caminho ${c.id}: perícia '${c.pericia}' não existe`)
+  const testePoder: Record<string, number> = { ...teste }
+  for (const p of pericias) testePoder[p] = 10
+  const conferirTexto = (onde: string, txt: string) => {
+    for (const m of txt.matchAll(/\{([^{}]+)\}/g))
+      try { avaliar(m[1], testePoder) } catch (e) { erros.push(`${onde}: ${(e as Error).message}`) }
+  }
+  const conferirNivel = (onde: string, n: RegraNivelPoder) => {
+    if (n.grau_minimo && !s.graus.some((g) => g.id === n.grau_minimo)) erros.push(`${onde}: grau mínimo '${n.grau_minimo}' não existe`)
+    if (n.teste_extra) {
+      if (!pericias.has(n.teste_extra.pericia)) erros.push(`${onde}: perícia do teste extra '${n.teste_extra.pericia}' não existe`)
+      conferirTexto(`${onde}, teste extra`, n.teste_extra.falha ?? '')
+    }
+  }
+  ;(rp?.niveis ?? []).forEach((n, i) => conferirNivel(`Regras dos poderes, nível ${i + 1}`, n))
+  if (typeof rp?.nivel_maximo === 'string')
+    try { avaliar(rp.nivel_maximo, testePoder) } catch (e) { erros.push(`Nível máximo dos poderes: ${(e as Error).message}`) }
   for (const pd of s.poderes ?? []) {
     if (pd.pericia && !pericias.has(pd.pericia)) erros.push(`Poder ${pd.id}: perícia '${pd.pericia}' não existe`)
+    for (const c of pd.caminhos ?? []) if (!caminhos.has(c)) erros.push(`Poder ${pd.id}: caminho '${c}' não existe em regras_poderes.caminhos`)
+    for (const n of pd.niveis ?? []) conferirNivel(`Poder ${pd.id}, nível ${n.nivel}`, n)
     if (!pd.niveis?.length) erros.push(`Poder ${pd.id}: sem níveis`)
     for (const n of pd.niveis ?? []) for (const k of Object.keys(n.contadores ?? {}))
       if (!contadores.has(k)) erros.push(`Poder ${pd.id}, nível ${n.nivel}: contador '${k}' não existe`)

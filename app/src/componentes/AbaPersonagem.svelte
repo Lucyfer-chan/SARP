@@ -3,7 +3,7 @@
   import { nomeGrau } from '../lib/motor/acerto'
   import type { FichaCalc } from '../lib/motor/ficha'
   import type { EscolhaPendente } from '../lib/motor/origem'
-  import type { Ficha, Sistema } from '../lib/motor/tipos'
+  import { poderDaFicha, type Ficha, type Sistema } from '../lib/motor/tipos'
 
   let { sistema, ficha, calc, mudar, rolar }: {
     sistema: Sistema; ficha: Ficha; calc: FichaCalc; mudar: (fn: (f: Ficha) => void) => void
@@ -122,15 +122,27 @@
   const poderesLivres = $derived((sistema.poderes ?? []).filter((p) => !(ficha.poderes ?? {})[p.id]))
   const daOrigem = (de?: string[]) => !!de?.some((x) => x === ficha.ficha.especie || x === ficha.ficha.cultura)
   let novoPoder = $state('')
+  // caminhos por onde o poder pode ser lançado (dom, estudo…); vazio = o sistema não usa caminhos
+  const caminhosDe = (id: string) => {
+    const todos = sistema.regras_poderes?.caminhos ?? []
+    const aceita = sistema.poderes?.find((p) => p.id === id)?.caminhos
+    return aceita?.length ? todos.filter((c) => aceita.includes(c.id)) : todos
+  }
   function acrescentarPoder() {
     if (!novoPoder) return
-    mudar((f) => { f.poderes = { ...(f.poderes ?? {}), [novoPoder]: 1 } })
+    const cs = caminhosDe(novoPoder)
+    const id = novoPoder
+    mudar((f) => { f.poderes = { ...(f.poderes ?? {}), [id]: cs.length ? { nivel: 1, caminho: cs[0].id } : 1 } })
     novoPoder = ''
   }
-  const nivelPoder = (id: string, n: number) => mudar((f) => {
+  // com caminho a ficha guarda {nivel, caminho}; sem caminho, só o número
+  const gravarPoder = (id: string, nivel: number, caminho?: string) => mudar((f) => {
     f.poderes ??= {}
-    f.poderes[id] = Math.max(1, Math.min(maxNivel, n || 1))
+    nivel = Math.max(1, Math.min(maxNivel, nivel || 1))
+    f.poderes[id] = caminho ? { nivel, caminho } : nivel
   })
+  const nivelPoder = (id: string, n: number) => gravarPoder(id, n, poderDaFicha((ficha.poderes ?? {})[id] ?? 1).caminho)
+  const caminhoPoder = (id: string, c: string) => gravarPoder(id, poderDaFicha((ficha.poderes ?? {})[id] ?? 1).nivel, c || undefined)
   const tirarPoder = (id: string) => mudar((f) => { if (f.poderes) delete f.poderes[id] })
 
   // ----- traços comprados (Qualidades, Defeitos…) -----
@@ -494,7 +506,16 @@
             <strong>{p.poder.nome}</strong>
             <input class="custo" type="number" min="1" max={maxNivel} value={p.nivel} aria-label="Nível de {p.poder.nome}"
               onchange={(e) => nivelPoder(p.poder.id, parseInt(e.currentTarget.value, 10))} />
-            <span class="mudo pequeno">{p.poder.tipo ?? ''}{p.poder.pericia ? ` · +${p.nivel * (p.poder.bonus_por_nivel ?? 5)} em ${nomePer(p.poder.pericia)}` : ''}</span>
+            {#if caminhosDe(p.poder.id).length}
+              <select value={p.caminho?.id ?? ''} aria-label="Caminho de {p.poder.nome}"
+                onchange={(e) => caminhoPoder(p.poder.id, e.currentTarget.value)}>
+                {#if !p.caminho}<option value="">Caminho…</option>{/if}
+                {#each caminhosDe(p.poder.id) as c (c.id)}<option value={c.id}>{c.nome}</option>{/each}
+              </select>
+            {/if}
+            <span class="mudo pequeno">{[p.poder.tipo,
+              p.pericia && ((p.poder.bonus_por_nivel ?? 5) ? `+${p.nivel * (p.poder.bonus_por_nivel ?? 5)} em ${nomePer(p.pericia)}` : `testa ${nomePer(p.pericia)}`),
+              p.teto !== undefined && `máximo ${p.teto}`].filter(Boolean).join(' · ')}</span>
             {#if p.aviso}<span class="erro pequeno"> · {p.aviso}</span>{/if}
             <button class="sutil pequeno" onclick={() => tirarPoder(p.poder.id)}>Tirar</button>
             {#if p.atual}<p class="pequeno"><strong>{p.atual.nome}</strong> ({p.atual.energia ?? 0} de Energia): {p.atual.efeito}</p>{/if}
