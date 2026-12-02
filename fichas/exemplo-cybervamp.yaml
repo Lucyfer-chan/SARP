@@ -2,7 +2,7 @@
 ficha:
   sistema: cybervamp-2277
   nome: Mara Lobo
-  especie: os_varcolac      # Clã
+  especie: os_varcolac      # Origem (clã)
   cultura: a_raiz           # Coalizão
   posicao: operario         # Classe
   anatomia: humanoide
