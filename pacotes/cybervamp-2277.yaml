@@ -628,7 +628,7 @@ tracos:
   nome: Vício
   categoria: Defeitos mentais
   custo: [-2, -3]
-  descricao: Só se satisfaz com sangue misturado a uma substância. Sem ela, Desvantagem até se alimentar.
+  descricao: Só se satisfaz com sangue misturado a uma substância (álcool, uma droga). Sangue sem ela recupera só metade da Fome, e o vampiro fica com Desvantagem até se alimentar com ela.
 - {id: culpa, nome: Culpa, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Defeitos mentais, custo: -3, descricao: 'Alimentar-se de humanos exige um
     teste de Virtude. Na falha, Desvantagem até o fim da noite.'}
 - {id: vontade_fraca, nome: Vontade Fraca, categoria: Defeitos mentais, custo: -3, descricao: 'A reserva de Vontade
