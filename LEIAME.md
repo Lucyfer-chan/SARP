@@ -114,9 +114,10 @@ Sem `papeis`, vale AGI, CON (fôlego e vida), FOR, INT e SOC. As fórmulas tamb�
 
 Regras do Core 1.7 (Manual do Jogador beta 1.7):
 - **Dano** = 200 × Mod × grau; ataque surpresa dobra o dano e o alvo não reage.
-- **Modificador de Porte** (FORÇA ÷ 5 + 1): com uma arma de Mod acima do MP, o dano é calculado como se o Mod fosse o MP. Armas com `ignora_mp: true` (bestas e armas de fogo) não têm esse limite.
+- **Modificador de Porte** (FORÇA ÷ 5 + 1): com uma arma de Mod acima do MP, o dano é calculado como se o Mod fosse o MP. Armas com `ignora_mp: true` (bestas e armas de fogo) não têm esse limite. Com `mp: {coice: true}` no cenário, uma arma assim com `mp_minimo` acima do MP ataca com Desvantagem (coice). `mp_bonus` num item equipado soma ao MP (exoesqueleto +2).
 - **Energia:** inicial `20 + AGILIDADE`, sem recuperar na primeira rodada; máxima `20 + AGILIDADE × 2`; recuperação `5 + (AGILIDADE + FÔLEGO) ÷ 4 − Fadiga`, nunca menos que 2. Quem passa o turno sem gastar Energia recupera o dobro (botão "Recuperar o fôlego").
-- **Fadiga** = peso carregado (kg) ÷ FORÇA, com uma casa decimal. O que está guardado não conta.
+- **Fadiga** = peso carregado (kg) ÷ FORÇA, com uma casa decimal. O que está guardado não conta, nem itens com `sem_fadiga: true` (implantes, exoesqueleto motorizado), que também não pesam na carga. Um poder com `fadiga_mult` multiplica a Fadiga (a Potência do Cybervamp, 0,5).
+- **Variáveis das fórmulas:** além das siglas e dos papéis, `FADIGA`, `PESO` e o valor atual de cada contador pelo id em maiúsculas (ex.: `FOME`). O Cybervamp usa isso para cortar a recuperação pela metade com Fome 4 ou 5.
 - **Armadura:** cada uma tem `classe` (`leve` absorve até 25% do golpe, `media` 50%, `pesada` 60%) e `mobilidade` (−5 por ponto em Esquiva, Acrobacia, Furtividade e Atletismo). Ela não tira mais Agilidade. Peças no mesmo membro não se somam: vale a que mais protege.
 - **Proficiência:** uma arma com `proficiencia: espadas` ataca com Desvantagem para quem não tem `espadas`. Armadura sem a proficiência na classe (`armadura_leve`, `armadura_media`, `armadura_pesada`) conta em dobro na Fadiga e dá Desvantagem na Esquiva. Proficiências vêm de `proficiencias_iniciais` do cenário, de `proficiencias:` em espécies, culturas, posições e traços, e das treinadas na ficha.
 - **Ações:** falar 0, mover 1,5 m 2, sacar 4, usar objeto 4, aparar 6, esquivar 8, levantar 8, atacar 10 (ou a arma), disparo 8, rajada 12, ação de perícia 10, investida 15, recarregar (a arma).
@@ -151,9 +152,15 @@ O `validar` confere:
 
 O `sarp.py` também é a referência das regras: o app vai ser testado contra ele.
 
+O `simulador.py` roda duelos golpe a golpe com as regras do core e o catálogo de um pacote. O `simular_cybervamp.py` repete os testes usados para calibrar o Cybervamp (custo das armas brancas, armaduras contra pistola, vampiro contra soldado):
+
+```
+python3 ferramentas/simular_cybervamp.py
+```
+
 ## Pendências nos pacotes
 
-- **Cybervamp 2277:** a classe, o peso e a Mobilidade das armaduras e escudos são propostas (o peso não estava nos dados). Leve e média são de uso comum; a pesada exige a Qualidade Treinamento tático. Nenhuma arma exige proficiência.
+- **Cybervamp 2277:** os pesos de todos os itens são propostas (não estavam nos dados). A classe das armaduras vem da proteção, não do peso, e nenhuma arma ou armadura exige proficiência (`armadura: {exige_proficiencia: false}`). Armas brancas: Mod 1 custa 4 de Energia, Mod 2 custa 6, as outras 10, calibrado no simulador.
 - **Aerthe:** espécies, subespécies, culturas, antecedentes, catálogo e cores das escamas seguem o doc "Aerthe — Base do módulo de fantasia" e a planilha "Aerthe — Catálogo de Equipamento" (30/11/2026). Falta: a armadura de escamas dos draconianos e o "Pequeno" dos goblins ainda são só texto; especializações de Conhecimento e Ofícios; a cultura de origem do Orc Xamanista; o Mod da Cauda de espinhos (a calibrar); o câmbio das moedas Koronan; preços; magia.
 - **Cybervamp 2277:** o teto da perícia por atributo ainda não é cobrado pelo app. O conjunto de pontos de Antecedentes está aproximado em 10 pontos de Qualidades. As posições de cada grau da Qualidade Status de Coalizão ficam para depois.
 

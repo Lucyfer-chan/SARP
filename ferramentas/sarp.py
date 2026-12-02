@@ -190,6 +190,7 @@ def validar(sistema):
     # Fórmulas usam só siglas e papéis conhecidos
     valores_teste = variaveis(sistema, {s: 10 for s in siglas})
     valores_teste.update({"FADIGA": 0, "PESO": 0})   # o app calcula a partir do equipamento
+    valores_teste.update({c["id"].upper(): 0 for c in sistema.get("contadores", [])})   # valor atual
     if not siglas:  # Core sozinho: ainda sem atributos, os papéis valem 10
         valores_teste.update({p.upper(): 10 for p in PAPEIS_PADRAO})
     for d in sistema.get("derivados", []):
@@ -547,7 +548,9 @@ def calcular_ficha(caminho):
         it = itens[eq["item"]]
         if eq.get("guardado"):
             continue
-        peso = it.get("peso_kg", 0) * eq.get("quantidade", 1)
+        peso = (it.get("peso_kg") or 0) * eq.get("quantidade", 1)
+        if it.get("sem_fadiga"):   # implantes, exoesqueleto: não pesam
+            peso = 0
         peso_fadiga += peso
         if eq.get("equipado") and it.get("tipo") in ("armadura", "escudo") and it["id"] not in vistos:
             vistos.add(it["id"])
@@ -555,7 +558,12 @@ def calcular_ficha(caminho):
             if regras.get("exige_proficiencia") and it.get("classe") and f"armadura_{it['classe']}" not in profs:
                 peso_fadiga += peso
     forca = totais.get(sigla_do_papel(sistema, "forca"), 0)
-    fadiga = round(peso_fadiga / forca, 1) if forca > 0 else 0
+    mult = 1
+    for pid, nv in dados.get("poderes", {}).items():
+        pd = next((x for x in sistema.get("poderes", []) if x["id"] == pid), {})
+        if nv > 0 and "fadiga_mult" in pd:
+            mult *= pd["fadiga_mult"]
+    fadiga = round(peso_fadiga / forca * mult, 1) if forca > 0 else 0
     regra_mob = regras.get("mobilidade") or {"por_ponto": 0, "pericias": []}
     penal_mob = mobilidade * regra_mob["por_ponto"]
 
@@ -606,6 +614,12 @@ def calcular_ficha(caminho):
 
     print("\nDERIVADOS")
     vars_f = {**variaveis(sistema, totais), "FADIGA": fadiga, "PESO": peso_fadiga}
+    for c in sistema.get("contadores", []):   # valor atual de cada contador vira variável (ex.: FOME)
+        def num(x, padrao):
+            return padrao if x is None else (x if isinstance(x, (int, float)) else avaliar(x, vars_f))
+        mn, mx = num(c.get("min"), 0), num(c.get("max"), float("inf"))
+        ini = max(mn, min(mx, num(c.get("inicial"), mn)))
+        vars_f[c["id"].upper()] = max(mn, min(mx, ini + dados.get("estado", {}).get("contadores", {}).get(c["id"], 0)))
     derivados = {}
     for d in sistema["derivados"]:
         v = avaliar(d["formula"], vars_f)
@@ -632,8 +646,14 @@ def calcular_ficha(caminho):
             mod = it["mod_dano"]
             nota = ""
             mp = derivados.get("modificador_porte")
+            if mp is not None:
+                mp += sum(itens[e["item"]].get("mp_bonus", 0) for e in dados.get("equipamento", [])
+                          if e.get("equipado") and not e.get("guardado"))
             if mp is not None and not it.get("ignora_mp") and mod > mp:
                 mod, nota = mp, f"  (limitada pelo MP {mp:g})"
+            if (mp is not None and (sistema.get("mp") or {}).get("coice") and it.get("ignora_mp")
+                    and "mp_minimo" in it and mp < it["mp_minimo"]):
+                nota += "  (coice: Desvantagem)"
             if it.get("proficiencia") and it["proficiencia"] not in profs:
                 nota += "  (sem proficiência: Desvantagem)"
             b = round(base_mod * mod)

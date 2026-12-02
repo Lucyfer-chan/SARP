@@ -25,9 +25,6 @@ atributos:
 - {id: carisma, sigla: CAR, nome: Carisma, grupo: social}
 - {id: vontade, sigla: VON, nome: Vontade, grupo: mental}
 papeis: {agilidade: AGI, folego: VIG, vida: VIG, forca: FOR, aprendizado: INT}
-# Armaduras leves e médias são de uso comum em 2277; a pesada exige Treinamento tático.
-# Nenhuma arma exige proficiência (a calibrar).
-proficiencias_iniciais: [armadura_leve, armadura_media]
 pericias:
 - {id: combate, grupo: fisica}
 - {id: esquiva, grupo: fisica}
@@ -134,6 +131,8 @@ pericias:
   grupo: social
   atributos: [CAR]
 derivados:
+- {id: energia_por_turno, nome: Recuperação de Energia/turno, formula: 'max(2, (5 + (AGILIDADE + FOLEGO) / 4 - FADIGA)
+    / (1 + min(1, max(0, FOME - 3))))'}
 - {id: reserva_vontade, nome: Reserva de Vontade, formula: VON}
 - {id: virtude_inicial, nome: Virtude inicial, formula: VON * 2}
 contadores:
@@ -175,12 +174,24 @@ raridades: [Comum, Incomum, Raro, Ilegal]
 moedas:
   nome: Créditos
   unidades: [Créditos (Cr)]
+mp: {coice: true}
+armadura: {exige_proficiencia: false}
 esquema_itens:
   implante: [onde, para_no_abraco]
   droga: [duracao, efeito_colateral, risco_vicio, no_sangue]
   municao: []
   equipamento: []
 regras_especiais:
+- {id: coice, nome: Coice e MP, texto: 'Armas de fogo e UV são de mecanismo: o MP não limita o dano delas. Com MP
+    abaixo do MP mínimo da arma, o coice dá Desvantagem no ataque. Armas brancas e de arremesso seguem o core: acima
+    do MP, causam dano como se o Mod fosse igual ao MP.'}
+- {id: fadiga, nome: Fadiga no Cybervamp, texto: 'Vale igual para vivos e vampiros: o corpo morto também se cansa.
+    Implantes e o exoesqueleto motorizado não contam no peso. A Potência corta a Fadiga pela metade.'}
+- {id: sem_proficiencia, nome: Proficiência, texto: 'Nenhuma arma ou armadura exige proficiência no Cybervamp: a
+    perícia já mede o treino.'}
+- {id: ataque_por_arma, nome: Energia do ataque corpo a corpo, texto: 'Mod 1: 4 de Energia. Mod 2: 6. Mod 4 ou mais:
+    10. Testado em simulação: com 10 para todas, uma faca vencia uma katana em 6% dos duelos; com o custo menor,
+    em 26%.'}
 - id: regeneracao_vampirica
   nome: Regeneração vampírica
   aplica_a: vampiro
@@ -285,9 +296,6 @@ posicoes:
 - {id: elite, nome: Elite das arcologias, recursos: Recursos 5, descricao: '0,01% da população. Donos dos cartéis
     e o Conselho Administrativo Central.'}
 tracos:
-- {id: treinamento_tatico, nome: Treinamento tático, categoria: Qualidades físicas, custo: 2, descricao: 'Treino militar
-    ou policial: proficiência em armadura pesada (sem ela, o peso conta em dobro na Fadiga e a Esquiva tem Desvantagem).',
-  proficiencias: [armadura_pesada]}
 - {id: ambidestro, nome: Ambidestro, categoria: Qualidades físicas, custo: 1, descricao: Usa as duas mãos sem Desvantagem.}
 - {id: sentido_agucado, nome: Sentido Aguçado, categoria: Qualidades físicas, custo: 1, descricao: Vantagem em Percepção
     com um sentido escolhido.}
@@ -1173,6 +1181,8 @@ poderes:
   nome: Potência
   tipo: Comum
   pericia: atletismo
+  fadiga_mult: 0.5
+  descricao: A força sobrenatural corta a Fadiga pela metade.
   niveis:
   - {nivel: 1, nome: Força Maior, energia: 4, efeito: Vantagem em testes de força e carga dobrada até o fim da cena.}
   - {nivel: 2, nome: Golpe Pesado, energia: 6, efeito: Golpes desarmados contam como arma pesada até o fim da cena.}
@@ -1210,603 +1220,620 @@ poderes:
     contadores: {fome: 1, vontade: -1}
 itens:
 - {id: presas, nome: Presas, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 1, tipo_dano: perfurante,
-  energia: 10, alcance_m: 1.5, peso_kg: 0, descricao: Arma natural do vampiro. Morder um alvo contido
+  mp_minimo: 1, energia: 4, alcance_m: 1.5, peso_kg: 0, descricao: Arma natural do vampiro. Morder um alvo contido
     permite se alimentar.}
 - {id: faca_ou_canivete, nome: Faca ou canivete, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 1, tipo_dano: cortante,
-  energia: 10, alcance_m: 1.5, peso_kg: 0.25, raridade: Comum, preco: 554, descricao: Fácil de esconder.}
+  mp_minimo: 1, energia: 4, alcance_m: 1.5, peso_kg: 0.25, raridade: Comum, preco: 554, descricao: Fácil de esconder.}
 - {id: soco_ingles, nome: Soco-inglês, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 1, tipo_dano: impacto,
-  energia: 10, alcance_m: 1.5, peso_kg: 0.2, raridade: Comum, preco: 314, descricao: Aparar com ele
+  mp_minimo: 1, energia: 4, alcance_m: 1.5, peso_kg: 0.2, raridade: Comum, preco: 314, descricao: Aparar com ele
     não tem a Desvantagem de estar desarmado.}
 - {id: estaca_de_madeira, nome: Estaca de madeira, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 1,
-  tipo_dano: perfurante, energia: 10, alcance_m: 1.5, peso_kg: 0.5, raridade: Comum, preco: 70.5,
-  descricao: 'No tronco de um vampiro, com Sucesso Excepcional ou Crítico, paralisa até ser removida.'}
+  tipo_dano: perfurante, mp_minimo: 1, energia: 4, alcance_m: 1.5, peso_kg: 0.5, raridade: Comum, preco: 70.5, descricao: 'No
+    tronco de um vampiro, com Sucesso Excepcional ou Crítico, paralisa até ser removida.'}
 - {id: adaga, nome: Adaga, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 1, tipo_dano: perfurante,
-  energia: 10, alcance_m: 1.5, peso_kg: 0.3, raridade: Comum, preco: 1092, descricao: Fácil de esconder.
+  mp_minimo: 1, energia: 4, alcance_m: 1.5, peso_kg: 0.3, raridade: Comum, preco: 1092, descricao: Fácil de esconder.
     Vantagem para atacar um alvo contido ou surpreso.}
 - {id: punhal_de_prata, nome: Punhal de prata, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 1, tipo_dano: perfurante,
-  energia: 10, alcance_m: 1.5, peso_kg: 0.3, raridade: Raro, preco: 24869, descricao: 'Contra vampiros,
+  mp_minimo: 1, energia: 4, alcance_m: 1.5, peso_kg: 0.3, raridade: Raro, preco: 24869, descricao: 'Contra vampiros,
     não sofre a redução à metade da perfuração.'}
-- {id: facao, nome: Facão, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: cortante, energia: 10, alcance_m: 1.5, peso_kg: 1, raridade: Comum, preco: 1308}
+- {id: facao, nome: Facão, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: cortante, mp_minimo: 2,
+  energia: 6, alcance_m: 1.5, peso_kg: 1, raridade: Comum, preco: 1308}
 - {id: bastao_retratil, nome: Bastão retrátil, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
-  energia: 10, alcance_m: 1.5, peso_kg: 0.8, raridade: Comum, preco: 2018, descricao: Fácil de esconder.}
+  mp_minimo: 2, energia: 6, alcance_m: 1.5, peso_kg: 0.8, raridade: Comum, preco: 2018, descricao: Fácil de esconder.}
 - {id: bastao_de_choque, nome: Bastão de choque, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
-  energia: 10, alcance_m: 1.5, peso_kg: 1, raridade: Incomum, preco: 8274, descricao: 'Com Sucesso
+  mp_minimo: 2, energia: 6, alcance_m: 1.5, peso_kg: 1, raridade: Incomum, preco: 8274, descricao: 'Com Sucesso
     ou mais, um alvo vivo perde o próximo turno se falhar num teste de VIGOR. Os implantes de qualquer alvo falham
     por 1 turno. Não atordoa vampiros, salvo cyberdroids Abraçados.'}
 - {id: lamina_monofilamento, nome: Lâmina monofilamento, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2,
-  tipo_dano: cortante, energia: 10, alcance_m: 1.5, peso_kg: 0.3, raridade: Ilegal, preco: 44834,
-  descricao: Ignora 300 pontos de Resistência da armadura.}
+  tipo_dano: cortante, mp_minimo: 2, energia: 6, alcance_m: 1.5, peso_kg: 0.3, raridade: Ilegal, preco: 44834, descricao: Ignora
+    300 pontos de Resistência da armadura.}
 - {id: garra_de_combate, nome: Garra de combate, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: cortante,
-  energia: 10, alcance_m: 1.5, peso_kg: 0.6, raridade: Incomum, preco: 4861, descricao: 'Luva com
-    lâminas: deixa a mão livre para agarrar e segurar.'}
+  mp_minimo: 2, energia: 6, alcance_m: 1.5, peso_kg: 0.6, raridade: Incomum, preco: 4861, descricao: 'Luva com lâminas:
+    deixa a mão livre para agarrar e segurar.'}
 - {id: porrete, nome: Porrete, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
-  energia: 10, alcance_m: 1.5, peso_kg: 1, raridade: Comum, preco: 147, descricao: Arma improvisada.}
+  mp_minimo: 2, energia: 6, alcance_m: 1.5, peso_kg: 1, raridade: Comum, preco: 147, descricao: Arma improvisada.}
 - {id: nunchaku, nome: Nunchaku, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
-  energia: 10, alcance_m: 1.5, peso_kg: 0.5, raridade: Incomum, preco: 2628, descricao: 'Com Sucesso
+  mp_minimo: 2, energia: 6, alcance_m: 1.5, peso_kg: 0.5, raridade: Incomum, preco: 2628, descricao: 'Com Sucesso
     Excepcional ou Crítico, desarma o alvo.'}
 - {id: espada_curta, nome: Espada curta, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: cortante,
-  energia: 10, alcance_m: 1.5, peso_kg: 1, raridade: Incomum, preco: 5634}
+  mp_minimo: 2, energia: 6, alcance_m: 1.5, peso_kg: 1, raridade: Incomum, preco: 5634}
 - {id: bastao_longo, nome: Bastão longo, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
-  energia: 10, alcance_m: 1.5, peso_kg: 1.8, raridade: Comum, preco: 934, descricao: Duas mãos. Alcance
+  mp_minimo: 2, energia: 6, alcance_m: 1.5, peso_kg: 1.8, raridade: Comum, preco: 934, descricao: Duas mãos. Alcance
     de 3 m. Vantagem para Aparar.}
 - {id: bastao_mortal, nome: Bastão mortal, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
-  energia: 10, alcance_m: 1.5, peso_kg: 1, raridade: Ilegal, preco: 36417, descricao: 'Versão letal
+  mp_minimo: 2, energia: 6, alcance_m: 1.5, peso_kg: 1, raridade: Ilegal, preco: 36417, descricao: 'Versão letal
     do bastão de choque. Com Sucesso ou mais, um alvo vivo sofre +300 de dano e cai inconsciente se falhar num teste
     de VIGOR; com Crítico, tem parada cardíaca e morre em 3 turnos sem Medicina. Os implantes de qualquer alvo falham
     por 2 turnos. Num vampiro, só o dano de Impacto, salvo cyberdroids Abraçados, que ficam atordoados.'}
 - {id: katana, nome: Katana, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: cortante,
-  energia: 10, alcance_m: 1.5, peso_kg: 1.2, raridade: Incomum, preco: 14120}
+  mp_minimo: 4, energia: 10, alcance_m: 1.5, peso_kg: 1.2, raridade: Incomum, preco: 14120}
 - {id: taco_ou_cano, nome: Taco ou cano, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: impacto,
-  energia: 10, alcance_m: 1.5, peso_kg: 1.5, raridade: Comum, preco: 183, descricao: 'Arma improvisada,
+  mp_minimo: 4, energia: 10, alcance_m: 1.5, peso_kg: 1.5, raridade: Comum, preco: 183, descricao: 'Arma improvisada,
     encontrada em qualquer lugar.'}
 - {id: machado, nome: Machado, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: cortante,
-  energia: 10, alcance_m: 1.5, peso_kg: 2, raridade: Comum, preco: 2287}
+  mp_minimo: 4, energia: 10, alcance_m: 1.5, peso_kg: 2, raridade: Comum, preco: 2287}
 - {id: lamina_termica, nome: Lâmina térmica, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: fogo,
-  energia: 10, alcance_m: 1.5, peso_kg: 1.5, raridade: Ilegal, preco: 73820, descricao: Agravado contra
+  mp_minimo: 4, energia: 10, alcance_m: 1.5, peso_kg: 1.5, raridade: Ilegal, preco: 73820, descricao: Agravado contra
     vampiros e provoca Pavor. A arma favorita da Auditoria e dos caçadores.}
-- {id: sabre, nome: Sabre, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: cortante, energia: 10, alcance_m: 1.5, peso_kg: 1.3, raridade: Incomum, preco: 11755, descricao: Vantagem para Aparar armas
+- {id: sabre, nome: Sabre, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: cortante, mp_minimo: 4,
+  energia: 10, alcance_m: 1.5, peso_kg: 1.3, raridade: Incomum, preco: 11755, descricao: Vantagem para Aparar armas
     brancas.}
-- {id: maca, nome: Maça, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: impacto, energia: 10, alcance_m: 1.5, peso_kg: 2.5, raridade: Comum, preco: 4145, descricao: Ignora 100 pontos de Resistência
+- {id: maca, nome: Maça, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: impacto, mp_minimo: 4,
+  energia: 10, alcance_m: 1.5, peso_kg: 2.5, raridade: Comum, preco: 4145, descricao: Ignora 100 pontos de Resistência
     a Impacto.}
 - {id: lanca, nome: Lança, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4, tipo_dano: perfurante,
-  energia: 10, alcance_m: 1.5, peso_kg: 2, raridade: Comum, preco: 3370, descricao: Duas mãos. Alcance
+  mp_minimo: 4, energia: 10, alcance_m: 1.5, peso_kg: 2, raridade: Comum, preco: 3370, descricao: Duas mãos. Alcance
     de 3 m.}
 - {id: chicote_monofilamento, nome: Chicote monofilamento, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 4,
-  tipo_dano: cortante, energia: 10, alcance_m: 1.5, peso_kg: 0.4, raridade: Ilegal, preco: 92026,
+  tipo_dano: cortante, mp_minimo: 4, energia: 10, alcance_m: 1.5, peso_kg: 0.4, raridade: Ilegal, preco: 92026,
   descricao: 'Alcance de 4 m. Ignora 300 pontos de Resistência. Com Falha Catastrófica, atinge o próprio usuário.'}
 - {id: bastao_de_densidade_variavel, nome: Bastão de densidade variável, tipo: arma, categoria: Branca, pericia: combate,
-  mod_dano: 4, tipo_dano: impacto, energia: 10, alcance_m: 1.5, peso_kg: 1, raridade: Raro, preco: 100448,
+  mod_dano: 4, tipo_dano: impacto, mp_minimo: 4, energia: 10, alcance_m: 1.5, peso_kg: 1, raridade: Raro, preco: 100448,
   descricao: 'Muda de densidade a cada ataque: Leve (Mod 2), Média (Mod 4) ou Densa (Mod 6). O MP mínimo é o do
     Mod escolhido.'}
 - {id: marreta, nome: Marreta, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 6, tipo_dano: impacto,
-  energia: 10, alcance_m: 1.5, peso_kg: 6, raridade: Comum, preco: 2874, descricao: Duas mãos.}
+  mp_minimo: 6, energia: 10, alcance_m: 1.5, peso_kg: 6, raridade: Comum, preco: 2874, descricao: Duas mãos.}
 - {id: machado_de_incendio, nome: Machado de incêndio, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 6,
-  tipo_dano: cortante, energia: 10, alcance_m: 1.5, peso_kg: 4, raridade: Comum, preco: 3183, descricao: Duas
+  tipo_dano: cortante, mp_minimo: 6, energia: 10, alcance_m: 1.5, peso_kg: 4, raridade: Comum, preco: 3183, descricao: Duas
     mãos.}
 - {id: montante, nome: Montante, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 6, tipo_dano: cortante,
-  energia: 10, alcance_m: 1.5, peso_kg: 3.5, raridade: Incomum, preco: 19469, descricao: Duas mãos.}
+  mp_minimo: 6, energia: 10, alcance_m: 1.5, peso_kg: 3.5, raridade: Incomum, preco: 19469, descricao: Duas mãos.}
 - {id: lamina_de_plasma, nome: Lâmina de plasma, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 6, tipo_dano: fogo,
-  energia: 10, alcance_m: 1.5, peso_kg: 2, raridade: Ilegal, preco: 171761, descricao: Agravado contra
+  mp_minimo: 6, energia: 10, alcance_m: 1.5, peso_kg: 2, raridade: Ilegal, preco: 171761, descricao: Agravado contra
     vampiros e provoca Pavor. Ignora 200 pontos de Resistência. Bateria de 20 ataques.}
 - {id: motosserra, nome: Motosserra, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 8, tipo_dano: cortante,
-  energia: 10, alcance_m: 1.5, peso_kg: 8, raridade: Incomum, preco: 12424, descricao: 'Duas mãos.
+  mp_minimo: 8, energia: 10, alcance_m: 1.5, peso_kg: 8, raridade: Incomum, preco: 12424, descricao: 'Duas mãos.
     Barulhenta: Desvantagem em Furtividade. Com Crítico, decepa o membro atingido.'}
 - {id: martelo_pneumatico, nome: Martelo pneumático, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 8,
-  tipo_dano: impacto, energia: 10, alcance_m: 1.5, peso_kg: 10, raridade: Incomum, preco: 21241, descricao: 'Duas
+  tipo_dano: impacto, mp_minimo: 8, energia: 10, alcance_m: 1.5, peso_kg: 10, raridade: Incomum, preco: 21241, descricao: 'Duas
     mãos. Barulhento: Desvantagem em Furtividade. Vantagem para arrombar portas e paredes.'}
 - {id: faca_de_arremesso, nome: Faca de arremesso, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 1,
-  tipo_dano: perfurante, energia: 10, alcance_efetivo_m: 10, alcance_maximo_m: 20, raridade: Comum,
-  preco: 451, descricao: Pode ser usada corpo a corpo como Faca.}
+  tipo_dano: perfurante, mp_minimo: 1, energia: 10, alcance_efetivo_m: 10, alcance_maximo_m: 20, raridade: Comum,
+  preco: 451, descricao: Pode ser usada corpo a corpo como Faca., peso_kg: 0.2}
 - {id: shuriken, nome: Shuriken, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 1, tipo_dano: cortante,
-  energia: 10, alcance_efetivo_m: 8, alcance_maximo_m: 15, raridade: Incomum, preco: 390, descricao: Fácil
-    de esconder. Dois por turno.}
+  mp_minimo: 1, energia: 10, alcance_efetivo_m: 8, alcance_maximo_m: 15, raridade: Incomum, preco: 390, descricao: Fácil
+    de esconder. Dois por turno., peso_kg: 0.05}
 - {id: coquetel_molotov, nome: Coquetel molotov, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 2, tipo_dano: fogo,
-  energia: 10, alcance_efetivo_m: 10, alcance_maximo_m: 25, raridade: Comum, preco: 97.5, descricao: 'Arma
-    caseira. Raio de 2 m, em chamas por 2 turnos. Agravado contra vampiros e provoca Pavor.'}
+  mp_minimo: 1, energia: 10, alcance_efetivo_m: 10, alcance_maximo_m: 25, raridade: Comum, preco: 97.5, descricao: 'Arma
+    caseira. Raio de 2 m, em chamas por 2 turnos. Agravado contra vampiros e provoca Pavor.', peso_kg: 1}
 - {id: granada_uv, nome: Granada UV, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 2, tipo_dano: uv,
-  energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Ilegal, preco: 16745, descricao: 'Clarão
-    de UVC num raio de 5 m: agravado contra vampiros e provoca Pavor. Mortais ficam ofuscados por 1 turno.'}
+  mp_minimo: 1, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Ilegal, preco: 16745, descricao: 'Clarão
+    de UVC num raio de 5 m: agravado contra vampiros e provoca Pavor. Mortais ficam ofuscados por 1 turno.', peso_kg: 0.4}
 - {id: bomba_caseira, nome: Bomba caseira, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 4, tipo_dano: balistico,
-  energia: 10, alcance_efetivo_m: 10, alcance_maximo_m: 25, raridade: Ilegal, preco: 1387, descricao: 'Raio
-    de 3 m. Com Falha Catastrófica, explode na mão.'}
+  mp_minimo: 1, energia: 10, alcance_efetivo_m: 10, alcance_maximo_m: 25, raridade: Ilegal, preco: 1387, descricao: 'Raio
+    de 3 m. Com Falha Catastrófica, explode na mão.', peso_kg: 1}
 - {id: granada_incendiaria, nome: Granada incendiária, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 4,
-  tipo_dano: fogo, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Ilegal, preco: 12093,
-  descricao: 'Raio de 3 m, em chamas por 3 turnos. Agravado contra vampiros e provoca Pavor.'}
+  tipo_dano: fogo, mp_minimo: 1, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Ilegal, preco: 12093,
+  descricao: 'Raio de 3 m, em chamas por 3 turnos. Agravado contra vampiros e provoca Pavor.', peso_kg: 0.5}
 - {id: granada_de_fragmentacao, nome: Granada de fragmentação, tipo: arma, categoria: Arremesso, pericia: mira,
-  mod_dano: 6, tipo_dano: balistico, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Ilegal,
-  preco: 18996, descricao: Raio de 5 m. Quem está no raio pode Esquivar para metade do dano.}
+  mod_dano: 6, tipo_dano: balistico, mp_minimo: 1, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Ilegal,
+  preco: 18996, descricao: Raio de 5 m. Quem está no raio pode Esquivar para metade do dano., peso_kg: 0.4}
 - {id: granada_de_fumaca, nome: Granada de fumaça, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 0,
-  energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Comum, preco: 1366, descricao: 'Nuvem
-    de 8 m de raio por 5 turnos: Desvantagem em Mira e em Percepção visual através dela.'}
+  mp_minimo: 1, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Comum, preco: 1366, descricao: 'Nuvem
+    de 8 m de raio por 5 turnos: Desvantagem em Mira e em Percepção visual através dela.', peso_kg: 0.5}
 - {id: granada_atordoante, nome: Granada atordoante, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 0,
-  energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Incomum, preco: 3459, descricao: 'Raio
-    de 6 m: vivos perdem o próximo turno se falharem num teste de VIGOR; vampiros têm Desvantagem por 1 turno.'}
-- {id: granada_de_gas, nome: Granada de gás, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 0, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Ilegal, preco: 7843, descricao: 'Raio de 6
-    m por 3 turnos: vivos têm Desvantagem se falharem num teste de VIGOR. Não afeta vampiros.'}
-- {id: granada_de_pem, nome: Granada de PEM, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 0, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Incomum, preco: 10347, descricao: 'Raio de
-    10 m: desliga implantes e eletrônicos por 1 turno e atordoa cyberdroids, inclusive os Abraçados.'}
-- {id: taser, nome: Taser, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 1, tipo_dano: impacto, alcance_efetivo_m: 5, alcance_maximo_m: 10, cartucho: 1, disparos_por_turno: 1, energia: 8, energia_recarga: 6,
-  peso_kg: 0.4, raridade: Comum, preco: 3659, descricao: Como o bastão de choque.}
-- {id: pistola_de_agulhas, nome: Pistola de agulhas, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 1, tipo_dano: perfurante,
-  alcance_efetivo_m: 10, alcance_maximo_m: 30, cartucho: 20, disparos_por_turno: 2, energia: 8, energia_recarga: 6,
+  mp_minimo: 1, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Incomum, preco: 3459, descricao: 'Raio
+    de 6 m: vivos perdem o próximo turno se falharem num teste de VIGOR; vampiros têm Desvantagem por 1 turno.',
+  peso_kg: 0.4}
+- {id: granada_de_gas, nome: Granada de gás, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 0, mp_minimo: 1,
+  energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Ilegal, preco: 7843, descricao: 'Raio de 6
+    m por 3 turnos: vivos têm Desvantagem se falharem num teste de VIGOR. Não afeta vampiros.', peso_kg: 0.5}
+- {id: granada_de_pem, nome: Granada de PEM, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 0, mp_minimo: 1,
+  energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Incomum, preco: 10347, descricao: 'Raio de
+    10 m: desliga implantes e eletrônicos por 1 turno e atordoa cyberdroids, inclusive os Abraçados.', peso_kg: 0.5}
+- {id: taser, nome: Taser, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 1, tipo_dano: impacto, mp_minimo: 1,
+  alcance_efetivo_m: 5, alcance_maximo_m: 10, cartucho: 1, disparos_por_turno: 1, energia: 8, energia_recarga: 6,
+  peso_kg: 0.4, raridade: Comum, preco: 3659, descricao: Como o bastão de choque., ignora_mp: true}
+- {id: pistola_de_agulhas, nome: Pistola de agulhas, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 1, tipo_dano: perfurante,
+  mp_minimo: 1, alcance_efetivo_m: 10, alcance_maximo_m: 30, cartucho: 20, disparos_por_turno: 2, energia: 8, energia_recarga: 6,
   peso_kg: 0.6, raridade: Incomum, preco: 17124, descricao: 'Silenciosa. Dardos sedativos: um vivo atingido dorme
-    em 2 turnos se falhar num teste de VIGOR.'}
-- {id: pistola_sinalizadora, nome: Pistola sinalizadora, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 1,
-  tipo_dano: fogo, alcance_efetivo_m: 30, alcance_maximo_m: 100, cartucho: 1, disparos_por_turno: 1,
+    em 2 turnos se falhar num teste de VIGOR.', ignora_mp: true}
+- {id: pistola_sinalizadora, nome: Pistola sinalizadora, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 1,
+  tipo_dano: fogo, mp_minimo: 1, alcance_efetivo_m: 30, alcance_maximo_m: 100, cartucho: 1, disparos_por_turno: 1,
   energia: 8, energia_recarga: 6, peso_kg: 0.8, raridade: Comum, preco: 1683, descricao: Ilumina 30 m por 5 turnos.
-    Agravado contra vampiros e provoca Pavor.}
-- {id: pistola_leve, nome: Pistola leve, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 2, tipo_dano: balistico,
-  alcance_efetivo_m: 15, alcance_maximo_m: 50, cartucho: 12, disparos_por_turno: 2, energia: 8, energia_recarga: 6,
-  peso_kg: 0.7, raridade: Comum, preco: 11558, descricao: Fácil de esconder.}
-- {id: submetralhadora, nome: Submetralhadora, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 2, tipo_dano: balistico,
-  alcance_efetivo_m: 25, alcance_maximo_m: 80, cartucho: 30, disparos_por_turno: 3, energia: 12, energia_recarga: 8,
+    Agravado contra vampiros e provoca Pavor., ignora_mp: true}
+- {id: pistola_leve, nome: Pistola leve, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 2, tipo_dano: balistico,
+  mp_minimo: 1, alcance_efetivo_m: 15, alcance_maximo_m: 50, cartucho: 12, disparos_por_turno: 2, energia: 8, energia_recarga: 6,
+  peso_kg: 0.7, raridade: Comum, preco: 11558, descricao: Fácil de esconder., ignora_mp: true}
+- {id: submetralhadora, nome: Submetralhadora, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 2, tipo_dano: balistico,
+  mp_minimo: 2, alcance_efetivo_m: 25, alcance_maximo_m: 80, cartucho: 30, disparos_por_turno: 3, energia: 12, energia_recarga: 8,
   peso_kg: 2.5, raridade: Incomum, preco: 36215, descricao: 'Automática. Rajada: os 3 disparos num teste só, dano
-    × 2.'}
-- {id: besta_de_estacas, nome: Besta de estacas, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 2, tipo_dano: perfurante,
-  alcance_efetivo_m: 40, alcance_maximo_m: 120, cartucho: 1, disparos_por_turno: 1, energia: 8, energia_recarga: 8,
-  peso_kg: 3, raridade: Raro, preco: 65835, descricao: Estacas que paralisam como a estaca. Arma de caçador.}
-- {id: pistola_de_pregos, nome: Pistola de pregos, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 2, tipo_dano: perfurante,
-  alcance_efetivo_m: 5, alcance_maximo_m: 15, cartucho: 50, disparos_por_turno: 2, energia: 8, energia_recarga: 8,
-  peso_kg: 2.5, raridade: Comum, preco: 2696, descricao: 'Ferramenta de obra: não chama atenção.'}
-- {id: arco_composto, nome: Arco composto, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 2, tipo_dano: perfurante,
-  alcance_efetivo_m: 30, alcance_maximo_m: 150, cartucho: 1, disparos_por_turno: 1, energia: 8, energia_recarga: 4,
-  peso_kg: 1.5, raridade: Comum, preco: 4998, descricao: Silencioso. Aceita flechas de madeira.}
-- {id: pistola_pesada, nome: Pistola pesada, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 4, tipo_dano: balistico,
-  alcance_efetivo_m: 20, alcance_maximo_m: 60, cartucho: 8, disparos_por_turno: 2, energia: 8, energia_recarga: 6,
-  peso_kg: 1.3, raridade: Incomum, preco: 30179}
-- {id: revolver, nome: Revólver, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 4, tipo_dano: balistico,
-  alcance_efetivo_m: 20, alcance_maximo_m: 60, cartucho: 6, disparos_por_turno: 1, energia: 8, energia_recarga: 8,
-  peso_kg: 1.2, raridade: Comum, preco: 16178, descricao: 'Confiável: uma Falha Catastrófica não trava a arma.'}
-- {id: arma_inteligente, nome: Arma inteligente, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 4, tipo_dano: balistico,
-  alcance_efetivo_m: 40, alcance_maximo_m: 150, cartucho: 15, disparos_por_turno: 2, energia: 8, energia_recarga: 6,
+    × 2.', ignora_mp: true}
+- {id: besta_de_estacas, nome: Besta de estacas, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 2, tipo_dano: perfurante,
+  mp_minimo: 2, alcance_efetivo_m: 40, alcance_maximo_m: 120, cartucho: 1, disparos_por_turno: 1, energia: 8, energia_recarga: 8,
+  peso_kg: 3, raridade: Raro, preco: 65835, descricao: Estacas que paralisam como a estaca. Arma de caçador., ignora_mp: true}
+- {id: pistola_de_pregos, nome: Pistola de pregos, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 2, tipo_dano: perfurante,
+  mp_minimo: 1, alcance_efetivo_m: 5, alcance_maximo_m: 15, cartucho: 50, disparos_por_turno: 2, energia: 8, energia_recarga: 8,
+  peso_kg: 2.5, raridade: Comum, preco: 2696, descricao: 'Ferramenta de obra: não chama atenção.', ignora_mp: true}
+- {id: arco_composto, nome: Arco composto, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 2, tipo_dano: perfurante,
+  mp_minimo: 2, alcance_efetivo_m: 30, alcance_maximo_m: 150, cartucho: 1, disparos_por_turno: 1, energia: 8, energia_recarga: 4,
+  peso_kg: 1.5, raridade: Comum, preco: 4998, descricao: Silencioso. Aceita flechas de madeira., ignora_mp: true}
+- {id: pistola_pesada, nome: Pistola pesada, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 4, tipo_dano: balistico,
+  mp_minimo: 3, alcance_efetivo_m: 20, alcance_maximo_m: 60, cartucho: 8, disparos_por_turno: 2, energia: 8, energia_recarga: 6,
+  peso_kg: 1.3, raridade: Incomum, preco: 30179, ignora_mp: true}
+- {id: revolver, nome: Revólver, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 4, tipo_dano: balistico,
+  mp_minimo: 3, alcance_efetivo_m: 20, alcance_maximo_m: 60, cartucho: 6, disparos_por_turno: 1, energia: 8, energia_recarga: 8,
+  peso_kg: 1.2, raridade: Comum, preco: 16178, descricao: 'Confiável: uma Falha Catastrófica não trava a arma.',
+  ignora_mp: true}
+- {id: arma_inteligente, nome: Arma inteligente, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 4, tipo_dano: balistico,
+  mp_minimo: 2, alcance_efetivo_m: 40, alcance_maximo_m: 150, cartucho: 15, disparos_por_turno: 2, energia: 8, energia_recarga: 6,
   peso_kg: 1.5, raridade: Raro, preco: 117340, descricao: 'Com o implante Smartlink: Vantagem em Mira e ignora cobertura
-    parcial.'}
-- {id: rifle_de_assalto, nome: Rifle de assalto, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 4, tipo_dano: balistico,
-  alcance_efetivo_m: 80, alcance_maximo_m: 300, cartucho: 30, disparos_por_turno: 3, energia: 12,
-  energia_recarga: 8, peso_kg: 3.5, raridade: Ilegal, preco: 101595, descricao: 'Automático, com rajada.'}
-- {id: lanca_chamas, nome: Lança-chamas, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 4, tipo_dano: fogo,
-  alcance_efetivo_m: 8, alcance_maximo_m: 15, cartucho: 10, disparos_por_turno: 1, energia: 12, energia_recarga: 12,
+    parcial.', ignora_mp: true}
+- {id: rifle_de_assalto, nome: Rifle de assalto, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 4, tipo_dano: balistico,
+  mp_minimo: 3, alcance_efetivo_m: 80, alcance_maximo_m: 300, cartucho: 30, disparos_por_turno: 3, energia: 12,
+  energia_recarga: 8, peso_kg: 3.5, raridade: Ilegal, preco: 101595, descricao: 'Automático, com rajada.', ignora_mp: true}
+- {id: lanca_chamas, nome: Lança-chamas, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 4, tipo_dano: fogo,
+  mp_minimo: 3, alcance_efetivo_m: 8, alcance_maximo_m: 15, cartucho: 10, disparos_por_turno: 1, energia: 12, energia_recarga: 12,
   peso_kg: 12, raridade: Ilegal, preco: 132345, descricao: Atinge todos num cone. Agravado contra vampiros e provoca
-    Pavor.}
-- {id: lanca_estacas_pneumatico, nome: Lança-estacas pneumático, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 4,
-  tipo_dano: perfurante, alcance_efetivo_m: 10, alcance_maximo_m: 30, cartucho: 5, disparos_por_turno: 1,
+    Pavor., ignora_mp: true}
+- {id: lanca_estacas_pneumatico, nome: Lança-estacas pneumático, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 4,
+  tipo_dano: perfurante, mp_minimo: 3, alcance_efetivo_m: 10, alcance_maximo_m: 30, cartucho: 5, disparos_por_turno: 1,
   energia: 8, energia_recarga: 10, peso_kg: 4, raridade: Raro, preco: 78023, descricao: 'No tronco de um vampiro,
-    com Sucesso Excepcional ou Crítico, paralisa.'}
-- {id: metralhadora_leve, nome: Metralhadora leve, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 4, tipo_dano: balistico,
-  alcance_efetivo_m: 100, alcance_maximo_m: 600, cartucho: 100, disparos_por_turno: 3, energia: 12,
+    com Sucesso Excepcional ou Crítico, paralisa.', ignora_mp: true}
+- {id: metralhadora_leve, nome: Metralhadora leve, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 4, tipo_dano: balistico,
+  mp_minimo: 5, alcance_efetivo_m: 100, alcance_maximo_m: 600, cartucho: 100, disparos_por_turno: 3, energia: 12,
   energia_recarga: 15, peso_kg: 9, raridade: Ilegal, preco: 246735, descricao: 'Automática, com rajada. Sem apoio
-    ou exoesqueleto, Desvantagem em Mira.'}
-- {id: escopeta, nome: Escopeta, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 6, tipo_dano: balistico,
-  alcance_efetivo_m: 10, alcance_maximo_m: 30, cartucho: 6, disparos_por_turno: 1, energia: 8, energia_recarga: 10,
+    ou exoesqueleto, Desvantagem em Mira.', ignora_mp: true}
+- {id: escopeta, nome: Escopeta, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 6, tipo_dano: balistico,
+  mp_minimo: 4, alcance_efetivo_m: 10, alcance_maximo_m: 30, cartucho: 6, disparos_por_turno: 1, energia: 8, energia_recarga: 10,
   peso_kg: 3.5, raridade: Incomum, preco: 33095, descricao: 'Vantagem em Mira a até 10 m. Além disso, metade do
-    dano.'}
-- {id: escopeta_de_cano_serrado, nome: Escopeta de cano serrado, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 6,
-  tipo_dano: balistico, alcance_efetivo_m: 5, alcance_maximo_m: 15, cartucho: 2, disparos_por_turno: 1,
+    dano.', ignora_mp: true}
+- {id: escopeta_de_cano_serrado, nome: Escopeta de cano serrado, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 6,
+  tipo_dano: balistico, mp_minimo: 4, alcance_efetivo_m: 5, alcance_maximo_m: 15, cartucho: 2, disparos_por_turno: 1,
   energia: 8, energia_recarga: 8, peso_kg: 2.5, raridade: Ilegal, preco: 10378, descricao: 'Cabe sob um casaco.
-    Vantagem em Mira a até 5 m; além disso, metade do dano.'}
-- {id: rifle_de_precisao, nome: Rifle de precisão, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 6, tipo_dano: balistico,
-  alcance_efetivo_m: 300, alcance_maximo_m: 1200, cartucho: 5, disparos_por_turno: 1, energia: 8,
+    Vantagem em Mira a até 5 m; além disso, metade do dano.', ignora_mp: true}
+- {id: rifle_de_precisao, nome: Rifle de precisão, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 6, tipo_dano: balistico,
+  mp_minimo: 3, alcance_efetivo_m: 300, alcance_maximo_m: 1200, cartucho: 5, disparos_por_turno: 1, energia: 8,
   energia_recarga: 10, peso_kg: 7, raridade: Raro, preco: 165536, descricao: Um turno mirando dá Vantagem no disparo
-    seguinte.}
-- {id: fuzil_de_batalha, nome: Fuzil de batalha, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 6, tipo_dano: balistico,
-  alcance_efetivo_m: 150, alcance_maximo_m: 600, cartucho: 20, disparos_por_turno: 1, energia: 8,
-  energia_recarga: 8, peso_kg: 4.5, raridade: Ilegal, preco: 140747}
-- {id: lanca_granadas, nome: Lança-granadas, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 6, tipo_dano: balistico,
-  alcance_efetivo_m: 50, alcance_maximo_m: 200, cartucho: 6, disparos_por_turno: 1, energia: 8, energia_recarga: 10,
-  peso_kg: 5, raridade: Ilegal, preco: 285218, descricao: Dispara qualquer granada; o efeito é o da granada.}
-- {id: fuzil_gauss, nome: Fuzil gauss, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 8, tipo_dano: balistico,
-  alcance_efetivo_m: 500, alcance_maximo_m: 2000, cartucho: 4, disparos_por_turno: 1, energia: 8,
+    seguinte., ignora_mp: true}
+- {id: fuzil_de_batalha, nome: Fuzil de batalha, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 6, tipo_dano: balistico,
+  mp_minimo: 4, alcance_efetivo_m: 150, alcance_maximo_m: 600, cartucho: 20, disparos_por_turno: 1, energia: 8,
+  energia_recarga: 8, peso_kg: 4.5, raridade: Ilegal, preco: 140747, ignora_mp: true}
+- {id: lanca_granadas, nome: Lança-granadas, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 6, tipo_dano: balistico,
+  mp_minimo: 4, alcance_efetivo_m: 50, alcance_maximo_m: 200, cartucho: 6, disparos_por_turno: 1, energia: 8, energia_recarga: 10,
+  peso_kg: 5, raridade: Ilegal, preco: 285218, descricao: Dispara qualquer granada; o efeito é o da granada., ignora_mp: true}
+- {id: fuzil_gauss, nome: Fuzil gauss, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 8, tipo_dano: balistico,
+  mp_minimo: 5, alcance_efetivo_m: 500, alcance_maximo_m: 2000, cartucho: 4, disparos_por_turno: 1, energia: 8,
   energia_recarga: 12, peso_kg: 10, raridade: Ilegal, preco: 1084248, descricao: Silencioso. Ignora 600 pontos de
-    Resistência balística.}
-- {id: lanca_foguetes, nome: Lança-foguetes, tipo: arma, categoria: Fogo, ignora_mp: true, pericia: mira, mod_dano: 8, tipo_dano: balistico,
-  alcance_efetivo_m: 100, alcance_maximo_m: 500, cartucho: 1, disparos_por_turno: 1, energia: 8, energia_recarga: 15,
+    Resistência balística., ignora_mp: true}
+- {id: lanca_foguetes, nome: Lança-foguetes, tipo: arma, categoria: Fogo, pericia: mira, mod_dano: 8, tipo_dano: balistico,
+  mp_minimo: 4, alcance_efetivo_m: 100, alcance_maximo_m: 500, cartucho: 1, disparos_por_turno: 1, energia: 8, energia_recarga: 15,
   peso_kg: 8, raridade: Ilegal, preco: 438448, descricao: 'Raio de 5 m. Ignora 500 pontos de Resistência. Atrás
-    de quem dispara, 3 m de chamas.'}
+    de quem dispara, 3 m de chamas.', ignora_mp: true}
 - {id: lampada_uv_de_pulso, nome: Lâmpada UV de pulso, tipo: arma, categoria: UV, pericia: mira, mod_dano: 1, tipo_dano: uv,
-  alcance_efetivo_m: 3, alcance_maximo_m: 6, cartucho: 3, disparos_por_turno: 1, energia: 8, energia_recarga: 6,
+  mp_minimo: 1, alcance_efetivo_m: 3, alcance_maximo_m: 6, cartucho: 3, disparos_por_turno: 1, energia: 8, energia_recarga: 6,
   peso_kg: 0.4, raridade: Ilegal, preco: 24911, descricao: 'Do tamanho de um isqueiro: um clarão de UVC. Agravado
-    contra vampiros e provoca Pavor.'}
+    contra vampiros e provoca Pavor.', ignora_mp: true}
 - {id: lanterna_uvc_tatica, nome: Lanterna UVC tática, tipo: arma, categoria: UV, pericia: mira, mod_dano: 1, tipo_dano: uv,
-  alcance_efetivo_m: 5, alcance_maximo_m: 15, cartucho: 10, disparos_por_turno: 1, energia: 8, energia_recarga: 6,
+  mp_minimo: 1, alcance_efetivo_m: 5, alcance_maximo_m: 15, cartucho: 10, disparos_por_turno: 1, energia: 8, energia_recarga: 6,
   peso_kg: 1, raridade: Ilegal, preco: 63115, descricao: 'Atinge todos num cone. Agravado contra vampiros e provoca
-    Pavor. Num vivo, metade do dano.'}
+    Pavor. Num vivo, metade do dano.', ignora_mp: true}
 - {id: canhao_uv_portatil, nome: Canhão UV portátil, tipo: arma, categoria: UV, pericia: mira, mod_dano: 4, tipo_dano: uv,
-  alcance_efetivo_m: 10, alcance_maximo_m: 30, cartucho: 5, disparos_por_turno: 1, energia: 12, energia_recarga: 12,
+  mp_minimo: 3, alcance_efetivo_m: 10, alcance_maximo_m: 30, cartucho: 5, disparos_por_turno: 1, energia: 12, energia_recarga: 12,
   peso_kg: 9, raridade: Ilegal, preco: 560092, descricao: Feixe que atinge todos numa linha. Agravado contra vampiros
-    e provoca Pavor. Arma da Auditoria.}
+    e provoca Pavor. Arma da Auditoria., ignora_mp: true}
 - id: roupa_reforcada
   nome: Roupa reforçada
   tipo: armadura
   classe: leve
-  peso_kg: 2
   membros: [tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
   resistencia: {cortante: 100, perfurante: 100, impacto: 50, balistico: 100}
   durabilidade: 800
   raridade: Comum
   preco: 1757
   descricao: Parece roupa comum.
+  peso_kg: 2.5
 - id: jaqueta_de_couro_sintetico
   nome: Jaqueta de couro sintético
   tipo: armadura
   classe: leve
-  peso_kg: 2.5
   membros: [tronco, braco_esquerdo, braco_direito]
   resistencia: {cortante: 150, perfurante: 100, impacto: 100, balistico: 50}
   durabilidade: 1000
   raridade: Comum
   preco: 3041
   descricao: Passa por roupa comum.
+  peso_kg: 2
 - id: jaqueta_de_fibra
   nome: Jaqueta de fibra
   tipo: armadura
   classe: leve
-  peso_kg: 2
   membros: [tronco, braco_esquerdo, braco_direito]
   resistencia: {cortante: 200, perfurante: 200, impacto: 100, balistico: 200}
   durabilidade: 1500
   raridade: Comum
   preco: 5703
   descricao: Passa por roupa comum.
+  peso_kg: 2.5
 - id: colete_anticorte
   nome: Colete anticorte
   tipo: armadura
   classe: media
-  peso_kg: 2.5
   membros: [tronco]
   resistencia: {cortante: 400, perfurante: 300, impacto: 100, balistico: 200}
   durabilidade: 2000
   raridade: Incomum
   preco: 9479
   descricao: Protege bem de lâminas. Passa sob a roupa.
+  peso_kg: 2
 - id: colete_balistico
   nome: Colete balístico
   tipo: armadura
   classe: media
-  peso_kg: 4
   membros: [tronco]
   resistencia: {cortante: 300, perfurante: 400, impacto: 200, balistico: 600}
   durabilidade: 3000
   raridade: Comum
   preco: 8829
+  peso_kg: 4
 - id: sobretudo_blindado
   nome: Sobretudo blindado
   tipo: armadura
   classe: media
-  peso_kg: 6
   membros: [tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
   resistencia: {cortante: 300, perfurante: 300, impacto: 200, balistico: 400, fogo: 100}
   durabilidade: 2500
   raridade: Incomum
   preco: 11442
   descricao: Passa por roupa comum.
+  peso_kg: 6
 - id: traje_de_infiltracao
   nome: Traje de infiltração
   tipo: armadura
   classe: leve
-  peso_kg: 3
   membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
   resistencia: {cortante: 100, perfurante: 100, impacto: 100, balistico: 200}
   durabilidade: 1500
   raridade: Raro
   preco: 27024
   descricao: Vantagem em Furtividade no escuro. Não aparece no infravermelho.
+  peso_kg: 3
 - id: traje_antichamas
   nome: Traje antichamas
   tipo: armadura
   classe: media
-  mobilidade: 1
-  peso_kg: 8
   membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
   resistencia: {cortante: 100, perfurante: 100, impacto: 100, balistico: 100, fogo: 800}
   durabilidade: 2000
   raridade: Incomum
   preco: 14876
+  peso_kg: 6
+  mobilidade: 1
 - id: armadura_antimotim
   nome: Armadura antimotim
   tipo: armadura
-  classe: pesada
-  mobilidade: 1
-  peso_kg: 12
+  classe: media
   membros: [tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
   resistencia: {cortante: 300, perfurante: 300, impacto: 500, balistico: 400, fogo: 100}
   durabilidade: 4000
   raridade: Incomum
   preco: 23105
   descricao: Forte contra Impacto. Chama atenção na rua.
+  peso_kg: 12
+  mobilidade: 1
 - id: armadura_tatica
   nome: Armadura tática
   tipo: armadura
-  classe: pesada
-  mobilidade: 2
-  peso_kg: 14
+  classe: media
   membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
   resistencia: {cortante: 500, perfurante: 600, impacto: 400, balistico: 800, fogo: 200}
   durabilidade: 5000
   raridade: Raro
   preco: 45330
   descricao: Chama atenção na rua.
+  peso_kg: 12
+  mobilidade: 2
 - id: armadura_de_cacador
   nome: Armadura de caçador
   tipo: armadura
   classe: media
-  mobilidade: 1
-  peso_kg: 10
   membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
   resistencia: {cortante: 400, perfurante: 400, impacto: 300, balistico: 500, fogo: 600}
   durabilidade: 4500
   raridade: Ilegal
   preco: 117738
   descricao: 'Usada pela Auditoria. Placas no pescoço: Presas têm Desvantagem contra quem a veste.'
+  peso_kg: 10
+  mobilidade: 1
 - id: armadura_de_assalto
   nome: Armadura de assalto
   tipo: armadura
   classe: pesada
-  mobilidade: 2
-  peso_kg: 20
   membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
   resistencia: {cortante: 700, perfurante: 700, impacto: 600, balistico: 1000, fogo: 300}
   durabilidade: 7000
   raridade: Ilegal
   preco: 200007
   descricao: Placas pesadas de uso militar.
+  peso_kg: 18
+  mobilidade: 2
 - id: exoesqueleto_corporativo
   nome: Exoesqueleto corporativo
   tipo: armadura
   classe: pesada
-  mobilidade: 3
-  peso_kg: 0
   membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
   resistencia: {cortante: 800, perfurante: 800, impacto: 800, balistico: 1200, fogo: 400}
   durabilidade: 9000
   raridade: Ilegal
   preco: 834172
-  descricao: 'Motorizado: carrega o próprio peso (por isso não pesa na Fadiga) e soma +2 ao MP de quem o veste.'
+  descricao: 'Motorizado: carrega o próprio peso (por isso não pesa na carga nem na Fadiga) e soma +2 ao MP de quem
+    o veste.'
+  peso_kg: 40
+  mobilidade: 3
+  sem_fadiga: true
+  mp_bonus: 2
 - id: capacete_de_moto
   nome: Capacete de moto
   tipo: armadura
   classe: leve
-  peso_kg: 1.5
   membros: [cabeca]
   resistencia: {cortante: 100, perfurante: 100, impacto: 300, balistico: 100, fogo: 100}
   durabilidade: 800
   raridade: Comum
   preco: 1017
   descricao: Desvantagem em Percepção auditiva.
+  peso_kg: 1.5
 - id: capacete_balistico
   nome: Capacete balístico
   tipo: armadura
   classe: media
-  peso_kg: 1.5
   membros: [cabeca]
   resistencia: {cortante: 200, perfurante: 300, impacto: 300, balistico: 500, fogo: 100}
   durabilidade: 1500
   raridade: Incomum
   preco: 6931
+  peso_kg: 1.5
 - id: capacete_tatico_com_visor
   nome: Capacete tático com visor
   tipo: armadura
   classe: media
-  peso_kg: 2
   membros: [cabeca]
   resistencia: {cortante: 300, perfurante: 400, impacto: 400, balistico: 600, fogo: 200}
   durabilidade: 2000
   raridade: Raro
   preco: 27830
   descricao: 'Visão noturna e filtro de clarões: imune ao ofuscamento das granadas atordoante e UV.'
+  peso_kg: 2
 - id: mascara_antigas_tatica
   nome: Máscara antigás tática
   tipo: armadura
   classe: leve
-  peso_kg: 0.8
   membros: [cabeca]
   resistencia: {cortante: 50, perfurante: 50, impacto: 50, balistico: 50}
   durabilidade: 300
   raridade: Comum
   preco: 1357
   descricao: Imunidade à Granada de gás e à areia radioativa.
+  peso_kg: 0.7
 - id: gargantilha_antimordida
   nome: Gargantilha antimordida
   tipo: armadura
   classe: leve
-  peso_kg: 0.5
   membros: [cabeca]
   resistencia: {cortante: 200, perfurante: 300, impacto: 100}
   durabilidade: 300
   raridade: Incomum
   preco: 4529
   descricao: Mordidas no pescoço têm Desvantagem. Moda entre mortais que sabem demais.
+  peso_kg: 0.3
 - id: luvas_reforcadas
   nome: Luvas reforçadas
   tipo: armadura
   classe: leve
-  peso_kg: 0.4
   membros: [braco_esquerdo, braco_direito]
   resistencia: {cortante: 100, perfurante: 100, impacto: 100}
   durabilidade: 400
   raridade: Comum
   preco: 1630
   descricao: Soco desarmado sem a Desvantagem para Aparar.
+  peso_kg: 0.4
 - id: joelheiras_e_cotoveleiras
   nome: Joelheiras e cotoveleiras
   tipo: armadura
   classe: leve
-  peso_kg: 1.2
   membros: [braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
   resistencia: {impacto: 200}
   durabilidade: 600
   raridade: Comum
   preco: 1249
   descricao: Nenhum dano por quedas de até 3 m.
+  peso_kg: 1
 - id: botas_reforcadas
   nome: Botas reforçadas
   tipo: armadura
   classe: leve
-  peso_kg: 1.5
   membros: [perna_esquerda, perna_direita]
   resistencia: {cortante: 100, perfurante: 100, impacto: 100, balistico: 100}
   durabilidade: 500
   raridade: Comum
   preco: 1738
-- {id: broquel_tatico, nome: Broquel tático, tipo: escudo, peso_kg: 2, durabilidade: 1500, raridade: Incomum, preco: 4314, descricao: 'Preso
-    ao antebraço: deixa a mão livre.'}
-- {id: escudo_antimotim, nome: Escudo antimotim (Riot Shield), tipo: escudo, peso_kg: 6, durabilidade: 3000, mobilidade: 1,
-  raridade: Incomum, preco: 12069, descricao: 'Transparente: dá para ver e mirar através dele. Vantagem para empurrar
-    e derrubar. Dano Balístico ao escudo conta em dobro.'}
-- {id: escudo_de_choque, nome: Escudo de choque, tipo: escudo, peso_kg: 7, durabilidade: 3000, mobilidade: 1, raridade: Ilegal,
-  preco: 38256, descricao: 'Antimotim eletrificado: quem é empurrado por ele ou o golpeia desarmado sofre o efeito
-    do Bastão de choque.'}
-- {id: escudo_balistico, nome: Escudo balístico, tipo: escudo, peso_kg: 9, durabilidade: 4000, mobilidade: 1, raridade: Incomum,
-  preco: 20438}
-- {id: escudo_de_cacador, nome: Escudo de caçador, tipo: escudo, peso_kg: 7, durabilidade: 3500, mobilidade: 1, raridade: Ilegal,
-  preco: 75902, descricao: 'Painel de UVC na face: um vampiro que ataca corpo a corpo fica exposto a UVC Média e
-    testa Pavor.'}
+  peso_kg: 1.8
+- {id: broquel_tatico, nome: Broquel tático, tipo: escudo, durabilidade: 1500, raridade: Incomum, preco: 4314, descricao: 'Preso
+    ao antebraço: deixa a mão livre.', peso_kg: 2}
+- {id: escudo_antimotim, nome: Escudo antimotim (Riot Shield), tipo: escudo, durabilidade: 3000, raridade: Incomum,
+  preco: 12069, descricao: 'Transparente: dá para ver e mirar através dele. Vantagem para empurrar e derrubar. Dano
+    Balístico ao escudo conta em dobro.', peso_kg: 5, mobilidade: 1}
+- {id: escudo_de_choque, nome: Escudo de choque, tipo: escudo, durabilidade: 3000, raridade: Ilegal, preco: 38256,
+  descricao: 'Antimotim eletrificado: quem é empurrado por ele ou o golpeia desarmado sofre o efeito do Bastão de
+    choque.', peso_kg: 6, mobilidade: 1}
+- {id: escudo_balistico, nome: Escudo balístico, tipo: escudo, durabilidade: 4000, raridade: Incomum, preco: 20438,
+  peso_kg: 10, mobilidade: 1}
+- {id: escudo_de_cacador, nome: Escudo de caçador, tipo: escudo, durabilidade: 3500, raridade: Ilegal, preco: 75902,
+  descricao: 'Painel de UVC na face: um vampiro que ataca corpo a corpo fica exposto a UVC Média e testa Pavor.',
+  peso_kg: 8, mobilidade: 1}
 - {id: municao_comum, nome: Munição comum, tipo: municao, raridade: Comum, preco: 322, descricao: 'Armas de fogo.
-    Munição padrão. Contra vampiros, metade do dano.'}
+    Munição padrão. Contra vampiros, metade do dano.', peso_kg: 0.3}
 - {id: municao_nao_letal, nome: 'Munição: Não letal (borracha)', tipo: municao, raridade: Comum, preco: 249, descricao: 'Armas
-    de fogo. Impacto, metade do dano, nunca causa dano agravado.'}
+    de fogo. Impacto, metade do dano, nunca causa dano agravado.', peso_kg: 0.3}
 - {id: municao_perfurante, nome: 'Munição: Perfurante', tipo: municao, raridade: Ilegal, preco: 1348, descricao: Armas
-    de fogo. Ignora 300 pontos de Resistência balística.}
+    de fogo. Ignora 300 pontos de Resistência balística., peso_kg: 0.3}
 - {id: municao_prata, nome: 'Munição: Prata', tipo: municao, raridade: Raro, preco: 2698, descricao: 'Armas de fogo.
-    Contra vampiros, não sofre a redução à metade das balas.'}
+    Contra vampiros, não sofre a redução à metade das balas.', peso_kg: 0.3}
 - {id: municao_incendiaria, nome: 'Munição: Incendiária', tipo: municao, raridade: Ilegal, preco: 2013, descricao: 'Armas
-    de fogo. Fogo: agravado contra vampiros e provoca Pavor. A "mata-vampiro" do mercado negro.'}
+    de fogo. Fogo: agravado contra vampiros e provoca Pavor. A "mata-vampiro" do mercado negro.', peso_kg: 0.3}
 - {id: municao_chumbo_de_madeira, nome: 'Munição: Chumbo de madeira', tipo: municao, raridade: Raro, preco: 880,
-  descricao: 'Escopeta. Contra vampiros, não sofre a redução à metade das balas.'}
+  descricao: 'Escopeta. Contra vampiros, não sofre a redução à metade das balas.', peso_kg: 0.4}
 - {id: municao_estaca_de_besta, nome: 'Munição: Estaca de besta', tipo: municao, raridade: Raro, preco: 165, descricao: Besta
-    de estacas. Paralisa como a estaca de madeira.}
+    de estacas. Paralisa como a estaca de madeira., peso_kg: 0.2}
 - {id: municao_estaca_pneumatica, nome: 'Munição: Estaca pneumática', tipo: municao, raridade: Raro, preco: 382,
-  descricao: Lança-estacas pneumático. Paralisa como a estaca de madeira.}
+  descricao: Lança-estacas pneumático. Paralisa como a estaca de madeira., peso_kg: 0.5}
 - {id: municao_flecha, nome: 'Munição: Flecha', tipo: municao, raridade: Comum, preco: 48.5, descricao: Arco composto.
-    Munição padrão do arco.}
+    Munição padrão do arco., peso_kg: 0.05}
 - {id: municao_flecha_de_madeira, nome: 'Munição: Flecha de madeira', tipo: municao, raridade: Incomum, preco: 127,
-  descricao: 'Arco composto. Contra vampiros, não sofre a redução à metade da perfuração.'}
+  descricao: 'Arco composto. Contra vampiros, não sofre a redução à metade da perfuração.', peso_kg: 0.05}
 - {id: municao_dardo_sedativo, nome: 'Munição: Dardo sedativo', tipo: municao, raridade: Incomum, preco: 168, descricao: Pistola
-    de agulhas. Sem efeito em vampiros.}
+    de agulhas. Sem efeito em vampiros., peso_kg: 0.02}
 - {id: municao_pregos, nome: 'Munição: Pregos', tipo: municao, raridade: Comum, preco: 69, descricao: Pistola de
-    pregos. Um pente de 50 pregos.}
+    pregos. Um pente de 50 pregos., peso_kg: 0.3}
 - {id: municao_combustivel, nome: 'Munição: Combustível', tipo: municao, raridade: Ilegal, preco: 1684, descricao: Lança-chamas.
-    Recarrega os 10 jatos.}
+    Recarrega os 10 jatos., peso_kg: 3}
 - {id: municao_bateria_uv, nome: 'Munição: Bateria UV', tipo: municao, raridade: Ilegal, preco: 2552, descricao: Lanterna
-    UVC tática. Recarrega as 10 cargas.}
+    UVC tática. Recarrega as 10 cargas., peso_kg: 0.3}
 - {id: municao_bateria_de_plasma, nome: 'Munição: Bateria de plasma', tipo: municao, raridade: Ilegal, preco: 5347,
-  descricao: Lâmina de plasma. Recarrega os 20 ataques.}
+  descricao: Lâmina de plasma. Recarrega os 20 ataques., peso_kg: 0.5}
 - {id: municao_celula_gauss, nome: 'Munição: Célula gauss', tipo: municao, raridade: Ilegal, preco: 6111, descricao: Fuzil
-    gauss. Bateria e projéteis para 4 disparos.}
+    gauss. Bateria e projéteis para 4 disparos., peso_kg: 1}
 - {id: municao_foguete, nome: 'Munição: Foguete', tipo: municao, raridade: Ilegal, preco: 19097, descricao: Lança-foguetes.
-    Um disparo.}
+    Um disparo., peso_kg: 2.5}
 - {id: interface_neural, nome: Interface neural, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Comum,
   preco: 24503, descricao: 'Liga o cérebro à Rede, sem aparelho. Requisito do Chip de perícia, do Smartlink e da
-    Qualidade Interface Direta.'}
+    Qualidade Interface Direta.', peso_kg: 0.05, sem_fadiga: true}
 - {id: olhos_ciberneticos, nome: Olhos cibernéticos, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Incomum,
-  preco: 66332, descricao: 'Visão noturna, zoom de 10 vezes e gravação. Vantagem em Percepção visual.'}
+  preco: 66332, descricao: 'Visão noturna, zoom de 10 vezes e gravação. Vantagem em Percepção visual.', peso_kg: 0.1,
+  sem_fadiga: true}
 - {id: ouvido_cibernetico, nome: Ouvido cibernético, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Incomum,
-  preco: 49039, descricao: Filtra e amplifica sons. Vantagem em Percepção auditiva.}
+  preco: 49039, descricao: Filtra e amplifica sons. Vantagem em Percepção auditiva., peso_kg: 0.05, sem_fadiga: true}
 - {id: radio_subvocal, nome: Rádio subvocal, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Comum,
-  preco: 10413, descricao: Comunicação silenciosa com quem tem o mesmo implante.}
+  preco: 10413, descricao: Comunicação silenciosa com quem tem o mesmo implante., peso_kg: 0.02, sem_fadiga: true}
 - {id: chip_de_pericia, nome: Chip de perícia, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Raro,
-  preco: 217599, descricao: 'Enquanto conectado, uma perícia escolhida vale no mínimo 25. Um chip por perícia.'}
+  preco: 217599, descricao: 'Enquanto conectado, uma perícia escolhida vale no mínimo 25. Um chip por perícia.',
+  peso_kg: 0.01, sem_fadiga: true}
 - {id: id_biometrico, nome: ID biométrico, tipo: implante, onde: Cabeça, para_no_abraco: true, raridade: Comum,
-  descricao: 'Identidade digital oficial, lida por scanners. Checa sinais vitais. Preço: Grátis (paga a empresa).'}
+  descricao: 'Identidade digital oficial, lida por scanners. Checa sinais vitais. Preço: Grátis (paga a empresa).',
+  peso_kg: 0.01, sem_fadiga: true}
 - {id: simulador_vital, nome: Simulador vital, tipo: implante, onde: Tronco, para_no_abraco: false, raridade: Raro,
-  preco: 328570, descricao: 'Imita batimento, calor e respiração: fingir vida não custa Fome.'}
+  preco: 328570, descricao: 'Imita batimento, calor e respiração: fingir vida não custa Fome.', peso_kg: 0.2, sem_fadiga: true}
 - {id: derme_blindada, nome: Derme blindada, tipo: implante, onde: Tronco, para_no_abraco: false, raridade: Raro,
-  preco: 245380, descricao: 'Resistência 300 a Corte, Perfuração e Balístico em todos os membros, somada à da armadura.'}
+  preco: 245380, descricao: 'Resistência 300 a Corte, Perfuração e Balístico em todos os membros, somada à da armadura.',
+  peso_kg: 3, sem_fadiga: true}
 - {id: filtro_de_toxinas, nome: Filtro de toxinas, tipo: implante, onde: Tronco, para_no_abraco: true, raridade: Incomum,
-  preco: 74039, descricao: Imunidade a venenos e drogas.}
+  preco: 74039, descricao: Imunidade a venenos e drogas., peso_kg: 0.3, sem_fadiga: true}
 - {id: bomba_de_adrenalina, nome: Bomba de adrenalina, tipo: implante, onde: Tronco, para_no_abraco: true, raridade: Raro,
-  preco: 161521, descricao: Uma ação extra por cena.}
+  preco: 161521, descricao: Uma ação extra por cena., peso_kg: 0.2, sem_fadiga: true}
 - {id: monitor_corporativo, nome: Monitor corporativo, tipo: implante, onde: Tronco, para_no_abraco: false, raridade: Comum,
-  descricao: 'Transmite saúde e localização à empresa. Origem do Defeito Rastreado. Preço: Grátis (paga a empresa).'}
+  descricao: 'Transmite saúde e localização à empresa. Origem do Defeito Rastreado. Preço: Grátis (paga a empresa).',
+  peso_kg: 0.05, sem_fadiga: true}
 - {id: braco_cibernetico, nome: Braço cibernético, tipo: implante, onde: Braço, para_no_abraco: false, raridade: Incomum,
-  preco: 98339, descricao: Durabilidade 3.000 no lugar de pontos de vida e +1 de MP para armas usadas com ele.}
+  preco: 98339, descricao: Durabilidade 3.000 no lugar de pontos de vida e +1 de MP para armas usadas com ele.,
+  peso_kg: 4, sem_fadiga: true, mp_bonus: 1}
 - {id: laminas_retrateis, nome: Lâminas retráteis, tipo: implante, onde: Braço, para_no_abraco: false, raridade: Ilegal,
-  preco: 135311, descricao: 'Arma embutida: Mod 2, Corte, invisível quando recolhida.'}
+  preco: 135311, descricao: 'Arma embutida: Mod 2, Corte, invisível quando recolhida.', peso_kg: 0.8, sem_fadiga: true}
 - {id: smartlink, nome: Smartlink, tipo: implante, onde: Braço, para_no_abraco: false, raridade: Raro, preco: 168030,
-  descricao: Vantagem em Mira com armas inteligentes.}
+  descricao: Vantagem em Mira com armas inteligentes., peso_kg: 0.1, sem_fadiga: true}
 - {id: maos_de_ferramenta, nome: Mãos de ferramenta, tipo: implante, onde: Braço, para_no_abraco: false, raridade: Incomum,
-  preco: 84082, descricao: Vantagem em Tecnologia e Arrombamento.}
+  preco: 84082, descricao: Vantagem em Tecnologia e Arrombamento., peso_kg: 1, sem_fadiga: true}
 - {id: pernas_ciberneticas, nome: Pernas cibernéticas, tipo: implante, onde: Pernas, para_no_abraco: false, raridade: Incomum,
-  preco: 114702, descricao: 'Saltos 3 vezes maiores; mover 1,5 m custa 1 de Energia, não 2.'}
+  preco: 114702, descricao: 'Saltos 3 vezes maiores; mover 1,5 m custa 1 de Energia, não 2.', peso_kg: 12, sem_fadiga: true}
 - {id: amortecedores, nome: Amortecedores, tipo: implante, onde: Pernas, para_no_abraco: false, raridade: Comum,
-  preco: 33353, descricao: Nenhum dano por quedas de até 15 m.}
+  preco: 33353, descricao: Nenhum dano por quedas de até 15 m., peso_kg: 2, sem_fadiga: true}
 - {id: terminal_pessoal, nome: Terminal pessoal, tipo: equipamento, raridade: Comum, preco: 1774, descricao: Comunicação
-    e acesso básico à Rede.}
+    e acesso básico à Rede., peso_kg: 0.2}
 - {id: oculos_de_realidade_aumentada, nome: Óculos de realidade aumentada, tipo: equipamento, raridade: Comum, preco: 4193,
-  descricao: 'Mapas, tradução e identificação de rostos em bancos públicos.'}
+  descricao: 'Mapas, tradução e identificação de rostos em bancos públicos.', peso_kg: 0.1}
 - {id: ferramentas_de_arrombamento, nome: Ferramentas de arrombamento, tipo: equipamento, raridade: Comum, preco: 1304,
-  descricao: 'Sem elas, Arrombamento tem Desvantagem.'}
+  descricao: 'Sem elas, Arrombamento tem Desvantagem.', peso_kg: 0.3}
 - {id: kit_medico, nome: Kit médico, tipo: equipamento, raridade: Comum, preco: 2180, descricao: 'Sem ele, Medicina
-    tem Desvantagem fora de um hospital.'}
+    tem Desvantagem fora de um hospital.', peso_kg: 1.5}
 - {id: kit_de_disfarce, nome: Kit de disfarce, tipo: equipamento, raridade: Comum, preco: 1681, descricao: Vantagem
-    em Atuação para se disfarçar.}
+    em Atuação para se disfarçar., peso_kg: 1}
 - {id: mascara_de_filtragem, nome: Máscara de filtragem, tipo: equipamento, raridade: Comum, preco: 619, descricao: Protege
-    mortais da areia radioativa das tempestades.}
+    mortais da areia radioativa das tempestades., peso_kg: 0.4}
 - {id: deck_de_hacking, nome: Deck de hacking, tipo: equipamento, raridade: Incomum, preco: 40311, descricao: 'Sem
-    ele (ou sem Interface neural), Hacking tem Desvantagem contra sistemas protegidos.'}
+    ele (ou sem Interface neural), Hacking tem Desvantagem contra sistemas protegidos.', peso_kg: 1}
 - {id: drone_de_vigilancia, nome: Drone de vigilância, tipo: equipamento, raridade: Incomum, preco: 26805, descricao: Olhos
-    remotos. Pilotar usa Condução ou Tecnologia.}
+    remotos. Pilotar usa Condução ou Tecnologia., peso_kg: 1.5}
 - {id: kit_de_cirurgia_cibernetica, nome: Kit de cirurgia cibernética, tipo: equipamento, raridade: Raro, preco: 92417,
-  descricao: Necessário para instalar ou reparar implantes.}
+  descricao: Necessário para instalar ou reparar implantes., peso_kg: 5}
 - {id: quebrador_de_fechaduras_eletronicas, nome: Quebrador de fechaduras eletrônicas, tipo: equipamento, raridade: Ilegal,
-  preco: 23472, descricao: Vantagem em Hacking contra fechaduras e portas eletrônicas.}
+  preco: 23472, descricao: Vantagem em Hacking contra fechaduras e portas eletrônicas., peso_kg: 0.3}
 - {id: maquiagem_vital, nome: Maquiagem vital, tipo: equipamento, raridade: Comum, preco: 961, descricao: 'Cor de
-    pele viva e lentes que imitam o movimento dos olhos. Engana o olhar, não os scanners.'}
+    pele viva e lentes que imitam o movimento dos olhos. Engana o olhar, não os scanners.', peso_kg: 0.3}
 - {id: bolsa_de_sangue, nome: Bolsa de sangue, tipo: equipamento, raridade: Incomum, preco: 4050, descricao: '−1
-    de Fome por bolsa, mas não abaixo de 2. O mercado é da Casa Mammon.'}
+    de Fome por bolsa, mas não abaixo de 2. O mercado é da Casa Mammon.', peso_kg: 0.5}
 - {id: sangue_sintetico, nome: Sangue sintético, tipo: equipamento, raridade: Raro, preco: 14137, descricao: '−1
-    de Fome, no máximo uma vez por noite. Produto dos alquimistas da Ascensão.'}
+    de Fome, no máximo uma vez por noite. Produto dos alquimistas da Ascensão.', peso_kg: 0.5}
 - {id: capsula_de_terra_natal, nome: Cápsula de terra natal, tipo: equipamento, raridade: Raro, preco: 11829, descricao: Guarda
-    terra natal para o sepulcro de um Drakul em viagem.}
+    terra natal para o sepulcro de um Drakul em viagem., peso_kg: 1}
 - {id: sepulcro_portatil, nome: Sepulcro portátil, tipo: equipamento, raridade: Raro, preco: 49439, descricao: 'Caixão
-    selado contra luz, que vale como sepulcro fora do refúgio.'}
+    selado contra luz, que vale como sepulcro fora do refúgio.', peso_kg: 60}
 - {id: interferidor_de_cameras, nome: Interferidor de câmeras, tipo: equipamento, raridade: Ilegal, preco: 33633,
-  descricao: Enche de ruído as câmeras a até 10 m. Quem tenta identificar alguém por elas tem Desvantagem.}
+  descricao: Enche de ruído as câmeras a até 10 m. Quem tenta identificar alguém por elas tem Desvantagem., peso_kg: 0.5}
 - {id: traje_uv, nome: Traje UV, tipo: equipamento, raridade: Ilegal, preco: 398364, descricao: 'Protótipo da Ascensão:
-    reduz à metade o dano do sol por uma cena. O dano continua agravado.'}
+    reduz à metade o dano do sol por uma cena. O dano continua agravado.', peso_kg: 4}
 - {id: droga_bastao_da_morte, nome: Bastão da morte, tipo: droga, raridade: Ilegal, preco: 1287, duracao: 1 hora,
   descricao: 'Euforia intensa e alucinações leves. Ignora a dor: sem Desvantagem por membros inoperantes e Vantagem
     para resistir à dor e ao medo.', efeito_colateral: 'Ao fim, Desvantagem em testes físicos até dormir. Cada uso
     tira 1 de VIGOR até o próximo descanso completo; o uso contínuo encurta a vida.', risco_vicio: Alto, no_sangue: Vantagem
-    em testes sociais e Desvantagem em Percepção por uma cena. Vício Médio.}
+    em testes sociais e Desvantagem em Percepção por uma cena. Vício Médio., peso_kg: 0.01}
 - {id: droga_turno_extra, nome: Turno Extra, tipo: droga, raridade: Comum, preco: 83, duracao: 12 horas, descricao: Pílula
     corporativa vendida na máquina da fábrica. Sem Desvantagem por cansaço ou falta de sono., efeito_colateral: 'Depois,
     Desvantagem em todos os testes por 6 horas.', risco_vicio: Médio, no_sangue: Desperta 1 hora antes do pôr do
-    sol.}
+    sol., peso_kg: 0.01}
 - {id: droga_po_de_areia, nome: Pó de Areia, tipo: droga, raridade: Comum, preco: 47.5, duracao: 30 minutos, descricao: 'A
     droga mais barata da cidade, trazida dos Épsilon. Euforia rápida e Vantagem em Atletismo.', efeito_colateral: 'Radioativa:
     50 de dano agravado no tronco a um vivo por uso.', risco_vicio: Alto, no_sangue: Euforia por meia cena. Vício
-    Alto.}
+    Alto., peso_kg: 0.01}
 - {id: droga_morfa, nome: Morfa, tipo: droga, raridade: Incomum, preco: 612, duracao: 2 horas, descricao: 'Ignora
     a dor: sem Desvantagem por membros inoperantes.', efeito_colateral: Desvantagem em Percepção e em Iniciativa
     enquanto dura., risco_vicio: Alto, no_sangue: Desvantagem em Iniciativa e Vantagem para resistir à dor por uma
-    cena.}
+    cena., peso_kg: 0.01}
 - {id: droga_brisa, nome: Brisa, tipo: droga, raridade: Incomum, preco: 455, duracao: 3 horas, descricao: 'Vantagem
     em testes de VONTADE contra medo e pânico, e em Convicção.', efeito_colateral: Desvantagem em Iniciativa e em
-    Esquiva., risco_vicio: Médio, no_sangue: Vantagem contra o Pavor por uma cena.}
+    Esquiva., risco_vicio: Médio, no_sangue: Vantagem contra o Pavor por uma cena., peso_kg: 0.01}
 - {id: droga_neon, nome: Néon, tipo: droga, raridade: Ilegal, preco: 976, duracao: 4 horas, descricao: 'Visões:
     Desvantagem em quase todos os testes, mas Vantagem para perceber o sobrenatural e em Auspício.', efeito_colateral: 'Pesadelos:
     na noite seguinte, Desvantagem em testes de VONTADE.', risco_vicio: Baixo, no_sangue: Vantagem em Auspício e
-    Desvantagem em Mira por uma cena.}
+    Desvantagem em Mira por uma cena., peso_kg: 0.01}
 - {id: droga_sprint, nome: Sprint, tipo: droga, raridade: Incomum, preco: 2340, duracao: 10 turnos, descricao: Recuperação
     de Energia +5 por turno., efeito_colateral: 'Ao fim, 100 de dano no tronco e Desvantagem em testes físicos por
-    1 hora.', risco_vicio: Médio, no_sangue: 'Recuperação de Energia +3 por turno, por 5 turnos.'}
+    1 hora.', risco_vicio: Médio, no_sangue: 'Recuperação de Energia +3 por turno, por 5 turnos.', peso_kg: 0.01}
 - {id: droga_furia, nome: Fúria, tipo: droga, raridade: Ilegal, preco: 6420, duracao: 1 cena, descricao: 'Droga
     militar: +2 de MP, imune ao medo e ao Pavor, Vantagem em Combate.', efeito_colateral: 'Desvantagem em Mira e
     em testes sociais. Ao fim, teste de VONTADE ou ataca o alvo mais próximo por 1 turno.', risco_vicio: Alto, no_sangue: +1
-    de MP; testes contra a Besta com Desvantagem por uma cena.}
+    de MP; testes contra a Besta com Desvantagem por uma cena., peso_kg: 0.01}
 - {id: droga_lotus, nome: Lótus, tipo: droga, raridade: Raro, preco: 8930, duracao: 6 horas, descricao: 'A droga
     das arcologias: prazer e calma.', efeito_colateral: 'Nenhum, além do vício e do preço.', risco_vicio: Médio,
-  no_sangue: 'Sangue de safra: a alimentação tira 1 de Fome a mais.'}
+  no_sangue: 'Sangue de safra: a alimentação tira 1 de Fome a mais.', peso_kg: 0.01}
 - {id: droga_glitch, nome: Glitch, tipo: droga, raridade: Ilegal, preco: 3870, duracao: 1 hora, descricao: 'Programa
     injetado pela Interface neural: euforia digital e Vantagem em Hacking. Afeta cyberdroids, inclusive os Abraçados.',
   efeito_colateral: 'Desvantagem em Percepção. Na Falha Catastrófica de Hacking, trava por 1 turno.', risco_vicio: Alto,
-  no_sangue: Não passa pelo sangue; o cyberdroid Abraçado sente o efeito direto.}
+  no_sangue: Não passa pelo sangue; o cyberdroid Abraçado sente o efeito direto., peso_kg: 0.01}
 - {id: droga_coagulante, nome: Coagulante, tipo: droga, raridade: Comum, preco: 1150, duracao: Instantâneo, descricao: Estanca
     o sangramento e recupera 300 pontos de vida num membro., efeito_colateral: Nenhum., risco_vicio: Nenhum, no_sangue: Nenhum
-    efeito.}
+    efeito., peso_kg: 0.01}
 - {id: droga_nano_reparo, nome: Nano-reparo, tipo: droga, raridade: Raro, preco: 38700, duracao: 1 hora, descricao: 'Recupera
     1.000 pontos de vida, divididos entre os membros.', efeito_colateral: Desvantagem em testes físicos enquanto
-    age., risco_vicio: Nenhum, no_sangue: Nenhum efeito.}
+    age., risco_vicio: Nenhum, no_sangue: Nenhum efeito., peso_kg: 0.01}
 modelos_npc:
 - id: operario
   nome: Operário
