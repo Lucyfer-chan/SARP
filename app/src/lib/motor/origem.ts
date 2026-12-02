@@ -2,13 +2,23 @@
 // (o lugar na sociedade), mais os traços que elas dão. Cada camada é uma "concessão":
 // bônus de atributo, bônus de perícia, traços, línguas, membros extras e escolhas.
 // Mesmas contas do ferramentas/sarp.py.
-import type { Concessao, Escolha, Ficha, Lingua, Membro, Sistema, Traco } from './tipos'
+import type { Concessao, Escolha, Ficha, Lingua, Membro, PontosPericia, Sistema, Traco } from './tipos'
 
 export interface Fonte {
   chave: string          // usada nas escolhas da ficha: "<chave>/<id da escolha>"
   nome: string           // para mostrar de onde veio
   c: Concessao
 }
+
+/** Pontos de perícia de uma camada (cultura, antecedente) e como o jogador os distribuiu. */
+export interface PoolPericia {
+  chave: string; fonte: string; regra: PontosPericia
+  distribuidos: Record<string, number>
+  gastos: number; fora: number     // fora = pontos em perícias fora da lista
+  restantes: number; erro?: string
+}
+/** Bônus de perícia que só vale sob uma condição (traits). */
+export interface Condicional { pericia: string; valor: number; traco: Traco; de: string }
 
 export interface EscolhaPendente { chave: string; fonte: string; escolha: Escolha; opcoes: string[]; feitas: string[] }
 
@@ -20,6 +30,8 @@ export interface OrigemCalc {
   linguas: { id: string; nome: string; escrita?: string; de: string }[]
   membrosExtra: Membro[]
   proficiencias: { id: string; nome: string; de: string }[]
+  pools: PoolPericia[]
+  condicionais: Condicional[]
   escolhas: EscolhaPendente[]   // todas as escolhas, feitas ou não
   pendentes: number             // quantas opções ainda faltam escolher
   erros: string[]
@@ -110,7 +122,7 @@ export function fontes(s: Sistema, f: Ficha): { lista: Fonte[]; erros: string[] 
 export function calcularOrigem(s: Sistema, f: Ficha): OrigemCalc {
   const { lista, erros } = fontes(s, f)
   const r: OrigemCalc = { fontes: [], atributos: {}, pericias: {}, tracos: [], linguas: [], membrosExtra: [],
-                          proficiencias: [], escolhas: [], pendentes: 0, erros }
+                          proficiencias: [], pools: [], condicionais: [], escolhas: [], pendentes: 0, erros }
   const nomesProf = new Map((s.proficiencias ?? []).map((p) => [p.id, p.nome]))
   const darProf = (id: string, de: string) => {
     if (!r.proficiencias.some((p) => p.id === id)) r.proficiencias.push({ id, nome: nomesProf.get(id) ?? id, de })
@@ -146,6 +158,10 @@ export function calcularOrigem(s: Sistema, f: Ficha): OrigemCalc {
     if (!t) { erros.push(`${de}: traço '${id}' não existe`); return }
     tracosVistos.add(id)
     r.tracos.push({ traco: t, de })
+    for (const [k, v] of Object.entries(t.condicional ?? {})) {
+      if (!pericias.has(k)) erros.push(`${t.nome}: perícia '${k}' não existe`)
+      else if (v) r.condicionais.push({ pericia: k, valor: v, traco: t, de })
+    }
     fila.push({ chave: `traco:${id}`, nome: t.nome, c: t })   // o traço também pode dar bônus e escolhas
   }
 
@@ -162,6 +178,23 @@ export function calcularOrigem(s: Sistema, f: Ficha): OrigemCalc {
     for (const m of c.membros_extra ?? []) if (!r.membrosExtra.some((x) => x.id === m.id)) r.membrosExtra.push({ ...m, localizacao: m.localizacao ?? [] })
     for (const t of c.tracos ?? []) darTraco(t, fo.nome)
     for (const p of c.proficiencias ?? []) darProf(p, fo.nome)
+    if (c.pontos_pericia) {
+      const regra = c.pontos_pericia
+      const distribuidos: Record<string, number> = {}
+      let gastos = 0, fora = 0
+      for (const [k, v] of Object.entries(f.pontos_origem?.[fo.chave] ?? {})) {
+        if (!v || v < 0) continue
+        if (!pericias.has(k)) { erros.push(`${fo.nome}: perícia '${k}' não existe`); continue }
+        distribuidos[k] = v
+        gastos += v
+        if (!regra.pericias.includes(k)) fora += v
+        somarPer(k, v, `${fo.nome} (pontos)`)
+      }
+      const erro = gastos > regra.pontos ? `Passou de ${regra.pontos} pontos`
+        : fora > (regra.livres ?? 0) ? (regra.livres ? `Só ${regra.livres} pontos podem ir para perícias fora da lista` : 'Pontos em perícia fora da lista')
+        : undefined
+      r.pools.push({ chave: fo.chave, fonte: fo.nome, regra, distribuidos, gastos, fora, restantes: regra.pontos - gastos, erro })
+    }
 
     for (const e of c.escolhas ?? []) {
       const chave = `${fo.chave}/${e.id}`
@@ -177,6 +210,7 @@ export function calcularOrigem(s: Sistema, f: Ficha): OrigemCalc {
         else if (e.tipo === 'pericia') somarPer(x, e.valor ?? 0, de)
         else if (e.tipo === 'lingua') darLingua(x, de)
         else if (e.tipo === 'traco') darTraco(x, de)
+        else if (e.tipo === 'proficiencia') darProf(x, de)
         else if (x.startsWith('traco:')) darTraco(x.slice(6), de)
         else if (x.startsWith('pericia:')) somarPer(x.slice(8), e.valor ?? 5, de)
       }

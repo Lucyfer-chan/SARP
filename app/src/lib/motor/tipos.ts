@@ -52,7 +52,7 @@ export interface Item {
 export interface Escolha {
   id: string
   nome?: string
-  tipo: 'atributo' | 'pericia' | 'lingua' | 'traco' | 'beneficio'
+  tipo: 'atributo' | 'pericia' | 'lingua' | 'traco' | 'beneficio' | 'proficiencia'
   valor?: number         // quanto soma (atributo/perícia)
   quantidade?: number    // quantas opções diferentes escolher (padrão 1)
   opcoes?: string[]
@@ -67,7 +67,11 @@ export interface Concessao {
   escolhas?: Escolha[]
   membros_extra?: Membro[]           // ex.: cauda
   proficiencias?: string[]           // ex.: armadura_media, espadas
+  /** pontos para o jogador distribuir entre estas perícias (cultura, antecedente);
+   *  livres: quantos deles podem ir para qualquer perícia */
+  pontos_pericia?: PontosPericia
 }
+export interface PontosPericia { pontos: number; pericias: string[]; livres?: number }
 
 export interface Traco extends Concessao {
   id: string; nome: string; descricao?: string; a_definir?: boolean
@@ -79,10 +83,16 @@ export interface Traco extends Concessao {
   de?: string[]
   /** proibido para estas origens */
   exceto?: string[]
+  /** bônus que só vale sob a condição da descrição: o app mostra ao lado da perícia */
+  condicional?: Record<string, number>
 }
 export interface Lingua { id: string; nome: string; escrita?: string; descricao?: string }
 
-export interface Subespecie extends Concessao { id: string; nome: string; descricao?: string }
+export interface Subespecie extends Concessao {
+  id: string; nome: string; descricao?: string
+  /** cultura de origem: a ficha a preenche ao escolher a subespécie (ou a espécie sem subespécie) */
+  cultura?: string
+}
 export interface Variante extends Concessao { id: string; nome: string; descricao?: string }
 export interface Especie extends Subespecie {
   tiefling?: boolean        // legado: use variantes
@@ -101,7 +111,7 @@ export interface Cultura extends Concessao {
 }
 export interface Posicao extends Concessao {
   id: string; nome: string; descricao?: string
-  recursos?: string; contatos?: string; onde?: string
+  recursos?: string; contatos?: string; onde?: string; letramento?: string
 }
 
 /** Um nível de um poder (ex.: Disciplina nível 3). */
@@ -127,6 +137,26 @@ export interface Contador {
   min?: number | string; max?: number | string; inicial?: number | string
   /** nomes dos estados por valor (ex.: {0: Saciado, 5: Voraz}) */
   estados?: Record<string, string>
+}
+
+/** Uma fonte de cor (metal, composto ou mineral) da dieta que colore as escamas. */
+export interface FonteCor {
+  id: string; fonte: string; forma?: string; cor: string
+  toxicidade: string            // um dos "niveis"
+  efeito?: string               // efeito colateral na falha do teste
+  permanente?: boolean          // a cor não sai na muda
+  furta_cor?: boolean; brilho?: boolean; comum?: boolean
+}
+/** Regras da cor das escamas (Aerthe, draconianos): dieta, cor e toxicidade. */
+export interface RegrasCores {
+  nome?: string
+  especies?: string[]           // quem tem o campo; vazio = todos
+  pericia: string               // perícia do teste de toxicidade
+  niveis: string[]              // do menos ao mais tóxico
+  testes: Record<string, string> // nível → grau mínimo do teste
+  reducao?: Record<string, number> // traço → quantos níveis a toxicidade cai
+  sem_escolha?: string
+  fontes: FonteCor[]
 }
 
 /** Sistema completo: Core + módulos + cenário, já mesclados. */
@@ -173,6 +203,7 @@ export interface Sistema {
   /** proficiências que existem no cenário e as que todo personagem tem */
   proficiencias?: { id: string; nome: string; descricao?: string }[]
   proficiencias_iniciais?: string[]
+  cores_escamas?: RegrasCores
   /** regras de armadura (Core 1.7): classes com o teto do que absorvem, Mobilidade, proficiência */
   armadura?: {
     classes?: Record<string, { nome?: string; teto: number }>
@@ -203,6 +234,7 @@ export interface Ficha {
     especie?: string
     subespecie?: string
     variante?: string        // ex.: caudato
+    cores?: string[]         // fontes de cor da dieta (cores_escamas); duas ou mais = multicor
     tiefling?: boolean       // legado
     cultura?: string
     cultura_opcao?: string
@@ -222,6 +254,8 @@ export interface Ficha {
   /** escolhas da criação: chave "fonte/escolha" → opções escolhidas */
   escolhas?: Record<string, string[]>
   linguas_extras?: string[]   // línguas aprendidas depois (texto livre ou id)
+  /** pontos de perícia da origem: chave da camada (cultura, cultura_opcao, posicao) → perícia → pontos */
+  pontos_origem?: Record<string, Record<string, number>>
   bonus?: Bonus[]
   pericias?: Record<string, number>
   /** poderes e o nível de cada um (ex.: {dominio: 2}) */
@@ -240,6 +274,8 @@ export interface Ficha {
     desgaste?: Record<string, number>
     /** quanto cada contador está acima (+) ou abaixo (−) do valor inicial */
     contadores?: Record<string, number>
+    /** efeitos colaterais das fontes de cor (falha no teste de toxicidade) */
+    intoxicacao?: { fonte: string; permanente?: boolean }[]
   }
   anotacoes?: string
 }

@@ -28,7 +28,7 @@
   const calc = $derived(ficha && sistema ? calcular(sistema, ficha) : undefined)
   const abaAtual = $derived(ABAS.some(([k]) => k === aba) ? aba : 'personagem')
 
-  let alvo = $state<{ nome: string; nivel: number; modo?: 'normal' | 'vantagem' | 'desvantagem' } | null>(null)
+  let alvo = $state<{ nome: string; nivel: number; modo?: 'normal' | 'vantagem' | 'desvantagem'; aviso?: string } | null>(null)
   let confirmarApagar = $state(false)
 
   function mudar(fn: (f: Ficha) => void) {
@@ -147,7 +147,7 @@
 
   <main>
     {#if abaAtual === 'personagem'}
-      <AbaPersonagem {sistema} {ficha} {calc} {mudar} />
+      <AbaPersonagem {sistema} {ficha} {calc} {mudar} rolar={(a) => (alvo = a)} />
     {:else if abaAtual === 'atributos'}
       <p class="dica mudo">Toque no total para rolar. A faixa colorida mostra o grau de cada resultado do d20.</p>
       <TabelaTestes {sistema} linhas={calc.atributos} rotuloExtra="Esp./Eq."
@@ -156,7 +156,7 @@
     {:else if abaAtual === 'pericias'}
       {#each gruposPericias as g (g.grupo)}
         <h2 class="grupo">{g.grupo}</h2>
-        <TabelaTestes {sistema} linhas={g.linhas}
+        <TabelaTestes {sistema} linhas={g.linhas} rotuloExtra="Origem"
           mudarEntrada={(pid, v) => mudar((f) => { (f.pericias ??= {})[pid] = v })}
           {mudarBonus} rolar={rolarLinha} />
       {/each}

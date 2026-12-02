@@ -54,9 +54,12 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     for (const k of Object.keys(c.pericias ?? {})) if (!pericias.has(k)) erros.push(`${nome}: perícia '${k}' não existe`)
     for (const k of c.tracos ?? []) if (!tracos.has(k)) erros.push(`${nome}: traço '${k}' não existe`)
     for (const k of c.linguas ?? []) if (!linguas.has(k)) erros.push(`${nome}: língua '${k}' não existe`)
+    for (const k of c.pontos_pericia?.pericias ?? []) if (!pericias.has(k)) erros.push(`${nome}: perícia '${k}' dos pontos não existe`)
+    const cult = (c as { cultura?: string }).cultura
+    if (cult && !(s.culturas ?? []).some((x) => x.id === cult)) erros.push(`${nome}: cultura de origem '${cult}' não existe`)
     for (const e of c.escolhas ?? []) {
       const ops = opcoesDe(s, e)
-      const valido = e.tipo === 'atributo' ? siglas : e.tipo === 'pericia' ? pericias : e.tipo === 'lingua' ? linguas : e.tipo === 'traco' ? tracos : null
+      const valido = e.tipo === 'atributo' ? siglas : e.tipo === 'pericia' ? pericias : e.tipo === 'lingua' ? linguas : e.tipo === 'traco' ? tracos : e.tipo === 'proficiencia' ? profs : null
       for (const o of ops) {
         if (valido && !valido.has(o)) erros.push(`${nome}, escolha ${e.id}: '${o}' não existe`)
         if (e.tipo === 'beneficio') {
@@ -95,6 +98,25 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   for (const t of s.tracos ?? []) {
     conferir(`Traço ${t.id}`, t)
     if (t.a_definir) avisos.push(`Traço ${t.id}: efeito a definir`)
+    for (const k of Object.keys(t.condicional ?? {})) if (!pericias.has(k)) erros.push(`Traço ${t.id}: perícia '${k}' do bônus condicional não existe`)
+  }
+
+  const rc = s.cores_escamas
+  if (rc) {
+    if (!pericias.has(rc.pericia)) erros.push(`Cores: perícia '${rc.pericia}' não existe`)
+    for (const e of rc.especies ?? []) if (!(s.especies ?? []).some((x) => x.id === e)) erros.push(`Cores: espécie '${e}' não existe`)
+    for (const t of Object.keys(rc.reducao ?? {})) if (!tracos.has(t)) erros.push(`Cores: traço '${t}' não existe`)
+    const graus = new Set(s.graus.map((g) => g.id))
+    for (const [n, g] of Object.entries(rc.testes ?? {})) {
+      if (!rc.niveis.includes(n)) erros.push(`Cores: nível '${n}' não existe`)
+      if (!graus.has(g)) erros.push(`Cores: grau '${g}' não existe`)
+    }
+    const vistos = new Set<string>()
+    for (const x of rc.fontes ?? []) {
+      if (vistos.has(x.id)) erros.push(`Cores: fonte '${x.id}' repetida`)
+      vistos.add(x.id)
+      if (!rc.niveis.includes(x.toxicidade)) erros.push(`Cores: fonte ${x.id}, toxicidade '${x.toxicidade}' não existe`)
+    }
   }
 
   const contadores = new Set((s.contadores ?? []).map((c) => c.id))

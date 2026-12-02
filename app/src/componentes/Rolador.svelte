@@ -39,6 +39,7 @@
       <h2 id="rolagem-titulo">{alvo.nome} <span class="mudo">· nível {alvo.nivel}</span></h2>
       <button class="sutil" onclick={fechar} aria-label="Fechar">✕</button>
     </div>
+    {#if alvo.aviso}<p class="pequeno">{alvo.aviso}</p>{/if}
 
     {#if resultado}
       <div class="resultado g-{resultado.grau}" aria-live="polite">

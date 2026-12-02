@@ -65,8 +65,8 @@ describe('Editor de sistemas', () => {
     const filho = novoPacote({ nome: 'Aerthe Sombrio', tipo: 'cenario', herda: 'aerthe' }, catalogo.keys())
     const b = herdado(filho, catalogo)!
     const orc = b.especies!.find((e) => e.id === 'orc')!
-    expect(orc.bonus).toEqual({ FOR: 4, AGI: 2 })
-    const f2 = salvarItem(filho, b, 'especies', { ...orc, bonus: { FOR: 4, CON: 2 } } as never)
+    expect(orc.bonus).toEqual({ AGI: 2, FOR: 2 })
+    const f2 = salvarItem(filho, b, 'especies', { ...orc, bonus: { FOR: 2, CON: 2 } } as never)
     expect(f2.especies).toEqual([{ id: 'orc', bonus: { CON: 2, AGI: 0 } }])
     const s = completo(f2, catalogo)
     expect(validar(s).erros).toEqual([])

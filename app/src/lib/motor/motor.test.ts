@@ -20,7 +20,16 @@ const catalogo = new Map<string, Pacote>(
   }),
 )
 const aerthe = resolver('aerthe', catalogo)
-const dany = parse(readFileSync(join(RAIZ, 'fichas/dany-devito-sama.yaml'), 'utf8')) as Ficha
+// Ficha de teste: orc das estepes guerreiro, com os pontos da cultura e do antecedente distribuídos
+const exemplo: Ficha = {
+  ficha: { sistema: 'aerthe', nome: 'Brakka', especie: 'orc', subespecie: 'orc_estepes', cultura: 'orc_estepes',
+           posicao: 'guerreiro', anatomia: 'humanoide' },
+  atributos: { AGI: 11, CON: 11, FOR: 11 },
+  escolhas: { 'posicao/armadura': ['armadura_pesada'], 'posicao/arma': ['machados'] },
+  pontos_origem: { cultura: { montaria: 5, mira: 10, intimidacao: 5 }, posicao: { combate: 10 } },
+  pericias: { combate: 14 },
+  equipamento: [{ item: 'armadura_couro_fervido', equipado: true }, { item: 'machado_de_batalha', equipado: true }],
+}
 const cyber = resolver('cybervamp-2277', catalogo)
 const mara = parse(readFileSync(join(RAIZ, 'fichas/exemplo-cybervamp.yaml'), 'utf8')) as Ficha
 
@@ -72,33 +81,36 @@ describe('Fórmulas', () => {
 
 const limiaresDe = (n: number) => (['parcial', 'moderado', 'sucesso', 'excepcional', 'critico'] as const).map((g) => faixa(aerthe, n)[g])
 
-describe('Ficha do Dany (igual ao sarp.py; regra de espécie + cultura)', () => {
-  const c = calcular(aerthe, dany)
-  const linha = (lista: typeof c.atributos, id: string) => lista.find((l) => l.id === id)!
-  it('atributos', () => {
-    // Humano (+2 AGI; +1 CON, FOR, CAR, EMP) + cultura Imperial (+2 VON, +2 AGI). Core 1.7: armadura não tira AGI
-    expect(c.totais).toEqual({ AGI: 22, CON: 16, FOR: 14, INT: 15, SAB: 14, VON: 14, CAR: 69, EMP: 16, SOC: 15 })
-    expect(linha(c.atributos, 'AGI').limiares).toEqual(limiaresDe(22))
-    expect(linha(c.atributos, 'CAR').limiares).toEqual([3, 4, 7, 13, 20])
+describe('Ficha de exemplo do Aerthe: espécie, subespécie, cultura e antecedente', () => {
+  const c = calcular(aerthe, exemplo)
+  const per = (id: string) => c.pericias.find((l) => l.id === id)!
+  it('atributos: espécie 4 + subespécie 6 (orcs)', () => {
+    expect(c.erros).toEqual([])
+    expect(c.totais).toEqual({ AGI: 14, CON: 14, FOR: 18, INT: 1, SAB: 1, VON: 1, CAR: 1, EMP: 1, SOC: 1 })
   })
-  it('perícias', () => {
-    // couro fervido: Mobilidade 1 = −5 em Acrobacia, Esquiva, Furtividade, Atletismo
+  it('perícias: pontos livres + 20 da cultura + 10 do antecedente', () => {
+    expect(per('combate').total).toBe(1 + 14 + 10)
+    expect(per('mira').total).toBe(1 + 10)
+    expect(per('montaria').total).toBe(6)
+    expect(c.origem.pools.map((p) => [p.chave, p.gastos, p.restantes, p.erro])).toEqual([
+      ['cultura', 20, 0, undefined], ['posicao', 10, 0, undefined]])
+  })
+  it('traits condicionais aparecem ao lado da perícia, fora do total', () => {
+    expect(per('mira').condicionais).toEqual([expect.objectContaining({ valor: 5, nome: 'Arqueiro montado' })])
+    expect(per('combate').condicionais?.map((x) => x.nome)).toEqual(['Morte selvagem', 'Investida'])
+    expect(per('percepcao').condicionais?.map((x) => x.nome)).toEqual(['Visão no escuro'])
+  })
+  it('proficiências da cultura e do antecedente', () => {
+    expect(c.origem.proficiencias.map((p) => p.id)).toEqual(['armadura_leve', 'armadura_media', 'armadura_pesada', 'machados'])
+    expect(c.esquivaComDesvantagem).toBe(false)
+    expect(c.armas[0]).toMatchObject({ semProficiencia: false, limitadaPeloMP: false, base: 800 })   // MP 4,6
+  })
+  it('saúde, energia e Fadiga (peso carregado ÷ FORÇA)', () => {
+    expect(c.saude.map((m) => m.base)).toEqual([350, 1400, 630, 630, 770, 770])
+    expect(c.energia).toMatchObject({ inicial: 34, maxima: 48 })
+    expect(c.fadiga.valor).toBeCloseTo(0.6)
+    expect(c.energia.porTurno).toBeCloseTo(5 + (14 + 14) / 4 - 0.6)
     expect(c.mobilidade).toMatchObject({ pontos: 1, penalidade: -5 })
-    expect(linha(c.pericias, 'acrobacia').total).toBe(85)
-    expect(linha(c.pericias, 'esquiva').total).toBe(59)
-    expect(linha(c.pericias, 'combate')).toMatchObject({ total: 1, limiares: [16, 17, 18, 19, 20] })
-  })
-  it('saúde, energia e armas', () => {
-    expect(c.saude.map((m) => m.base)).toEqual([400, 1600, 720, 720, 880, 880])
-    // Core 1.7: inicial 20 + AGI, máxima 20 + AGI × 2, recupera 5 + (AGI + FÔLEGO) ÷ 4 − Fadiga; dano 200 × Mod
-    expect(c.fadiga.valor).toBe(Math.round((c.pesoTotal / 14) * 10) / 10)
-    expect(c.energia).toMatchObject({ inicial: 42, maxima: 64 })
-    expect(c.energia.porTurno).toBeCloseTo(5 + (22 + 16) / 4 - c.fadiga.valor)
-    const wak = c.armas.find((a) => a.item.id === 'wakizashi')!
-    expect(wak.porGrau).toEqual([100, 200, 300, 400, 800])
-    expect(wak.semProficiencia).toBe(false)                       // Iniciado combatente (Imperial): espadas
-    expect(c.armas.find((a) => a.item.id === 'besta_repeticao')!.semProficiencia).toBe(true)
-    expect(c.armas.find((a) => a.item.id === 'adaga_arremesso')?.base).toBe(100)
   })
 })
 
@@ -138,49 +150,87 @@ describe('Core 1.7: MP, classes de armadura, Fadiga e proficiência', () => {
   })
 })
 
-describe('Espécie, cultura e posição', () => {
-  const base = (ficha: Partial<Ficha['ficha']>, escolhas: Record<string, string[]> = {}): Ficha => ({
+describe('Espécie, cultura e antecedente', () => {
+  const base = (ficha: Partial<Ficha['ficha']>, escolhas: Record<string, string[]> = {},
+                pontos: Ficha['pontos_origem'] = {}): Ficha => ({
     ficha: { sistema: 'aerthe', nome: 'X', anatomia: 'humanoide', ...ficha },
-    atributos: {}, escolhas,
+    atributos: {}, escolhas, pontos_origem: pontos,
   })
-  it('elfa da floresta (Rios): bônus fixos + escolha + traços da opção', () => {
-    const c = calcular(aerthe, base({ especie: 'elfo', cultura: 'elfos_floresta', cultura_opcao: 'rios', posicao: 'xama' },
-      { 'cultura/atributo': ['EMP'], 'cultura/lingua_povo': ['floresta_rios'], 'posicao/pericia': ['conviccao'] }))
+  it('elfa da floresta (Rios), xamã: subespécie, tronco e antecedente', () => {
+    const c = calcular(aerthe, base({ especie: 'elfo', subespecie: 'elfo_floresta', cultura: 'elfos_floresta', cultura_opcao: 'rios',
+      posicao: 'xama' }, { 'cultura/lingua_povo': ['floresta_rios'] }, { cultura_opcao: { comercio: 20 } }))
     expect(c.erros).toEqual([])
-    expect(c.totais).toMatchObject({ AGI: 5, CON: 3, SAB: 3, EMP: 3, FOR: 1 })
-    const per = (id: string) => c.pericias.find((p) => p.id === id)!.total
-    expect(per('percepcao_natural')).toBe(6)   // Sentidos aguçados
-    expect(per('persuasao')).toBe(6)           // Negociador dos rios
-    expect(per('conviccao')).toBe(6)           // posição Xamã
-    expect(c.origem.tracos.map((t) => t.traco.id)).toEqual(expect.arrayContaining(['transe', 'mascara_natureza', 'negociador_rios']))
+    expect(c.totais).toMatchObject({ AGI: 5, EMP: 3, SAB: 3, SOC: 3, FOR: 1 })
+    const per = (id: string) => c.pericias.find((p) => p.id === id)!
+    expect(per('percepcao').total).toBe(6)     // Sentidos aguçados (sempre)
+    expect(per('comercio').total).toBe(21)     // perícia do tronco dos Rios
+    expect(per('comercio').condicionais?.map((x) => x.nome)).toEqual(['Tronco dos Rios'])
+    expect(c.origem.tracos.map((t) => t.traco.id)).toEqual(expect.arrayContaining(['transe', 'mascara_natureza', 'tronco_rios', 'ponte_mundos']))
     expect(c.origem.linguas.map((l) => l.id)).toEqual(['floresta_rios'])
     expect(c.origem.pendentes).toBe(1)        // falta a língua do povo vizinho
+    expect(c.origem.proficiencias.map((p) => p.id)).toEqual(expect.arrayContaining(['hastes', 'arcos']))
   })
-  it('humano: +2 físico e +1 em quatro; escolhas inválidas ou repetidas não contam', () => {
-    const c = calcular(aerthe, base({ especie: 'humano' }, { 'especie/fisico': ['INT'], 'especie/livres': ['CON', 'CON', 'SOC'] }))
-    expect(c.totais.INT).toBe(1)
-    expect(c.totais).toMatchObject({ CON: 2, SOC: 2 })
-    expect(c.origem.pendentes).toBe(1 + 2 + 1) // físico, mais 2 livres, e a perícia da Versatilidade
+  it('humano: +1 em tudo e +1 da subespécie', () => {
+    const c = calcular(aerthe, base({ especie: 'humano', subespecie: 'novos_homens' }))
+    expect(c.totais).toEqual({ AGI: 2, CON: 2, FOR: 2, INT: 3, SAB: 2, VON: 2, CAR: 2, EMP: 2, SOC: 2 })
   })
-  it('caudato e draconiano ganham a cauda (fora do dado de localização)', () => {
+  it('caudato, xamanista e draconiano ganham a cauda (fora do dado de localização)', () => {
     const d = calcular(aerthe, base({ especie: 'draconiano' }))
-    const cauda = d.saude.find((m) => m.id === 'cauda')!
-    expect(cauda.base).toBe(3 * 50)
+    expect(d.saude.find((m) => m.id === 'cauda')!.base).toBe(3 * 50)
     expect(d.anatomia!.membros.find((m) => m.id === 'cauda')!.localizacao).toEqual([])
-    const e = calcular(aerthe, base({ especie: 'elfo', variante: 'caudato' }))
-    expect(e.saude.find((m) => m.id === 'cauda')!.base).toBe(3 * 35)
+    const e = calcular(aerthe, base({ especie: 'elfo', subespecie: 'elfo_floresta', variante: 'caudato' }))
+    expect(e.saude.find((m) => m.id === 'cauda')!.base).toBe(1 * 35)
+    const x = calcular(aerthe, base({ especie: 'orc', subespecie: 'orc_xamanista' }))
+    expect(x.saude.find((m) => m.id === 'cauda')!.base).toBe(1 * 35)
+    const dr = calcular(aerthe, base({ especie: 'draconiano', variante: 'cauda_espinhos' }))
+    expect(dr.origem.tracos.map((t) => t.traco.id)).toEqual(expect.arrayContaining(['resistencia_mineral', 'cauda_espinhos']))
+    expect(dr.pericias.find((p) => p.id === 'conviccao')!.condicionais?.map((c) => c.nome)).toEqual(['Resistência mineral'])
   })
-  it('origem e adoção: língua base da origem e um benefício dela', () => {
-    const c = calcular(aerthe, base({ especie: 'elfo', cultura: 'novandala', cultura_origem: 'elfos_floresta' },
-      { 'origem/heranca': ['traco:mascara_natureza'], 'traco:prodigio/pericia': ['medicina'] }))
+  it('pontos de perícia: limite, fora da lista e pontos livres', () => {
+    const passou = calcular(aerthe, base({ cultura: 'goblin' }, {}, { cultura: { comercio: 15, malandragem: 10 } }))
+    expect(passou.origem.pools[0]).toMatchObject({ gastos: 25, restantes: -5, erro: 'Passou de 20 pontos' })
+    const fora = calcular(aerthe, base({ cultura: 'goblin' }, {}, { cultura: { combate: 5 } }))
+    expect(fora.origem.pools[0].erro).toBe('Pontos em perícia fora da lista')
+    // Novândala: até 5 dos 20 em qualquer perícia
+    const nov = calcular(aerthe, base({ cultura: 'novandala' }, {}, { cultura: { combate: 5, medicina: 15 } }))
+    expect(nov.origem.pools[0]).toMatchObject({ gastos: 20, fora: 5, erro: undefined })
+    expect(nov.pericias.find((p) => p.id === 'combate')!.total).toBe(6)
+  })
+  it('origem e adoção: um trait da cultura de origem', () => {
+    const c = calcular(aerthe, base({ especie: 'elfo', subespecie: 'elfo_floresta', cultura: 'novandala', cultura_origem: 'elfos_floresta' },
+      { 'origem/heranca': ['traco:tronco_rios'] }))
     expect(c.erros).toEqual([])
-    expect(c.origem.tracos.map((t) => t.traco.id)).toContain('mascara_natureza')
-    expect(c.origem.tracos.map((t) => t.traco.id)).not.toContain('guerreiro_floresta')
-    expect(c.pericias.find((p) => p.id === 'medicina')!.total).toBe(6)
+    expect(c.origem.tracos.map((t) => t.traco.id)).toEqual(expect.arrayContaining(['tronco_rios', 'cidadao']))
+    expect(c.origem.pools.map((p) => p.fonte)).toEqual(['Novândala'])
   })
-  it('talento com escolha de atributo (Atleta) soma no total', () => {
-    const c = calcular(aerthe, base({ especie: 'humano', cultura: 'primeiros_homens' }, { 'traco:atleta/atributo': ['FOR'], 'cultura/atributo': ['FOR'] }))
-    expect(c.totais.FOR).toBe(1 + 2 + 1)
+})
+
+describe('Cor das escamas (draconianos)', () => {
+  const drac = (cores: string[], intoxicacao?: { fonte: string; permanente?: boolean }[]): Ficha => ({
+    ficha: { sistema: 'aerthe', nome: 'D', especie: 'draconiano', anatomia: 'humanoide', cores },
+    atributos: {}, pericias: { conviccao: 9 }, ...(intoxicacao ? { estado: { intoxicacao } } : {}),
+  })
+  it('só os draconianos têm o campo; sem escolha, a cor da dieta comum', () => {
+    expect(calcular(aerthe, { ficha: { sistema: 'aerthe', nome: 'E', especie: 'elfo' }, atributos: {} }).cores).toBeUndefined()
+    expect(calcular(aerthe, drac([])).cores?.descricao).toMatch(/dieta comum/)
+  })
+  it('uma fonte dá a cor; duas ou mais, multicor', () => {
+    expect(calcular(aerthe, drac(['ouro_coloidal'])).cores?.descricao).toBe('vermelho-rubi')
+    expect(calcular(aerthe, drac(['cobre_malaquita', 'ferro_magnetita', 'mica'])).cores?.descricao)
+      .toBe('multicor: verde, preto-ferro e brilho perolado')
+  })
+  it('a Resistência mineral baixa a toxicidade um nível e soma +5 no teste', () => {
+    const c = calcular(aerthe, drac(['mercurio_cinabrio', 'chumbo_galena', 'cobre_metal', 'ouro_folha'])).cores!
+    const f = (id: string) => c.fontes.find((x) => x.fonte.id === id)!
+    expect(f('mercurio_cinabrio')).toMatchObject({ nivel: 'alta', teste: { grau: 'moderado', nivel: 1 + 9 + 5 } })
+    expect(f('chumbo_galena')).toMatchObject({ nivel: 'moderada', teste: { grau: 'parcial' } })
+    expect(f('cobre_metal')).toMatchObject({ nivel: 'baixa' })
+    expect(f('cobre_metal').teste).toBeUndefined()
+    expect(f('ouro_folha').nivel).toBe('nenhuma')
+  })
+  it('efeitos colaterais anotados no estado', () => {
+    const c = calcular(aerthe, drac(['chumbo_alvaiade'], [{ fonte: 'chumbo_alvaiade' }, { fonte: 'mercurio_metal', permanente: true }])).cores!
+    expect(c.efeitos.map((e) => [e.fonte.id, e.permanente])).toEqual([['chumbo_alvaiade', false], ['mercurio_metal', true]])
   })
 })
 
@@ -207,9 +257,9 @@ describe('Vantagem', () => {
 
 describe('Inventário e carga', () => {
   it('itens próprios, guardados e limite de carga (FOR × 5)', () => {
-    const f: Ficha = structuredClone(dany)
+    const f: Ficha = structuredClone(exemplo)
     const antes = calcular(aerthe, f)
-    expect(antes.carga.limite).toBe(70)
+    expect(antes.carga.limite).toBe(90)
     f.itens_proprios = [{ id: 'proprio-bigorna', nome: 'Bigorna', tipo: 'comum', peso_kg: 40 }]
     f.equipamento!.push({ item: 'proprio-bigorna', quantidade: 2 })
     const c = calcular(aerthe, f)
@@ -222,12 +272,13 @@ describe('Inventário e carga', () => {
     expect(g.pesoGuardado).toBe(80)
     expect(g.carga.sobrecarregado).toBe(false)
   })
-  it('arma guardada sai da tabela de combate; armadura guardada não muda AGI', () => {
-    const f: Ficha = structuredClone(dany)
-    for (const e of f.equipamento!) if (e.item === 'wakizashi' || e.item === 'armadura_couro_fervido') e.guardado = true
+  it('arma e armadura guardadas saem do combate e da Fadiga', () => {
+    const f: Ficha = structuredClone(exemplo)
+    for (const e of f.equipamento!) e.guardado = true
     const c = calcular(aerthe, f)
-    expect(c.armas.some((a) => a.item.id === 'wakizashi')).toBe(false)
-    expect(c.totais.AGI).toBe(22)
+    expect(c.armas).toEqual([])
+    expect(c.armaduras).toEqual([])
+    expect(c.fadiga.valor).toBe(0)
   })
 })
 
@@ -240,7 +291,7 @@ describe('NPCs rápidos', () => {
     expect(soma).toBe(5 * 9 + 60)
     expect(Object.values(f.pericias!).reduce((a, b) => a + b, 0)).toBe(120)
     expect(Object.keys(f.pericias!)).toContain('combate')
-    expect(f.equipamento).toEqual([{ item: 'armadura_couro_fervido', equipado: true }, { item: 'wakizashi', equipado: true }])
+    expect(f.equipamento).toEqual([{ item: 'armadura_couro_fervido', equipado: true }, { item: 'espada_curva_curta', equipado: true }])
     expect(f.ficha.mesa).toBe('m1')
     const c = calcular(aerthe, f)
     expect(c.erros).toEqual([])
@@ -263,13 +314,13 @@ describe('NPCs rápidos', () => {
 })
 
 describe('Dano agravado', () => {
-  it('braço de 720 que leva 820: inoperante e base cai para 620', () => {
-    const f = aplicarDano(aerthe, dany, 'braco_esquerdo', 820)
+  it('braço de 630 que leva 730: inoperante e base cai para 530', () => {
+    const f = aplicarDano(aerthe, exemplo, 'braco_esquerdo', 730)
     const m = calcular(aerthe, f).saude.find((x) => x.id === 'braco_esquerdo')!
-    expect(m).toMatchObject({ base: 620, atual: 0, agravado: 100, estado: 'zerado' })
+    expect(m).toMatchObject({ base: 530, atual: 0, agravado: 100, estado: 'zerado' })
   })
   it('agravado igual à saúde base original destrói o membro', () => {
-    const f = aplicarDano(aerthe, dany, 'cabeca', 800)
+    const f = aplicarDano(aerthe, exemplo, 'cabeca', 700)
     expect(calcular(aerthe, f).saude[0].estado).toBe('destruido')
   })
 })

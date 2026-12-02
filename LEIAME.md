@@ -10,7 +10,6 @@ SARP/
 │   ├── aerthe.yaml           cenário de fantasia: atributos, perícias e origens; liga o Módulo Magia
 │   └── cybervamp-2277.yaml   cenário completo: clãs, coalizões, classes, Disciplinas, Qualidades, itens
 ├── fichas/
-│   ├── dany-devito-sama.yaml ficha de exemplo (Aerthe)
 │   └── exemplo-cybervamp.yaml ficha de exemplo (Cybervamp 2277)
 └── ferramentas/
     └── sarp.py               valida pacotes e calcula fichas
@@ -78,13 +77,20 @@ Uma escolha é algo que o jogador decide na criação:
 escolhas:
   - {id: fisico, nome: +2 em um atributo físico, tipo: atributo, valor: 2, opcoes: [fisico]}
   - {id: livres, nome: +1 em quatro atributos, tipo: atributo, valor: 1, quantidade: 4}
-  - {id: pericia, nome: "+5 em comércio, história ou registros", tipo: pericia, valor: 5, opcoes: [persuasao, historia, investigacao]}
+  - {id: pericia, nome: "+5 em comércio ou registros", tipo: pericia, valor: 5, opcoes: [comercio, investigacao]}
   - {id: lingua, nome: Uma língua a mais, tipo: lingua}        # sem opcoes = qualquer uma
 ```
 
-Os tipos são `atributo`, `pericia`, `lingua` e `traco`. Em `opcoes`, o nome de um grupo de atributos (`fisico`, `mental`, `social`) vale pelo grupo todo. Na ficha, as escolhas ficam em `escolhas:`, com a chave `camada/id` (ex.: `especie/fisico: [AGI]`).
+Os tipos são `atributo`, `pericia`, `lingua`, `traco` e `proficiencia`. Em `opcoes`, o nome de um grupo de atributos (`fisico`, `mental`, `social`) vale pelo grupo todo. Na ficha, as escolhas ficam em `escolhas:`, com a chave `camada/id` (ex.: `especie/fisico: [AGI]`).
 
-`criacao.pontos_especie` e `criacao.pontos_cultura` dizem quantos pontos de atributo cada espécie e cada cultura devem somar (bônus fixos mais escolhas); o `validar` confere. Com `adocao:` no pacote, a ficha pode ter uma **cultura de origem**, que dá a língua base e um traço ou perícia (+5) dessa cultura.
+`criacao.pontos_especie` e `criacao.pontos_cultura` dizem quantos pontos de atributo cada espécie e cada cultura devem somar (bônus fixos mais escolhas); o `validar` confere. Com `adocao:` no pacote, a ficha pode ter uma **cultura de origem**, que dá a língua base e um traço dessa cultura.
+
+Outros campos de uma camada:
+
+- **`pontos_pericia: {pontos: 20, pericias: [...], livres: 5}`**: pontos que o jogador distribui entre essas perícias (no Aerthe, 20 da cultura e 10 do antecedente). `livres` diz quantos deles podem ir para qualquer perícia. Na ficha, ficam em `pontos_origem:`, por camada (`cultura`, `cultura_opcao`, `posicao`).
+- **`cultura:`** numa subespécie (ou numa espécie sem subespécie): a cultura de origem, que a ficha preenche ao escolher a subespécie.
+- Num traço, **`condicional: {pericia: 5}`** é um bônus que só vale sob a condição da descrição. Ele não entra no total: o app mostra ao lado da perícia, e o jogador soma na hora da rolagem. Já `pericias:` soma sempre.
+- **`cores_escamas:`** (Aerthe): as fontes de cor da dieta dos draconianos, com cor e toxicidade. Na ficha, as fontes escolhidas ficam em `ficha.cores` (duas ou mais = multicor) e os efeitos colaterais em `estado.intoxicacao`. O app mostra a cor, o teste de toxicidade de cada estação e o grau que ele precisa.
 
 **Cuidado com vírgulas:** dentro de `{ … }`, um texto com vírgula precisa de aspas (`descricao: "Lanças, arcos."`). Sem aspas, o YAML corta o texto na vírgula; o `validar` avisa quando isso acontece.
 
@@ -129,7 +135,7 @@ Precisa de Python 3 com PyYAML (`pip install pyyaml`).
 
 ```
 python3 ferramentas/sarp.py validar aerthe                 # confere o sistema todo
-python3 ferramentas/sarp.py ficha fichas/dany-devito-sama.yaml
+python3 ferramentas/sarp.py ficha fichas/exemplo-cybervamp.yaml
 python3 ferramentas/sarp.py rolar aerthe 21 14             # nível 21, d20 = 14 → grau
 ```
 
@@ -148,9 +154,8 @@ O `sarp.py` também é a referência das regras: o app vai ser testado contra el
 ## Pendências nos pacotes
 
 - **Cybervamp 2277:** a classe, o peso e a Mobilidade das armaduras e escudos são propostas (o peso não estava nos dados). Leve e média são de uso comum; a pesada exige a Qualidade Treinamento tático. Nenhuma arma exige proficiência.
-- **Aerthe:** os números de espécie, cultura e posição estão "a calibrar" (do rascunho). Falta a versão SARP de Adepto marcial e A cor como fé (Iniciado combatente agora dá proficiência em espadas e armadura média). Quem dá cada proficiência (armas e armaduras) é uma proposta; a classe e a Mobilidade da armadura de couro fervido também. Os atributos do kraak são uma proposta. O fator de saúde da cauda dos orcs xamanistas está "a definir" (usei 35). O câmbio das moedas Koronan. O tipo de dano das três armas é uma suposição.
+- **Aerthe:** espécies, subespécies, culturas, antecedentes, catálogo e cores das escamas seguem o doc "Aerthe — Base do módulo de fantasia" e a planilha "Aerthe — Catálogo de Equipamento" (30/11/2026). Falta: a armadura de escamas dos draconianos e o "Pequeno" dos goblins ainda são só texto; especializações de Conhecimento e Ofícios; a cultura de origem do Orc Xamanista; o Mod da Cauda de espinhos (a calibrar); o câmbio das moedas Koronan; preços; magia.
 - **Cybervamp 2277:** o teto da perícia por atributo ainda não é cobrado pelo app. O conjunto de pontos de Antecedentes está aproximado em 10 pontos de Qualidades. As posições de cada grau da Qualidade Status de Coalizão ficam para depois.
-- **Ficha do Dany:** a origem do bônus de +53 em Carisma; a perícia da Versatilidade e a posição ainda não foram escolhidas.
 
 ## App (pasta `app/`)
 
@@ -171,7 +176,7 @@ Onde fica cada coisa:
 | Pasta ou arquivo | O que tem |
 | --- | --- |
 | `src/lib/motor/` | Regras: herança de pacotes, fórmulas, Tabela de Acerto, cálculo da ficha, validação. Não depende da interface. |
-| `src/lib/motor/motor.test.ts` | Testes: a tabela tem que ser idêntica às cores da planilha em todos os 2000 casos, e a ficha do Dany tem que bater com o `sarp.py`. |
+| `src/lib/motor/motor.test.ts` | Testes: a tabela tem que ser idêntica às cores da planilha em todos os 2000 casos, e as fichas de teste têm que bater com o `sarp.py`. |
 | `src/lib/estado.svelte.ts` | Fichas e pacotes importados, salvos no aparelho. |
 | `src/componentes/` | Telas: lista de fichas, editor (abas), rolagem, sistemas. |
 

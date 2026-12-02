@@ -1,12 +1,31 @@
 <script lang="ts">
   import { estado } from '../lib/estado.svelte'
+  import { nomeGrau } from '../lib/motor/acerto'
   import type { FichaCalc } from '../lib/motor/ficha'
   import type { EscolhaPendente } from '../lib/motor/origem'
   import type { Ficha, Sistema } from '../lib/motor/tipos'
 
-  let { sistema, ficha, calc, mudar }: {
+  let { sistema, ficha, calc, mudar, rolar }: {
     sistema: Sistema; ficha: Ficha; calc: FichaCalc; mudar: (fn: (f: Ficha) => void) => void
+    rolar?: (alvo: { nome: string; nivel: number; aviso?: string }) => void
   } = $props()
+
+  // ----- cor das escamas (dieta de metais e minerais) -----
+  let novaCor = $state('')
+  const nomeFonte = (x: { fonte: string; forma?: string }) => x.forma && x.forma !== 'mineral' ? `${x.fonte} (${x.forma})` : x.fonte
+  const nomeNivel = (n: string) => n.replace('_', ' ').replace(/^./, (c) => c.toUpperCase())
+  function acrescentarCor() {
+    if (!novaCor) return
+    mudar((f) => { f.ficha.cores = [...new Set([...(f.ficha.cores ?? []), novaCor])] })
+    novaCor = ''
+  }
+  function marcarEfeito(fonte: string, permanente: boolean) {
+    mudar((f) => {
+      f.estado ??= {}
+      const l = (f.estado.intoxicacao ?? []).filter((e) => e.fonte !== fonte)
+      f.estado.intoxicacao = [...l, permanente ? { fonte, permanente } : { fonte }]
+    })
+  }
 
   const especie = $derived(sistema.especies?.find((e) => e.id === ficha.ficha.especie))
   const cultura = $derived(sistema.culturas?.find((c) => c.id === ficha.ficha.cultura))
@@ -28,9 +47,27 @@
 
   /** Ao trocar uma camada, as escolhas que vinham dela deixam de valer. */
   function limparEscolhas(f: Ficha, prefixos: string[]) {
+    for (const p of prefixos) delete f.pontos_origem?.[p]   // os pontos de perícia daquela camada
     if (!f.escolhas) return
     for (const k of Object.keys(f.escolhas)) if (prefixos.some((p) => k.startsWith(p + '/'))) delete f.escolhas[k]
   }
+  /** A subespécie (ou a espécie sem subespécie) traz a sua cultura de origem; o jogador pode trocar. */
+  function culturaDeOrigem(f: Ficha, cultura?: string) {
+    if (!cultura || !sistema.culturas?.some((c) => c.id === cultura) || f.ficha.cultura === cultura) return
+    f.ficha.cultura = cultura
+    f.ficha.cultura_opcao = undefined
+    limparEscolhas(f, ['cultura', 'cultura_opcao'])
+  }
+
+  // ----- pontos de perícia da cultura e do antecedente -----
+  function distribuir(chave: string, pericia: string, v: number) {
+    mudar((f) => {
+      const m = ((f.pontos_origem ??= {})[chave] ??= {})
+      if (v > 0) m[pericia] = v
+      else delete m[pericia]
+    })
+  }
+  let periciaFora = $state<Record<string, string>>({})
 
   // ----- nomes das opções -----
   const nomeAttr = (x: string) => sistema.atributos.find((a) => a.sigla === x)?.nome ?? x
@@ -43,6 +80,7 @@
       case 'pericia': return nomePer(x)
       case 'lingua': return nomeLingua(x)
       case 'traco': return nomeTraco(x)
+      case 'proficiencia': return sistema.proficiencias?.find((p) => p.id === x)?.nome ?? x
       default: return x.startsWith('traco:') ? nomeTraco(x.slice(6)) : x.startsWith('pericia:') ? `${nomePer(x.slice(8))} +${e.escolha.valor ?? 5}` : x
     }
   }
@@ -52,7 +90,7 @@
     const v = es.valor ? ` +${es.valor}` : ''
     const q = (es.quantidade ?? 1) > 1 ? `${es.quantidade} ` : 'um'
     return { atributo: `${v} em ${q} atributo(s)`, pericia: `${v} em ${q} perícia(s)`, lingua: `${q} língua(s)`,
-             traco: `${q} traço(s)`, beneficio: 'um benefício' }[es.tipo] ?? es.id
+             traco: `${q} traço(s)`, beneficio: 'um benefício', proficiencia: `${q} proficiência(s)` }[es.tipo] ?? es.id
   }
   function escolher(e: EscolhaPendente, x: string, marcado: boolean) {
     mudar((f) => {
@@ -144,6 +182,7 @@
             f.ficha.variante = undefined
             f.ficha.tiefling = undefined
             limparEscolhas(f, ['especie', 'subespecie', 'variante'])
+            culturaDeOrigem(f, sistema.especies?.find((x) => x.id === f.ficha.especie)?.cultura)
           })}>
             <option value="">Escolha…</option>
             {#each sistema.especies as esp}<option value={esp.id}>{esp.nome}</option>{/each}
@@ -154,13 +193,21 @@
             <select value={ficha.ficha.subespecie ?? ''} onchange={(e) => mudar((f) => {
               f.ficha.subespecie = e.currentTarget.value || undefined
               limparEscolhas(f, ['subespecie'])
+              culturaDeOrigem(f, especie.subespecies?.find((x) => x.id === f.ficha.subespecie)?.cultura)
             })}>
               <option value="">Escolha…</option>
               {#each especie.subespecies as sub}<option value={sub.id}>{sub.nome}</option>{/each}
             </select>
           </label>
         {/if}
-        {#if especie?.variantes?.length}
+        {#if especie?.variantes?.length === 1}
+          {@const v = especie.variantes[0]}
+          <label class="check"><input type="checkbox" checked={ficha.ficha.variante === v.id}
+            onchange={(e) => mudar((f) => {
+              f.ficha.variante = e.currentTarget.checked ? v.id : undefined
+              limparEscolhas(f, ['variante'])
+            })} /> {v.nome}</label>
+        {:else if especie?.variantes?.length}
           <label class="campo"><span>Variante</span>
             <select value={ficha.ficha.variante ?? ''} onchange={(e) => mudar((f) => {
               f.ficha.variante = e.currentTarget.value || undefined
@@ -244,6 +291,7 @@
           {#if cultura.letramento}<p class="pequeno"><strong>Letramento:</strong> {cultura.letramento}</p>{/if}
           {#if cultura.religiao}<p class="pequeno"><strong>Religião:</strong> {cultura.religiao}</p>{/if}
           {#if cultura.lacuna}<p class="pequeno"><strong>Lacuna:</strong> {cultura.lacuna}</p>{/if}
+          {#if cultura.proficiencias?.length}<p class="pequeno"><strong>Proficiências:</strong> {cultura.proficiencias.map((x) => x.replaceAll('_', ' ')).join(', ')}</p>{/if}
           {#if cultura.opcoes?.some((o) => o.bonus) && !opcaoCultura}<p class="pequeno erro">Escolha a opção: ela define os atributos.</p>{/if}
         </div>
       {/if}
@@ -253,9 +301,98 @@
           {#if posicao.descricao}<p class="pequeno"><strong>Ganha:</strong> {posicao.descricao}</p>{/if}
           {#if posicao.recursos}<p class="pequeno"><strong>Recursos:</strong> {posicao.recursos}</p>{/if}
           {#if posicao.contatos}<p class="pequeno"><strong>Contatos e obrigações:</strong> {posicao.contatos}</p>{/if}
-          {#if posicao.onde}<p class="pequeno mudo">Existe em: {posicao.onde}</p>{/if}
+          {#if posicao.letramento}<p class="pequeno"><strong>Letramento:</strong> {posicao.letramento}</p>{/if}
+          {#if posicao.onde}<p class="pequeno mudo">Comum em: {posicao.onde}</p>{/if}
         </div>
       {/if}
+    </div>
+  </section>
+{/if}
+
+{#if calc.cores}
+  {@const cc = calc.cores}
+  <section>
+    <h3>{cc.regras.nome ?? 'Cor das escamas'}</h3>
+    <p><strong>{cc.descricao}</strong>
+      {#if cc.fontes.some((x) => x.fonte.permanente)}<span class="etiqueta">permanente</span>{/if}
+      {#if cc.fontes.some((x) => x.fonte.furta_cor)}<span class="etiqueta">furta-cor</span>{/if}</p>
+    <p class="pequeno mudo">A dieta de uma cor dura um ciclo, e a cor aparece na muda seguinte. Duas ou mais fontes dão escamas multicores.
+      Fontes de toxicidade Moderada ou pior pedem um teste a cada estação.</p>
+    {#if cc.fontes.length}
+      <ul class="tracos">
+        {#each cc.fontes as x (x.fonte.id)}
+          <li>
+            <strong>{nomeFonte(x.fonte)}</strong> <span class="mudo pequeno">→ {x.fonte.cor} · toxicidade {nomeNivel(x.nivel)}{x.nivel !== x.fonte.toxicidade ? ` (era ${nomeNivel(x.fonte.toxicidade)})` : ''}</span>
+            <button class="sutil pequeno" aria-label="Tirar {nomeFonte(x.fonte)}"
+              onclick={() => mudar((f) => { f.ficha.cores = (f.ficha.cores ?? []).filter((c) => c !== x.fonte.id) })}>Tirar</button>
+            {#if x.teste}
+              {@const t = x.teste}
+              <div class="botoes-linha">
+                <button class="pequeno" onclick={() => rolar?.({ nome: `Toxicidade: ${nomeFonte(x.fonte)}`, nivel: t.nivel,
+                  aviso: `Precisa de ${nomeGrau(sistema, t.grau)} ou melhor. Na falha: ${x.fonte.efeito ?? 'efeito colateral'}` })}>
+                  Teste da estação (precisa de {nomeGrau(sistema, t.grau)})</button>
+                <button class="sutil pequeno" onclick={() => marcarEfeito(x.fonte.id, false)}>Falhou</button>
+                <button class="sutil pequeno" onclick={() => marcarEfeito(x.fonte.id, true)}>Falha catastrófica</button>
+              </div>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    <div class="aprender">
+      <select bind:value={novaCor} aria-label="Fonte de cor">
+        <option value="">Acrescentar fonte de cor…</option>
+        {#each cc.regras.fontes.filter((x) => !(ficha.ficha.cores ?? []).includes(x.id)) as x}
+          <option value={x.id}>{nomeFonte(x)} → {x.cor} ({nomeNivel(x.toxicidade)})</option>{/each}
+      </select>
+      <button onclick={acrescentarCor} disabled={!novaCor}>Acrescentar</button>
+    </div>
+    {#if cc.efeitos.length}
+      <h4>Efeitos colaterais</h4>
+      <ul class="tracos">
+        {#each cc.efeitos as e (e.fonte.id)}
+          <li><strong>{nomeFonte(e.fonte)}</strong>{#if e.permanente}<span class="etiqueta">permanente</span>{/if}
+            <p class="pequeno">{e.fonte.efeito ?? 'Efeito colateral'}{e.permanente ? '' : ' Até a estação seguinte.'}</p>
+            <button class="sutil pequeno" onclick={() => mudar((f) => {
+              if (f.estado) f.estado.intoxicacao = (f.estado.intoxicacao ?? []).filter((y) => y.fonte !== e.fonte.id)
+            })}>Passou</button></li>
+        {/each}
+      </ul>
+    {/if}
+  </section>
+{/if}
+
+{#if origem.pools.length}
+  <section>
+    <h3>Pontos de perícia da origem</h3>
+    <p class="pequeno mudo">Somam aos pontos livres; o máximo por perícia na criação continua valendo.</p>
+    <div class="escolhas">
+      {#each origem.pools as p (p.chave)}
+        {@const extras = Object.keys(p.distribuidos).filter((k) => !p.regra.pericias.includes(k))}
+        <fieldset class="painel" class:pendente={p.restantes !== 0 || !!p.erro}>
+          <legend>{p.fonte} <span class="mudo pequeno">· {p.gastos} de {p.regra.pontos}</span></legend>
+          {#if p.erro}<p class="pequeno erro">{p.erro}</p>{/if}
+          <div class="pontos">
+            {#each [...p.regra.pericias, ...extras] as id (id)}
+              <label class="ponto"><span>{nomePer(id)}</span>
+                <input type="number" inputmode="numeric" min="0" max={p.regra.pontos} value={p.distribuidos[id] ?? 0}
+                  aria-label="Pontos de {p.fonte} em {nomePer(id)}"
+                  onchange={(e) => distribuir(p.chave, id, parseInt(e.currentTarget.value, 10) || 0)} /></label>
+            {/each}
+          </div>
+          {#if p.regra.livres}
+            <p class="pequeno mudo">Até {p.regra.livres} pontos podem ir para qualquer perícia.</p>
+            <div class="aprender">
+              <select bind:value={periciaFora[p.chave]} aria-label="Outra perícia">
+                <option value="">Outra perícia…</option>
+                {#each sistema.pericias.filter((x) => !p.regra.pericias.includes(x.id) && !(x.id in p.distribuidos)) as x}
+                  <option value={x.id}>{x.nome}</option>{/each}
+              </select>
+              <button disabled={!periciaFora[p.chave]} onclick={() => { distribuir(p.chave, periciaFora[p.chave], 1); periciaFora[p.chave] = '' }}>Acrescentar</button>
+            </div>
+          {/if}
+        </fieldset>
+      {/each}
     </div>
   </section>
 {/if}
@@ -505,6 +642,10 @@
   .detalhes { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.6rem; }
   .detalhes .painel { display: grid; gap: 0.25rem; align-content: start; }
   .falta { font-size: 0.8rem; font-weight: 400; color: var(--perigo); border: 1px solid var(--perigo); border-radius: 999px; padding: 0 0.5rem; }
+  .pontos { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.4rem 0.75rem; }
+  .ponto { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+  .ponto input { width: 4.5rem; }
+  .botoes-linha { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.3rem; }
   .escolhas { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.6rem; align-items: start; }
   fieldset { margin: 0; display: grid; gap: 0.4rem; align-content: start; }
   fieldset.pendente { border-color: var(--perigo); }

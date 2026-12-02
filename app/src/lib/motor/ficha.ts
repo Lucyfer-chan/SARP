@@ -2,7 +2,7 @@
 import { faixa, GRAUS_LIMIAR } from './acerto'
 import { avaliar } from './formula'
 import { calcularOrigem, type OrigemCalc } from './origem'
-import type { Anatomia, Contador, Especie, Ficha, Item, NivelPoder, Poder, Sistema, Subespecie } from './tipos'
+import type { Anatomia, Contador, Especie, FonteCor, Ficha, Item, NivelPoder, Poder, RegrasCores, Sistema, Subespecie } from './tipos'
 
 export interface Linha {
   id: string
@@ -12,6 +12,20 @@ export interface Linha {
   extra: number     // espécie, cultura, posição, traços + equipamento
   total: number
   limiares: number[] // menor d20 para 25%, 50%, 75%, 100%, CRIT
+  /** bônus que só valem sob uma condição (traits): não entram no total */
+  condicionais?: { valor: number; nome: string; condicao?: string }[]
+}
+
+export interface CorCalc {
+  regras: RegrasCores
+  /** "dourado", "multicor: verde e preto", ou a cor da dieta comum */
+  descricao: string
+  fontes: {
+    fonte: FonteCor
+    nivel: string                          // toxicidade depois da redução
+    teste?: { grau: string; nivel: number } // teste por estação, se houver
+  }[]
+  efeitos: { fonte: FonteCor; permanente: boolean }[]
 }
 
 export interface MembroCalc {
@@ -67,6 +81,8 @@ export interface FichaCalc {
   mobilidade: { pontos: number; penalidade: number; pericias: string[] }
   proficiencias: Set<string>
   esquivaComDesvantagem: boolean
+  /** cor das escamas, quando o sistema tem a regra e a espécie a usa */
+  cores?: CorCalc
   erros: string[]
 }
 
@@ -184,7 +200,10 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     const extra = (origem.pericias[p.id]?.valor ?? 0) + (bonusPoder[p.id] ?? 0)
       + (mobilidade.pericias.includes(p.id) ? mobilidade.penalidade : 0)
     const total = iniPer + entrada + bonus + extra
-    return { id: p.id, nome: p.nome, entrada, bonus, extra, total, limiares: limiares(s, total) }
+    const condicionais = origem.condicionais.filter((c) => c.pericia === p.id)
+      .map((c) => ({ valor: c.valor, nome: c.traco.nome, condicao: c.traco.descricao }))
+    return { id: p.id, nome: p.nome, entrada, bonus, extra, total, limiares: limiares(s, total),
+             ...(condicionais.length ? { condicionais } : {}) }
   })
 
   const vars = { ...variaveisDeFormula(s, totais), FADIGA: fadiga.valor, PESO: pesoTotal }
@@ -262,9 +281,44 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const limite = dv('carga_kg')
   const carga = { limite, carregado: pesoTotal, sobrecarregado: limite > 0 && pesoTotal > limite }
 
+  const cores = calcularCores(s, f, origem, pericias)
+
   return { especie, origem, atributos, pericias, totais, derivados, anatomia, saude, energia, armas,
            poderes, contadores, armaduras, tracosComprados, pesoTotal, pesoGuardado, carga,
-           fadiga, mobilidade, proficiencias: profs, esquivaComDesvantagem, erros }
+           fadiga, mobilidade, proficiencias: profs, esquivaComDesvantagem, cores, erros }
+}
+
+/** A regra de cor das escamas vale para esta ficha? */
+export function temCores(s: Sistema, f: Ficha): boolean {
+  const r = s.cores_escamas
+  return !!r && (!r.especies?.length || (!!f.ficha.especie && r.especies.includes(f.ficha.especie)))
+}
+
+function calcularCores(s: Sistema, f: Ficha, origem: OrigemCalc, pericias: Linha[]): CorCalc | undefined {
+  const r = s.cores_escamas
+  if (!r || !temCores(s, f)) return undefined
+  const porId = new Map(r.fontes.map((x) => [x.id, x]))
+  const escolhidas = (f.ficha.cores ?? []).map((id) => porId.get(id)).filter((x): x is FonteCor => !!x)
+  // traços que reduzem a toxicidade (e cujo bônus condicional entra no teste)
+  const tracos = new Set(origem.tracos.map((t) => t.traco.id))
+  const reducao = Math.max(0, ...Object.entries(r.reducao ?? {}).filter(([t]) => tracos.has(t)).map(([, n]) => n))
+  const linha = pericias.find((p) => p.id === r.pericia)
+  const bonusTeste = origem.condicionais
+    .filter((c) => c.pericia === r.pericia && (r.reducao ?? {})[c.traco.id] !== undefined)
+    .reduce((a, c) => a + c.valor, 0)
+  const fontes = escolhidas.map((fonte) => {
+    const i = Math.max(0, r.niveis.indexOf(fonte.toxicidade) - reducao)
+    const nivel = r.niveis[i] ?? fonte.toxicidade
+    const grau = r.testes[nivel]
+    return { fonte, nivel, ...(grau ? { teste: { grau, nivel: (linha?.total ?? 0) + bonusTeste } } : {}) }
+  })
+  const cores = escolhidas.map((x) => x.cor)
+  const descricao = !cores.length ? (r.sem_escolha ?? 'Sem consagração')
+    : cores.length === 1 ? cores[0]
+    : `multicor: ${cores.slice(0, -1).join(', ')} e ${cores[cores.length - 1]}`
+  const efeitos = (f.estado?.intoxicacao ?? []).map((e) => ({ fonte: porId.get(e.fonte), permanente: !!e.permanente }))
+    .filter((e): e is { fonte: FonteCor; permanente: boolean } => !!e.fonte)
+  return { regras: r, descricao, fontes, efeitos }
 }
 
 /**

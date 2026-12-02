@@ -29,7 +29,11 @@
   </div>
   {#each linhas as l (l.id)}
     <div class="linha">
-      <span class="nome">{l.nome}</span>
+      <span class="nome">{l.nome}
+        {#each l.condicionais ?? [] as c}
+          <span class="cond pequeno mudo" title={c.condicao}>+{c.valor} ({c.nome})</span>
+        {/each}
+      </span>
       <input class="entrada" type="number" inputmode="numeric" min="0" max="100" value={l.entrada}
              aria-label="Pontos em {l.nome}" onchange={(e) => mudarEntrada(l.id, num(e))} />
       <input class="bonus" type="number" inputmode="numeric" value={l.bonus}
@@ -56,6 +60,7 @@
   .linha { padding: 0.35rem 0.5rem; border-radius: var(--raio); }
   .linha:nth-child(odd) { background: rgba(27, 36, 48, 0.035); }
   .nome { font-weight: 700; }
+  .cond { display: block; font-weight: 400; line-height: 1.2; cursor: help; }
   .extra { text-align: right; }
   input { min-height: 2.25rem; padding: 0.3rem 0.45rem; }
   .total {
