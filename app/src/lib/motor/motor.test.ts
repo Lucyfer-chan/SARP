@@ -121,15 +121,38 @@ describe('Core 1.7: MP, classes de armadura, Fadiga e proficiência', () => {
     expect(absorverArmadura(cyber, f, 'tronco', 1000, 'balistico')).toMatchObject({ absorvido: 500, desgaste: { colete_balistico: 500 } })
     expect(absorverArmadura(cyber, f, 'braco_direito', 1000, 'balistico')).toMatchObject({ absorvido: 200 })
   })
-  it('armadura pesada sem Treinamento tático: peso em dobro na Fadiga e Desvantagem na Esquiva', () => {
-    const sem = calcular(cyber, vestir(['armadura_tatica']))
-    const com = calcular(cyber, vestir(['armadura_tatica'], { tracos_comprados: { treinamento_tatico: 2 } }))
-    expect(sem.esquivaComDesvantagem).toBe(true)
-    expect(com.esquivaComDesvantagem).toBe(false)
-    expect(sem.fadiga.valor).toBeCloseTo(com.fadiga.valor * 2, 0)
-    expect(com.mobilidade).toMatchObject({ pontos: 2, penalidade: -10 })
-    expect(com.energia.porTurno).toBeGreaterThan(sem.energia.porTurno)
-    expect(com.totais.AGI).toBe(sem.totais.AGI)   // armadura não tira Agilidade
+  it('Cybervamp: nenhuma armadura exige proficiência; Mobilidade no lugar de Agilidade', () => {
+    const c = calcular(cyber, vestir(['armadura_tatica']))
+    expect(c.esquivaComDesvantagem).toBe(false)
+    expect(c.fadiga.valor).toBeCloseTo(12 / 11, 1)                        // 12 kg ÷ FOR 11, sem dobrar
+    expect(c.mobilidade).toMatchObject({ pontos: 2, penalidade: -10 })
+    expect(c.armaduras[0].teto).toBe(0.5)                                // classe pela proteção: média
+    expect(c.totais.AGI).toBe(calcular(cyber, vestir([])).totais.AGI)   // armadura não tira Agilidade
+  })
+  it('implantes e exoesqueleto não pesam; exoesqueleto soma +2 ao MP; Potência corta a Fadiga', () => {
+    const c = calcular(cyber, vestir(['pernas_ciberneticas', 'exoesqueleto_corporativo', 'machado']))
+    expect(c.fadiga.peso).toBe(2)                                        // só o machado
+    expect(c.carga.carregado).toBe(2)
+    const sem = calcular(cyber, vestir(['machado']))
+    expect(c.mp).toBeCloseTo(sem.mp + 2)
+    expect(c.armas.find((a) => a.item.id === 'machado')!.limitadaPeloMP).toBe(false)   // MP 4,2 + 2
+    const assalto = (poderes = {}) => calcular(cyber, vestir(['armadura_de_assalto'], { poderes }))
+    expect(assalto({ potencia: 1 }).fadiga.valor).toBeCloseTo(assalto().fadiga.valor / 2, 1)
+  })
+  it('coice: arma de fogo com MP abaixo do mínimo ataca com Desvantagem', () => {
+    const c = calcular(cyber, vestir(['metralhadora_leve', 'revolver']))   // FOR 11: MP 3,2
+    expect(c.armas.find((a) => a.item.id === 'metralhadora_leve')).toMatchObject({ coice: true, limitadaPeloMP: false })
+    expect(c.armas.find((a) => a.item.id === 'revolver')!.coice).toBe(false)   // MP mínimo 3
+  })
+  it('Fome 4 ou 5 corta a recuperação pela metade, antes do mínimo de 2', () => {
+    const fome = (n: number, extra: string[] = []) => calcular(cyber, vestir(extra, { estado: { contadores: { fome: n - 2 } } })).energia.porTurno
+    expect(fome(4)).toBeCloseTo(fome(3) / 2)
+    expect(fome(5)).toBeCloseTo(fome(3) / 2)
+    expect(fome(4, Array(10).fill('sepulcro_portatil'))).toBe(2)
+  })
+  it('armas brancas leves custam menos Energia por ataque', () => {
+    const energia = (id: string) => cyber.itens!.find((i) => i.id === id)!.energia
+    expect([energia('faca_ou_canivete'), energia('facao'), energia('machado'), energia('motosserra')]).toEqual([4, 6, 10, 10])
   })
   it('recuperação nunca fica abaixo de 2', () => {
     const f = vestir(['armadura_de_assalto'])
@@ -381,7 +404,7 @@ describe('Cybervamp 2277 (igual ao sarp.py)', () => {
   it('saúde por VIGOR, energia do Core 1.7 e contadores', () => {
     expect(c.saude.map((m) => m.base)).toEqual([325, 1300, 585, 585, 715, 715])
     expect(c.energia).toMatchObject({ inicial: 37, maxima: 54 })
-    expect(c.energia.porTurno).toBeCloseTo(12.1)   // 5 + (AGI 17 + VIG 13) ÷ 4 − Fadiga 0,4
+    expect(c.energia.porTurno).toBeCloseTo(12.3)   // 5 + (AGI 17 + VIG 13) ÷ 4 − Fadiga 0,2 (5,8 kg ÷ FOR 16, ½ pela Potência)
     expect(gastaParaIniciarCombate(c)).toBe(17)
     const fome = c.contadores.find((x) => x.contador.id === 'fome')!
     expect(fome).toMatchObject({ atual: 3, max: 5 })

@@ -25,6 +25,7 @@ export interface ArmaCalc {
   mod: number               // o Mod que conta (limitado pelo MP)
   limitadaPeloMP: boolean   // Mod da arma acima do Modificador de Porte
   semProficiencia: boolean  // exige proficiência que o personagem não tem: ataca com Desvantagem
+  coice: boolean            // arma de mecanismo com MP abaixo do mínimo: ataca com Desvantagem
 }
 
 export interface PoderCalc {
@@ -62,7 +63,9 @@ export interface FichaCalc {
   pesoGuardado: number
   carga: { limite: number; carregado: number; sobrecarregado: boolean }
   /** Fadiga = peso carregado ÷ FORÇA (armadura sem proficiência conta em dobro); sai da recuperação de Energia */
-  fadiga: { valor: number; peso: number }
+  fadiga: { valor: number; peso: number; mult: number }
+  /** Modificador de Porte com os bônus dos itens equipados */
+  mp: number
   /** Mobilidade das armaduras: penalidade em Esquiva, Acrobacia, Furtividade, Atletismo */
   mobilidade: { pontos: number; penalidade: number; pericias: string[] }
   proficiencias: Set<string>
@@ -144,12 +147,11 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     if (!it) { erros.push(`Item não existe no sistema: ${e.item}`); continue }
     const peso = (it.peso_kg ?? 0) * (e.quantidade ?? 1)
     if (e.guardado) { pesoGuardado += peso; continue }
-    pesoTotal += peso
-    pesoFadiga += peso
+    if (!it.sem_fadiga) { pesoTotal += peso; pesoFadiga += peso }   // implantes, exoesqueleto: não pesam
     const protege = it.tipo === 'armadura' || it.tipo === 'escudo'
     if (!protege || !e.equipado || armaduras.some((a) => a.item.id === it.id)) continue
     const semProficiencia = !!regrasArm.exige_proficiencia && !!it.classe && !profs.has(`armadura_${it.classe}`)
-    if (semProficiencia) pesoFadiga += peso   // conta em dobro
+    if (semProficiencia && !it.sem_fadiga) pesoFadiga += peso   // conta em dobro
     pontosMob += it.mobilidade ?? 0
     const durabilidade = it.durabilidade ?? 0
     const gasta = Math.min(durabilidade, f.estado?.desgaste?.[it.id] ?? 0)
@@ -157,7 +159,14 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     armaduras.push({ item: it, durabilidade, gasta, restante: durabilidade - gasta, teto, semProficiencia })
   }
   const forca = totais[siglaDoPapel(s, 'forca')] ?? 0
-  const fadiga = { valor: forca > 0 ? Math.round((pesoFadiga / forca) * 10) / 10 : 0, peso: Math.round(pesoFadiga * 1000) / 1000 }
+  // poderes com fadiga_mult (ex.: Potência corta a Fadiga pela metade)
+  let multFadiga = 1
+  for (const [id, nv] of Object.entries(f.poderes ?? {})) {
+    const m = s.poderes?.find((x) => x.id === id)?.fadiga_mult
+    if (nv > 0 && m !== undefined) multFadiga *= m
+  }
+  const fadiga = { valor: forca > 0 ? Math.round((pesoFadiga / forca) * multFadiga * 10) / 10 : 0,
+                   peso: Math.round(pesoFadiga * 1000) / 1000, mult: multFadiga }
   const regraMob = regrasArm.mobilidade
   const mobilidade = { pontos: pontosMob, penalidade: regraMob ? pontosMob * regraMob.por_ponto : 0, pericias: regraMob?.pericias ?? [] }
   const esquivaComDesvantagem = armaduras.some((a) => a.semProficiencia)
@@ -187,7 +196,26 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     return { id: p.id, nome: p.nome, entrada, bonus, extra, total, limiares: limiares(s, total) }
   })
 
-  const vars = { ...variaveisDeFormula(s, totais), FADIGA: fadiga.valor, PESO: pesoTotal }
+  const vars: Record<string, number> = { ...variaveisDeFormula(s, totais), FADIGA: fadiga.valor, PESO: pesoTotal }
+
+  // Contadores (Fome, Virtude…): o estado guarda a diferença em relação ao inicial.
+  // O valor atual vira variável das fórmulas, pelo id em maiúsculas (ex.: FOME).
+  const num = (x: number | string | undefined, padrao: number) => {
+    if (x === undefined) return padrao
+    if (typeof x === 'number') return x
+    try { return avaliar(x, vars) } catch (e) { erros.push(`Contador: ${(e as Error).message}`); return padrao }
+  }
+  const contadores: ContadorCalc[] = (s.contadores ?? []).map((c) => {
+    const min = num(c.min, 0)
+    const max = num(c.max, Infinity)
+    const inicial = Math.max(min, Math.min(max, num(c.inicial, min)))
+    const atual = Math.max(min, Math.min(max, inicial + (f.estado?.contadores?.[c.id] ?? 0)))
+    let estado: string | undefined
+    for (const [k, v] of Object.entries(c.estados ?? {}).sort((a, b) => Number(a[0]) - Number(b[0])))
+      if (atual >= Number(k)) estado = v
+    return { contador: c, min, max, inicial, atual, estado }
+  })
+  for (const c of contadores) vars[c.contador.id.toUpperCase()] = c.atual
   const derivados = (s.derivados ?? []).map((d) => {
     let valor = NaN
     try { valor = avaliar(d.formula, vars) } catch (e) { erros.push(`${d.nome}: ${(e as Error).message}`) }
@@ -221,7 +249,9 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   // Armas: dano = base × Mod; acima do Modificador de Porte, o Mod conta como o MP
   const mult = GRAUS_LIMIAR.map((g) => s.graus.find((x) => x.id === g)?.multiplicador ?? 0)
   const temMP = derivados.some((d) => d.id === 'modificador_porte')
-  const mp = dv('modificador_porte')
+  let mp = dv('modificador_porte')
+  for (const it of equipados) mp += Number(it?.mp_bonus ?? 0)
+  mp = Math.round(mp * 100) / 100
   const armas: ArmaCalc[] = []
   for (const e of f.equipamento ?? []) {
     const it = itens.get(e.item)
@@ -230,25 +260,10 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     const mod = limitadaPeloMP ? mp : it.mod_dano
     const base = Math.round(s.dano.base_por_mod * mod)
     armas.push({ item: it, base, porGrau: mult.map((m) => Math.round(base * m)), mod, limitadaPeloMP,
-                 semProficiencia: !!it.proficiencia && !profs.has(it.proficiencia) })
+                 semProficiencia: !!it.proficiencia && !profs.has(it.proficiencia),
+                 coice: !!s.mp?.coice && !!it.ignora_mp && temMP && it.mp_minimo !== undefined && mp < it.mp_minimo })
   }
 
-  // Contadores (Fome, Virtude…): o estado guarda a diferença em relação ao inicial
-  const num = (x: number | string | undefined, padrao: number) => {
-    if (x === undefined) return padrao
-    if (typeof x === 'number') return x
-    try { return avaliar(x, vars) } catch (e) { erros.push(`Contador: ${(e as Error).message}`); return padrao }
-  }
-  const contadores: ContadorCalc[] = (s.contadores ?? []).map((c) => {
-    const min = num(c.min, 0)
-    const max = num(c.max, Infinity)
-    const inicial = Math.max(min, Math.min(max, num(c.inicial, min)))
-    const atual = Math.max(min, Math.min(max, inicial + (f.estado?.contadores?.[c.id] ?? 0)))
-    let estado: string | undefined
-    for (const [k, v] of Object.entries(c.estados ?? {}).sort((a, b) => Number(a[0]) - Number(b[0])))
-      if (atual >= Number(k)) estado = v
-    return { contador: c, min, max, inicial, atual, estado }
-  })
 
   // Traços comprados: custo positivo gasta pontos; negativo (Defeito) dá pontos, até o limite
   let gastos = 0, ganhos = 0
@@ -264,7 +279,7 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
 
   return { especie, origem, atributos, pericias, totais, derivados, anatomia, saude, energia, armas,
            poderes, contadores, armaduras, tracosComprados, pesoTotal, pesoGuardado, carga,
-           fadiga, mobilidade, proficiencias: profs, esquivaComDesvantagem, erros }
+           fadiga, mp, mobilidade, proficiencias: profs, esquivaComDesvantagem, erros }
 }
 
 /**

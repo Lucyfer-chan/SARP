@@ -41,6 +41,9 @@ export interface Item {
   mobilidade?: number         // armadura/escudo: −5 por ponto em Esquiva, Acrobacia, Furtividade, Atletismo
   proficiencia?: string       // arma ou item que exige esta proficiência (sem ela: Desvantagem)
   ignora_mp?: boolean         // arma de mecanismo (besta, arma de fogo): o MP não limita o Mod
+  mp_minimo?: number          // arma de mecanismo: abaixo deste MP, o coice dá Desvantagem (se o cenário usar coice)
+  sem_fadiga?: boolean        // implante, exoesqueleto motorizado: não pesa na carga nem na Fadiga
+  mp_bonus?: number           // equipado, soma ao Modificador de Porte
   [campo: string]: unknown
 }
 /**
@@ -119,6 +122,7 @@ export interface Poder {
   exclusivo?: boolean
   pericia?: string             // perícia ligada
   bonus_por_nivel?: number     // bônus na perícia ligada por nível (padrão 5)
+  fadiga_mult?: number         // multiplica a Fadiga de quem tem o poder (ex.: 0.5)
   niveis: NivelPoder[]
 }
 /** Valor que muda durante o jogo (Fome, Virtude…). min/max/inicial: número ou fórmula. */
@@ -181,6 +185,8 @@ export interface Sistema {
     mobilidade?: { por_ponto: number; pericias: string[] }
     [chave: string]: unknown
   }
+  /** coice: arma de mecanismo com MP abaixo do mp_minimo ataca com Desvantagem */
+  mp?: { coice?: boolean }
   /** traços que o jogador compra com pontos (Qualidades, Defeitos…) */
   regras_tracos?: { pontos?: number; maximo_negativos?: number; nome?: string }
   [chave: string]: unknown

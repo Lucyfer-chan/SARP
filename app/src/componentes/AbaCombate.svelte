@@ -103,8 +103,10 @@
     const p = pericia(distancia ? 'mira' : 'combate')
     if (it.energia) gastar(it.energia)
     // arma que exige proficiência que o personagem não tem: ataca com Desvantagem
-    const semProf = calc.armas.find((a) => a.item.id === it.id)?.semProficiencia
-    if (p) rolar({ nome: `${it.nome} (${p.nome})${semProf ? ' — sem proficiência' : ''}`, nivel: p.total, modo: semProf ? 'desvantagem' : 'normal' })
+    const a = calc.armas.find((x) => x.item.id === it.id)
+    const motivos = [a?.semProficiencia ? 'sem proficiência' : '', a?.coice ? 'coice' : ''].filter(Boolean)
+    if (p) rolar({ nome: `${it.nome} (${p.nome})${motivos.length ? ` — ${motivos.join(', ')}` : ''}`, nivel: p.total,
+                   modo: motivos.length ? 'desvantagem' : 'normal' })
   }
   const fmt = (n: number) => (Number.isInteger(n) ? n.toString() : n.toFixed(1).replace('.', ','))
 </script>
@@ -179,7 +181,7 @@
     </div>
   </div>
   <p class="pequeno mudo">
-    Recupera {fmt(calc.energia.porTurno)} por turno{calc.fadiga.valor ? `, já descontada a Fadiga de ${fmt(calc.fadiga.valor)} (${fmt(calc.fadiga.peso)} kg ÷ Força)` : ''}.
+    Recupera {fmt(calc.energia.porTurno)} por turno{calc.fadiga.valor ? `, já descontada a Fadiga de ${fmt(calc.fadiga.valor)} (${fmt(calc.fadiga.peso)} kg ÷ Força${calc.fadiga.mult !== 1 ? ` × ${fmt(calc.fadiga.mult)} pelos poderes` : ''})` : ''}.
     {#if calc.mobilidade.penalidade}Mobilidade {calc.mobilidade.pontos}: {calc.mobilidade.penalidade} em {calc.mobilidade.pericias.map((id) => calc.pericias.find((p) => p.id === id)?.nome).filter(Boolean).join(', ')}.{/if}
     {#if calc.energia.restante <= 0}<strong class="erro">Energia zerada: só ações de custo 0 e uma ação básica por turno, com Desvantagem.</strong>{/if}
   </p>
@@ -249,7 +251,8 @@
               <td><strong>{a.item.nome}</strong>
                 <span class="pequeno mudo">{a.item.tipo_dano ?? ''}{a.item.alcance_efetivo_m !== undefined ? ` · ${fmt(a.item.alcance_efetivo_m)}/${fmt(a.item.alcance_maximo_m ?? 0)} m` : ''}</span>
                 {#if a.limitadaPeloMP}<span class="pequeno aviso-arma">Mod {fmt(a.item.mod_dano ?? 0)} acima do seu MP: conta como {fmt(a.mod)}</span>{/if}
-                {#if a.semProficiencia}<span class="pequeno aviso-arma">Sem proficiência: ataque com Desvantagem</span>{/if}</td>
+                {#if a.semProficiencia}<span class="pequeno aviso-arma">Sem proficiência: ataque com Desvantagem</span>{/if}
+                {#if a.coice}<span class="pequeno aviso-arma">MP {fmt(calc.mp)} abaixo do mínimo {fmt(a.item.mp_minimo ?? 0)}: o coice dá Desvantagem</span>{/if}</td>
               {#each a.porGrau as v}<td class="n">{fmt(v * multSurpresa)}</td>{/each}
               <td class="n">{a.item.energia ?? '—'}</td>
               <td class="botoes-arma"><button onclick={() => atacar(a.item)} disabled={(a.item.energia ?? 0) > calc.energia.restante}>Atacar</button>
