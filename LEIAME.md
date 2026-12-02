@@ -4,6 +4,7 @@ Cada sistema de RPG que roda no SARP é um conjunto de arquivos YAML. O app lê 
 
 ```
 SARP/
+├── CLAUDE.md                 regras para as três frentes de trabalho (App, Aerthe, Cybervamp)
 ├── pacotes/
 │   ├── sarp-core.yaml        regras Core neutras, do Manual 1.7 (todo sistema herda daqui)
 │   ├── modulo-magia.yaml     módulo opcional: Arcanismo, Percepção Arcana
