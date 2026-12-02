@@ -32,6 +32,18 @@ import { enviarEmail } from './email.js'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 
+/**
+ * IP de quem fez o pedido. Pelo túnel da Cloudflare, tudo chega do próprio computador
+ * (o cloudflared), e o IP real vem no cabeçalho CF-Connecting-IP. O cabeçalho só vale
+ * quando a conexão é local: de fora, qualquer um poderia inventá-lo.
+ */
+export function ipDoCliente(req) {
+  const direto = req.socket.remoteAddress ?? '?'
+  const local = direto === '127.0.0.1' || direto === '::1' || direto === '::ffff:127.0.0.1'
+  const cf = req.headers['cf-connecting-ip']
+  return local && typeof cf === 'string' && cf ? cf.trim() : direto
+}
+
 /** Lê servidor/config.json (se existir) e aplica as variáveis de ambiente por cima. */
 export function lerConfig(arquivo = join(AQUI, 'config.json')) {
   let c = {}
@@ -332,7 +344,7 @@ export function criarApi(db, opcoes = {}) {
       return { status: 200, corpo: { ok: true, nome: 'SARP', cadastro: config.obter('cadastro'), emailDisponivel: email.disponivel, agora: Date.now() } }
 
     if (metodo === 'POST' && (caminho === '/api/cadastro' || caminho === '/api/entrar')) {
-      const ip = req.socket.remoteAddress ?? '?'
+      const ip = ipDoCliente(req)
       if (bloqueado(ip)) throw new ErroHttp(429, 'Muitas tentativas. Espere alguns minutos.')
       const usuario = String(corpo?.usuario ?? '').trim()
       const senha = String(corpo?.senha ?? '')

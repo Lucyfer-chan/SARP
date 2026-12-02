@@ -6,6 +6,12 @@
 #   ferramentas/atualizar-servidor.sh --fundo    atualiza e liga em segundo plano (log em servidor/servidor.log)
 #   ferramentas/atualizar-servidor.sh --parar    só desliga o servidor que estiver rodando
 #   ferramentas/atualizar-servidor.sh --ligar    liga sem atualizar
+#   … --sem-tunel                                 não abre o túnel da Cloudflare (só a rede de casa)
+#
+# Junto com o servidor, abre um túnel rápido da Cloudflare (trycloudflare.com): um
+# endereço https para quem está fora de casa, sem abrir porta no roteador. O endereço
+# muda a cada vez que o túnel liga; o script mostra o novo e guarda em
+# servidor/endereco-externo.txt. Se o cloudflared não estiver instalado, ele baixa.
 #
 # Com dois cliques no gerenciador de arquivos (o arquivo precisa estar marcado como
 # executável), ele abre um terminal e atualiza e liga ali; fechar a janela desliga o servidor.
@@ -16,7 +22,7 @@
 #   3. baixa o main do GitHub (na primeira vez, transforma a pasta numa cópia do git,
 #      depois de guardar tudo num .tar.gz ao lado da pasta);
 #   4. recompila o app se ele mudou;
-#   5. liga o servidor.
+#   5. liga o servidor e o túnel.
 # Nunca mexe em servidor/config.json nem no banco (sarp.db), que ficam fora do git.
 
 # Tudo fica dentro de funções: o git pode trocar este arquivo enquanto ele roda,
@@ -26,6 +32,10 @@ set -euo pipefail
 
 REPO_URL="${SARP_REPO:-https://github.com/Lucyfer-chan/SARP.git}"
 BRANCH="${SARP_BRANCH:-main}"
+TUNEL="${SARP_TUNEL:-1}"
+ENDERECO_EXTERNO=""
+NODE_PID=""
+CLOUDFLARED=""
 
 info() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 aviso() { printf '\033[1;33mAviso:\033[0m %s\n' "$*"; }
@@ -98,6 +108,7 @@ pids_servidor() {
 
 parar() {
   local pids
+  parar_tunel
   pids="$(pids_servidor)"
   if [ -z "$pids" ]; then info "O servidor não estava ligado."; return 0; fi
   info "Desligando o servidor (PID $(echo $pids))…"
@@ -218,33 +229,135 @@ compilar_app() {
   fi
 }
 
+# ---------------------------------------------------------------------------
+# Túnel rápido da Cloudflare
+# ---------------------------------------------------------------------------
+porta_servidor() {
+  (cd "$PASTA_SERV" && node -e '
+    let c = {}
+    try { c = JSON.parse(require("fs").readFileSync("config.json", "utf8")) } catch {}
+    console.log(Number(process.env.PORTA ?? c.porta ?? 2277))')
+}
+
+# PIDs do cloudflared que este script abriu (rodando com a pasta servidor/ como diretório)
+pids_tunel() {
+  local pid
+  for pid in $(pgrep -f 'cloudflared.*tunnel.*--url' || true); do
+    [ "$(readlink -f "/proc/$pid/cwd" 2>/dev/null)" = "$PASTA_SERV" ] && echo "$pid"
+  done
+  return 0
+}
+
+parar_tunel() {
+  local pids
+  pids="$(pids_tunel)"
+  [ -n "$pids" ] || return 0
+  kill $pids 2>/dev/null || true
+  rm -f "$PASTA_SERV/endereco-externo.txt"
+  info "Túnel desligado."
+}
+
+# Acha o cloudflared; se não houver, baixa a versão oficial do GitHub para ~/.local/bin
+achar_cloudflared() {
+  if command -v cloudflared >/dev/null; then CLOUDFLARED="$(command -v cloudflared)"; return 0; fi
+  CLOUDFLARED="$HOME/.local/bin/cloudflared"
+  [ -x "$CLOUDFLARED" ] && return 0
+  local arq
+  case "$(uname -m)" in
+    x86_64|amd64) arq=amd64 ;;
+    aarch64|arm64) arq=arm64 ;;
+    armv7l|armv6l) arq=arm ;;
+    i386|i686) arq=386 ;;
+    *) aviso "não sei qual cloudflared baixar para $(uname -m); instale-o à mão."; return 1 ;;
+  esac
+  local url="https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-$arq"
+  info "Baixando o cloudflared (o programa do túnel da Cloudflare)…"
+  mkdir -p "$(dirname "$CLOUDFLARED")"
+  if command -v curl >/dev/null; then curl -fsSL -o "$CLOUDFLARED.tmp" "$url" || { rm -f "$CLOUDFLARED.tmp"; return 1; }
+  elif command -v wget >/dev/null; then wget -q -O "$CLOUDFLARED.tmp" "$url" || { rm -f "$CLOUDFLARED.tmp"; return 1; }
+  else aviso "falta o curl ou o wget para baixar o cloudflared."; return 1
+  fi
+  chmod +x "$CLOUDFLARED.tmp" && mv "$CLOUDFLARED.tmp" "$CLOUDFLARED"
+  info "cloudflared instalado em $CLOUDFLARED"
+}
+
+ligar_tunel() {
+  [ "$TUNEL" = 1 ] || return 0
+  if ! achar_cloudflared; then
+    aviso "sem o cloudflared, o servidor fica só na rede de casa."
+    return 0
+  fi
+  if [ -f "$HOME/.cloudflared/config.yaml" ] || [ -f "$HOME/.cloudflared/config.yml" ]; then
+    aviso "existe ~/.cloudflared/config.yaml; o túnel rápido não funciona com ele. Renomeie o arquivo para usar o túnel."
+    return 0
+  fi
+  local porta log url=""
+  porta="$(porta_servidor)"
+  log="$PASTA_SERV/tunel.log"
+  info "Abrindo o túnel da Cloudflare…"
+  (cd "$PASTA_SERV" && exec nohup "$CLOUDFLARED" tunnel --no-autoupdate --url "http://localhost:$porta" >"$log" 2>&1) &
+  for _ in $(seq 1 40); do
+    url="$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' "$log" 2>/dev/null | head -n 1 || true)"
+    [ -n "$url" ] && break
+    [ -n "$(pids_tunel)" ] || break
+    sleep 0.5
+  done
+  if [ -z "$url" ]; then
+    tail -n 10 "$log" 2>/dev/null || true
+    aviso "o túnel não deu um endereço (o fim do log está acima; inteiro em servidor/tunel.log). O servidor continua na rede de casa."
+    parar_tunel
+    return 0
+  fi
+  echo "$url" >"$PASTA_SERV/endereco-externo.txt"
+  echo
+  printf '\033[1;32m    Endereço para quem está fora de casa:  %s\033[0m\n' "$url"
+  echo "    (muda a cada vez que o servidor liga; também fica em servidor/endereco-externo.txt)"
+  echo
+  ENDERECO_EXTERNO="$url"
+}
+
 ligar() {
-  local fundo="$1"
+  local fundo="$1" node_pid
   [ -z "$(pids_servidor)" ] || falha "o servidor já está ligado (PID $(pids_servidor | tr '\n' ' ')). Use --parar antes."
   cd "$PASTA_SERV"
   if [ "$fundo" = 1 ]; then
     nohup node --no-warnings=ExperimentalWarning servidor.js >>servidor.log 2>&1 &
-    sleep 1.5
-    if [ -z "$(pids_servidor)" ]; then
-      tail -n 20 servidor.log
-      falha "o servidor não ficou ligado (o fim do log está acima)."
-    fi
-    info "Servidor ligado em segundo plano (PID $(pids_servidor | tr '\n' ' '))."
+  else
+    node --no-warnings=ExperimentalWarning servidor.js &
+  fi
+  node_pid=$!
+  sleep 1.5
+  if ! kill -0 "$node_pid" 2>/dev/null; then
+    [ "$fundo" = 1 ] && tail -n 20 servidor.log
+    falha "o servidor não ficou ligado (veja a mensagem acima)."
+  fi
+  ligar_tunel
+  if [ "$fundo" = 1 ]; then
+    info "Servidor ligado em segundo plano (PID $node_pid)."
     grep -A2 'SARP rodando' servidor.log | tail -n 3 || true
-    notificar "Servidor atualizado e ligado: $(grep -o 'http://localhost:[0-9]*' servidor.log | tail -n 1)"
+    notificar "Servidor ligado. ${ENDERECO_EXTERNO:+Fora de casa: $ENDERECO_EXTERNO}"
     echo "    Log:      tail -f \"$PASTA_SERV/servidor.log\""
     echo "    Desligar: \"$0\" --parar"
     pausar
-  else
-    info "Ligando o servidor (Ctrl+C desliga)…"
-    if [ -n "${SARP_NA_JANELA:-}" ]; then
-      node --no-warnings=ExperimentalWarning servidor.js || true
-      aviso "o servidor parou."
-      pausar
-    else
-      exec node --no-warnings=ExperimentalWarning servidor.js
-    fi
+    return 0
   fi
+  # No terminal: Ctrl+C ou fechar a janela desliga o servidor e o túnel.
+  NODE_PID="$node_pid"
+  trap 'desligar_tudo' EXIT
+  trap 'exit 0' INT TERM HUP
+  info "Servidor ligado. Ctrl+C${SARP_NA_JANELA:+ ou fechar esta janela} desliga."
+  wait "$node_pid" || true
+  trap - INT TERM HUP
+  aviso "o servidor parou."
+  pausar
+}
+
+desligar_tudo() {
+  if [ -n "${NODE_PID:-}" ] && kill -0 "$NODE_PID" 2>/dev/null; then
+    kill "$NODE_PID" 2>/dev/null || true
+    echo; info "Servidor desligado."
+  fi
+  parar_tunel
 }
 
 main() {
@@ -255,7 +368,8 @@ main() {
       --fundo) fundo=1 ;;
       --parar) modo="parar" ;;
       --ligar) modo="ligar" ;;
-      -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      --sem-tunel) TUNEL=0 ;;
+      -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
       *) falha "opção desconhecida: $arg (veja --help)" ;;
     esac
   done
