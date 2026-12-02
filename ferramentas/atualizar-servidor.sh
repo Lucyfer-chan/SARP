@@ -31,6 +31,7 @@ info() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 aviso() { printf '\033[1;33mAviso:\033[0m %s\n' "$*"; }
 falha() {
   printf '\033[1;31mErro:\033[0m %s\n' "$*" >&2
+  notificar "Erro: $* (detalhes em servidor/atualizar.log)"
   pausar
   exit 1
 }
@@ -41,20 +42,41 @@ pausar() {
 }
 
 # Com dois cliques no gerenciador de arquivos não há terminal: abre um e roda lá dentro.
+# Se não achar nenhum, roda em segundo plano, guarda tudo em servidor/atualizar.log e
+# avisa por notificação.
+SEM_JANELA=""
 abrir_terminal() {
   if [ -t 0 ] || [ -t 1 ] || [ -n "${SARP_NA_JANELA:-}" ]; then return 0; fi
-  local eu t
+  local eu t kde=""
   eu="$(readlink -f "$0")"
   export SARP_NA_JANELA=1
-  for t in konsole gnome-terminal xfce4-terminal mate-terminal x-terminal-emulator xterm; do
+  # o terminal escolhido no KDE, se houver
+  for t in kreadconfig6 kreadconfig5; do
+    command -v "$t" >/dev/null && kde="$("$t" --file kdeglobals --group General --key TerminalApplication 2>/dev/null || true)" && break
+  done
+  kde="${kde%% *}"
+  for t in ${TERMINAL:-} $kde konsole gnome-terminal kgx ptyxis xfce4-terminal mate-terminal tilix terminator \
+           kitty alacritty wezterm foot qterminal lxterminal x-terminal-emulator xterm; do
     command -v "$t" >/dev/null || continue
-    case "$t" in
-      gnome-terminal|mate-terminal) exec "$t" -- bash "$eu" "$@" ;;
-      xfce4-terminal) exec "$t" -x bash "$eu" "$@" ;;
+    case "$(basename "$t")" in
+      gnome-terminal|mate-terminal|kgx|ptyxis|tilix) exec "$t" -- bash "$eu" "$@" ;;
+      xfce4-terminal|terminator) exec "$t" -x bash "$eu" "$@" ;;
+      kitty|foot) exec "$t" bash "$eu" "$@" ;;
+      wezterm) exec "$t" start -- bash "$eu" "$@" ;;
       *) exec "$t" -e bash "$eu" "$@" ;;
     esac
   done
-  return 0
+  unset SARP_NA_JANELA
+  SEM_JANELA=1
+}
+
+# Aviso na área de trabalho (usado quando não há terminal)
+notificar() {
+  [ -n "$SEM_JANELA" ] || return 0
+  if command -v notify-send >/dev/null; then notify-send "SARP" "$1" || true
+  elif command -v kdialog >/dev/null; then kdialog --title SARP --passivepopup "$1" 15 || true
+  elif command -v zenity >/dev/null; then zenity --notification --text="SARP: $1" || true
+  fi
 }
 
 conferir_programas() {
@@ -209,6 +231,7 @@ ligar() {
     fi
     info "Servidor ligado em segundo plano (PID $(pids_servidor | tr '\n' ' '))."
     grep -A2 'SARP rodando' servidor.log | tail -n 3 || true
+    notificar "Servidor atualizado e ligado: $(grep -o 'http://localhost:[0-9]*' servidor.log | tail -n 1)"
     echo "    Log:      tail -f \"$PASTA_SERV/servidor.log\""
     echo "    Desligar: \"$0\" --parar"
     pausar
@@ -240,6 +263,12 @@ main() {
   RAIZ="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd -P)"
   PASTA_SERV="$RAIZ/servidor"
   [ -f "$PASTA_SERV/servidor.js" ] || falha "não achei servidor/servidor.js em $RAIZ."
+  if [ -n "$SEM_JANELA" ]; then
+    # sem terminal: o servidor vai para o segundo plano e a saída para um arquivo
+    fundo=1
+    exec >>"$PASTA_SERV/atualizar.log" 2>&1
+    echo; echo "=== $(date '+%d/%m/%Y %H:%M:%S') (aberto sem terminal) ==="
+  fi
 
   case "$modo" in
     parar) parar; pausar; exit 0 ;;
