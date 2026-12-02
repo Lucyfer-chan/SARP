@@ -1,3 +1,6 @@
 sarp.db
 sarp.db-*
 config.json
+servidor.log
+backups/
+atualizar.log
