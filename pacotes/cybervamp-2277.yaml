@@ -158,6 +158,20 @@ contadores:
 - {id: virtude, nome: Virtude, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], min: 0, max: 100, inicial: VON * 2, descricao: 'Teste contra a Besta: nível = Virtude
     − 5 × Mácula.'}
 - {id: macula, nome: Mácula, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], min: 0, max: 10, inicial: 0}
+- id: atencao
+  nome: Atenção
+  min: 0
+  max: 5
+  inicial: 0
+  estados:
+    0: Fora do radar
+    1: Um rumor
+    2: {nome: Perguntas, efeito: 'A Auditoria da Diretoria faz perguntas'}
+    3: {nome: Favor cobrado, efeito: 'A Auditoria cobra um favor para limpar a sujeira'}
+    4: {nome: Auditor designado, efeito: 'Um Auditor segue a coterie'}
+    5: {nome: Caçados, efeito: 'A Diretoria caça a coterie'}
+  descricao: Regra opcional, da coterie inteira. +1 por deslize público, +2 se grave ou filmado fora
+    do Núcleo. −1 por história sem deslizes, ou zera com um favor grande de alguém com Status 4 ou mais.
 - {id: xp, nome: XP disponível, min: 0, inicial: 0, descricao: Uma sessão rende de 2 a 5 XP. Custos no documento
     Experiência.}
 criacao:

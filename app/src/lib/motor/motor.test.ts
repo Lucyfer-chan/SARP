@@ -631,7 +631,7 @@ describe('Recursos do Cybervamp: origens, grupos de traços, testes e estados', 
     const v = calcular(cv, mara)
     expect(v.contadores.map((c) => c.contador.id)).toContain('fome')
     const m = calcular(cv, mortal('comum', { poderes: {} }))
-    expect(m.contadores.map((c) => c.contador.id)).toEqual(['vontade', 'xp'])
+    expect(m.contadores.map((c) => c.contador.id)).toEqual(['vontade', 'atencao', 'xp'])
     expect(m.erros).toEqual([])
   })
   it('poderes: mortal não tem Disciplinas; o carniçal pode ter Potência', () => {
@@ -666,7 +666,7 @@ describe('Recursos do Cybervamp: origens, grupos de traços, testes e estados', 
     expect(c.erros).toEqual([])
     expect(c.totais).toMatchObject({ FOR: 16, INT: 10, CAR: 7 })          // +2 FOR, +2 INT, −2 CAR
     expect(c.origem.tracos.map((t) => t.traco.id)).toEqual(expect.arrayContaining(['hackeavel', 'numero_de_serie', 'corpo_sintetico']))
-    expect(c.contadores.map((x) => x.contador.id)).toEqual(['vontade', 'xp'])
+    expect(c.contadores.map((x) => x.contador.id)).toEqual(['vontade', 'atencao', 'xp'])
     expect(c.testes).toEqual([])
   })
   it('teste contra a Besta: nível por fórmula e texto só quando falha_se é verdadeiro', () => {
