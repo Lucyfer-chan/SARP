@@ -14,7 +14,7 @@
 pacote:
   id: aerthe
   nome: Aerthe
-  versao: 0.4.1
+  versao: 0.4.2
   tipo: cenario
   herda: sarp-core
   modulos: [modulo-magia]
@@ -352,6 +352,7 @@ especies:
 culturas:
   - id: ana_montanha
     nome: Anã da Montanha
+    poderes_caminho: {dom: [oblivurgia]}
     pontos_pericia: {pontos: 20, pericias: [combate, politica, intimidacao, conhecimento, engenharia]}
     tracos: [jogo_longo]
     linguas: [anao, goblin_mercado]
@@ -361,6 +362,7 @@ culturas:
 
   - id: ana_vale
     nome: Anã do Vale
+    poderes_caminho: {dom: [oblivurgia]}
     pontos_pericia: {pontos: 20, pericias: [oficios, conhecimento, comercio, combate, politica]}
     tracos: [entre_dois_mundos]
     linguas: [anao, goblin_mercado, elfico_costa]
@@ -370,6 +372,7 @@ culturas:
 
   - id: elfos_floresta
     nome: Elfos da Floresta
+    poderes_caminho: {dom: [zourgia, fitourgia]}
     descricao: "Escolha o tronco: ele dá o trait e a quinta perícia da cultura."
     escolhas:
       - {id: lingua_povo, nome: A língua do seu povo, tipo: lingua, opcoes: [floresta_migrantes, floresta_savana, floresta_rios, floresta_profunda, floresta_pantaneira]}
@@ -386,6 +389,7 @@ culturas:
 
   - id: elfos_costa
     nome: Elfos da Costa
+    poderes_caminho: {dom: [necrourgia]}
     descricao: "Ofícios: agricultura ou mineração. Em aberto: o antigo trait Truque depende do sistema arcano."
     pontos_pericia: {pontos: 20, pericias: [atuacao, oficios, navegacao, furtividade, conhecimento]}
     tracos: [danca_luta]
@@ -395,6 +399,7 @@ culturas:
 
   - id: elfos_norte
     nome: Elfos do Norte
+    poderes_caminho: {dom: [manteurgia]}
     descricao: "Escolha o grupo regional: ele dá o trait e a língua."
     pontos_pericia: {pontos: 20, pericias: [combate, mira, montaria, politica, sobrevivencia]}
     linguas: [goblin_mercado]
@@ -408,6 +413,7 @@ culturas:
 
   - id: primeiros_homens
     nome: Primeiros Homens
+    poderes_caminho: {dom: [meteurgia]}
     pontos_pericia: {pontos: 20, pericias: [combate, atletismo, acrobacia, conviccao, sobrevivencia]}
     tracos: [corpo_arma]
     linguas: [monastica, goblin_mercado]
@@ -416,6 +422,7 @@ culturas:
 
   - id: imperial
     nome: Imperial
+    poderes_caminho: {dom: [piriurgia]}
     descricao: O descendente dos Primeiros Homens troca o Código de honra pelo Culto dos lugares.
     pontos_pericia: {pontos: 20, pericias: [combate, mira, navegacao, politica, conhecimento]}
     linguas: [koto, goblin_mercado]
@@ -439,6 +446,7 @@ culturas:
 
   - id: orc_estepes
     nome: Orc das Estepes
+    poderes_caminho: {dom: [meteurgia, timurgia]}
     pontos_pericia: {pontos: 20, pericias: [montaria, mira, intimidacao, sobrevivencia, adestramento]}
     tracos: [arqueiro_montado, investida]
     linguas: [orc, goblin_mercado]
@@ -448,6 +456,7 @@ culturas:
 
   - id: orc_marrom
     nome: Orc Marrom
+    poderes_caminho: {dom: [meteurgia, timurgia]}
     pontos_pericia: {pontos: 20, pericias: [adestramento, intimidacao, combate, sobrevivencia, conhecimento]}
     tracos: [ritos_mudanca]
     linguas: [orc, goblin_mercado]
@@ -457,6 +466,7 @@ culturas:
 
   - id: draconiana
     nome: Draconiana
+    poderes_caminho: {dom: [piriurgia]}
     descricao: "Ofícios: mineração ou ferraria."
     pontos_pericia: {pontos: 20, pericias: [oficios, comercio, conhecimento, combate, conviccao]}
     tracos: [criado_por_todos, cor_como_fe]
@@ -466,6 +476,7 @@ culturas:
 
   - id: goblin
     nome: Goblin
+    poderes_caminho: {dom: [oblivurgia]}
     descricao: "Conhecimento: registros ou história. O goblin criado num clã goblin-orc usa a cultura Orc das Estepes ou Orc Marrom (adoção) e é herege para os demais goblins."
     pontos_pericia: {pontos: 20, pericias: [comercio, conhecimento, persuasao, investigacao, malandragem]}
     tracos: [o_livro]
@@ -477,6 +488,7 @@ culturas:
 
   - id: kraak
     nome: Kraak
+    poderes_caminho: {dom: [necrourgia]}
     pontos_pericia: {pontos: 20, pericias: [malandragem, prestidigitacao, furtividade, atletismo, investigacao]}
     tracos: [olhos_cidade, mao_alheia]
     linguas: [corvos, goblin_mercado]
@@ -488,6 +500,7 @@ culturas:
   # --- culturas extras, abertas a qualquer espécie ---
   - id: povos_vale
     nome: Povos do Vale
+    poderes_caminho: {dom: ["*"]}
     descricao: Qualquer espécie; sobretudo humanos e Elfos do Norte.
     pontos_pericia: {pontos: 20, pericias: [sobrevivencia, atletismo, caca, adestramento, conhecimento]}
     tracos: [paz_dura, ninguem_pergunta]
@@ -499,6 +512,7 @@ culturas:
 
   - id: ravina
     nome: Ravina
+    poderes_caminho: {dom: ["*"]}
     descricao: Qualquer espécie; Federação dos Povos Livres e Cidade dos Corvos.
     pontos_pericia: {pontos: 20, pericias: [malandragem, comercio, atletismo, prestidigitacao, furtividade]}
     tracos: [cidade_vertical]
@@ -744,7 +758,10 @@ cores_escamas:
 #
 # Na ficha, cada campo diz o caminho: {nivel: 1, caminho: dom}. O Dom ou o
 # Estudo arcano entra no lugar do trait do antecedente (escolha "arcano"
-# de cada antecedente). Que campo o Dom dá (o da cultura) fica com o Mestre.
+# de cada antecedente). O Dom só aceita os campos que a cultura libera
+# (poderes_caminho em cada cultura); os Novândalos não liberam nenhum, e o
+# caudato imperial (Necrourgia, os akuryo) é exceção do Mestre, porque
+# depende de espécie e cultura juntas.
 # ---------------------------------------------------------------------
 regras_poderes:
   nome: Campos arcanos
@@ -752,8 +769,8 @@ regras_poderes:
   maximo: 5
   nivel_maximo: "arred_baixo(conviccao / 10)"     # o alar
   caminhos:
-    - {id: dom, nome: Dom, pericia: conviccao, descricao: "A crença coletiva do povo molda o indivíduo; o campo vem da cultura."}
-    - {id: estudo, nome: Estudo, pericia: arcanismo, descricao: "A crença pessoal molda o mundo; qualquer campo, com um mestre ou um tratado."}
+    - {id: dom, nome: Dom, pericia: conviccao, exige_traco: [dom_arcano], restrito: true, descricao: "A crença coletiva do povo molda o indivíduo; o campo vem da cultura."}
+    - {id: estudo, nome: Estudo, pericia: arcanismo, exige_traco: [estudo_arcano], descricao: "A crença pessoal molda o mundo; qualquer campo, com um mestre ou um tratado."}
   niveis:
     - {energia: 4, grau_minimo: parcial}
     - {energia: 6, grau_minimo: moderado}
