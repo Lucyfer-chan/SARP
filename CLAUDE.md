@@ -1,0 +1,110 @@
+# Instruções para quem trabalha neste repositório
+
+Este repositório é o SARP: o app (site, Android, iOS, Windows e Linux), o
+servidor, as regras do Core e os cenários. Ele é mantido por três frentes de
+trabalho, cada uma num chat diferente, que não veem o que as outras fazem. As
+regras abaixo existem para que uma frente não desfaça o trabalho da outra.
+
+Escreva sempre em português do Brasil: commits, Pull Requests, comentários e
+textos do app.
+
+## As três frentes
+
+| Frente | Pode mexer em | Não mexe em |
+| --- | --- | --- |
+| **App** | `app/`, `servidor/`, `ferramentas/`, `pacotes/sarp-core.yaml`, versão e Releases | nos pacotes dos cenários, salvo para acompanhar uma mudança do Core (ver abaixo) |
+| **Aerthe** | `pacotes/aerthe.yaml`, `pacotes/modulo-magia.yaml` (só o Aerthe usa), fichas de exemplo do Aerthe | Core, motor do app, `sarp.py`, outros cenários |
+| **Cybervamp** | `pacotes/cybervamp-2277.yaml`, `fichas/exemplo-cybervamp.yaml` | Core, motor do app, `sarp.py`, outros cenários |
+
+- O **Core e o motor** são os arquivos que todas as frentes usam:
+  `pacotes/sarp-core.yaml`, `app/src/lib/motor/` (`ficha.ts`, `tipos.ts`,
+  `validar.ts`, `origem.ts`) e `ferramentas/sarp.py`. Só a frente do App mexe
+  neles.
+- Se um cenário precisar de um recurso novo no motor (um campo novo nos itens,
+  uma variável nova nas fórmulas), a frente do cenário **não implementa**:
+  descreve o que precisa e pede à pessoa que leve o pedido à frente do App. O
+  cenário só passa a usar o recurso depois que ele estiver no `main`.
+- Quando a frente do App muda uma regra do Core que obriga a ajustar um
+  cenário (por exemplo, um campo renomeado), ela pode fazer esse ajuste mínimo
+  no pacote do cenário, no mesmo Pull Request, e diz isso na descrição.
+- O LEIAME é de todos, mas cada frente só edita a parte do seu assunto.
+
+## Fluxo de trabalho com o git
+
+1. **Comece sempre do `main` atualizado.** Antes de qualquer tarefa, rode
+   `git fetch origin` e confira o que entrou no `main` desde a última vez
+   (`git log` e os Pull Requests abertos). Se algo mudou na sua área, leia
+   antes de começar.
+2. **Um branch por tarefa**, criado a partir do `origin/main`, com um nome que
+   diga a frente e o assunto (ex.: `cybervamp-pesos`, `aerthe-catalogo`,
+   `app-mesa-online`).
+3. **Nunca envie (push) direto para o `main`.** Entregue por Pull Request. Quem
+   faz o merge é a pessoa dona do projeto.
+4. **Pull Requests pequenos e frequentes.** Um branch que fica dias aberto
+   acaba em conflito.
+5. **Antes de abrir o Pull Request**, atualize o branch com o `main`
+   (`git rebase origin/main` ou merge). Se der conflito num arquivo de outra
+   frente, não resolva escolhendo o seu lado: pare e pergunte à pessoa.
+6. **Não apague nem reescreva branches de outra frente.**
+7. Só faça commit e push quando a pessoa pedir ou quando a tarefa pedida for
+   justamente entregar algo no app.
+
+## Versão e Releases
+
+Só a frente do **App** muda a versão e publica Releases. Uma versão nova muda
+em todos estes lugares:
+
+- `app/package.json` e `app/package-lock.json` (`npm install --package-lock-only`)
+- `app/src-tauri/Cargo.toml`
+- `app/src-tauri/tauri.conf.json`
+- `app/android/app/build.gradle` (`versionName` e `versionCode`, que sobe 1)
+
+Para publicar a Release com os instaladores, ponha `[compilar]` na mensagem do
+commit ou no título do Pull Request (o título vai para a mensagem do merge).
+
+## Pacotes dos cenários
+
+- Os arquivos YAML de `pacotes/` são **editados à mão** (ou pelo editor de
+  sistemas do app). Não existe gerador: não crie um script que regrave o
+  pacote inteiro, porque ele apagaria as edições de outras frentes.
+- Depois de editar um pacote, valide:
+  `python3 ferramentas/sarp.py validar <pacote>` (0 erros) e
+  `python3 ferramentas/sarp.py ficha <ficha de exemplo>`.
+- Números de balanceamento (custos de Energia, classes de armadura, pesos) se
+  testam no simulador antes de mudar:
+  `python3 ferramentas/simular_cybervamp.py` (ou um script parecido para o
+  Aerthe, usando `ferramentas/simulador.py`).
+
+## Testes antes de entregar
+
+Rode o que vale para o que você mexeu:
+
+```
+python3 ferramentas/sarp.py validar sarp-core
+python3 ferramentas/sarp.py validar aerthe
+python3 ferramentas/sarp.py validar cybervamp-2277
+cd app && npx vitest run && npm run check && npm run build
+cd servidor && npm test
+```
+
+Os testes do motor (`app/src/lib/motor/motor.test.ts`) comparam o app com o
+`sarp.py` usando as fichas de exemplo. Uma mudança num pacote de cenário pode
+mudar esses números: atualize o teste no mesmo Pull Request e explique.
+
+## Onde ficam as regras
+
+- A fonte das regras do Core é o **Manuel do Jogador 1.7**, nos documentos do
+  projeto SARP no Claude. Os cenários têm os próprios documentos (Clãs,
+  Equipamento e Implantes, Fome e Sangue…).
+- Uma decisão de regra tomada numa conversa deve ir para o documento
+  correspondente, não só para o código: as outras frentes leem os documentos,
+  não a conversa.
+- Se o código e o documento discordarem, pergunte à pessoa qual vale antes de
+  mudar qualquer um dos dois.
+
+## Segurança
+
+- `app/android/app/sarp-release.jks` e `assinatura.properties` estão no
+  repositório privado de propósito (ver LEIAME). Não mexa neles.
+- `servidor/config.json` tem a senha do e-mail e fica fora do git
+  (`.gitignore`). Nunca faça commit dele.
