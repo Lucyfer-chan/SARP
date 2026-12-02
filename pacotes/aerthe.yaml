@@ -182,9 +182,9 @@ tracos:
     nome: Cauda draconiana
     descricao: Um membro a mais na Saúde, com VIDA × 50 (não entra no dado de localização). Golpeia como a arma Cauda.
     membros_extra: [{id: cauda, nome: Cauda, fator: 50}]
-  - {id: metabolismo_mineral, nome: Metabolismo mineral, descricao: "O corpo absorve os metais e minerais da dieta e elimina o excesso nas escamas, que tomam a cor do que foi eliminado; a cor muda na muda anual. O cálcio (carbonato de cálcio de conchas, ossos e calcário) não colore: reforça os chifres e faz crescer os osteodermos. Ver Cores das escamas."}
+  - {id: metabolismo_mineral, nome: Metabolismo mineral, descricao: "O corpo absorve os metais e minerais da dieta e elimina o excesso nas escamas, que tomam a cor do que foi eliminado; a cor muda na muda anual. O cálcio não colore: ingerido como carbonato de cálcio (conchas, calcário, cascas de ovo) ou em outras formas (ossos), o corpo o transforma em fosfato de cálcio, que reforça os chifres e faz crescer os osteodermos. Ver Cores das escamas."}
   - {id: resistencia_mineral, nome: Resistência mineral, descricao: "+5 em Convicção para resistir a venenos e toxinas; a toxicidade das fontes de cor conta um nível abaixo.", condicional: {conviccao: 5}}
-  - {id: cauda_espinhos, nome: Cauda de espinhos, descricao: "Algumas linhagens: o cálcio forma espinhos de osteoderme na ponta da cauda. O golpe de cauda é perfurante, com Mod 3 (arma Cauda de espinhos; a calibrar)."}
+  - {id: cauda_espinhos, nome: Cauda de espinhos, descricao: "Algumas linhagens: o fosfato de cálcio forma espinhos de osteoderme na ponta da cauda. O golpe de cauda é perfurante, com Mod 3 (arma Cauda de espinhos; a calibrar)."}
   - {id: hermafroditismo, nome: Hermafroditismo, descricao: "Muda o sexo biológico conforme o gênero com que se identifica (8 a 24 semanas)."}
   - {id: oviparo, nome: Ovíparo, descricao: Nasce de ovo.}
   - {id: pequeno, nome: Pequeno, descricao: "O maior Mod de arma que aproveita é MP − 1 (mínimo 1)."}
