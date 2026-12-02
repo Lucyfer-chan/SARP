@@ -7,6 +7,9 @@
 #   ferramentas/atualizar-servidor.sh --parar    só desliga o servidor que estiver rodando
 #   ferramentas/atualizar-servidor.sh --ligar    liga sem atualizar
 #
+# Com dois cliques no gerenciador de arquivos (o arquivo precisa estar marcado como
+# executável), ele abre um terminal e atualiza e liga ali; fechar a janela desliga o servidor.
+#
 # O que ele faz:
 #   1. desliga o servidor desta pasta, se estiver ligado;
 #   2. faz backup do banco (servidor/backups, guarda os 10 mais novos);
@@ -26,7 +29,33 @@ BRANCH="${SARP_BRANCH:-main}"
 
 info() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 aviso() { printf '\033[1;33mAviso:\033[0m %s\n' "$*"; }
-falha() { printf '\033[1;31mErro:\033[0m %s\n' "$*" >&2; exit 1; }
+falha() {
+  printf '\033[1;31mErro:\033[0m %s\n' "$*" >&2
+  pausar
+  exit 1
+}
+
+# Aberto com dois cliques, a janela do terminal fecharia antes de dar para ler.
+pausar() {
+  if [ -n "${SARP_NA_JANELA:-}" ]; then read -rp "Pressione Enter para fechar." _ || true; fi
+}
+
+# Com dois cliques no gerenciador de arquivos não há terminal: abre um e roda lá dentro.
+abrir_terminal() {
+  if [ -t 0 ] || [ -t 1 ] || [ -n "${SARP_NA_JANELA:-}" ]; then return 0; fi
+  local eu t
+  eu="$(readlink -f "$0")"
+  export SARP_NA_JANELA=1
+  for t in konsole gnome-terminal xfce4-terminal mate-terminal x-terminal-emulator xterm; do
+    command -v "$t" >/dev/null || continue
+    case "$t" in
+      gnome-terminal|mate-terminal) exec "$t" -- bash "$eu" "$@" ;;
+      xfce4-terminal) exec "$t" -x bash "$eu" "$@" ;;
+      *) exec "$t" -e bash "$eu" "$@" ;;
+    esac
+  done
+  return 0
+}
 
 conferir_programas() {
   command -v git >/dev/null || falha "falta o git. Instale com: sudo apt install git"
@@ -182,20 +211,28 @@ ligar() {
     grep -A2 'SARP rodando' servidor.log | tail -n 3 || true
     echo "    Log:      tail -f \"$PASTA_SERV/servidor.log\""
     echo "    Desligar: \"$0\" --parar"
+    pausar
   else
     info "Ligando o servidor (Ctrl+C desliga)…"
-    exec node --no-warnings=ExperimentalWarning servidor.js
+    if [ -n "${SARP_NA_JANELA:-}" ]; then
+      node --no-warnings=ExperimentalWarning servidor.js || true
+      aviso "o servidor parou."
+      pausar
+    else
+      exec node --no-warnings=ExperimentalWarning servidor.js
+    fi
   fi
 }
 
 main() {
+  abrir_terminal "$@"
   local modo="atualizar" fundo=0 arg
   for arg in "$@"; do
     case "$arg" in
       --fundo) fundo=1 ;;
       --parar) modo="parar" ;;
       --ligar) modo="ligar" ;;
-      -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
       *) falha "opção desconhecida: $arg (veja --help)" ;;
     esac
   done
@@ -205,7 +242,7 @@ main() {
   [ -f "$PASTA_SERV/servidor.js" ] || falha "não achei servidor/servidor.js em $RAIZ."
 
   case "$modo" in
-    parar) parar; exit 0 ;;
+    parar) parar; pausar; exit 0 ;;
     ligar) conferir_programas; ligar "$fundo" ;;
     atualizar)
       conferir_programas
