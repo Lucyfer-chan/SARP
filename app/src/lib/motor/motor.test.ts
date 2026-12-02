@@ -473,3 +473,77 @@ describe('Cybervamp 2277 (igual ao sarp.py)', () => {
     expect(calcular(cyber, f).armaduras[0]).toMatchObject({ gasta: 150, restante: 850 })
   })
 })
+
+describe('Poderes com caminhos, teto e regras por nível (Campos arcanos)', () => {
+  // O Aerthe de teste ganha a magia como a frente do Aerthe pediu
+  const base = structuredClone(aerthe)
+  const magia: typeof aerthe = {
+    ...base,
+    regras_poderes: {
+      nome: 'Campos arcanos',
+      nivel_maximo: 'arred_baixo(conviccao / 10)',
+      caminhos: [{ id: 'dom', nome: 'Dom', pericia: 'conviccao' }, { id: 'estudo', nome: 'Estudo', pericia: 'arcanismo' }],
+      niveis: [
+        { energia: 4, grau_minimo: 'parcial' }, { energia: 6, grau_minimo: 'moderado' }, { energia: 8, grau_minimo: 'moderado' },
+        { energia: 10, grau_minimo: 'sucesso' },
+        { energia: 12, grau_minimo: 'excepcional', teste_extra: { pericia: 'conviccao', falha: 'Dano agravado à cabeça: {VIDA * 5}' } },
+      ],
+    },
+    poderes: [
+      { id: 'fogo', nome: 'Fogo', bonus_por_nivel: 0, niveis: [1, 2, 3, 4, 5].map((n) => ({ nivel: n, nome: `Fogo ${n}` })) },
+      { id: 'simpatia', nome: 'Simpatia', caminhos: ['estudo'], bonus_por_nivel: 0,
+        niveis: [1, 2, 3, 4, 5].map((n) => ({ nivel: n, nome: `Simpatia ${n}`, ...(n === 1 ? { energia: 3 } : {}) })) },
+    ],
+    tracos: [...(base.tracos ?? []), { id: 'dom_arcano', nome: 'Dom arcano' }, { id: 'estudo_arcano', nome: 'Estudo arcano' }],
+    posicoes: base.posicoes?.map((p) => p.id !== 'guerreiro' ? p : {
+      ...p, escolhas: [...(p.escolhas ?? []),
+        { id: 'arcano', nome: 'Magia no lugar do traço', tipo: 'traco', opcoes: ['dom_arcano', 'estudo_arcano'], substitui: ['disciplina_fileira'], opcional: true }],
+    }),
+  }
+  const ficha = (poderes: Ficha['poderes'], extra: Partial<Ficha> = {}): Ficha =>
+    ({ ...structuredClone(exemplo), pericias: { combate: 14, conviccao: 29, arcanismo: 10 }, poderes, ...extra })
+
+  it('o pacote de teste valida', () => {
+    expect(validar(magia).erros).toEqual([])
+  })
+  it('a perícia do teste vem do caminho; bonus_por_nivel 0 não soma nada', () => {
+    const c = calcular(magia, ficha({ fogo: { nivel: 2, caminho: 'dom' }, simpatia: { nivel: 1, caminho: 'estudo' } }))
+    const per = (id: string) => c.pericias.find((l) => l.id === id)!.total
+    const fogo = c.poderes.find((p) => p.poder.id === 'fogo')!
+    expect(fogo.caminho?.id).toBe('dom')
+    expect(fogo.pericia).toBe('conviccao')
+    expect(per('conviccao')).toBe(30)     // 1 + 29, sem bônus do poder
+    expect(c.poderes.find((p) => p.poder.id === 'simpatia')!.pericia).toBe('arcanismo')
+  })
+  it('as regras do nível entram em cada nível, e o próprio nível vence', () => {
+    const c = calcular(magia, ficha({ simpatia: { nivel: 2, caminho: 'estudo' } }))
+    const p = c.poderes[0]
+    expect(p.niveis.map((n) => [n.energia, n.grau_minimo])).toEqual([[3, 'parcial'], [6, 'moderado']])
+  })
+  it('teto por fórmula: floor(Convicção ÷ 10), com aviso acima dele', () => {
+    const c = calcular(magia, ficha({ fogo: { nivel: 4, caminho: 'dom' } }))
+    expect(c.poderes[0].teto).toBe(3)
+    expect(c.poderes[0].aviso).toContain('Acima do nível máximo (3)')
+    const ok = calcular(magia, ficha({ fogo: { nivel: 3, caminho: 'dom' } }))
+    expect(ok.poderes[0].aviso ?? '').not.toContain('Acima')
+  })
+  it('caminho que falta ou que o campo não aceita vira aviso', () => {
+    const c = calcular(magia, ficha({ fogo: 1, simpatia: { nivel: 1, caminho: 'dom' } }))
+    expect(c.poderes.find((p) => p.poder.id === 'fogo')!.aviso).toContain('Escolha o caminho')
+    expect(c.poderes.find((p) => p.poder.id === 'simpatia')!.aviso).toContain('não aceita')
+  })
+  it('o teste extra do nível 5 traz o lembrete com a conta feita', () => {
+    const c = calcular(magia, ficha({ fogo: { nivel: 5, caminho: 'dom' } }, { pericias: { combate: 14, conviccao: 60 } }))
+    const vida = c.totais.CON
+    expect(c.poderes[0].atual?.teste_extra).toEqual({ pericia: 'conviccao', falha: `Dano agravado à cabeça: ${vida * 5}` })
+  })
+  it('a escolha com substitui tira o traço do antecedente; é opcional', () => {
+    const sem = calcular(magia, ficha({}))
+    expect(sem.origem.tracos.map((t) => t.traco.id)).toContain('disciplina_fileira')
+    const com = calcular(magia, ficha({}, { escolhas: { ...exemplo.escolhas, 'posicao/arcano': ['dom_arcano'] } }))
+    const ids = com.origem.tracos.map((t) => t.traco.id)
+    expect(ids).toContain('dom_arcano')
+    expect(ids).not.toContain('disciplina_fileira')
+    expect(sem.pendentes).toBe(com.pendentes)   // deixar a opcional em branco não conta como pendente
+  })
+})

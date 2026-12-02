@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { aplicarDano, gastaParaIniciarCombate, type FichaCalc, type Linha } from '../lib/motor/ficha'
-  import type { Ficha, Item, NivelPoder, Poder, Sistema } from '../lib/motor/tipos'
+  import { aplicarDano, gastaParaIniciarCombate, type FichaCalc, type Linha, type PoderCalc } from '../lib/motor/ficha'
+  import type { Ficha, Item, NivelPoder, Sistema } from '../lib/motor/tipos'
+  import { nomeGrau, type AlvoRolagem } from '../lib/motor/acerto'
 
   let { sistema, ficha, calc, mudar, substituir, rolar, publicarLocal }: {
     sistema: Sistema; ficha: Ficha; calc: FichaCalc
     mudar: (fn: (f: Ficha) => void) => void
     substituir: (f: Ficha) => void
-    rolar: (alvo: { nome: string; nivel: number; modo?: 'normal' | 'vantagem' | 'desvantagem' }) => void
+    rolar: (alvo: AlvoRolagem) => void
     publicarLocal?: (d: number, membro: string) => void
   } = $props()
 
@@ -77,7 +78,7 @@
       if (v) f.estado.contadores[id] = v; else delete f.estado.contadores[id]
     })
   }
-  function usarPoder(pd: Poder, n: NivelPoder) {
+  function usarPoder(pc: PoderCalc, n: NivelPoder) {
     mudar((f) => {
       f.estado ??= {}
       if (n.energia) f.estado.energia_gasta = Math.min(calc.energia.maxima, (f.estado.energia_gasta ?? 0) + n.energia)
@@ -89,8 +90,14 @@
         if (v) f.estado.contadores[id] = v; else delete f.estado.contadores[id]
       }
     })
-    const p = pd.pericia ? pericia(pd.pericia) : undefined
-    if (p) rolar({ nome: `${n.nome} (${p.nome})`, nivel: p.total })
+    const p = pc.pericia ? pericia(pc.pericia) : undefined
+    if (!p) return
+    const ex = n.teste_extra ? pericia(n.teste_extra.pericia) : undefined
+    rolar({
+      nome: `${n.nome} (${p.nome})`, nivel: p.total,
+      minimo: n.grau_minimo,
+      extra: n.teste_extra && ex ? { nome: ex.nome, nivel: ex.total, falha: n.teste_extra.falha } : undefined,
+    })
   }
 
   // ações cujo custo vem da arma e não têm custo desarmado (ex.: recarregar) ficam na tabela de armas
@@ -199,11 +206,11 @@
   <h2>{nomePoderes}</h2>
   {#each calc.poderes as p (p.poder.id)}
     <div class="poder">
-      <p><strong>{p.poder.nome}</strong> <span class="mudo pequeno">nível {p.nivel}{p.poder.pericia ? ` · ${pericia(p.poder.pericia)?.nome ?? ''}` : ''}</span>
+      <p><strong>{p.poder.nome}</strong> <span class="mudo pequeno">nível {p.nivel}{p.caminho ? ` · ${p.caminho.nome}` : ''}{p.pericia ? ` · ${pericia(p.pericia)?.nome ?? ''}` : ''}</span>
         {#if p.aviso}<span class="erro pequeno"> · {p.aviso}</span>{/if}</p>
       <div class="acoes">
         {#each p.niveis as n (n.nivel)}
-          <button disabled={(n.energia ?? 0) > calc.energia.restante} onclick={() => usarPoder(p.poder, n)} title={n.efeito}>
+          <button disabled={(n.energia ?? 0) > calc.energia.restante} onclick={() => usarPoder(p, n)} title={[n.efeito, n.grau_minimo && `Exige ${nomeGrau(sistema, n.grau_minimo)}`].filter(Boolean).join(' · ')}>
             {n.nivel}. {n.nome} <span class="mudo">−{n.energia ?? 0}</span>
           </button>
         {/each}

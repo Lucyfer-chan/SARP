@@ -1,13 +1,13 @@
 <script lang="ts">
   // Painel de rolagem: mostra o d20, o grau e a régua com o resultado marcado.
   import { untrack } from 'svelte'
-  import { nomeGrau, rolar, type ModoRolagem, type Rolagem } from '../lib/motor/acerto'
+  import { alcancaGrau, falhou, nomeGrau, rolar, type AlvoRolagem, type ModoRolagem, type Rolagem } from '../lib/motor/acerto'
   import type { Sistema } from '../lib/motor/tipos'
   import Regua from './Regua.svelte'
 
   let { sistema, alvo, fechar, aoRolar, podeSegredo = false }: {
     sistema: Sistema
-    alvo: { nome: string; nivel: number; modo?: ModoRolagem; aviso?: string } | null
+    alvo: AlvoRolagem | null
     fechar: () => void
     /** Chamado a cada rolagem (ex.: para mandar ao histórico da mesa). */
     aoRolar?: (r: Rolagem, info: { modo: ModoRolagem; secreta: boolean; grauNome: string }) => void
@@ -18,11 +18,18 @@
   let modo = $state<ModoRolagem>('normal')
   let resultado = $state<Rolagem | null>(null)
   let secreta = $state(false)
+  let extra = $state<Rolagem | null>(null)
 
   function jogar() {
     if (!alvo) return
+    extra = null
     resultado = rolar(sistema, alvo.nivel, modo)
     aoRolar?.(resultado, { modo, secreta, grauNome: nomeGrau(sistema, resultado.grau) })
+  }
+  function jogarExtra() {
+    if (!alvo?.extra) return
+    extra = rolar(sistema, alvo.extra.nivel, 'normal')
+    aoRolar?.(extra, { modo: 'normal', secreta, grauNome: nomeGrau(sistema, extra.grau) })
   }
   // Rola uma vez cada vez que o alvo muda. untrack: o resto (modo, aoRolar…) não dispara nova rolagem.
   $effect(() => {
@@ -52,6 +59,21 @@
         {/if}
       </div>
       <Regua {sistema} nivel={alvo.nivel} destaque={resultado.escolhido} />
+      {#if alvo.minimo}
+        {@const deu = alcancaGrau(resultado.grau, alvo.minimo)}
+        <p class="minimo" class:ok={deu}>Exige {nomeGrau(sistema, alvo.minimo)}: {deu ? 'conseguiu' : 'não conseguiu'}.</p>
+      {/if}
+      {#if alvo.extra}
+        <div class="extra">
+          {#if extra}
+            <p class="g-{extra.grau} extra-res"><strong>{extra.escolhido}</strong> · {alvo.extra.nome}: {nomeGrau(sistema, extra.grau)}</p>
+            {#if falhou(extra.grau)}<p class="erro"><strong>Falhou.</strong> {alvo.extra.falha}</p>{/if}
+          {:else}
+            <p>Agora vem o teste de {alvo.extra.nome} (nível {alvo.extra.nivel}). Se falhar: {alvo.extra.falha}</p>
+          {/if}
+          <button onclick={jogarExtra}>{extra ? 'Rolar o teste extra de novo' : `Rolar ${alvo.extra.nome}`}</button>
+        </div>
+      {/if}
     {/if}
 
     <div class="acoes">
@@ -93,6 +115,7 @@
   .d20 { font-size: 3.5rem; font-weight: 700; line-height: 1; grid-row: span 2; min-width: 2ch; text-align: center; }
   .grau { font-size: 1.4rem; font-weight: 700; }
   .dados { font-size: 0.9rem; opacity: 0.85; }
+  .extra-res { padding: 0.4rem 0.6rem; border-radius: var(--raio); color: #fff; }
   .g-catastrofica { background: var(--g-catastrofica); }
   .g-falha { background: var(--g-falha); color: var(--tinta); }
   .g-parcial { background: var(--g-parcial); color: var(--tinta); }
@@ -100,6 +123,11 @@
   .g-sucesso { background: var(--g-sucesso); }
   .g-excepcional { background: var(--g-excepcional); }
   .g-critico { background: var(--g-critico); }
+  .minimo { margin: 0; font-weight: 600; color: var(--g-catastrofica); }
+  .minimo.ok { color: var(--g-sucesso); }
+  .extra { display: grid; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--linha); border-radius: var(--raio); }
+  .extra p { margin: 0; }
+  .extra button { justify-self: start; }
   .acoes { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: space-between; }
   .modo { display: flex; }
   .segredo { display: flex; gap: 0.5rem; align-items: center; }

@@ -2,7 +2,8 @@
 import { faixa, GRAUS_LIMIAR } from './acerto'
 import { avaliar } from './formula'
 import { calcularOrigem, type OrigemCalc } from './origem'
-import type { Anatomia, Contador, Especie, FonteCor, Ficha, Item, NivelPoder, Poder, RegrasCores, Sistema, Subespecie } from './tipos'
+import { poderDaFicha } from './tipos'
+import type { Anatomia, CaminhoPoder, Contador, Especie, FonteCor, Ficha, Item, NivelPoder, Poder, RegrasCores, Sistema, Subespecie } from './tipos'
 
 export interface Linha {
   id: string
@@ -44,9 +45,12 @@ export interface ArmaCalc {
 
 export interface PoderCalc {
   poder: Poder; nivel: number
-  atual?: NivelPoder        // o poder do nível alcançado
-  niveis: NivelPoder[]      // todos os níveis até o alcançado
-  aviso?: string            // ex.: "exclusivo de outro clã"
+  atual?: NivelPoder        // o poder do nível alcançado, já com as regras gerais do nível (Energia, grau mínimo…)
+  niveis: NivelPoder[]      // todos os níveis até o alcançado, idem
+  caminho?: CaminhoPoder    // por onde o personagem tem o poder (dom, estudo…)
+  pericia?: string          // perícia do teste: a do caminho ou a do poder
+  teto?: number             // nível máximo permitido (regras_poderes.nivel_maximo)
+  aviso?: string            // ex.: "exclusivo de outro clã", "acima do teto"
 }
 export interface ContadorCalc {
   contador: Contador; min: number; max: number; inicial: number; atual: number; estado?: string
@@ -117,6 +121,13 @@ export const PAPEIS_PADRAO: Record<string, string> = { agilidade: 'AGI', folego:
 export function siglaDoPapel(s: Sistema, papel: string): string {
   return s.papeis?.[papel] ?? PAPEIS_PADRAO[papel] ?? papel.toUpperCase()
 }
+/** Troca cada {fórmula} do texto pelo valor (ex.: "{VIDA * 5} de dano" → "60 de dano"). */
+export function interpolar(texto: string, vars: Record<string, number>): string {
+  return texto.replace(/\{([^{}]+)\}/g, (todo, expr: string) => {
+    try { const v = avaliar(expr, vars); return String(Math.round(v * 100) / 100) } catch { return todo }
+  })
+}
+
 /** Variáveis das fórmulas: as siglas e os papéis (AGILIDADE, VIDA, FORCA…). */
 export function variaveisDeFormula(s: Sistema, totais: Record<string, number>): Record<string, number> {
   const vars: Record<string, number> = { ...totais }
@@ -179,7 +190,7 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   let multFadiga = 1
   for (const [id, nv] of Object.entries(f.poderes ?? {})) {
     const m = s.poderes?.find((x) => x.id === id)?.fadiga_mult
-    if (nv > 0 && m !== undefined) multFadiga *= m
+    if (poderDaFicha(nv).nivel > 0 && m !== undefined) multFadiga *= m
   }
   const fadiga = { valor: forca > 0 ? Math.round((pesoFadiga / forca) * multFadiga * 10) / 10 : 0,
                    peso: Math.round(pesoFadiga * 1000) / 1000, mult: multFadiga }
@@ -187,18 +198,31 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const mobilidade = { pontos: pontosMob, penalidade: regraMob ? pontosMob * regraMob.por_ponto : 0, pericias: regraMob?.pericias ?? [] }
   const esquivaComDesvantagem = armaduras.some((a) => a.semProficiencia)
 
-  // Poderes: cada nível dá bônus na perícia ligada
+  // Poderes: cada nível dá bônus na perícia ligada (a do caminho, se houver)
+  const regrasPod = s.regras_poderes ?? {}
   const bonusPoder: Record<string, number> = {}
   const poderes: PoderCalc[] = []
-  for (const [id, nv] of Object.entries(f.poderes ?? {})) {
+  for (const [id, valor] of Object.entries(f.poderes ?? {})) {
     const pd = s.poderes?.find((x) => x.id === id)
     if (!pd) { erros.push(`Poder não existe no sistema: ${id}`); continue }
-    const nivel = Math.max(0, Math.min(nv, pd.niveis.length))
-    const niveis = [...pd.niveis].sort((a, b) => a.nivel - b.nivel).filter((n) => n.nivel <= nivel)
-    if (pd.pericia) bonusPoder[pd.pericia] = (bonusPoder[pd.pericia] ?? 0) + nivel * (pd.bonus_por_nivel ?? 5)
+    const naFicha = poderDaFicha(valor)
+    const nivel = Math.max(0, Math.min(naFicha.nivel, pd.niveis.length))
+    const comRegras = (n: NivelPoder): NivelPoder => ({ ...(regrasPod.niveis?.[n.nivel - 1] ?? {}), ...n })
+    const niveis = [...pd.niveis].sort((a, b) => a.nivel - b.nivel).filter((n) => n.nivel <= nivel).map(comRegras)
+    const avisos: string[] = []
+    let caminho: CaminhoPoder | undefined
+    if (regrasPod.caminhos?.length) {
+      const aceitos = regrasPod.caminhos.filter((c) => !pd.caminhos?.length || pd.caminhos.includes(c.id))
+      caminho = aceitos.find((c) => c.id === naFicha.caminho)
+      if (!naFicha.caminho) avisos.push(`Escolha o caminho (${aceitos.map((c) => c.nome).join(' ou ')})`)
+      else if (!caminho) avisos.push(`${pd.nome} não aceita o caminho "${naFicha.caminho}"`)
+    }
+    const pericia = caminho?.pericia ?? pd.pericia
+    if (pericia) bonusPoder[pericia] = (bonusPoder[pericia] ?? 0) + nivel * (pd.bonus_por_nivel ?? 5)
     const especie = f.ficha.especie
-    const aviso = pd.exclusivo && pd.de?.length && !(especie && pd.de.includes(especie)) ? 'Exclusivo de outra origem' : undefined
-    poderes.push({ poder: pd, nivel, atual: niveis[niveis.length - 1], niveis, aviso })
+    if (pd.exclusivo && pd.de?.length && !(especie && pd.de.includes(especie))) avisos.push('Exclusivo de outra origem')
+    poderes.push({ poder: pd, nivel, atual: niveis[niveis.length - 1], niveis, caminho, pericia,
+                   aviso: avisos.join('; ') || undefined })
   }
 
   // Perícias: 1 + pontos + bônus + origem (cultura, traços…) + poderes
@@ -241,6 +265,25 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     return { id: d.id, nome: d.nome, valor }
   })
   const dv = (id: string) => derivados.find((d) => d.id === id)?.valor ?? 0
+
+  // Poderes: teto de nível por fórmula e textos com {fórmula}. Aqui as fórmulas também
+  // enxergam as perícias pelo id (ex.: arred_baixo(conviccao / 10)).
+  if (poderes.length) {
+    const varsPoder: Record<string, number> = { ...vars }
+    for (const p of pericias) varsPoder[p.id] = p.total
+    let teto: number | undefined
+    const nm = regrasPod.nivel_maximo
+    if (typeof nm === 'number') teto = nm
+    else if (typeof nm === 'string') {
+      try { teto = Math.floor(avaliar(nm, varsPoder)) } catch (e) { erros.push(`Nível máximo dos poderes: ${(e as Error).message}`) }
+    }
+    for (const p of poderes) {
+      for (const n of p.niveis) if (n.teste_extra) n.teste_extra = { ...n.teste_extra, falha: interpolar(n.teste_extra.falha, varsPoder) }
+      if (teto === undefined) continue
+      p.teto = teto
+      if (p.nivel > teto) p.aviso = [p.aviso, `Acima do nível máximo (${teto})`].filter(Boolean).join('; ')
+    }
+  }
 
   const anatBase = s.anatomias?.find((a) => a.id === (f.ficha.anatomia ?? 'humanoide')) ?? s.anatomias?.[0]
   // membros extras da origem (ex.: cauda) entram na anatomia; sem "localizacao", o d6 não os sorteia

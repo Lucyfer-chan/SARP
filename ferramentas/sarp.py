@@ -15,6 +15,7 @@ dar exatamente os mesmos resultados.
 import ast
 import operator
 import sys
+import re
 from pathlib import Path
 
 import yaml
@@ -150,18 +151,73 @@ def variaveis(sistema, totais):
     return v
 
 
+def poder_da_ficha(v):
+    """Na ficha, um poder é só o nível (2) ou {nivel, caminho}."""
+    return v if isinstance(v, dict) else {"nivel": v}
+
+
+def interpolar(texto, vars_):
+    """Troca cada {fórmula} do texto pelo valor (ex.: "{VIDA * 5} de dano" → "60 de dano")."""
+    def troca(m):
+        try:
+            v = avaliar(m.group(1), vars_)
+            return f"{round(v * 100) / 100:g}"
+        except Exception:
+            return m.group(0)
+    return re.sub(r"\{([^{}]+)\}", troca, texto)
+
+
 def validar(sistema):
     erros, avisos = [], []
     siglas = {a["sigla"] for a in sistema["atributos"]}
 
     # Contadores e poderes
     contadores_ids = {c["id"] for c in sistema.get("contadores", [])}
+    pers = {p["id"] for p in sistema["pericias"]}
+    rp = sistema.get("regras_poderes") or {}
+    caminhos = {c["id"] for c in rp.get("caminhos", [])}
+    for c in rp.get("caminhos", []):
+        if c.get("pericia") not in pers:
+            erros.append(f"Caminho {c['id']}: perícia '{c.get('pericia')}' não existe")
+    teste_poder = {**variaveis(sistema, {x: 10 for x in siglas}), "FADIGA": 0, "PESO": 0}
+    if not siglas:
+        teste_poder.update({p.upper(): 10 for p in PAPEIS_PADRAO})
+    teste_poder.update({c["id"].upper(): 0 for c in sistema.get("contadores", [])})
+    teste_poder.update({p: 10 for p in pers})
+    graus_ids = {g["id"] for g in sistema["graus"]}
+
+    def conferir_nivel(onde, n):
+        if n.get("grau_minimo") and n["grau_minimo"] not in graus_ids:
+            erros.append(f"{onde}: grau mínimo '{n['grau_minimo']}' não existe")
+        te = n.get("teste_extra")
+        if te:
+            if te.get("pericia") not in pers:
+                erros.append(f"{onde}: perícia do teste extra '{te.get('pericia')}' não existe")
+            for m in re.finditer(r"\{([^{}]+)\}", te.get("falha", "")):
+                try:
+                    avaliar(m.group(1), teste_poder)
+                except ValueError as e:
+                    erros.append(f"{onde}, teste extra: {e}")
+
+    for i, n in enumerate(rp.get("niveis", [])):
+        conferir_nivel(f"Regras dos poderes, nível {i + 1}", n)
+    if isinstance(rp.get("nivel_maximo"), str):
+        try:
+            avaliar(rp["nivel_maximo"], teste_poder)
+        except ValueError as e:
+            erros.append(f"Nível máximo dos poderes: {e}")
     for pd in sistema.get("poderes", []):
-        if pd.get("pericia") and pd["pericia"] not in {p["id"] for p in sistema["pericias"]}:
+        if pd.get("pericia") and pd["pericia"] not in pers:
             erros.append(f"Poder {pd['id']}: perícia '{pd['pericia']}' não existe")
+        for c in pd.get("caminhos", []):
+            if c not in caminhos:
+                erros.append(f"Poder {pd['id']}: caminho '{c}' não existe em regras_poderes.caminhos")
+        if not pd.get("pericia") and not caminhos:
+            avisos.append(f"Poder {pd['id']}: sem perícia nem caminhos, não tem teste")
         if not pd.get("niveis"):
             erros.append(f"Poder {pd['id']}: sem níveis")
         for n in pd.get("niveis", []):
+            conferir_nivel(f"Poder {pd['id']}, nível {n['nivel']}", n)
             for k in n.get("contadores", {}):
                 if k not in contadores_ids:
                     erros.append(f"Poder {pd['id']}, nível {n['nivel']}: contador '{k}' não existe")
@@ -256,6 +312,9 @@ def validar(sistema):
                     t, _, i = o.partition(":")
                     if i not in {"traco": tracos_ids, "pericia": pericias_ids}.get(t, set()):
                         erros.append(f"{nome}, escolha {e['id']}: '{o}' não existe")
+            for t in e.get("substitui", []):
+                if t not in tracos_ids:
+                    erros.append(f"{nome}, escolha {e['id']}: substitui o traço '{t}', que não existe")
             if ops and e.get("quantidade", 1) > len(ops):
                 erros.append(f"{nome}, escolha {e['id']}: pede {e.get('quantidade')} de {len(ops)} opções")
 
@@ -415,17 +474,26 @@ def fontes(sistema, cab):
 
 
 def calcular_origem(sistema, dados):
-    """Soma as camadas. Devolve bônus de atributo, de perícia, traços, línguas e membros extras."""
+    """Soma as camadas. Devolve bônus de atributo, de perícia, traços, línguas e membros extras.
+    Uma escolha feita com `substitui` tira os traços listados (ex.: "Dom arcano" no lugar
+    do traço da posição); por isso a conta roda de novo sem eles."""
+    primeira = _calcular_origem(sistema, dados, set())
+    if not primeira["_tirar"]:
+        return primeira
+    return _calcular_origem(sistema, dados, primeira["_tirar"])
+
+
+def _calcular_origem(sistema, dados, tirados):
     tracos = {t["id"]: t for t in sistema.get("tracos", [])}
     escolhidas = dados.get("escolhas", {})
     r = {"atributos": {}, "pericias": {}, "tracos": [], "linguas": [], "membros_extra": [],
          "proficiencias": list(sistema.get("proficiencias_iniciais", [])), "pools": [], "condicionais": [],
-         "tracos_ids": []}
+         "tracos_ids": [], "_tirar": set()}
     fila = list(fontes(sistema, dados["ficha"]))
     vistos = set()
 
     def dar_traco(i):
-        if i in vistos:
+        if i in vistos or i in tirados:
             return
         vistos.add(i)
         r["tracos"].append(tracos[i]["nome"])
@@ -475,6 +543,8 @@ def calcular_origem(sistema, dados):
             ops = opcoes_de(sistema, e)
             livre = e["tipo"] == "lingua" and not e.get("opcoes")
             feitas = [x for x in dict.fromkeys(escolhidas.get(f"{chave}/{e['id']}", [])) if x in ops or livre]
+            if feitas:
+                r["_tirar"].update(e.get("substitui", []))
             for x in feitas[:e.get("quantidade", 1)]:
                 if e["tipo"] == "atributo":
                     r["atributos"][x] = r["atributos"].get(x, 0) + e.get("valor", 0)
@@ -561,7 +631,7 @@ def calcular_ficha(caminho):
     mult = 1
     for pid, nv in dados.get("poderes", {}).items():
         pd = next((x for x in sistema.get("poderes", []) if x["id"] == pid), {})
-        if nv > 0 and "fadiga_mult" in pd:
+        if poder_da_ficha(nv)["nivel"] > 0 and "fadiga_mult" in pd:
             mult *= pd["fadiga_mult"]
     fadiga = round(peso_fadiga / forca * mult, 1) if forca > 0 else 0
     regra_mob = regras.get("mobilidade") or {"por_ponto": 0, "pericias": []}
@@ -589,15 +659,28 @@ def calcular_ficha(caminho):
         print(linha(a["nome"], totais[a["sigla"]]))
 
     # Poderes: cada nível dá bônus na perícia ligada
+    # Com caminhos (dom, estudo…), a perícia é a do caminho escolhido na ficha.
     bonus_poder = {}
     poderes = {x["id"]: x for x in sistema.get("poderes", [])}
+    rp = sistema.get("regras_poderes") or {}
+    lista_poderes = []   # (poder, nível, caminho, perícia, aviso)
     for pid, nv in dados.get("poderes", {}).items():
         pd = poderes.get(pid)
         if pd is None:
             raise SystemExit(f"Poder não existe no sistema: {pid}")
-        if pd.get("pericia"):
-            n = max(0, min(nv, len(pd["niveis"])))
-            bonus_poder[pd["pericia"]] = bonus_poder.get(pd["pericia"], 0) + n * pd.get("bonus_por_nivel", 5)
+        naf = poder_da_ficha(nv)
+        n = max(0, min(naf["nivel"], len(pd["niveis"])))
+        aceitos = [c for c in rp.get("caminhos", []) if not pd.get("caminhos") or c["id"] in pd["caminhos"]]
+        caminho = next((c for c in aceitos if c["id"] == naf.get("caminho")), None)
+        aviso = []
+        if aceitos and not naf.get("caminho"):
+            aviso.append("falta o caminho")
+        elif naf.get("caminho") and not caminho:
+            aviso.append(f"não aceita o caminho '{naf['caminho']}'")
+        per = caminho["pericia"] if caminho else pd.get("pericia")
+        if per:
+            bonus_poder[per] = bonus_poder.get(per, 0) + n * pd.get("bonus_por_nivel", 5)
+        lista_poderes.append((pd, n, caminho, per, aviso))
 
     print("\nPERÍCIAS"); print(cab_tab)
     inicial = sistema.get("pericia_valor_inicial", 1)
@@ -626,6 +709,18 @@ def calcular_ficha(caminho):
         derivados[d["id"]] = v
         print(f"  {d['nome']:<45}{v:>8.1f}")
     print(f"  {'Fadiga':<45}{fadiga:>8.1f}")
+
+    if lista_poderes:
+        vars_p = {**vars_f, **totais_per}
+        nm = rp.get("nivel_maximo")
+        teto = nm if isinstance(nm, (int, float)) else (int(avaliar(nm, vars_p) // 1) if isinstance(nm, str) else None)
+        print(f"\n{rp.get('nome', 'Poderes').upper()}" + (f" (nível máximo {teto})" if teto is not None else ""))
+        nomes_per = {p["id"]: p["nome"] for p in sistema["pericias"]}
+        for pd, n, caminho, per, aviso in lista_poderes:
+            if teto is not None and n > teto:
+                aviso.append(f"Acima do nível máximo ({teto})")
+            extra = " · ".join(x for x in [caminho["nome"] if caminho else "", nomes_per.get(per, "")] if x)
+            print(f"  {pd['nome']:<22}{n:>4}   {extra}" + (f"  — {'; '.join(aviso)}" if aviso else ""))
     if mobilidade:
         print(f"  {'Mobilidade (penalidade nas perícias)':<45}{penal_mob:>8.0f}")
 

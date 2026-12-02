@@ -59,6 +59,10 @@ export interface Escolha {
   valor?: number         // quanto soma (atributo/perícia)
   quantidade?: number    // quantas opções diferentes escolher (padrão 1)
   opcoes?: string[]
+  /** escolha que não precisa ser feita (não conta como pendente) */
+  opcional?: boolean
+  /** ids de traços que deixam de valer quando esta escolha é feita (ex.: trocar o traço da posição) */
+  substitui?: string[]
 }
 
 /** O que uma camada de origem dá (espécie, cultura, posição, traço…). */
@@ -117,9 +121,23 @@ export interface Posicao extends Concessao {
   recursos?: string; contatos?: string; onde?: string; letramento?: string
 }
 
+/** Teste a mais depois de usar um poder (ex.: o preço do prodígio). */
+export interface TesteExtra {
+  pericia: string        // perícia do teste
+  falha: string          // o que acontece na falha; {fórmula} vira número (ex.: "{VIDA * 5} de dano agravado")
+}
+/** Regras de um nível que valem para todos os poderes (regras_poderes.niveis). */
+export interface RegraNivelPoder {
+  energia?: number
+  grau_minimo?: string   // id do grau (parcial, moderado…): abaixo dele, o poder falha
+  teste_extra?: TesteExtra
+}
+/** Caminho pelo qual se tem um poder; cada um testa com uma perícia (ex.: dom → Convicção). */
+export interface CaminhoPoder { id: string; nome: string; pericia: string; descricao?: string }
+
 /** Um nível de um poder (ex.: Disciplina nível 3). */
-export interface NivelPoder {
-  nivel: number; nome: string; energia?: number; efeito?: string
+export interface NivelPoder extends RegraNivelPoder {
+  nivel: number; nome: string; efeito?: string
   /** quanto o uso muda cada contador (ex.: {fome: 1}) */
   contadores?: Record<string, number>
 }
@@ -130,11 +148,19 @@ export interface Poder {
   de?: string[]
   /** true: só quem está em "de" pode ter */
   exclusivo?: boolean
-  pericia?: string             // perícia ligada
+  pericia?: string             // perícia ligada (sem caminhos)
+  caminhos?: string[]          // caminhos aceitos (ids de regras_poderes.caminhos); vazio = todos
   bonus_por_nivel?: number     // bônus na perícia ligada por nível (padrão 5)
   fadiga_mult?: number         // multiplica a Fadiga de quem tem o poder (ex.: 0.5)
   niveis: NivelPoder[]
 }
+export interface PoderNaFicha { nivel: number; caminho?: string }
+/** Lê o poder da ficha nos dois formatos (número ou {nivel, caminho}). */
+export function poderDaFicha(v: number | PoderNaFicha | undefined): PoderNaFicha {
+  if (v === undefined || v === null) return { nivel: 0 }
+  return typeof v === 'number' ? { nivel: v } : { nivel: Number(v.nivel) || 0, caminho: v.caminho }
+}
+
 /** Valor que muda durante o jogo (Fome, Virtude…). min/max/inicial: número ou fórmula. */
 export interface Contador {
   id: string; nome: string; descricao?: string
@@ -200,7 +226,14 @@ export interface Sistema {
   raridades?: string[]
   poderes?: Poder[]
   /** nome dos poderes neste cenário (ex.: Disciplinas) e regras da criação */
-  regras_poderes?: { nome?: string; niveis_iniciais?: number; maximo?: number }
+  regras_poderes?: {
+    nome?: string                  // como os poderes se chamam no cenário (ex.: Campos arcanos)
+    niveis_iniciais?: number
+    maximo?: number                // nível máximo fixo (padrão 5)
+    nivel_maximo?: number | string // teto por fórmula; pode usar perícias pelo id (ex.: "arred_baixo(conviccao / 10)")
+    caminhos?: CaminhoPoder[]
+    niveis?: RegraNivelPoder[]     // [nível 1, nível 2, …]: Energia, grau mínimo, teste extra
+  }
   contadores?: Contador[]
   /** como o cenário chama as camadas de origem (ex.: especie: Clã) */
   rotulos?: Record<string, string>
@@ -264,8 +297,8 @@ export interface Ficha {
   pontos_origem?: Record<string, Record<string, number>>
   bonus?: Bonus[]
   pericias?: Record<string, number>
-  /** poderes e o nível de cada um (ex.: {dominio: 2}) */
-  poderes?: Record<string, number>
+  /** poderes e o nível de cada um (ex.: {dominio: 2}), ou {nivel, caminho} quando há caminhos */
+  poderes?: Record<string, number | PoderNaFicha>
   /** traços comprados e o custo pago (ex.: {sorte: 3, inimigo: -2}) */
   tracos_comprados?: Record<string, number>
   proficiencias?: string[]         // treinadas depois da criação

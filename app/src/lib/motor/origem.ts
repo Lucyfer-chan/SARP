@@ -120,6 +120,15 @@ export function fontes(s: Sistema, f: Ficha): { lista: Fonte[]; erros: string[] 
 
 /** Soma as camadas: bônus, traços, línguas e as escolhas da ficha. */
 export function calcularOrigem(s: Sistema, f: Ficha): OrigemCalc {
+  // Escolhas com "substitui" tiram traços: primeiro descobre quais, depois calcula sem eles
+  const primeira = calcularOrigemSem(s, f, new Set())
+  const tirar = new Set(primeira.escolhas.filter((e) => e.feitas.length).flatMap((e) => e.escolha.substitui ?? []))
+  if (!tirar.size) return primeira
+  // a escolha deve ficar na mesma camada que dá o traço (ex.: na posição), não dentro do traço tirado
+  return calcularOrigemSem(s, f, tirar)
+}
+
+function calcularOrigemSem(s: Sistema, f: Ficha, tirados: Set<string>): OrigemCalc {
   const { lista, erros } = fontes(s, f)
   const r: OrigemCalc = { fontes: [], atributos: {}, pericias: {}, tracos: [], linguas: [], membrosExtra: [],
                           proficiencias: [], pools: [], condicionais: [], escolhas: [], pendentes: 0, erros }
@@ -153,7 +162,7 @@ export function calcularOrigem(s: Sistema, f: Ficha): OrigemCalc {
   }
   const fila: Fonte[] = [...lista]
   const darTraco = (id: string, de: string) => {
-    if (tracosVistos.has(id)) return
+    if (tracosVistos.has(id) || tirados.has(id)) return
     const t = tracos.get(id)
     if (!t) { erros.push(`${de}: traço '${id}' não existe`); return }
     tracosVistos.add(id)
@@ -203,7 +212,7 @@ export function calcularOrigem(s: Sistema, f: Ficha): OrigemCalc {
       const feitas = [...new Set((f.escolhas?.[chave] ?? []).filter((x) => opcoes.includes(x) || (e.tipo === 'lingua' && !e.opcoes?.length)))]
         .slice(0, qtd)
       r.escolhas.push({ chave, fonte: fo.nome, escolha: e, opcoes, feitas })
-      r.pendentes += Math.max(0, Math.min(qtd, opcoes.length || qtd) - feitas.length)
+      if (!e.opcional) r.pendentes += Math.max(0, Math.min(qtd, opcoes.length || qtd) - feitas.length)
       const de = `${fo.nome} (escolha)`
       for (const x of feitas) {
         if (e.tipo === 'atributo') somarAttr(x, e.valor ?? 0, de)
