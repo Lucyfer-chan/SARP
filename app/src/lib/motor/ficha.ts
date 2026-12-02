@@ -3,7 +3,7 @@ import { faixa, GRAUS_LIMIAR } from './acerto'
 import { avaliar } from './formula'
 import { calcularOrigem, type OrigemCalc } from './origem'
 import { poderDaFicha } from './tipos'
-import type { Anatomia, CaminhoPoder, Contador, Especie, FonteCor, Ficha, Item, NivelPoder, Poder, RegrasCores, Sistema, Subespecie } from './tipos'
+import type { Anatomia, CaminhoPoder, Contador, EstadoContador, TestePacote, Especie, FonteCor, Ficha, Item, NivelPoder, Poder, RegrasCores, Sistema, Subespecie } from './tipos'
 
 export interface Linha {
   id: string
@@ -53,8 +53,18 @@ export interface PoderCalc {
   aviso?: string            // ex.: "exclusivo de outro clã", "acima do teto"
 }
 export interface ContadorCalc {
-  contador: Contador; min: number; max: number; inicial: number; atual: number; estado?: string
+  contador: Contador; min: number; max: number; inicial: number; atual: number
+  estado?: string                 // nome do estado atual (ex.: Faminto)
+  efeito?: string                 // o que o estado atual faz
+  nivelMaximoPoderes?: number     // neste estado, poderes só até este nível
 }
+/** Um teste do pacote já com o nível desta ficha. */
+export interface TesteCalc {
+  teste: TestePacote; nivel: number
+  textoFalha?: string             // o que acontece na falha (já com {fórmulas} trocadas); vazio se falha_se der falso
+}
+/** Pontos de traços comprados de um total (o geral ou o de um grupo, como Antecedentes). */
+export interface TotalTracos { id: string; nome: string; gastos: number; ganhos: number; disponiveis: number; passou: boolean }
 export interface ArmaduraCalc {
   item: Item; durabilidade: number; gasta: number; restante: number
   teto: number              // fração máxima de cada golpe que ela absorve (classe)
@@ -76,7 +86,11 @@ export interface FichaCalc {
   contadores: ContadorCalc[]
   armaduras: ArmaduraCalc[]
   /** pontos de traços comprados: gastos (Qualidades) e ganhos (Defeitos) */
-  tracosComprados: { gastos: number; ganhos: number; disponiveis: number }
+  tracosComprados: { gastos: number; ganhos: number; disponiveis: number; passou: boolean; grupos: TotalTracos[] }
+  /** testes do pacote que valem para esta ficha (ex.: Teste contra a Besta) */
+  testes: TesteCalc[]
+  /** limite de nível de poder imposto pelo estado de um contador (ex.: Fome 5 → até o nível 2) */
+  limitePoderes?: { nivel: number; motivo: string }
   pesoTotal: number      // o que o personagem carrega (sem os itens guardados)
   pesoGuardado: number
   carga: { limite: number; carregado: number; sobrecarregado: boolean }
@@ -121,6 +135,12 @@ export const PAPEIS_PADRAO: Record<string, string> = { agilidade: 'AGI', folego:
 export function siglaDoPapel(s: Sistema, papel: string): string {
   return s.papeis?.[papel] ?? PAPEIS_PADRAO[papel] ?? papel.toUpperCase()
 }
+/** A ficha é de uma destas origens (espécie ou subespécie)? Lista vazia ou ausente = todas. */
+export function daOrigem(f: Ficha, lista?: string[]): boolean {
+  if (!lista?.length) return true
+  return [f.ficha.especie, f.ficha.subespecie].some((x) => !!x && lista.includes(x))
+}
+
 /** Troca cada {fórmula} do texto pelo valor (ex.: "{VIDA * 5} de dano" → "60 de dano"). */
 export function interpolar(texto: string, vars: Record<string, number>): string {
   return texto.replace(/\{([^{}]+)\}/g, (todo, expr: string) => {
@@ -230,6 +250,8 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     }
     const pericia = caminho?.pericia ?? pd.pericia
     if (pericia) bonusPoder[pericia] = (bonusPoder[pericia] ?? 0) + nivel * (pd.bonus_por_nivel ?? 5)
+    if (!daOrigem(f, regrasPod.origens) && !(pd.origens?.length && daOrigem(f, pd.origens)))
+      avisos.push(`Sua origem não pode ter ${pd.nome}`)
     const especie = f.ficha.especie
     if (pd.exclusivo && pd.de?.length && !(especie && pd.de.includes(especie))) avisos.push('Exclusivo de outra origem')
     poderes.push({ poder: pd, nivel, atual: niveis[niveis.length - 1], niveis, caminho, pericia,
@@ -259,15 +281,18 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     if (typeof x === 'number') return x
     try { return avaliar(x, vars) } catch (e) { erros.push(`Contador: ${(e as Error).message}`); return padrao }
   }
-  const contadores: ContadorCalc[] = (s.contadores ?? []).map((c) => {
+  // contador de outra origem (ex.: Fome de mortal) não aparece e vale 0 nas fórmulas
+  for (const c of s.contadores ?? []) if (!daOrigem(f, c.de)) vars[c.id.toUpperCase()] = 0
+  const contadores: ContadorCalc[] = (s.contadores ?? []).filter((c) => daOrigem(f, c.de)).map((c) => {
     const min = num(c.min, 0)
     const max = num(c.max, Infinity)
     const inicial = Math.max(min, Math.min(max, num(c.inicial, min)))
     const atual = Math.max(min, Math.min(max, inicial + (f.estado?.contadores?.[c.id] ?? 0)))
-    let estado: string | undefined
+    let est: EstadoContador | undefined
     for (const [k, v] of Object.entries(c.estados ?? {}).sort((a, b) => Number(a[0]) - Number(b[0])))
-      if (atual >= Number(k)) estado = v
-    return { contador: c, min, max, inicial, atual, estado }
+      if (atual >= Number(k)) est = typeof v === 'string' ? { nome: v } : v
+    return { contador: c, min, max, inicial, atual, estado: est?.nome, efeito: est?.efeito,
+             nivelMaximoPoderes: est?.nivel_maximo_poderes }
   })
   for (const c of contadores) vars[c.contador.id.toUpperCase()] = c.atual
   const derivados = (s.derivados ?? []).map((d) => {
@@ -276,6 +301,30 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     return { id: d.id, nome: d.nome, valor }
   })
   const dv = (id: string) => derivados.find((d) => d.id === id)?.valor ?? 0
+
+  // Estado de contador que limita o nível dos poderes (ex.: Fome 5, Voraz: até o nível 2)
+  let limitePoderes: FichaCalc['limitePoderes']
+  for (const c of contadores) if (c.nivelMaximoPoderes !== undefined && (!limitePoderes || c.nivelMaximoPoderes < limitePoderes.nivel))
+    limitePoderes = { nivel: c.nivelMaximoPoderes, motivo: `${c.contador.nome} ${c.atual}${c.estado ? ` (${c.estado})` : ''}` }
+
+  // Testes do pacote (ex.: contra a Besta): nível por fórmula; enxergam atributos, contadores,
+  // derivados e perícias pelo id
+  const varsTeste: Record<string, number> = { ...vars }
+  for (const d of derivados) if (!(d.id in varsTeste)) varsTeste[d.id] = d.valor
+  for (const p of pericias) varsTeste[p.id] = p.total
+  const testes: TesteCalc[] = []
+  for (const t of s.testes ?? []) {
+    if (!daOrigem(f, t.de)) continue
+    let nivel = 0
+    try { nivel = Math.round(typeof t.nivel === 'number' ? t.nivel : avaliar(t.nivel, varsTeste)) }
+    catch (e) { erros.push(`Teste ${t.nome}: ${(e as Error).message}`); continue }
+    let textoFalha = t.texto_falha ? interpolar(t.texto_falha, varsTeste) : undefined
+    if (textoFalha && t.falha_se) {
+      try { if (!avaliar(t.falha_se, varsTeste)) textoFalha = undefined }
+      catch (e) { erros.push(`Teste ${t.nome}: ${(e as Error).message}`) }
+    }
+    testes.push({ teste: t, nivel, textoFalha })
+  }
 
   // Poderes: teto de nível por fórmula e textos com {fórmula}. Aqui as fórmulas também
   // enxergam as perícias pelo id (ex.: arred_baixo(conviccao / 10)).
@@ -339,11 +388,25 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
 
 
   // Traços comprados: custo positivo gasta pontos; negativo (Defeito) dá pontos, até o limite
-  let gastos = 0, ganhos = 0
-  for (const v of Object.values(f.tracos_comprados ?? {})) if (v > 0) gastos += v; else ganhos -= v
+  // Categorias num grupo (ex.: Antecedentes) gastam do total do grupo, não do geral.
   const rt = s.regras_tracos ?? {}
-  const tracosComprados = { gastos, ganhos,
-    disponiveis: (rt.pontos ?? 0) + Math.min(ganhos, rt.maximo_negativos ?? Infinity) }
+  const grupoDe = new Map<string, string>()
+  for (const g of rt.grupos ?? []) for (const c of g.categorias) grupoDe.set(c, g.id)
+  const somas: Record<string, { gastos: number; ganhos: number }> = { '': { gastos: 0, ganhos: 0 } }
+  for (const [id, v] of Object.entries(f.tracos_comprados ?? {})) {
+    const cat = s.tracos?.find((t) => t.id === id)?.categoria
+    const g = (cat && grupoDe.get(cat)) || ''
+    const soma = (somas[g] ??= { gastos: 0, ganhos: 0 })
+    if (v > 0) soma.gastos += v; else soma.ganhos -= v
+  }
+  const total = (id: string, nome: string, pontos: number, maxNeg?: number): TotalTracos => {
+    const { gastos, ganhos } = somas[id] ?? { gastos: 0, ganhos: 0 }
+    const disponiveis = pontos + Math.min(ganhos, maxNeg ?? Infinity)
+    return { id, nome, gastos, ganhos, disponiveis, passou: gastos > disponiveis }
+  }
+  const geral = total('', rt.nome ?? 'Traços', (rt.pontos ?? 0) + origem.pontosTracos, rt.maximo_negativos)
+  const tracosComprados = { gastos: geral.gastos, ganhos: geral.ganhos, disponiveis: geral.disponiveis, passou: geral.passou,
+    grupos: (rt.grupos ?? []).map((g) => total(g.id, g.nome, g.pontos, g.maximo_negativos)) }
 
   pesoTotal = Math.round(pesoTotal * 1000) / 1000
   pesoGuardado = Math.round(pesoGuardado * 1000) / 1000
@@ -353,7 +416,7 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const cores = calcularCores(s, f, origem, pericias)
 
   return { especie, origem, atributos, pericias, totais, derivados, anatomia, saude, energia, armas,
-           poderes, contadores, armaduras, tracosComprados, pesoTotal, pesoGuardado, carga,
+           poderes, contadores, armaduras, tracosComprados, testes, limitePoderes, pesoTotal, pesoGuardado, carga,
            fadiga, mp, mobilidade, proficiencias: profs, esquivaComDesvantagem, cores, erros }
 }
 

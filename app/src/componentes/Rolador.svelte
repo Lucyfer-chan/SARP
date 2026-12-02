@@ -59,6 +59,9 @@
         {/if}
       </div>
       <Regua {sistema} nivel={alvo.nivel} destaque={resultado.escolhido} />
+      {#if alvo.seFalhar && falhou(resultado.grau)}
+        <p class="erro"><strong>Falhou.</strong> {alvo.seFalhar}</p>
+      {/if}
       {#if alvo.minimo}
         {@const deu = alcancaGrau(resultado.grau, alvo.minimo)}
         <p class="minimo" class:ok={deu}>Exige {nomeGrau(sistema, alvo.minimo)}: {deu ? 'conseguiu' : 'não conseguiu'}.</p>

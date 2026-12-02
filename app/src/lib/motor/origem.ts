@@ -36,6 +36,8 @@ export interface OrigemCalc {
   pendentes: number             // quantas opções ainda faltam escolher
   /** poderes liberados por caminho restrito, somando as camadas ("*" = qualquer) */
   poderesCaminho: Record<string, { poder: string; de: string }[]>
+  /** pontos a mais para comprar traços, vindos da origem (pontos_tracos) */
+  pontosTracos: number
   erros: string[]
 }
 
@@ -133,7 +135,7 @@ export function calcularOrigem(s: Sistema, f: Ficha): OrigemCalc {
 function calcularOrigemSem(s: Sistema, f: Ficha, tirados: Set<string>): OrigemCalc {
   const { lista, erros } = fontes(s, f)
   const r: OrigemCalc = { fontes: [], atributos: {}, pericias: {}, tracos: [], linguas: [], membrosExtra: [],
-                          proficiencias: [], pools: [], condicionais: [], escolhas: [], pendentes: 0, poderesCaminho: {}, erros }
+                          proficiencias: [], pools: [], condicionais: [], escolhas: [], pendentes: 0, poderesCaminho: {}, pontosTracos: 0, erros }
   const nomesProf = new Map((s.proficiencias ?? []).map((p) => [p.id, p.nome]))
   const darProf = (id: string, de: string) => {
     if (!r.proficiencias.some((p) => p.id === id)) r.proficiencias.push({ id, nome: nomesProf.get(id) ?? id, de })
@@ -189,6 +191,7 @@ function calcularOrigemSem(s: Sistema, f: Ficha, tirados: Set<string>): OrigemCa
     for (const m of c.membros_extra ?? []) if (!r.membrosExtra.some((x) => x.id === m.id)) r.membrosExtra.push({ ...m, localizacao: m.localizacao ?? [] })
     for (const t of c.tracos ?? []) darTraco(t, fo.nome)
     for (const p of c.proficiencias ?? []) darProf(p, fo.nome)
+    if (c.pontos_tracos) r.pontosTracos += c.pontos_tracos
     for (const [cam, ps] of Object.entries(c.poderes_caminho ?? {}))
       for (const poder of ps) (r.poderesCaminho[cam] ??= []).push({ poder, de: fo.nome })
     if (c.pontos_pericia) {

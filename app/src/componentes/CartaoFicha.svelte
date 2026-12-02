@@ -4,11 +4,12 @@
   import { resumoOrigem } from '../lib/motor/origem'
   import type { Sistema } from '../lib/motor/tipos'
   import type { DeltaEstado, FichaDaMesa, Pessoa } from '../lib/estado.svelte'
+  import type { AlvoRolagem } from '../lib/motor/acerto'
   import Avatar from './Avatar.svelte'
 
   let { f, s, c, vez = false, npc = false, dono, rolar, mudarEstado, editar, duplicar }: {
     f: FichaDaMesa; s: Sistema; c: FichaCalc; vez?: boolean; npc?: boolean; dono?: Pessoa
-    rolar: (teste: string, nivel: number) => void
+    rolar: (teste: string, nivel: number, extra?: Partial<AlvoRolagem>) => void
     mudarEstado: (delta: DeltaEstado) => Promise<void>
     editar?: () => void
     duplicar?: () => void
@@ -108,10 +109,18 @@
   {#if c.contadores.length}
     <div class="testes" aria-label="Contadores">
       {#each c.contadores as k (k.contador.id)}
-        <span class="pequeno contador">{k.contador.nome} <strong>{k.atual}</strong>{k.estado ? ` (${k.estado})` : ''}
+        <span class="pequeno contador" title={k.efeito}>{k.contador.nome} <strong>{k.atual}</strong>{k.estado ? ` (${k.estado}${k.efeito ? `: ${k.efeito}` : ''})` : ''}
           <button class="sutil" disabled={ocupado || k.atual <= k.min} aria-label="Diminuir {k.contador.nome}" onclick={() => enviar({ contadores: { [k.contador.id]: -1 } })}>−</button>
           <button class="sutil" disabled={ocupado || k.atual >= k.max} aria-label="Aumentar {k.contador.nome}" onclick={() => enviar({ contadores: { [k.contador.id]: 1 } })}>+</button>
         </span>
+      {/each}
+    </div>
+  {/if}
+  {#if c.testes.length}
+    <div class="testes" aria-label="Testes do cenário">
+      {#each c.testes as t (t.teste.id)}
+        <button onclick={() => rolar(t.teste.nome, t.nivel, { seFalhar: t.textoFalha, aviso: t.teste.descricao })} title={t.teste.descricao}>
+          {t.teste.nome} <strong>{t.nivel}</strong></button>
       {/each}
     </div>
   {/if}

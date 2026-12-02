@@ -443,7 +443,7 @@ describe('Cybervamp 2277 (igual ao sarp.py)', () => {
     // Vârcolac: FOR +2, AGI +2, INT −2; sem valor inicial (compra de 5 em cada já está nos pontos)
     expect(c.totais).toEqual({ FOR: 16, AGI: 17, VIG: 13, INT: 6, CAR: 9, VON: 11 })
     expect(c.origem.tracos.map((t) => t.traco.id)).toEqual(expect.arrayContaining(['perdicao_sangue_quente', 'faro_de_cacador']))
-    expect(c.tracosComprados).toEqual({ gastos: 5, ganhos: 2, disponiveis: 12 })
+    expect(c.tracosComprados).toMatchObject({ gastos: 5, ganhos: 2, disponiveis: 12 })
   })
   it('Disciplinas somam +5 por nível na perícia ligada', () => {
     expect(per('combate')).toBe(1 + 24 + 5 + 10)       // perícia de clã + Fúria 2
@@ -599,5 +599,90 @@ describe('Caminhos que exigem traço e Dom restrito à origem', () => {
     expect(e).toContain("exige o traço 'nada'")
     expect(e).toContain("caminho 'sonho'")
     expect(e).toContain("poder 'voo'")
+  })
+})
+
+describe('Recursos do Cybervamp: origens, grupos de traços, testes e estados', () => {
+  const base = structuredClone(cyber)
+  const clas = base.especies!.map((e) => e.id)
+  const cv: typeof cyber = {
+    ...base,
+    especies: [...base.especies!, { id: 'mortal', nome: 'Mortal', subespecies: [
+      { id: 'comum', nome: 'Comum', pontos_tracos: 10 }, { id: 'cacador', nome: 'Caçador', pontos_tracos: 5 },
+      { id: 'carnical', nome: 'Carniçal' }] }],
+    contadores: base.contadores!.map((c) => {
+      if (c.id !== 'fome' && c.id !== 'virtude' && c.id !== 'macula') return c
+      if (c.id !== 'fome') return { ...c, de: clas }
+      return { ...c, de: clas, estados: { 0: 'Saciado', 3: { nome: 'Faminto', efeito: 'Desvantagem em testes sociais com mortais' },
+                                          5: { nome: 'Voraz', efeito: 'Não usa Disciplinas acima do nível 2', nivel_maximo_poderes: 2 } } }
+    }),
+    regras_poderes: { ...base.regras_poderes, origens: clas },
+    poderes: base.poderes!.map((p) => p.id === 'potencia' ? { ...p, origens: ['carnical'] } : p),
+    regras_tracos: { ...base.regras_tracos, grupos: [{ id: 'antecedentes', nome: 'Antecedentes', categorias: ['Antecedentes'], pontos: 15 }] },
+    testes: [{ id: 'besta', nome: 'Teste contra a Besta', de: clas, nivel: 'VIRTUDE - 5 * MACULA', falha_se: 'FOME >= 4',
+               texto_falha: 'Frenesi de fome (Fome {FOME}).' }],
+  }
+  const mortal = (sub: string, extra: Partial<Ficha> = {}): Ficha =>
+    ({ ...structuredClone(mara), ficha: { ...mara.ficha, especie: 'mortal', subespecie: sub }, ...extra })
+
+  it('o pacote de teste valida', () => {
+    // o "mortal" de teste não segue a soma de pontos das espécies; isso não é deste recurso
+    expect(validar(cv).erros.filter((e) => !e.includes('soma'))).toEqual([])
+  })
+  it('o validar acusa origens, estados, testes e grupos errados', () => {
+    const ruim: typeof cyber = { ...cv,
+      contadores: [{ id: 'x', nome: 'X', de: ['ninguem'], estados: { 1: { efeito: 'sem nome' } as never } }],
+      testes: [{ id: 't', nome: 'T', nivel: 'NADA + 1', falha_se: 'FOME >=', texto_falha: '{ZZ}' }],
+      regras_tracos: { grupos: [{ id: 'g', nome: 'G', categorias: ['Antecedentes'], pontos: 5 }, { id: 'h', nome: 'H', categorias: ['Antecedentes'], pontos: 5 }] },
+    }
+    const e = validar(ruim).erros.join('\n')
+    for (const trecho of ["origem 'ninguem'", 'estado 1: falta o nome', 'Teste t, nivel', 'Teste t, falha_se', 'Teste t, texto_falha', "categoria 'Antecedentes' já está"])
+      expect(e).toContain(trecho)
+  })
+  it('comparações nas fórmulas dão 1 ou 0', () => {
+    expect(avaliar('FOME >= 4', { FOME: 4 })).toBe(1)
+    expect(avaliar('FOME >= 4', { FOME: 3 })).toBe(0)
+    expect(avaliar('(A > 1) + (A != 2)', { A: 3 })).toBe(2)
+  })
+  it('contador de outra origem some e vale 0 nas fórmulas', () => {
+    const v = calcular(cv, mara)
+    expect(v.contadores.map((c) => c.contador.id)).toContain('fome')
+    const m = calcular(cv, mortal('comum', { poderes: {} }))
+    expect(m.contadores.map((c) => c.contador.id)).toEqual(['vontade', 'xp'])
+    expect(m.erros).toEqual([])
+  })
+  it('poderes: mortal não tem Disciplinas; o carniçal pode ter Potência', () => {
+    const m = calcular(cv, mortal('comum'))
+    expect(m.poderes.find((p) => p.poder.id === 'furia')!.aviso).toContain('Sua origem não pode ter Fúria')
+    const c = calcular(cv, mortal('carnical', { poderes: { potencia: 1, furia: 1 } }))
+    expect(c.poderes.find((p) => p.poder.id === 'potencia')!.aviso ?? '').not.toContain('origem')
+    expect(c.poderes.find((p) => p.poder.id === 'furia')!.aviso).toContain('Sua origem não pode')
+    expect(calcular(cv, mara).poderes.every((p) => !(p.aviso ?? '').includes('Sua origem'))).toBe(true)
+  })
+  it('Antecedentes têm total próprio; pontos_tracos da origem somam ao geral', () => {
+    const f: Ficha = { ...structuredClone(mara), tracos_comprados: { ...mara.tracos_comprados, aliados: 3, contatos: 2 } }
+    const c = calcular(cv, f)
+    expect(c.tracosComprados).toMatchObject({ gastos: 5, disponiveis: 12, passou: false })
+    expect(c.tracosComprados.grupos).toEqual([{ id: 'antecedentes', nome: 'Antecedentes', gastos: 5, ganhos: 0, disponiveis: 15, passou: false }])
+    expect(calcular(cv, mortal('comum')).tracosComprados.disponiveis).toBe(22)
+    expect(calcular(cv, mortal('cacador')).tracosComprados.disponiveis).toBe(17)
+    const muito = calcular(cv, { ...f, tracos_comprados: { aliados: 5, contatos: 5, fama: 5, influencia: 1 } })
+    expect(muito.tracosComprados.grupos[0].passou).toBe(true)
+  })
+  it('estado do contador com efeito e limite de nível dos poderes', () => {
+    const c3 = calcular(cv, mara)   // Fome 3
+    expect(c3.contadores.find((c) => c.contador.id === 'fome')).toMatchObject({ estado: 'Faminto', efeito: 'Desvantagem em testes sociais com mortais' })
+    expect(c3.limitePoderes).toBeUndefined()
+    const c5 = calcular(cv, { ...structuredClone(mara), estado: { ...mara.estado, contadores: { fome: 3 } } })
+    expect(c5.limitePoderes).toEqual({ nivel: 2, motivo: 'Fome 5 (Voraz)' })
+    expect(calcular(cyber, mara).contadores.find((c) => c.contador.id === 'fome')!.estado).toMatch(/^Faminto/)   // formato antigo
+  })
+  it('teste contra a Besta: nível por fórmula e texto só quando falha_se é verdadeiro', () => {
+    const c3 = calcular(cv, mara)
+    const virtude = c3.contadores.find((c) => c.contador.id === 'virtude')!.atual
+    expect(c3.testes).toEqual([expect.objectContaining({ nivel: virtude, textoFalha: undefined })])
+    const c4 = calcular(cv, { ...structuredClone(mara), estado: { ...mara.estado, contadores: { fome: 2, macula: 2 } } })
+    expect(c4.testes[0]).toMatchObject({ nivel: virtude - 10, textoFalha: 'Frenesi de fome (Fome 4).' })
+    expect(calcular(cv, mortal('comum')).testes).toEqual([])
   })
 })

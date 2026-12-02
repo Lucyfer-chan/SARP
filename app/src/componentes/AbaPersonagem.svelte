@@ -1,7 +1,7 @@
 <script lang="ts">
   import { estado } from '../lib/estado.svelte'
   import { nomeGrau } from '../lib/motor/acerto'
-  import type { FichaCalc } from '../lib/motor/ficha'
+  import { daOrigem as daOrigemFicha, type FichaCalc } from '../lib/motor/ficha'
   import type { EscolhaPendente } from '../lib/motor/origem'
   import { poderDaFicha, type Ficha, type Sistema } from '../lib/motor/tipos'
 
@@ -119,7 +119,10 @@
   // ----- poderes (Disciplinas, magias…) -----
   const nomePoderes = $derived(sistema.regras_poderes?.nome ?? 'Poderes')
   const maxNivel = $derived(sistema.regras_poderes?.maximo ?? 5)
-  const poderesLivres = $derived((sistema.poderes ?? []).filter((p) => !(ficha.poderes ?? {})[p.id]))
+  // poderes que esta origem pode ter (regras_poderes.origens e poder.origens; ex.: mortal não tem Disciplinas)
+  const podeTerPoder = (p: { origens?: string[] }) =>
+    daOrigemFicha(ficha, sistema.regras_poderes?.origens) || (!!p.origens?.length && daOrigemFicha(ficha, p.origens))
+  const poderesLivres = $derived((sistema.poderes ?? []).filter((p) => !(ficha.poderes ?? {})[p.id] && podeTerPoder(p)))
   // poderes que a origem liberou para algum caminho restrito (ex.: o campo do Dom pela crença da cultura)
   const liberadosOrigem = $derived(new Set(Object.values(calc.origem.poderesCaminho).flat().map((x) => x.poder)))
   const daOrigem = (de?: string[]) => !!de?.some((x) => x === ficha.ficha.especie || x === ficha.ficha.cultura)
@@ -210,7 +213,7 @@
           </select>
         </label>
         {#if especie?.subespecies?.length}
-          <label class="campo"><span>Subespécie</span>
+          <label class="campo"><span>{rot('subespecie', 'Subespécie')}</span>
             <select value={ficha.ficha.subespecie ?? ''} onchange={(e) => mudar((f) => {
               f.ficha.subespecie = e.currentTarget.value || undefined
               limparEscolhas(f, ['subespecie'])
@@ -466,10 +469,15 @@
 {#if sistema.tracos?.some((t) => t.custo !== undefined)}
   <section>
     <h3>{nomeRegrasTracos}</h3>
-    <p class="pequeno mudo">Pontos: {calc.tracosComprados.gastos} gastos de {calc.tracosComprados.disponiveis} disponíveis
+    <p class="pequeno mudo">{calc.tracosComprados.grupos.length ? `${sistema.regras_tracos?.nome ?? 'Pontos'}: ` : 'Pontos: '}{calc.tracosComprados.gastos} gastos de {calc.tracosComprados.disponiveis} disponíveis
       {#if calc.tracosComprados.ganhos} (inclui {Math.min(calc.tracosComprados.ganhos, sistema.regras_tracos?.maximo_negativos ?? Infinity)} dos Defeitos){/if}
-      {#if calc.tracosComprados.gastos > calc.tracosComprados.disponiveis}<span class="erro"> · Passou do limite</span>{/if}
+      {#if calc.origem.pontosTracos} (inclui {calc.origem.pontosTracos} da origem){/if}
+      {#if calc.tracosComprados.passou}<span class="erro"> · Passou do limite</span>{/if}
     </p>
+    {#each calc.tracosComprados.grupos as g (g.id)}
+      <p class="pequeno mudo">{g.nome}: {g.gastos} gastos de {g.disponiveis} disponíveis
+        {#if g.passou}<span class="erro"> · Passou do limite</span>{/if}</p>
+    {/each}
     {#if Object.keys(ficha.tracos_comprados ?? {}).length}
       <ul class="tracos">
         {#each Object.entries(ficha.tracos_comprados ?? {}) as [id, custo] (id)}
@@ -505,7 +513,7 @@
   </section>
 {/if}
 
-{#if sistema.poderes?.length}
+{#if calc.poderes.length || poderesLivres.length}
   <section>
     <h3>{nomePoderes}</h3>
     {#if calc.poderes.length}

@@ -80,6 +80,8 @@ def resolver(pid, visto=None):
 # ---------------------------------------------------------------------------
 _OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
         ast.Div: operator.truediv, ast.USub: operator.neg}
+_CMP = {ast.GtE: operator.ge, ast.LtE: operator.le, ast.Gt: operator.gt, ast.Lt: operator.lt,
+        ast.Eq: operator.eq, ast.NotEq: operator.ne}   # comparações dão 1 ou 0
 _FUNCS = {"min": min, "max": max,
           "arred_cima": lambda x: -(-x // 1), "arred_baixo": lambda x: x // 1}
 
@@ -100,6 +102,8 @@ def avaliar(formula, variaveis):
             return _OPS[type(n.op)](ev(n.operand))
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in _FUNCS:
             return _FUNCS[n.func.id](*[ev(a) for a in n.args])
+        if isinstance(n, ast.Compare) and len(n.ops) == 1 and type(n.ops[0]) in _CMP:
+            return 1 if _CMP[type(n.ops[0])](ev(n.left), ev(n.comparators[0])) else 0
         raise ValueError(f"expressão não permitida em '{formula}'")
     return ev(ast.parse(str(formula), mode="eval"))
 
@@ -149,6 +153,11 @@ def variaveis(sistema, totais):
         if sigla in totais:
             v[papel.upper()] = totais[sigla]
     return v
+
+
+def da_origem(cab, lista):
+    """A ficha é de uma destas origens (espécie ou subespécie)? Lista vazia ou ausente = todas."""
+    return not lista or any(x and x in lista for x in (cab.get("especie"), cab.get("subespecie")))
 
 
 def poder_da_ficha(v):
@@ -202,6 +211,45 @@ def validar(sistema):
                     avaliar(m.group(1), teste_poder)
                 except ValueError as e:
                     erros.append(f"{onde}, teste extra: {e}")
+
+    origens_ids = {x["id"] for e in sistema.get("especies", []) for x in [e] + e.get("subespecies", [])}
+
+    def conferir_origens(onde, lista):
+        for o in lista or []:
+            if o not in origens_ids:
+                erros.append(f"{onde}: origem '{o}' não existe (espécie ou subespécie)")
+
+    conferir_origens("Regras dos poderes", rp.get("origens"))
+    for pd in sistema.get("poderes", []):
+        conferir_origens(f"Poder {pd['id']}", pd.get("origens"))
+    for c in sistema.get("contadores", []):
+        conferir_origens(f"Contador {c['id']}", c.get("de"))
+        for k, v in (c.get("estados") or {}).items():
+            if not isinstance(v, str) and not (isinstance(v, dict) and v.get("nome")):
+                erros.append(f"Contador {c['id']}, estado {k}: falta o nome")
+    teste_testes = {**teste_poder, **{d["id"]: 10 for d in sistema.get("derivados", [])}}
+    for t in sistema.get("testes", []):
+        conferir_origens(f"Teste {t['id']}", t.get("de"))
+        for campo in ("nivel", "falha_se"):
+            if isinstance(t.get(campo), str):
+                try:
+                    avaliar(t[campo], teste_testes)
+                except ValueError as e:
+                    erros.append(f"Teste {t['id']}, {campo}: {e}")
+        for m in re.finditer(r"\{([^{}]+)\}", t.get("texto_falha", "")):
+            try:
+                avaliar(m.group(1), teste_testes)
+            except ValueError as e:
+                erros.append(f"Teste {t['id']}, texto_falha: {e}")
+    cats = {t.get("categoria") for t in sistema.get("tracos", [])}
+    em_grupo = {}
+    for g in (sistema.get("regras_tracos") or {}).get("grupos", []):
+        for c in g.get("categorias", []):
+            if c not in cats:
+                avisos.append(f"Grupo de traços {g['id']}: nenhum traço tem a categoria '{c}'")
+            if c in em_grupo:
+                erros.append(f"Grupo de traços {g['id']}: a categoria '{c}' já está no grupo {em_grupo[c]}")
+            em_grupo[c] = g["id"]
 
     for i, n in enumerate(rp.get("niveis", [])):
         conferir_nivel(f"Regras dos poderes, nível {i + 1}", n)
@@ -499,7 +547,7 @@ def _calcular_origem(sistema, dados, tirados):
     escolhidas = dados.get("escolhas", {})
     r = {"atributos": {}, "pericias": {}, "tracos": [], "linguas": [], "membros_extra": [],
          "proficiencias": list(sistema.get("proficiencias_iniciais", [])), "pools": [], "condicionais": [],
-         "tracos_ids": [], "_tirar": set(), "poderes_caminho": {}}
+         "tracos_ids": [], "_tirar": set(), "poderes_caminho": {}, "pontos_tracos": 0}
     fila = list(fontes(sistema, dados["ficha"]))
     vistos = set()
 
@@ -541,6 +589,7 @@ def _calcular_origem(sistema, dados, tirados):
                 r["proficiencias"].append(pr)
         for cam, ps in c.get("poderes_caminho", {}).items():
             r["poderes_caminho"].setdefault(cam, []).extend(ps)
+        r["pontos_tracos"] += c.get("pontos_tracos", 0)
         if c.get("pontos_pericia"):
             regra = c["pontos_pericia"]
             gastos = fora = 0
@@ -699,6 +748,8 @@ def calcular_ficha(caminho):
         per = caminho["pericia"] if caminho else pd.get("pericia")
         if per:
             bonus_poder[per] = bonus_poder.get(per, 0) + n * pd.get("bonus_por_nivel", 5)
+        if not da_origem(cab, rp.get("origens")) and not (pd.get("origens") and da_origem(cab, pd["origens"])):
+            aviso.append(f"a origem não pode ter {pd['nome']}")
         lista_poderes.append((pd, n, caminho, per, aviso))
 
     print("\nPERÍCIAS"); print(cab_tab)
@@ -717,6 +768,10 @@ def calcular_ficha(caminho):
     print("\nDERIVADOS")
     vars_f = {**variaveis(sistema, totais), "FADIGA": fadiga, "PESO": peso_fadiga}
     for c in sistema.get("contadores", []):   # valor atual de cada contador vira variável (ex.: FOME)
+        if not da_origem(cab, c.get("de")):   # contador de outra origem (ex.: Fome de mortal) vale 0
+            vars_f[c["id"].upper()] = 0
+            continue
+
         def num(x, padrao):
             return padrao if x is None else (x if isinstance(x, (int, float)) else avaliar(x, vars_f))
         mn, mx = num(c.get("min"), 0), num(c.get("max"), float("inf"))
@@ -742,6 +797,36 @@ def calcular_ficha(caminho):
             print(f"  {pd['nome']:<22}{n:>4}   {extra}" + (f"  — {'; '.join(aviso)}" if aviso else ""))
     if mobilidade:
         print(f"  {'Mobilidade (penalidade nas perícias)':<45}{penal_mob:>8.0f}")
+
+    # Traços comprados: categorias num grupo (ex.: Antecedentes) têm total próprio
+    rt = sistema.get("regras_tracos") or {}
+    if dados.get("tracos_comprados"):
+        cat = {t["id"]: t.get("categoria") for t in sistema.get("tracos", [])}
+        grupo_de = {c: g["id"] for g in rt.get("grupos", []) for c in g.get("categorias", [])}
+        somas = {}
+        for i, v in dados["tracos_comprados"].items():
+            g = grupo_de.get(cat.get(i), "")
+            gs, gn = somas.get(g, (0, 0))
+            somas[g] = (gs + v, gn) if v > 0 else (gs, gn - v)
+        totais_tr = [("", rt.get("nome", "Traços"), rt.get("pontos", 0) + origem["pontos_tracos"], rt.get("maximo_negativos"))]
+        totais_tr += [(g["id"], g["nome"], g["pontos"], g.get("maximo_negativos")) for g in rt.get("grupos", [])]
+        print()
+        for gid, nome, pontos, maxneg in totais_tr:
+            gs, gn = somas.get(gid, (0, 0))
+            disp = pontos + (min(gn, maxneg) if maxneg is not None else gn)
+            print(f"{nome.upper()}: {gs} de {disp} pontos" + ("  — passou do limite" if gs > disp else ""))
+
+    # Testes do pacote (ex.: contra a Besta)
+    vars_t = {**vars_f, **derivados, **totais_per}
+    testes = [t for t in sistema.get("testes", []) if da_origem(cab, t.get("de"))]
+    if testes:
+        print("\nTESTES")
+        for t in testes:
+            nv = round(t["nivel"] if isinstance(t["nivel"], (int, float)) else avaliar(t["nivel"], vars_t))
+            txt = interpolar(t.get("texto_falha", ""), vars_t)
+            if txt and t.get("falha_se") and not avaliar(t["falha_se"], vars_t):
+                txt = ""
+            print(linha(t["nome"], nv) + (f"  falha: {txt}" if txt else ""))
 
     an = next(a for a in sistema["anatomias"] if a["id"] == cab.get("anatomia", "humanoide"))
     print("\nSAÚDE (PV por membro)")
