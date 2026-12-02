@@ -149,7 +149,6 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   for (const pd of s.poderes ?? []) {
     if (pd.pericia && !pericias.has(pd.pericia)) erros.push(`Poder ${pd.id}: perícia '${pd.pericia}' não existe`)
     for (const c of pd.caminhos ?? []) if (!caminhos.has(c)) erros.push(`Poder ${pd.id}: caminho '${c}' não existe em regras_poderes.caminhos`)
-    if (!pd.pericia && !caminhos.size) avisos.push(`Poder ${pd.id}: sem perícia nem caminhos, não tem teste`)
     for (const n of pd.niveis ?? []) conferirNivel(`Poder ${pd.id}, nível ${n.nivel}`, n)
     if (!pd.niveis?.length) erros.push(`Poder ${pd.id}: sem níveis`)
     for (const n of pd.niveis ?? []) for (const k of Object.keys(n.contadores ?? {}))

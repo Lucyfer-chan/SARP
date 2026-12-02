@@ -494,7 +494,8 @@ describe('Poderes com caminhos, teto e regras por nível (Campos arcanos)', () =
       { id: 'simpatia', nome: 'Simpatia', caminhos: ['estudo'], bonus_por_nivel: 0,
         niveis: [1, 2, 3, 4, 5].map((n) => ({ nivel: n, nome: `Simpatia ${n}`, ...(n === 1 ? { energia: 3 } : {}) })) },
     ],
-    tracos: [...(base.tracos ?? []), { id: 'dom_arcano', nome: 'Dom arcano' }, { id: 'estudo_arcano', nome: 'Estudo arcano' }],
+    tracos: [...(base.tracos ?? []).filter((t) => !['dom_arcano', 'estudo_arcano'].includes(t.id)),
+      { id: 'dom_arcano', nome: 'Dom arcano' }, { id: 'estudo_arcano', nome: 'Estudo arcano' }],
     posicoes: base.posicoes?.map((p) => p.id !== 'guerreiro' ? p : {
       ...p, escolhas: [...(p.escolhas ?? []),
         { id: 'arcano', nome: 'Magia no lugar do traço', tipo: 'traco', opcoes: ['dom_arcano', 'estudo_arcano'], substitui: ['disciplina_fileira'], opcional: true }],

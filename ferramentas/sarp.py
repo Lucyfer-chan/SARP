@@ -212,8 +212,6 @@ def validar(sistema):
         for c in pd.get("caminhos", []):
             if c not in caminhos:
                 erros.append(f"Poder {pd['id']}: caminho '{c}' não existe em regras_poderes.caminhos")
-        if not pd.get("pericia") and not caminhos:
-            avisos.append(f"Poder {pd['id']}: sem perícia nem caminhos, não tem teste")
         if not pd.get("niveis"):
             erros.append(f"Poder {pd['id']}: sem níveis")
         for n in pd.get("niveis", []):
