@@ -202,6 +202,7 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const regrasPod = s.regras_poderes ?? {}
   const bonusPoder: Record<string, number> = {}
   const poderes: PoderCalc[] = []
+  const tracosDaFicha = new Set(origem.tracos.map((t) => t.traco.id))
   for (const [id, valor] of Object.entries(f.poderes ?? {})) {
     const pd = s.poderes?.find((x) => x.id === id)
     if (!pd) { erros.push(`Poder não existe no sistema: ${id}`); continue }
@@ -216,6 +217,16 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
       caminho = aceitos.find((c) => c.id === naFicha.caminho)
       if (!naFicha.caminho) avisos.push(`Escolha o caminho (${aceitos.map((c) => c.nome).join(' ou ')})`)
       else if (!caminho) avisos.push(`${pd.nome} não aceita o caminho "${naFicha.caminho}"`)
+    }
+    if (caminho?.exige_traco?.length && !caminho.exige_traco.some((t) => tracosDaFicha.has(t))) {
+      const nomes = caminho.exige_traco.map((t) => s.tracos?.find((x) => x.id === t)?.nome ?? t)
+      avisos.push(`O caminho ${caminho.nome} exige o traço ${nomes.join(' ou ')}`)
+    }
+    if (caminho?.restrito) {
+      const liberados = origem.poderesCaminho[caminho.id] ?? []
+      if (!liberados.some((x) => x.poder === '*' || x.poder === pd.id))
+        avisos.push(`Pelo ${caminho.nome}, sua origem não dá ${pd.nome}` +
+          (liberados.length ? ` (dá ${[...new Set(liberados.map((x) => s.poderes?.find((p) => p.id === x.poder)?.nome ?? x.poder))].join(', ')})` : ''))
     }
     const pericia = caminho?.pericia ?? pd.pericia
     if (pericia) bonusPoder[pericia] = (bonusPoder[pericia] ?? 0) + nivel * (pd.bonus_por_nivel ?? 5)

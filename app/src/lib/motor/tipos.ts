@@ -77,6 +77,8 @@ export interface Concessao {
   /** pontos para o jogador distribuir entre estas perícias (cultura, antecedente);
    *  livres: quantos deles podem ir para qualquer perícia */
   pontos_pericia?: PontosPericia
+  /** poderes que esta camada libera por caminho restrito (ex.: {dom: [zourgia, fitourgia]}; "*" = qualquer) */
+  poderes_caminho?: Record<string, string[]>
 }
 export interface PontosPericia { pontos: number; pericias: string[]; livres?: number }
 
@@ -133,7 +135,13 @@ export interface RegraNivelPoder {
   teste_extra?: TesteExtra
 }
 /** Caminho pelo qual se tem um poder; cada um testa com uma perícia (ex.: dom → Convicção). */
-export interface CaminhoPoder { id: string; nome: string; pericia: string; descricao?: string }
+export interface CaminhoPoder {
+  id: string; nome: string; pericia: string; descricao?: string
+  /** só quem tem um destes traços pode ter poderes por este caminho */
+  exige_traco?: string[]
+  /** só aceita os poderes que alguma camada da origem liberou (poderes_caminho) */
+  restrito?: boolean
+}
 
 /** Um nível de um poder (ex.: Disciplina nível 3). */
 export interface NivelPoder extends RegraNivelPoder {

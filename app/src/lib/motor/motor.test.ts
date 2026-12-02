@@ -548,3 +548,54 @@ describe('Poderes com caminhos, teto e regras por nível (Campos arcanos)', () =
     expect(sem.pendentes).toBe(com.pendentes)   // deixar a opcional em branco não conta como pendente
   })
 })
+
+describe('Caminhos que exigem traço e Dom restrito à origem', () => {
+  const base = structuredClone(aerthe)
+  const rp = base.regras_poderes!
+  const sis: typeof aerthe = {
+    ...base,
+    regras_poderes: { ...rp, caminhos: rp.caminhos!.map((c) =>
+      c.id === 'dom' ? { ...c, exige_traco: ['dom_arcano'], restrito: true } : { ...c, exige_traco: ['estudo_arcano'] }) },
+    culturas: base.culturas!.map((c) => c.id === 'orc_estepes' ? { ...c, poderes_caminho: { dom: ['zourgia', 'fitourgia'] } } : c),
+    tracos: [...(base.tracos ?? []), { id: 'familia_arcana', nome: 'Família arcana', poderes_caminho: { dom: ['*'] } }],
+  }
+  const ficha = (poderes: Ficha['poderes'], escolha?: string, extra: Partial<Ficha> = {}): Ficha => ({
+    ...structuredClone(exemplo), pericias: { combate: 14, conviccao: 29, arcanismo: 10 }, poderes,
+    escolhas: { ...exemplo.escolhas, ...(escolha ? { 'posicao/arcano': [escolha] } : {}) }, ...extra })
+  const aviso = (c: ReturnType<typeof calcular>, id: string) => c.poderes.find((p) => p.poder.id === id)?.aviso ?? ''
+
+  it('o pacote de teste valida', () => {
+    expect(validar(sis).erros).toEqual([])
+  })
+  it('sem o traço do caminho, aviso', () => {
+    const c = calcular(sis, ficha({ zourgia: { nivel: 1, caminho: 'dom' }, simpatia: { nivel: 1, caminho: 'estudo' } }))
+    expect(aviso(c, 'zourgia')).toContain('exige o traço Dom arcano')
+    expect(aviso(c, 'simpatia')).toContain('exige o traço Estudo arcano')
+  })
+  it('com o traço (da escolha do antecedente) e o campo da cultura, sem aviso', () => {
+    const c = calcular(sis, ficha({ zourgia: { nivel: 1, caminho: 'dom' } }, 'dom_arcano'))
+    expect(aviso(c, 'zourgia')).toBe('')
+    expect(c.origem.poderesCaminho.dom.map((x) => x.poder)).toEqual(['zourgia', 'fitourgia'])
+  })
+  it('pelo Dom, campo fora da lista da origem vira aviso; pelo Estudo, não', () => {
+    const c = calcular(sis, ficha({ piriurgia: { nivel: 1, caminho: 'dom' } }, 'dom_arcano'))
+    expect(aviso(c, 'piriurgia')).toMatch(/sua origem não dá Piriurgia \(dá Zourgia, Fitourgia\)/)
+    const e = calcular(sis, ficha({ piriurgia: { nivel: 1, caminho: 'estudo' } }, 'estudo_arcano'))
+    expect(aviso(e, 'piriurgia')).toBe('')
+  })
+  it('as camadas somam, e "*" libera qualquer campo', () => {
+    const c = calcular(sis, ficha({ piriurgia: { nivel: 1, caminho: 'dom' } }, 'dom_arcano', { tracos_comprados: { familia_arcana: 0 } }))
+    expect(aviso(c, 'piriurgia')).toBe('')
+  })
+  it('o validar acusa traço, caminho e poder que não existem', () => {
+    const ruim: typeof aerthe = {
+      ...sis,
+      regras_poderes: { ...sis.regras_poderes, caminhos: sis.regras_poderes!.caminhos!.map((c) => ({ ...c, exige_traco: ['nada'] })) },
+      culturas: sis.culturas!.map((c) => c.id === 'orc_estepes' ? { ...c, poderes_caminho: { sonho: ['zourgia'], dom: ['voo'] } } : c),
+    }
+    const e = validar(ruim).erros.join('\n')
+    expect(e).toContain("exige o traço 'nada'")
+    expect(e).toContain("caminho 'sonho'")
+    expect(e).toContain("poder 'voo'")
+  })
+})

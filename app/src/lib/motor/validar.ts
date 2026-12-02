@@ -49,6 +49,8 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   const tracos = new Set((s.tracos ?? []).map((t) => t.id))
   const linguas = new Set((s.linguas ?? []).map((l) => l.id))
   const profs = new Set((s.proficiencias ?? []).map((p) => p.id))
+  const caminhosIds = new Set((s.regras_poderes?.caminhos ?? []).map((c) => c.id))
+  const poderesIds = new Set((s.poderes ?? []).map((p) => p.id))
   const conferir = (nome: string, c: Concessao) => {
     for (const k of c.proficiencias ?? []) if (!profs.has(k)) erros.push(`${nome}: proficiência '${k}' não existe`)
     for (const k of Object.keys(c.bonus ?? {})) if (!siglas.has(k)) erros.push(`${nome}: atributo '${k}' não existe`)
@@ -56,6 +58,10 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     for (const k of c.tracos ?? []) if (!tracos.has(k)) erros.push(`${nome}: traço '${k}' não existe`)
     for (const k of c.linguas ?? []) if (!linguas.has(k)) erros.push(`${nome}: língua '${k}' não existe`)
     for (const k of c.pontos_pericia?.pericias ?? []) if (!pericias.has(k)) erros.push(`${nome}: perícia '${k}' dos pontos não existe`)
+    for (const [cam, ps] of Object.entries(c.poderes_caminho ?? {})) {
+      if (!caminhosIds.has(cam)) erros.push(`${nome}: poderes_caminho cita o caminho '${cam}', que não existe`)
+      for (const p of ps) if (p !== '*' && !poderesIds.has(p)) erros.push(`${nome}: poderes_caminho cita o poder '${p}', que não existe`)
+    }
     const cult = (c as { cultura?: string }).cultura
     if (cult && !(s.culturas ?? []).some((x) => x.id === cult)) erros.push(`${nome}: cultura de origem '${cult}' não existe`)
     for (const e of c.escolhas ?? []) {
@@ -129,7 +135,10 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   // regras gerais dos poderes: caminhos, níveis (Energia, grau mínimo, teste extra) e teto
   const rp = s.regras_poderes
   const caminhos = new Set((rp?.caminhos ?? []).map((c) => c.id))
-  for (const c of rp?.caminhos ?? []) if (!pericias.has(c.pericia)) erros.push(`Caminho ${c.id}: perícia '${c.pericia}' não existe`)
+  for (const c of rp?.caminhos ?? []) {
+    if (!pericias.has(c.pericia)) erros.push(`Caminho ${c.id}: perícia '${c.pericia}' não existe`)
+    for (const t of c.exige_traco ?? []) if (!tracos.has(t)) erros.push(`Caminho ${c.id}: exige o traço '${t}', que não existe`)
+  }
   const testePoder: Record<string, number> = { ...teste }
   for (const p of pericias) testePoder[p] = 10
   const conferirTexto = (onde: string, txt: string) => {

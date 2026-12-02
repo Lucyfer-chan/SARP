@@ -176,9 +176,13 @@ def validar(sistema):
     pers = {p["id"] for p in sistema["pericias"]}
     rp = sistema.get("regras_poderes") or {}
     caminhos = {c["id"] for c in rp.get("caminhos", [])}
+    tracos_todos = {t["id"] for t in sistema.get("tracos", [])}
     for c in rp.get("caminhos", []):
         if c.get("pericia") not in pers:
             erros.append(f"Caminho {c['id']}: perícia '{c.get('pericia')}' não existe")
+        for t in c.get("exige_traco", []):
+            if t not in tracos_todos:
+                erros.append(f"Caminho {c['id']}: exige o traço '{t}', que não existe")
     teste_poder = {**variaveis(sistema, {x: 10 for x in siglas}), "FADIGA": 0, "PESO": 0}
     if not siglas:
         teste_poder.update({p.upper(): 10 for p in PAPEIS_PADRAO})
@@ -275,6 +279,9 @@ def validar(sistema):
 
     profs_ids = {p["id"] for p in sistema.get("proficiencias", [])}
 
+    caminhos_ids = {c["id"] for c in (sistema.get("regras_poderes") or {}).get("caminhos", [])}
+    poderes_ids = {p["id"] for p in sistema.get("poderes", [])}
+
     def conferir(nome, c):
         for k in c.get("proficiencias", []):
             if k not in profs_ids:
@@ -299,6 +306,12 @@ def validar(sistema):
         for k in c.get("linguas", []):
             if k not in linguas_ids:
                 erros.append(f"{nome}: língua '{k}' não existe")
+        for cam, ps in c.get("poderes_caminho", {}).items():
+            if cam not in caminhos_ids:
+                erros.append(f"{nome}: poderes_caminho cita o caminho '{cam}', que não existe")
+            for p_ in ps:
+                if p_ != "*" and p_ not in poderes_ids:
+                    erros.append(f"{nome}: poderes_caminho cita o poder '{p_}', que não existe")
         for e in c.get("escolhas", []):
             ops = opcoes_de(sistema, e)
             valido = {"atributo": siglas, "pericia": pericias_ids, "lingua": linguas_ids, "traco": tracos_ids,
@@ -486,7 +499,7 @@ def _calcular_origem(sistema, dados, tirados):
     escolhidas = dados.get("escolhas", {})
     r = {"atributos": {}, "pericias": {}, "tracos": [], "linguas": [], "membros_extra": [],
          "proficiencias": list(sistema.get("proficiencias_iniciais", [])), "pools": [], "condicionais": [],
-         "tracos_ids": [], "_tirar": set()}
+         "tracos_ids": [], "_tirar": set(), "poderes_caminho": {}}
     fila = list(fontes(sistema, dados["ficha"]))
     vistos = set()
 
@@ -526,6 +539,8 @@ def _calcular_origem(sistema, dados, tirados):
         for pr in c.get("proficiencias", []):
             if pr not in r["proficiencias"]:
                 r["proficiencias"].append(pr)
+        for cam, ps in c.get("poderes_caminho", {}).items():
+            r["poderes_caminho"].setdefault(cam, []).extend(ps)
         if c.get("pontos_pericia"):
             regra = c["pontos_pericia"]
             gastos = fora = 0
@@ -675,6 +690,12 @@ def calcular_ficha(caminho):
             aviso.append("falta o caminho")
         elif naf.get("caminho") and not caminho:
             aviso.append(f"não aceita o caminho '{naf['caminho']}'")
+        if caminho and caminho.get("exige_traco") and not set(caminho["exige_traco"]) & set(origem["tracos_ids"]):
+            aviso.append(f"o caminho {caminho['nome']} exige o traço " + " ou ".join(caminho["exige_traco"]))
+        if caminho and caminho.get("restrito"):
+            liberados = origem["poderes_caminho"].get(caminho["id"], [])
+            if "*" not in liberados and pid not in liberados:
+                aviso.append(f"pelo {caminho['nome']}, a origem não dá {pd['nome']}")
         per = caminho["pericia"] if caminho else pd.get("pericia")
         if per:
             bonus_poder[per] = bonus_poder.get(per, 0) + n * pd.get("bonus_por_nivel", 5)
