@@ -14,7 +14,7 @@
 pacote:
   id: aerthe
   nome: Aerthe
-  versao: 0.4.0
+  versao: 0.4.1
   tipo: cenario
   herda: sarp-core
   modulos: [modulo-magia]
@@ -519,6 +519,8 @@ posicoes:
     nome: Nobre
     pontos_pericia: {pontos: 10, pericias: [politica, persuasao, intuicao, montaria, conhecimento]}
     tracos: [nome_abre_portas]
+    escolhas:
+      - {id: arcano, nome: "Caminho arcano (no lugar do trait do antecedente)", tipo: traco, opcoes: [dom_arcano, estudo_arcano], opcional: true, substitui: [nome_abre_portas]}
     proficiencias: [armadura_media, armadura_pesada]
     recursos: Altos
     letramento: Sim
@@ -528,6 +530,8 @@ posicoes:
     nome: Clero
     pontos_pericia: {pontos: 10, pericias: [conhecimento, conviccao, persuasao, medicina, intuicao]}
     tracos: [autoridade_fe]
+    escolhas:
+      - {id: arcano, nome: "Caminho arcano (no lugar do trait do antecedente)", tipo: traco, opcoes: [dom_arcano, estudo_arcano], opcional: true, substitui: [autoridade_fe]}
     recursos: Médios
     letramento: Sim
     contatos: O templo ou a ordem; obediência.
@@ -538,6 +542,7 @@ posicoes:
     pontos_pericia: {pontos: 10, pericias: [combate, mira, esquiva, atletismo, iniciativa]}
     tracos: [disciplina_fileira]
     escolhas:
+      - {id: arcano, nome: "Caminho arcano (no lugar do trait do antecedente)", tipo: traco, opcoes: [dom_arcano, estudo_arcano], opcional: true, substitui: [disciplina_fileira]}
       - {id: armadura, nome: "Proficiência em armadura (média; pesada, se a cultura já dá a média)", tipo: proficiencia, opcoes: [armadura_media, armadura_pesada]}
       - {id: arma, nome: Proficiência na arma extra (categoria), tipo: proficiencia, opcoes: [laminas, machados, martelos, hastes, arcos, bestas, projeteis]}
     recursos: Médios
@@ -548,6 +553,8 @@ posicoes:
     nome: Mercador
     pontos_pericia: {pontos: 10, pericias: [comercio, persuasao, malandragem, navegacao, conhecimento]}
     tracos: [rede_comercial]
+    escolhas:
+      - {id: arcano, nome: "Caminho arcano (no lugar do trait do antecedente)", tipo: traco, opcoes: [dom_arcano, estudo_arcano], opcional: true, substitui: [rede_comercial]}
     recursos: Médios
     letramento: O bastante para contratos e contas.
     contatos: A rede comercial; dívidas.
@@ -556,6 +563,8 @@ posicoes:
     nome: Escriba
     pontos_pericia: {pontos: 10, pericias: [conhecimento, investigacao, politica, comercio, intuicao]}
     tracos: [mao_chancelaria]
+    escolhas:
+      - {id: arcano, nome: "Caminho arcano (no lugar do trait do antecedente)", tipo: traco, opcoes: [dom_arcano, estudo_arcano], opcional: true, substitui: [mao_chancelaria]}
     recursos: Médios
     letramento: Pleno, inclusive o goblin de chancelaria.
     contatos: O arquivo, a chancelaria ou o senhor a quem serve.
@@ -565,6 +574,8 @@ posicoes:
     descricao: As ferramentas do ofício no equipamento inicial.
     pontos_pericia: {pontos: 10, pericias: [oficios, engenharia, comercio, atletismo, conhecimento]}
     tracos: [mestre_oficina]
+    escolhas:
+      - {id: arcano, nome: "Caminho arcano (no lugar do trait do antecedente)", tipo: traco, opcoes: [dom_arcano, estudo_arcano], opcional: true, substitui: [mestre_oficina]}
     proficiencias: [ferramentas_de_oficio]
     recursos: Baixos a médios
     letramento: Não
@@ -574,6 +585,8 @@ posicoes:
     nome: Camponês
     pontos_pericia: {pontos: 10, pericias: [oficios, adestramento, atletismo, sobrevivencia, medicina]}
     tracos: [gente_terra]
+    escolhas:
+      - {id: arcano, nome: "Caminho arcano (no lugar do trait do antecedente)", tipo: traco, opcoes: [dom_arcano, estudo_arcano], opcional: true, substitui: [gente_terra]}
     recursos: Baixos
     letramento: Não
     contatos: A família extensa; a terra e o senhor dela.
@@ -582,6 +595,8 @@ posicoes:
     nome: Nômade pastor
     pontos_pericia: {pontos: 10, pericias: [adestramento, montaria, sobrevivencia, caca, percepcao]}
     tracos: [leitor_rebanhos]
+    escolhas:
+      - {id: arcano, nome: "Caminho arcano (no lugar do trait do antecedente)", tipo: traco, opcoes: [dom_arcano, estudo_arcano], opcional: true, substitui: [leitor_rebanhos]}
     recursos: Baixos, em rebanho
     letramento: Não
     contatos: O clã ou o grupo.
@@ -590,6 +605,8 @@ posicoes:
     nome: Servo
     pontos_pericia: {pontos: 10, pericias: [oficios, atletismo, furtividade, intuicao, atuacao]}
     tracos: [invisivel_senhor]
+    escolhas:
+      - {id: arcano, nome: "Caminho arcano (no lugar do trait do antecedente)", tipo: traco, opcoes: [dom_arcano, estudo_arcano], opcional: true, substitui: [invisivel_senhor]}
     recursos: Mínimos
     letramento: Não
     contatos: A comunidade servil e os ancestrais; a Coroa anã.
@@ -599,6 +616,8 @@ posicoes:
     descricao: Os pontos que não vão para as quatro perícias vão para a perícia do serviço ao senhor.
     pontos_pericia: {pontos: 10, pericias: [politica, intuicao, persuasao, conhecimento], livres: 10}
     tracos: [dentro_casa]
+    escolhas:
+      - {id: arcano, nome: "Caminho arcano (no lugar do trait do antecedente)", tipo: traco, opcoes: [dom_arcano, estudo_arcano], opcional: true, substitui: [dentro_casa]}
     recursos: Variáveis, conforme o senhor
     letramento: Se o serviço pedir.
     contatos: O senhor anão; acesso ao mundo anão; pode voltar a ser servo por declaração da Coroa.
@@ -607,6 +626,8 @@ posicoes:
     nome: Monge
     pontos_pericia: {pontos: 10, pericias: [combate, conviccao, acrobacia, medicina, conhecimento]}
     tracos: [disciplina_mosteiro]
+    escolhas:
+      - {id: arcano, nome: "Caminho arcano (no lugar do trait do antecedente)", tipo: traco, opcoes: [dom_arcano, estudo_arcano], opcional: true, substitui: [disciplina_mosteiro]}
     recursos: Mínimos
     letramento: Sim
     contatos: O mosteiro.
@@ -615,6 +636,8 @@ posicoes:
     nome: Xamã
     pontos_pericia: {pontos: 10, pericias: [conhecimento, percepcao_arcana, medicina, conviccao, persuasao]}
     tracos: [ponte_mundos, dom_arcano]
+    escolhas:
+      - {id: arcano, nome: "Caminho arcano (no lugar do trait do antecedente)", tipo: traco, opcoes: [estudo_arcano], opcional: true, substitui: [ponte_mundos]}
     recursos: Baixos
     letramento: Entre os orcs, lê as runas orcs; entre os Elfos da Floresta, oral.
     contatos: A comunidade que guia.
@@ -623,6 +646,8 @@ posicoes:
     nome: Cidadão de comitê
     pontos_pericia: {pontos: 10, pericias: [politica, persuasao, conhecimento, comercio, intuicao]}
     tracos: [voz_comite]
+    escolhas:
+      - {id: arcano, nome: "Caminho arcano (no lugar do trait do antecedente)", tipo: traco, opcoes: [dom_arcano, estudo_arcano], opcional: true, substitui: [voz_comite]}
     recursos: Médios
     letramento: Sim (já pleno na cultura)
     contatos: O comitê; deveres coletivos; pode ser destituído.
@@ -631,6 +656,8 @@ posicoes:
     nome: Pária / fugitivo
     pontos_pericia: {pontos: 10, pericias: [furtividade, sobrevivencia, malandragem, prestidigitacao, esquiva]}
     tracos: [rosto_esquecido]
+    escolhas:
+      - {id: arcano, nome: "Caminho arcano (no lugar do trait do antecedente)", tipo: traco, opcoes: [dom_arcano, estudo_arcano], opcional: true, substitui: [rosto_esquecido]}
     recursos: Mínimos
     letramento: Não
     contatos: Quem o acolheu; quem o persegue.
@@ -715,12 +742,26 @@ cores_escamas:
 # não têm efeito pronto: o arcanista descreve um efeito livre do tamanho
 # do nível.
 #
-# PENDENTE no motor (pedido à frente do App): perícia de lançamento por
-# caminho (dom/estudo), teto de nível por fórmula, grau mínimo por nível,
-# o teste do preço do prodígio e trocar o trait do antecedente pelo Dom ou
-# pelo Estudo. Até lá, essas regras estão só nas descrições.
+# Na ficha, cada campo diz o caminho: {nivel: 1, caminho: dom}. O Dom ou o
+# Estudo arcano entra no lugar do trait do antecedente (escolha "arcano"
+# de cada antecedente). Que campo o Dom dá (o da cultura) fica com o Mestre.
 # ---------------------------------------------------------------------
-regras_poderes: {nome: Campos arcanos, niveis_iniciais: 1, maximo: 5}
+regras_poderes:
+  nome: Campos arcanos
+  niveis_iniciais: 1
+  maximo: 5
+  nivel_maximo: "arred_baixo(conviccao / 10)"     # o alar
+  caminhos:
+    - {id: dom, nome: Dom, pericia: conviccao, descricao: "A crença coletiva do povo molda o indivíduo; o campo vem da cultura."}
+    - {id: estudo, nome: Estudo, pericia: arcanismo, descricao: "A crença pessoal molda o mundo; qualquer campo, com um mestre ou um tratado."}
+  niveis:
+    - {energia: 4, grau_minimo: parcial}
+    - {energia: 6, grau_minimo: moderado}
+    - {energia: 8, grau_minimo: moderado}
+    - {energia: 10, grau_minimo: sucesso}
+    - energia: 12
+      grau_minimo: excepcional
+      teste_extra: {pericia: conviccao, falha: "O preço do prodígio: {VIDA * 5} de dano agravado à cabeça e um dia de Desvantagem em magia."}
 
 poderes:
   - id: manteurgia
@@ -729,123 +770,123 @@ poderes:
     descricao: "Presságios e o futuro. Popular: vidente. Dom dos Elfos do Norte (a realeza sagrada)."
     bonus_por_nivel: 0
     niveis:
-      - {nivel: 1, nome: Sinal, energia: 4, efeito: "Sentir perigo próximo: +5 em Percepção. Grau mínimo Parcial; toque; minutos."}
-      - {nivel: 2, nome: Inclinação, energia: 6, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Grau mínimo Moderado; 9 m; uma hora."}
-      - {nivel: 3, nome: Visão, energia: 8, efeito: "Uma visão de um acontecimento dos próximos dias. Grau mínimo Moderado; 30 m; um dia."}
-      - {nivel: 4, nome: Efeito forte, energia: 10, efeito: "Efeito livre forte, ainda explicável. Grau mínimo Sucesso; à vista; uma semana."}
-      - {nivel: 5, nome: Profecia, energia: 12, efeito: "Prodígio: uma profecia que o Mestre cumpre. Grau mínimo Excepcional. Preço: um teste de Convicção; na falha, dano agravado à cabeça (VIDA × 5) e um dia de Desvantagem em magia."}
+      - {nivel: 1, nome: Sinal, efeito: "Sentir perigo próximo: +5 em Percepção. Alcance e duração: toque; minutos."}
+      - {nivel: 2, nome: Inclinação, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Alcance e duração: 9 m; uma hora."}
+      - {nivel: 3, nome: Visão, efeito: "Uma visão de um acontecimento dos próximos dias. Alcance e duração: 30 m; um dia."}
+      - {nivel: 4, nome: Efeito forte, efeito: "Efeito livre forte, ainda explicável. Alcance e duração: à vista; uma semana."}
+      - {nivel: 5, nome: Profecia, efeito: "Prodígio: uma profecia que o Mestre cumpre."}
   - id: oblivurgia
     nome: Oblivurgia
     tipo: Campo arcano
     descricao: "A memória. Dom das Anãs (a memória dos que dormem) e dos Goblins (a palavra e a memória)."
     bonus_por_nivel: 0
     niveis:
-      - {nivel: 1, nome: Sinal, energia: 4, efeito: "Lembrar um detalhe com perfeição. Grau mínimo Parcial; toque; minutos."}
-      - {nivel: 2, nome: Inclinação, energia: 6, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Grau mínimo Moderado; 9 m; uma hora."}
-      - {nivel: 3, nome: Apagar, energia: 8, efeito: "Apagar uma lembrança recente de alguém. Grau mínimo Moderado; 30 m; um dia."}
-      - {nivel: 4, nome: Efeito forte, energia: 10, efeito: "Efeito livre forte, ainda explicável. Grau mínimo Sucesso; à vista; uma semana."}
-      - {nivel: 5, nome: Reescrever, energia: 12, efeito: "Prodígio: reescrever um dia inteiro na memória de alguém. Grau mínimo Excepcional. Preço: um teste de Convicção; na falha, dano agravado à cabeça (VIDA × 5) e um dia de Desvantagem em magia."}
+      - {nivel: 1, nome: Sinal, efeito: "Lembrar um detalhe com perfeição. Alcance e duração: toque; minutos."}
+      - {nivel: 2, nome: Inclinação, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Alcance e duração: 9 m; uma hora."}
+      - {nivel: 3, nome: Apagar, efeito: "Apagar uma lembrança recente de alguém. Alcance e duração: 30 m; um dia."}
+      - {nivel: 4, nome: Efeito forte, efeito: "Efeito livre forte, ainda explicável. Alcance e duração: à vista; uma semana."}
+      - {nivel: 5, nome: Reescrever, efeito: "Prodígio: reescrever um dia inteiro na memória de alguém."}
   - id: iaturgia
     nome: Iaturgia
     tipo: Campo arcano
     descricao: "A cura."
     bonus_por_nivel: 0
     niveis:
-      - {nivel: 1, nome: Sinal, energia: 4, efeito: "Estancar um sangramento. Grau mínimo Parcial; toque; minutos."}
-      - {nivel: 2, nome: Inclinação, energia: 6, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Grau mínimo Moderado; 9 m; uma hora."}
-      - {nivel: 3, nome: Regenerar, energia: 8, efeito: "Dobrar a regeneração de alguém por um dia. Grau mínimo Moderado; 30 m; um dia."}
-      - {nivel: 4, nome: Efeito forte, energia: 10, efeito: "Efeito livre forte, ainda explicável. Grau mínimo Sucesso; à vista; uma semana."}
-      - {nivel: 5, nome: Restaurar, energia: 12, efeito: "Prodígio: curar o dano agravado de um membro. Grau mínimo Excepcional. Preço: um teste de Convicção; na falha, dano agravado à cabeça (VIDA × 5) e um dia de Desvantagem em magia."}
+      - {nivel: 1, nome: Sinal, efeito: "Estancar um sangramento. Alcance e duração: toque; minutos."}
+      - {nivel: 2, nome: Inclinação, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Alcance e duração: 9 m; uma hora."}
+      - {nivel: 3, nome: Regenerar, efeito: "Dobrar a regeneração de alguém por um dia. Alcance e duração: 30 m; um dia."}
+      - {nivel: 4, nome: Efeito forte, efeito: "Efeito livre forte, ainda explicável. Alcance e duração: à vista; uma semana."}
+      - {nivel: 5, nome: Restaurar, efeito: "Prodígio: curar o dano agravado de um membro."}
   - id: timurgia
     nome: Timurgia
     tipo: Campo arcano
     descricao: "As emoções. Dom dos Orcs (o Pai e a Mãe), ao lado da Meteurgia."
     bonus_por_nivel: 0
     niveis:
-      - {nivel: 1, nome: Sinal, energia: 4, efeito: "Acalmar ou inflamar um ânimo: +5 em Persuasão ou Intimidação. Grau mínimo Parcial; toque; minutos."}
-      - {nivel: 2, nome: Inclinação, energia: 6, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Grau mínimo Moderado; 9 m; uma hora."}
-      - {nivel: 3, nome: Ânimo, energia: 8, efeito: "Medo, coragem ou paixão num grupo pequeno. Grau mínimo Moderado; 30 m; um dia."}
-      - {nivel: 4, nome: Efeito forte, energia: 10, efeito: "Efeito livre forte, ainda explicável. Grau mínimo Sucesso; à vista; uma semana."}
-      - {nivel: 5, nome: Arrebatar, energia: 12, efeito: "Prodígio: arrebatar uma multidão. Grau mínimo Excepcional. Preço: um teste de Convicção; na falha, dano agravado à cabeça (VIDA × 5) e um dia de Desvantagem em magia."}
+      - {nivel: 1, nome: Sinal, efeito: "Acalmar ou inflamar um ânimo: +5 em Persuasão ou Intimidação. Alcance e duração: toque; minutos."}
+      - {nivel: 2, nome: Inclinação, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Alcance e duração: 9 m; uma hora."}
+      - {nivel: 3, nome: Ânimo, efeito: "Medo, coragem ou paixão num grupo pequeno. Alcance e duração: 30 m; um dia."}
+      - {nivel: 4, nome: Efeito forte, efeito: "Efeito livre forte, ainda explicável. Alcance e duração: à vista; uma semana."}
+      - {nivel: 5, nome: Arrebatar, efeito: "Prodígio: arrebatar uma multidão."}
   - id: fitourgia
     nome: Fitourgia
     tipo: Campo arcano
     descricao: "As plantas. Dom dos Elfos da Floresta (xamãs natos), ao lado da Zourgia."
     bonus_por_nivel: 0
     niveis:
-      - {nivel: 1, nome: Sinal, energia: 4, efeito: "Fazer uma planta florir ou murchar. Grau mínimo Parcial; toque; minutos."}
-      - {nivel: 2, nome: Inclinação, energia: 6, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Grau mínimo Moderado; 9 m; uma hora."}
-      - {nivel: 3, nome: Trilha, energia: 8, efeito: "Abrir ou fechar uma trilha na mata. Grau mínimo Moderado; 30 m; um dia."}
-      - {nivel: 4, nome: Efeito forte, energia: 10, efeito: "Efeito livre forte, ainda explicável. Grau mínimo Sucesso; à vista; uma semana."}
-      - {nivel: 5, nome: A floresta anda, energia: 12, efeito: "Prodígio: a floresta se move ou cresce numa noite. Grau mínimo Excepcional. Preço: um teste de Convicção; na falha, dano agravado à cabeça (VIDA × 5) e um dia de Desvantagem em magia."}
+      - {nivel: 1, nome: Sinal, efeito: "Fazer uma planta florir ou murchar. Alcance e duração: toque; minutos."}
+      - {nivel: 2, nome: Inclinação, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Alcance e duração: 9 m; uma hora."}
+      - {nivel: 3, nome: Trilha, efeito: "Abrir ou fechar uma trilha na mata. Alcance e duração: 30 m; um dia."}
+      - {nivel: 4, nome: Efeito forte, efeito: "Efeito livre forte, ainda explicável. Alcance e duração: à vista; uma semana."}
+      - {nivel: 5, nome: A floresta anda, efeito: "Prodígio: a floresta se move ou cresce numa noite."}
   - id: zourgia
     nome: Zourgia
     tipo: Campo arcano
     descricao: "Os animais. Dom dos Elfos da Floresta (xamãs natos), ao lado da Fitourgia."
     bonus_por_nivel: 0
     niveis:
-      - {nivel: 1, nome: Sinal, energia: 4, efeito: "Ser aceito por um animal. Grau mínimo Parcial; toque; minutos."}
-      - {nivel: 2, nome: Inclinação, energia: 6, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Grau mínimo Moderado; 9 m; uma hora."}
-      - {nivel: 3, nome: Chamado, energia: 8, efeito: "Chamar os animais da região. Grau mínimo Moderado; 30 m; um dia."}
-      - {nivel: 4, nome: Efeito forte, energia: 10, efeito: "Efeito livre forte, ainda explicável. Grau mínimo Sucesso; à vista; uma semana."}
-      - {nivel: 5, nome: Pele de fera, energia: 12, efeito: "Prodígio: tomar a forma ou os olhos de um animal. Grau mínimo Excepcional. Preço: um teste de Convicção; na falha, dano agravado à cabeça (VIDA × 5) e um dia de Desvantagem em magia."}
+      - {nivel: 1, nome: Sinal, efeito: "Ser aceito por um animal. Alcance e duração: toque; minutos."}
+      - {nivel: 2, nome: Inclinação, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Alcance e duração: 9 m; uma hora."}
+      - {nivel: 3, nome: Chamado, efeito: "Chamar os animais da região. Alcance e duração: 30 m; um dia."}
+      - {nivel: 4, nome: Efeito forte, efeito: "Efeito livre forte, ainda explicável. Alcance e duração: à vista; uma semana."}
+      - {nivel: 5, nome: Pele de fera, efeito: "Prodígio: tomar a forma ou os olhos de um animal."}
   - id: meteurgia
     nome: Meteurgia
     tipo: Campo arcano
     descricao: "O tempo e o clima. Dom dos Primeiros Homens (os espíritos dos lugares) e dos Orcs (o Pai e a Mãe), ao lado da Timurgia."
     bonus_por_nivel: 0
     niveis:
-      - {nivel: 1, nome: Sinal, energia: 4, efeito: "Saber o tempo do dia seguinte. Grau mínimo Parcial; toque; minutos."}
-      - {nivel: 2, nome: Inclinação, energia: 6, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Grau mínimo Moderado; 9 m; uma hora."}
-      - {nivel: 3, nome: Névoa, energia: 8, efeito: "Chamar ou dispersar névoa e chuva fina. Grau mínimo Moderado; 30 m; um dia."}
-      - {nivel: 4, nome: Efeito forte, energia: 10, efeito: "Efeito livre forte, ainda explicável. Grau mínimo Sucesso; à vista; uma semana."}
-      - {nivel: 5, nome: Tempestade, energia: 12, efeito: "Prodígio: uma tempestade. Grau mínimo Excepcional. Preço: um teste de Convicção; na falha, dano agravado à cabeça (VIDA × 5) e um dia de Desvantagem em magia."}
+      - {nivel: 1, nome: Sinal, efeito: "Saber o tempo do dia seguinte. Alcance e duração: toque; minutos."}
+      - {nivel: 2, nome: Inclinação, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Alcance e duração: 9 m; uma hora."}
+      - {nivel: 3, nome: Névoa, efeito: "Chamar ou dispersar névoa e chuva fina. Alcance e duração: 30 m; um dia."}
+      - {nivel: 4, nome: Efeito forte, efeito: "Efeito livre forte, ainda explicável. Alcance e duração: à vista; uma semana."}
+      - {nivel: 5, nome: Tempestade, efeito: "Prodígio: uma tempestade."}
   - id: piriurgia
     nome: Piriurgia
     tipo: Campo arcano
     descricao: "O fogo. Popular: piromante. Dom dos Imperiais (o Sol) e dos Draconianos (o vulcão do ninho)."
     bonus_por_nivel: 0
     niveis:
-      - {nivel: 1, nome: Sinal, energia: 4, efeito: "Acender ou abafar uma chama pequena. Grau mínimo Parcial; toque; minutos."}
-      - {nivel: 2, nome: Inclinação, energia: 6, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Grau mínimo Moderado; 9 m; uma hora."}
-      - {nivel: 3, nome: A chama obedece, energia: 8, efeito: "Uma chama obedece: cresce, foge ou não queima. Grau mínimo Moderado; 30 m; um dia."}
-      - {nivel: 4, nome: Efeito forte, energia: 10, efeito: "Efeito livre forte, ainda explicável. Grau mínimo Sucesso; à vista; uma semana."}
-      - {nivel: 5, nome: Incêndio, energia: 12, efeito: "Prodígio: um incêndio, ou atravessar o fogo. Grau mínimo Excepcional. Preço: um teste de Convicção; na falha, dano agravado à cabeça (VIDA × 5) e um dia de Desvantagem em magia."}
+      - {nivel: 1, nome: Sinal, efeito: "Acender ou abafar uma chama pequena. Alcance e duração: toque; minutos."}
+      - {nivel: 2, nome: Inclinação, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Alcance e duração: 9 m; uma hora."}
+      - {nivel: 3, nome: A chama obedece, efeito: "Uma chama obedece: cresce, foge ou não queima. Alcance e duração: 30 m; um dia."}
+      - {nivel: 4, nome: Efeito forte, efeito: "Efeito livre forte, ainda explicável. Alcance e duração: à vista; uma semana."}
+      - {nivel: 5, nome: Incêndio, efeito: "Prodígio: um incêndio, ou atravessar o fogo."}
   - id: necrourgia
     nome: Necrourgia
     tipo: Campo arcano
     descricao: "Os mortos. Popular: necromante. Dom dos Elfos da Costa (os ancestrais donos da terra), dos Kraak (os funerais) e dos caudatos imperiais (os akuryo)."
     bonus_por_nivel: 0
     niveis:
-      - {nivel: 1, nome: Sinal, energia: 4, efeito: "Sentir a morte num lugar. Grau mínimo Parcial; toque; minutos."}
-      - {nivel: 2, nome: Inclinação, energia: 6, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Grau mínimo Moderado; 9 m; uma hora."}
-      - {nivel: 3, nome: Voz dos mortos, energia: 8, efeito: "Falar com um morto recente. Grau mínimo Moderado; 30 m; um dia."}
-      - {nivel: 4, nome: Efeito forte, energia: 10, efeito: "Efeito livre forte, ainda explicável. Grau mínimo Sucesso; à vista; uma semana."}
-      - {nivel: 5, nome: Levantar, energia: 12, efeito: "Prodígio: levantar um morto por uma noite. Grau mínimo Excepcional. Preço: um teste de Convicção; na falha, dano agravado à cabeça (VIDA × 5) e um dia de Desvantagem em magia."}
+      - {nivel: 1, nome: Sinal, efeito: "Sentir a morte num lugar. Alcance e duração: toque; minutos."}
+      - {nivel: 2, nome: Inclinação, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Alcance e duração: 9 m; uma hora."}
+      - {nivel: 3, nome: Voz dos mortos, efeito: "Falar com um morto recente. Alcance e duração: 30 m; um dia."}
+      - {nivel: 4, nome: Efeito forte, efeito: "Efeito livre forte, ainda explicável. Alcance e duração: à vista; uma semana."}
+      - {nivel: 5, nome: Levantar, efeito: "Prodígio: levantar um morto por uma noite."}
   - id: simpatia
     nome: Simpatia
     tipo: Campo arcano (só estudo)
     descricao: "Energia e movimento por vínculos. Só se aprende pelo estudo e lança sempre com Arcanismo. O arcanista mantém dois vínculos na mente (o alar) e passa calor ou movimento de uma fonte para um alvo parecido com ela; vínculos fracos (materiais diferentes, distância) perdem energia no caminho. Sem fonte (fogo, vela, corpo), a energia sai do próprio arcanista: o custo em Energia dobra e, na Falha Catastrófica, ele sofre dano de frio (VIDA × 5)."
-    pericia: arcanismo
+    caminhos: [estudo]
     bonus_por_nivel: 0
     niveis:
-      - {nivel: 1, nome: Vínculo simples, energia: 4, efeito: "Ligar duas moedas: empurrar uma empurra a outra. Grau mínimo Parcial; toque; minutos."}
-      - {nivel: 2, nome: Inclinação, energia: 6, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Grau mínimo Moderado; 9 m; uma hora."}
-      - {nivel: 3, nome: Transferência, energia: 8, efeito: "Tirar o calor de uma fogueira para aquecer ou derreter um metal; frear uma queda. Grau mínimo Moderado; 30 m; um dia."}
-      - {nivel: 4, nome: Efeito forte, energia: 10, efeito: "Efeito livre forte, ainda explicável. Grau mínimo Sucesso; à vista; uma semana."}
-      - {nivel: 5, nome: Vínculo de corpo, energia: 12, efeito: "Prodígio: vínculo com o corpo de alguém por sangue ou cabelo. Grau mínimo Excepcional. Preço: um teste de Convicção; na falha, dano agravado à cabeça (VIDA × 5) e um dia de Desvantagem em magia."}
+      - {nivel: 1, nome: Vínculo simples, efeito: "Ligar duas moedas: empurrar uma empurra a outra. Alcance e duração: toque; minutos."}
+      - {nivel: 2, nome: Inclinação, efeito: "Efeito livre: Vantagem ou Desvantagem num teste. Alcance e duração: 9 m; uma hora."}
+      - {nivel: 3, nome: Transferência, efeito: "Tirar o calor de uma fogueira para aquecer ou derreter um metal; frear uma queda. Alcance e duração: 30 m; um dia."}
+      - {nivel: 4, nome: Efeito forte, efeito: "Efeito livre forte, ainda explicável. Alcance e duração: à vista; uma semana."}
+      - {nivel: 5, nome: Vínculo de corpo, efeito: "Prodígio: vínculo com o corpo de alguém por sangue ou cabelo."}
   - id: siglistica
     nome: Siglística
     tipo: Campo arcano (só estudo)
     descricao: "A Simpatia gravada em runas. Só se aprende pelo estudo e lança sempre com Arcanismo. A runa leva horas ou dias para ser feita, e o efeito dura enquanto ela existir."
-    pericia: arcanismo
+    caminhos: [estudo]
     bonus_por_nivel: 0
     niveis:
-      - {nivel: 1, nome: Runa simples, energia: 4, efeito: "Uma runa que mantém algo morno ou fechado. Grau mínimo Parcial."}
-      - {nivel: 2, nome: Inclinação, energia: 6, efeito: "Efeito livre: uma runa que dá Vantagem ou Desvantagem num teste. Grau mínimo Moderado."}
-      - {nivel: 3, nome: Runa de ofício, energia: 8, efeito: "Lâmpada, tranca ou armadilha rúnica. Grau mínimo Moderado."}
-      - {nivel: 4, nome: Efeito forte, energia: 10, efeito: "Efeito livre forte, ainda explicável. Grau mínimo Sucesso."}
-      - {nivel: 5, nome: Artefato, energia: 12, efeito: "Prodígio: um artefato que funciona sozinho por anos. Grau mínimo Excepcional. Preço: um teste de Convicção; na falha, dano agravado à cabeça (VIDA × 5) e um dia de Desvantagem em magia."}
+      - {nivel: 1, nome: Runa simples, efeito: "Uma runa que mantém algo morno ou fechado."}
+      - {nivel: 2, nome: Inclinação, efeito: "Efeito livre: uma runa que dá Vantagem ou Desvantagem num teste."}
+      - {nivel: 3, nome: Runa de ofício, efeito: "Lâmpada, tranca ou armadilha rúnica."}
+      - {nivel: 4, nome: Efeito forte, efeito: "Efeito livre forte, ainda explicável."}
+      - {nivel: 5, nome: Artefato, efeito: "Prodígio: um artefato que funciona sozinho por anos."}
 
 moedas:
   nome: Koronan
