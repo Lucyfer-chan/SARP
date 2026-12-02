@@ -71,6 +71,8 @@ export interface AlvoRolagem {
   minimo?: string
   /** teste a mais depois deste (ex.: o preço do prodígio); `falha` é o lembrete se der falha */
   extra?: { nome: string; nivel: number; falha: string }
+  /** o que acontece se der falha (ex.: frenesi de fome) */
+  seFalhar?: string
 }
 
 /** O grau alcançado chega ao mínimo? */

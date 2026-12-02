@@ -131,8 +131,15 @@ Regras do Core 1.7 (Manual do Jogador beta 1.7):
   - **Teto por fórmula:** `regras_poderes.nivel_maximo` é um número ou uma fórmula que enxerga as perícias pelo id (ex.: `"arred_baixo(conviccao / 10)"`). O app avisa quando a ficha passa dele.
   - **Regras por nível:** `regras_poderes.niveis` é uma lista (posição 1 = nível 1) com `energia`, `grau_minimo` e `teste_extra: {pericia, falha}` que vale para todo poder; o que o nível do próprio poder disser vence. Ao lançar, o app mostra se a rolagem chegou ao grau mínimo e oferece o teste extra, com o lembrete `falha` em caso de falha. Em `falha`, `{fórmula}` vira o valor (ex.: `"{VIDA * 5}"`).
 - **`contadores`** (Fome, Vontade, Virtude, Mácula…): `min`, `max` e `inicial` são número ou fórmula; `estados` nomeiam faixas de valor. Na ficha, `estado.contadores` guarda a diferença em relação ao inicial.
+  - Um estado pode ser só o nome (`3: Faminto`) ou `{nome, efeito, nivel_maximo_poderes}`. O efeito aparece ao lado do contador. Com `nivel_maximo_poderes`, os botões dos níveis acima ficam bloqueados enquanto o contador estiver nesse estado.
+  - `de: [espécies ou subespécies]`: o contador só existe para essas origens. Fora delas, ele não aparece na ficha nem na mesa e vale 0 nas fórmulas.
 - **Traços compráveis** (Qualidades e Defeitos): um traço com `custo` (número ou `[min, max]`, negativo para Defeito) pode ser comprado na criação, com `de` e `exceto` para limitar por origem. `regras_tracos` dá os `pontos`, o `maximo_negativos` e o nome. Na ficha, ficam em `tracos_comprados`.
-- **`rotulos`** renomeia as camadas de origem na tela (o Cybervamp chama espécie de Clã, cultura de Coalizão e posição de Classe).
+  - `regras_tracos.grupos: [{id, nome, categorias, pontos, maximo_negativos}]`: traços dessas categorias gastam de um total próprio (no Cybervamp, os Antecedentes têm 15 pontos), separado do geral.
+  - `pontos_tracos: N` numa camada de origem (espécie, subespécie, cultura, posição, traço) soma N pontos ao total geral.
+- **`rotulos`** renomeia as camadas de origem na tela (o Cybervamp chama espécie de Clã, cultura de Coalizão e posição de Classe). `rotulos.subespecie` renomeia a subespécie.
+- **Quem pode ter poderes:** `regras_poderes.origens: [espécies ou subespécies]` diz quem pode ter qualquer poder; `poder.origens` acrescenta origens só para aquele poder (ex.: o carniçal com Potência). Fora disso, o poder aparece com aviso e some da lista para escolher. Isso é diferente de `de` + `exclusivo`, que continua valendo para "poder do clã".
+- **`testes`** do pacote (ex.: Teste contra a Besta): `{id, nome, descricao, de, nivel, falha_se, texto_falha}`. O `nivel` é uma fórmula. O app mostra um botão na aba Combate e no cartão da mesa e rola na Tabela de Acerto. Na falha, mostra o `texto_falha` (com `{fórmula}` trocada pelo valor); com `falha_se`, só quando essa fórmula der verdadeiro.
+- **Comparações nas fórmulas:** `>=`, `<=`, `>`, `<`, `==` e `!=` dão 1 (verdadeiro) ou 0 (falso), por exemplo `FOME >= 4`.
 - **Desgaste de armadura:** cada golpe absorvido gasta a resistência da peça (`estado.desgaste`); o app tem o botão Consertar.
 
 ## Ferramenta
@@ -151,7 +158,7 @@ O `validar` confere:
 - se traços, línguas, perícias e escolhas citados existem;
 - se as fórmulas só usam siglas e papéis que existem;
 - se os papéis apontam para atributos que existem;
-- se poderes e contadores citam perícias, contadores, caminhos, graus e fórmulas válidos, se `substitui` e `exige_traco` citam traços que existem, e se `poderes_caminho` cita caminhos e poderes que existem;
+- se poderes, contadores e testes citam perícias, contadores, caminhos, graus, origens e fórmulas válidos, se os estados dos contadores têm nome, se uma categoria de traço não está em dois grupos, se `substitui` e `exige_traco` citam traços que existem, e se `poderes_caminho` cita caminhos e poderes que existem;
 - se o dado de localização cobre todos os membros;
 - se os itens usam tipos de dano e membros que existem.
 

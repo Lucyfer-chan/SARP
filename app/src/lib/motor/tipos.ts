@@ -79,7 +79,10 @@ export interface Concessao {
   pontos_pericia?: PontosPericia
   /** poderes que esta camada libera por caminho restrito (ex.: {dom: [zourgia, fitourgia]}; "*" = qualquer) */
   poderes_caminho?: Record<string, string[]>
+  /** pontos a mais para comprar traços (soma ao total geral de regras_tracos) */
+  pontos_tracos?: number
 }
+export interface GrupoTracos { id: string; nome: string; categorias: string[]; pontos: number; maximo_negativos?: number }
 export interface PontosPericia { pontos: number; pericias: string[]; livres?: number }
 
 export interface Traco extends Concessao {
@@ -160,6 +163,8 @@ export interface Poder {
   caminhos?: string[]          // caminhos aceitos (ids de regras_poderes.caminhos); vazio = todos
   bonus_por_nivel?: number     // bônus na perícia ligada por nível (padrão 5)
   fadiga_mult?: number         // multiplica a Fadiga de quem tem o poder (ex.: 0.5)
+  /** origens que também podem ter este poder, além das de regras_poderes.origens (ex.: carniçal) */
+  origens?: string[]
   niveis: NivelPoder[]
 }
 export interface PoderNaFicha { nivel: number; caminho?: string }
@@ -173,8 +178,23 @@ export function poderDaFicha(v: number | PoderNaFicha | undefined): PoderNaFicha
 export interface Contador {
   id: string; nome: string; descricao?: string
   min?: number | string; max?: number | string; inicial?: number | string
-  /** nomes dos estados por valor (ex.: {0: Saciado, 5: Voraz}) */
-  estados?: Record<string, string>
+  /** estados por valor: o nome (ex.: {0: Saciado, 5: Voraz}) ou {nome, efeito, nivel_maximo_poderes} */
+  estados?: Record<string, string | EstadoContador>
+  /** só existe para estas origens (ids de espécie ou subespécie); fora delas some e vale 0 nas fórmulas */
+  de?: string[]
+}
+export interface EstadoContador {
+  nome: string
+  efeito?: string                  // o que o estado faz (aparece ao lado do contador)
+  nivel_maximo_poderes?: number    // neste estado, poderes só até este nível
+}
+/** Teste definido pelo pacote (ex.: Teste contra a Besta). */
+export interface TestePacote {
+  id: string; nome: string; descricao?: string
+  de?: string[]                    // só para estas origens (espécie ou subespécie)
+  nivel: string | number           // fórmula do nível do teste
+  falha_se?: string                // na falha, o texto_falha só aparece se esta fórmula der verdadeiro (≠ 0)
+  texto_falha?: string             // aceita {fórmula}
 }
 
 /** Uma fonte de cor (metal, composto ou mineral) da dieta que colore as escamas. */
@@ -241,7 +261,9 @@ export interface Sistema {
     nivel_maximo?: number | string // teto por fórmula; pode usar perícias pelo id (ex.: "arred_baixo(conviccao / 10)")
     caminhos?: CaminhoPoder[]
     niveis?: RegraNivelPoder[]     // [nível 1, nível 2, …]: Energia, grau mínimo, teste extra
+    origens?: string[]             // quem pode ter poderes (espécie ou subespécie); vazio = todos
   }
+  testes?: TestePacote[]
   contadores?: Contador[]
   /** como o cenário chama as camadas de origem (ex.: especie: Clã) */
   rotulos?: Record<string, string>
@@ -260,7 +282,11 @@ export interface Sistema {
   /** coice: arma de mecanismo com MP abaixo do mp_minimo ataca com Desvantagem */
   mp?: { coice?: boolean }
   /** traços que o jogador compra com pontos (Qualidades, Defeitos…) */
-  regras_tracos?: { pontos?: number; maximo_negativos?: number; nome?: string }
+  regras_tracos?: {
+    pontos?: number; maximo_negativos?: number; nome?: string
+    /** categorias de traços com total próprio (ex.: Antecedentes, 15 pontos) */
+    grupos?: GrupoTracos[]
+  }
   [chave: string]: unknown
 }
 

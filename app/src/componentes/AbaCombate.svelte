@@ -201,16 +201,31 @@
   </div>
 </section>
 
+{#if calc.testes.length}
+<section>
+  <h2>Testes</h2>
+  <div class="acoes">
+    {#each calc.testes as t (t.teste.id)}
+      <button onclick={() => rolar({ nome: t.teste.nome, nivel: t.nivel, seFalhar: t.textoFalha, aviso: t.teste.descricao })} title={t.teste.descricao}>
+        {t.teste.nome} <span class="mudo">nível {t.nivel}</span></button>
+    {/each}
+  </div>
+</section>
+{/if}
+
 {#if calc.poderes.length}
 <section>
   <h2>{nomePoderes}</h2>
+  {#if calc.limitePoderes}<p class="pequeno erro">{calc.limitePoderes.motivo}: só até o nível {calc.limitePoderes.nivel}.</p>{/if}
   {#each calc.poderes as p (p.poder.id)}
     <div class="poder">
       <p><strong>{p.poder.nome}</strong> <span class="mudo pequeno">nível {p.nivel}{p.caminho ? ` · ${p.caminho.nome}` : ''}{p.pericia ? ` · ${pericia(p.pericia)?.nome ?? ''}` : ''}</span>
         {#if p.aviso}<span class="erro pequeno"> · {p.aviso}</span>{/if}</p>
       <div class="acoes">
         {#each p.niveis as n (n.nivel)}
-          <button disabled={(n.energia ?? 0) > calc.energia.restante} onclick={() => usarPoder(p, n)} title={[n.efeito, n.grau_minimo && `Exige ${nomeGrau(sistema, n.grau_minimo)}`].filter(Boolean).join(' · ')}>
+          {@const bloqueado = !!calc.limitePoderes && n.nivel > calc.limitePoderes.nivel}
+          <button disabled={(n.energia ?? 0) > calc.energia.restante || bloqueado} onclick={() => usarPoder(p, n)}
+            title={[bloqueado && `Bloqueado: ${calc.limitePoderes?.motivo}`, n.efeito, n.grau_minimo && `Exige ${nomeGrau(sistema, n.grau_minimo)}`].filter(Boolean).join(' · ')}>
             {n.nivel}. {n.nome} <span class="mudo">−{n.energia ?? 0}</span>
           </button>
         {/each}
@@ -227,7 +242,7 @@
     {#each calc.contadores as c (c.contador.id)}
       <div class="membro">
         <div class="linha1"><strong>{c.contador.nome}</strong><span><strong>{c.atual}</strong>{Number.isFinite(c.max) ? ` / ${c.max}` : ''}</span></div>
-        {#if c.estado}<p class="pequeno">{c.estado}</p>{/if}
+        {#if c.estado}<p class="pequeno"><strong>{c.estado}</strong>{c.efeito ? `: ${c.efeito}` : ''}</p>{/if}
         <div class="botoes">
           <button onclick={() => mudarContador(c.contador.id, -1)} disabled={c.atual <= c.min} aria-label="Diminuir {c.contador.nome}">−1</button>
           <button onclick={() => mudarContador(c.contador.id, 1)} disabled={c.atual >= c.max} aria-label="Aumentar {c.contador.nome}">+1</button>

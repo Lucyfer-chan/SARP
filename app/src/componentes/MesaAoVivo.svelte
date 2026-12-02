@@ -4,7 +4,7 @@
   // Atualiza a cada 3 segundos.
   import { onDestroy, onMount } from 'svelte'
   import { estado, type Combate, type DeltaEstado, type FichaDaMesa, type Pessoa, type Rolagem } from '../lib/estado.svelte'
-  import { nomeGrau, rolar as rolarD20 } from '../lib/motor/acerto'
+  import { nomeGrau, rolar as rolarD20, type AlvoRolagem } from '../lib/motor/acerto'
   import { calcular, gastaParaIniciarCombate } from '../lib/motor/ficha'
   import { gerarNpc, modelosNpc, nomesEmGrupo, NIVEIS_NPC } from '../lib/motor/npc'
   import { lerFicha } from '../lib/oficina'
@@ -68,13 +68,13 @@
   const daVez = $derived(combate?.ordem[combate.vez]?.chave)
 
   // ---- rolagens feitas pelo mestre no painel ----
-  let alvo = $state<{ nome: string; nivel: number; modo?: 'normal' | 'vantagem' | 'desvantagem' } | null>(null)
+  let alvo = $state<AlvoRolagem | null>(null)
   let alvoPersonagem = ''
   let sistemaRolagem = $state<Sistema | null>(null)
-  function rolarPor(s: Sistema, personagem: string, teste: string, nivel: number) {
+  function rolarPor(s: Sistema, personagem: string, teste: string, nivel: number, extra?: Partial<AlvoRolagem>) {
     sistemaRolagem = s
     alvoPersonagem = personagem
-    alvo = { nome: `${personagem}: ${teste}`, nivel }
+    alvo = { ...extra, nome: `${personagem}: ${teste}`, nivel }
   }
   function publicar(r: { dados: number[]; escolhido: number; grau: string }, info: { modo: string; secreta: boolean; grauNome: string }) {
     if (!alvo) return
@@ -292,7 +292,7 @@
           {#if s && c}
             {@const local = npc ? localDe(f) : undefined}
             <CartaoFicha {f} {s} {c} {npc} vez={daVez === chave} dono={pessoa(f.dono)}
-              rolar={(teste, nivel) => rolarPor(s, f.dados.ficha.nome, teste, nivel)}
+              rolar={(teste, nivel, extra) => rolarPor(s, f.dados.ficha.nome, teste, nivel, extra)}
               mudarEstado={(d) => mudarEstado(f, d)}
               editar={local ? () => irPara(`#/ficha/${local.id}/atributos`) : undefined}
               duplicar={npc ? () => duplicar(f) : undefined} />

@@ -62,6 +62,7 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
       if (!caminhosIds.has(cam)) erros.push(`${nome}: poderes_caminho cita o caminho '${cam}', que não existe`)
       for (const p of ps) if (p !== '*' && !poderesIds.has(p)) erros.push(`${nome}: poderes_caminho cita o poder '${p}', que não existe`)
     }
+    if (c.pontos_tracos !== undefined && typeof c.pontos_tracos !== 'number') erros.push(`${nome}: pontos_tracos precisa ser um número`)
     const cult = (c as { cultura?: string }).cultura
     if (cult && !(s.culturas ?? []).some((x) => x.id === cult)) erros.push(`${nome}: cultura de origem '${cult}' não existe`)
     for (const e of c.escolhas ?? []) {
@@ -162,6 +163,45 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     if (!pd.niveis?.length) erros.push(`Poder ${pd.id}: sem níveis`)
     for (const n of pd.niveis ?? []) for (const k of Object.keys(n.contadores ?? {}))
       if (!contadores.has(k)) erros.push(`Poder ${pd.id}, nível ${n.nivel}: contador '${k}' não existe`)
+  }
+
+  // Origens citadas por contadores, poderes e testes (espécie ou subespécie)
+  const origensIds = new Set((s.especies ?? []).flatMap((e) => [e.id, ...(e.subespecies ?? []).map((x) => x.id)]))
+  const conferirOrigens = (onde: string, lista?: string[]) => {
+    for (const o of lista ?? []) if (!origensIds.has(o)) erros.push(`${onde}: origem '${o}' não existe (espécie ou subespécie)`)
+  }
+  conferirOrigens('Regras dos poderes', s.regras_poderes?.origens)
+  for (const pd of s.poderes ?? []) conferirOrigens(`Poder ${pd.id}`, pd.origens)
+  for (const c of s.contadores ?? []) {
+    conferirOrigens(`Contador ${c.id}`, c.de)
+    for (const [k, v] of Object.entries(c.estados ?? {})) {
+      if (Number.isNaN(Number(k))) erros.push(`Contador ${c.id}: estado '${k}' não é um número`)
+      if (typeof v !== 'string' && !v?.nome) erros.push(`Contador ${c.id}, estado ${k}: falta o nome`)
+    }
+  }
+  // Testes do pacote: fórmulas enxergam atributos, contadores, derivados e perícias
+  const testeTestes: Record<string, number> = { ...testePoder }
+  for (const d of s.derivados ?? []) testeTestes[d.id] = 10
+  const vistosTestes = new Set<string>()
+  for (const t of s.testes ?? []) {
+    if (vistosTestes.has(t.id)) erros.push(`Teste ${t.id}: repetido`)
+    vistosTestes.add(t.id)
+    conferirOrigens(`Teste ${t.id}`, t.de)
+    for (const [campo, f] of [['nivel', t.nivel], ['falha_se', t.falha_se]] as const)
+      if (typeof f === 'string') try { avaliar(f, testeTestes) } catch (e) { erros.push(`Teste ${t.id}, ${campo}: ${(e as Error).message}`) }
+    for (const m of (t.texto_falha ?? '').matchAll(/\{([^{}]+)\}/g))
+      try { avaliar(m[1], testeTestes) } catch (e) { erros.push(`Teste ${t.id}, texto_falha: ${(e as Error).message}`) }
+  }
+  // Grupos de traços com total próprio
+  const categorias = new Set((s.tracos ?? []).map((t) => t.categoria).filter(Boolean))
+  const catEmGrupo = new Map<string, string>()
+  for (const g of s.regras_tracos?.grupos ?? []) {
+    for (const c of g.categorias ?? []) {
+      if (!categorias.has(c)) avisos.push(`Grupo de traços ${g.id}: nenhum traço tem a categoria '${c}'`)
+      if (catEmGrupo.has(c)) erros.push(`Grupo de traços ${g.id}: a categoria '${c}' já está no grupo ${catEmGrupo.get(c)}`)
+      catEmGrupo.set(c, g.id)
+    }
+    if (typeof g.pontos !== 'number') erros.push(`Grupo de traços ${g.id}: falta 'pontos'`)
   }
 
   const tiposDano = new Set(s.tipos_dano.map((t) => t.id))
