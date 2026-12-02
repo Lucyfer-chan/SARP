@@ -1,7 +1,7 @@
 // Testes do servidor: node --test   (ou npm test)
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
-import { abrirBanco, criarServidor } from './servidor.js'
+import { abrirBanco, criarServidor, ipDoCliente } from './servidor.js'
 
 let srv, base
 before(async () => {
@@ -206,4 +206,12 @@ test('diário da mesa: notas abertas, privadas do mestre, quem pode mudar', asyn
   assert.equal((await chamar('DELETE', `${url}/${aberta.id}`, null, k)).status, 403)
   assert.equal((await chamar('DELETE', `${url}/${aberta.id}`, null, j)).status, 200)
   assert.equal((await chamar('GET', url, null, j)).corpo.notas.length, 0)
+})
+
+test('IP do cliente: pelo túnel vale o CF-Connecting-IP; de fora, não', () => {
+  const req = (remoto, cf) => ({ socket: { remoteAddress: remoto }, headers: cf ? { 'cf-connecting-ip': cf } : {} })
+  assert.equal(ipDoCliente(req('127.0.0.1', '203.0.113.9')), '203.0.113.9')
+  assert.equal(ipDoCliente(req('::1', '2001:db8::1')), '2001:db8::1')
+  assert.equal(ipDoCliente(req('192.168.0.20', '203.0.113.9')), '192.168.0.20')   // da rede: ignora
+  assert.equal(ipDoCliente(req('127.0.0.1')), '127.0.0.1')
 })
