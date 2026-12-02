@@ -284,6 +284,8 @@ SARP rodando.
 
 Abra o endereço "na rede de casa" no celular (ele precisa estar no mesmo Wi-Fi). Em **Entrar para sincronizar**, no rodapé da lista, crie a conta no primeiro aparelho e entre com ela nos outros.
 
+**Atualizar e ligar de uma vez:** `ferramentas/atualizar-servidor.sh` desliga o servidor, faz backup do banco (em `servidor/backups`, os 10 mais novos), baixa o `main` do GitHub, recompila o app se ele mudou e liga de novo. Com `--fundo`, liga em segundo plano (log em `servidor/servidor.log`); `--parar` só desliga; `--ligar` liga sem atualizar. Numa pasta que ainda não é cópia do git, ele guarda tudo num `.tar.gz` ao lado e a transforma em cópia. `config.json` e o banco nunca são tocados. Precisa do git com acesso ao repositório privado (o jeito mais fácil: `gh auth login` e `gh auth setup-git`).
+
 A configuração fica num arquivo `servidor/config.json`, que é opcional. Copie o `config.exemplo.json` e ajuste. As variáveis de ambiente, se definidas, têm prioridade.
 
 | Configuração | Padrão | Para que serve |
