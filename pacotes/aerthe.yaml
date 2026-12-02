@@ -2,19 +2,19 @@
 # Aerthe — cenário medieval de baixa-média fantasia para o SARP
 # Só o que difere do Core está aqui.
 #
-# Fonte: Aerthe/claude/Espécie, Cultura e Posição.md (estrutura decidida,
-# números "a calibrar") e Decisões Canônicas.md. Talentos adaptados do
-# apêndice de "Espécies Jogáveis de Aerthe (SARP)".
+# Fonte: o doc "Aerthe — Base do módulo de fantasia" (30/11/2026) e a
+# planilha "Aerthe — Catálogo de Equipamento".
 #
-# Três camadas:
-#   espécie  = o corpo (biologia)      → 6 pontos de atributo
-#   cultura  = a criação               → 4 pontos de atributo (+2 e +2)
-#   posição  = o lugar na sociedade    → recursos, uma perícia, contatos
+# Quatro camadas de origem:
+#   espécie     = o corpo: bônus de atributo base e traits do corpo
+#   subespécie  = bônus de atributo complementar e um trait (espécie + subespécie = 10)
+#   cultura     = a criação: 20 pontos de perícia, traits, línguas, proficiências
+#   antecedente = o lugar na sociedade: 10 pontos de perícia, um trait, recursos
 # =====================================================================
 pacote:
   id: aerthe
   nome: Aerthe
-  versao: 0.2.0
+  versao: 0.3.0
   tipo: cenario
   herda: sarp-core
   modulos: [modulo-magia]
@@ -35,56 +35,77 @@ atributos:
   - {id: empatia,       sigla: EMP, nome: Empatia,       grupo: social}
   - {id: sociabilidade, sigla: SOC, nome: Sociabilidade, grupo: social}
 
-papeis: {agilidade: AGI, folego: CON, vida: CON, forca: FOR, aprendizado: INT, social: SOC}
+# A Constituição cumpre dois papéis: VIDA (Saúde) e FÔLEGO (metade da recuperação de Energia).
+papeis: {agilidade: AGI, vida: CON, folego: CON, forca: FOR, aprendizado: INT, social: SOC}
 
-# PROFICIÊNCIAS (Manual 1.7). Todo personagem tem armadura leve e as armas
-# simples (adagas, porretes, fundas): estas não exigem nada. Armas marciais
-# exigem a proficiência do grupo; sem ela, o ataque tem Desvantagem.
-# Quem dá cada uma: os treinamentos de cultura e as posições (a calibrar).
+# PROFICIÊNCIAS (Manual 1.7). Todo personagem sabe vestir armadura leve. As
+# armas e itens marcados no catálogo exigem a proficiência do seu grupo; sem
+# ela, o ataque (ou o teste) tem Desvantagem. Vêm da cultura, do antecedente
+# ou do treino (na ficha).
 proficiencias_iniciais: [armadura_leve]
 proficiencias:
-  - {id: espadas,           nome: Espadas}
-  - {id: machados_martelos, nome: Machados e martelos}
-  - {id: lancas,            nome: Lanças}
-  - {id: arcos,             nome: Arcos}
-  - {id: bestas,            nome: Bestas}
+  - {id: laminas,                nome: Lâminas}
+  - {id: machados,               nome: Machados}
+  - {id: martelos,               nome: Martelos de guerra e malhos}
+  - {id: hastes,                 nome: Armas de haste}
+  - {id: arcos,                  nome: Arcos}
+  - {id: bestas,                 nome: Bestas}
+  - {id: projeteis,              nome: Zarabatana e propulsor}
+  - {id: armas_de_fogo,          nome: Armas de fogo}
+  - {id: gazuas,                 nome: Gazuas}
+  - {id: kit_disfarce,           nome: Kit de disfarce}
+  - {id: ferramentas_de_oficio,  nome: Ferramentas de ofício}
+  - {id: instrumento_musical,    nome: Instrumento musical}
+  - {id: instrumentos_navegacao, nome: Bússola e astrolábio}
+  - {id: venenos,                nome: Venenos}
 
 # Todo atributo começa com 1 ponto, para que nenhum fique em 0.
 # Total de um atributo = 1 + base + bônus + espécie.
 atributo_valor_inicial: 1
 
+# 30 perícias, ligadas a um ou dois atributos (teto = maior atributo × 5).
+# Arcanismo e Percepção Arcana vêm do Módulo Magia. Conhecimento e Ofícios
+# têm especializações (até 3, pagas com os mesmos pontos):
+#   Conhecimento: História, Religião, Natureza, Geografia, Genealogia e heráldica, Leis, Registros
+#   Ofícios: Agricultura, Mineração, Ferraria, Cantaria, Carpintaria, Cervejaria, Tecelagem, Cerâmica, Alquimia
 pericias:
-  - {id: acrobacia,          nome: Acrobacia,           grupo: fisica}
-  - {id: atletismo,          nome: Atletismo,           grupo: fisica}
-  - {id: camuflagem,         nome: Camuflagem,          grupo: fisica}
-  - {id: conducao,           nome: Condução,            grupo: fisica}
-  - {id: prestidigitacao,    nome: Prestidigitação,     grupo: fisica}
-  - {id: arrombamento,       nome: Arrombamento,        grupo: tecnica}
-  - {id: medicina,           nome: Medicina,            grupo: tecnica}
-  - {id: oficios,            nome: Ofícios,             grupo: tecnica}
-  - {id: primeiros_socorros, nome: Primeiros Socorros,  grupo: tecnica}
-  - {id: tecnologia,         nome: Tecnologia,          grupo: tecnica}
-  - {id: adestramento,       nome: Adestramento,        grupo: natureza}
-  - {id: caca,               nome: Caça,                grupo: natureza}
-  - {id: orientacao_espacial, nome: Orientação Espacial, grupo: natureza}
-  - {id: percepcao_natural,  nome: Percepção Natural,   grupo: natureza}
-  - {id: sobrevivencia,      nome: Sobrevivência,       grupo: natureza}
-  - {id: atuacao,            nome: Atuação,             grupo: social}
-  - {id: conviccao,          nome: Convicção,           grupo: social}
-  - {id: intimidacao,        nome: Intimidação,         grupo: social}
-  - {id: malandragem,        nome: Malandragem,         grupo: social}
-  - {id: persuasao,          nome: Persuasão,           grupo: social}
-  - {id: politica,           nome: Política,            grupo: social}
-  - {id: historia,           nome: História,            grupo: saber}
-  - {id: investigacao,       nome: Investigação,        grupo: saber}
+  - {id: acrobacia,        nome: Acrobacia,        grupo: fisica, atributos: [AGI]}
+  - {id: arrombamento,     nome: Arrombamento,     grupo: fisica, atributos: [AGI]}
+  - {id: atletismo,        nome: Atletismo,        grupo: fisica, atributos: [FOR, CON]}
+  - {id: combate,          grupo: fisica, atributos: [FOR, AGI]}
+  - {id: esquiva,          grupo: fisica, atributos: [AGI]}
+  - {id: furtividade,      grupo: fisica, atributos: [AGI]}
+  - {id: iniciativa,       grupo: fisica, atributos: [AGI, SAB]}
+  - {id: mira,             grupo: fisica, atributos: [AGI]}
+  - {id: montaria,         nome: Montaria,         grupo: fisica, atributos: [AGI, EMP]}
+  - {id: prestidigitacao,  nome: Prestidigitação,  grupo: fisica, atributos: [AGI]}
+  - {id: arcanismo,        grupo: mental, atributos: [INT, VON]}
+  - {id: caca,             nome: Caça,             grupo: mental, atributos: [SAB, AGI]}
+  - {id: conhecimento,     nome: Conhecimento,     grupo: mental, atributos: [INT]}
+  - {id: engenharia,       nome: Engenharia,       grupo: mental, atributos: [INT]}
+  - {id: investigacao,     nome: Investigação,     grupo: mental, atributos: [INT, SAB]}
+  - {id: medicina,         nome: Medicina,         grupo: mental, atributos: [INT, SAB]}
+  - {id: navegacao,        nome: Navegação,        grupo: mental, atributos: [INT, SAB]}
+  - {id: oficios,          nome: Ofícios,          grupo: mental, atributos: [INT, AGI]}
+  - {id: percepcao,        nome: Percepção,        grupo: mental, atributos: [SAB]}
+  - {id: percepcao_arcana, grupo: mental, atributos: [SAB, VON]}
+  - {id: sobrevivencia,    nome: Sobrevivência,    grupo: mental, atributos: [SAB, CON]}
+  - {id: adestramento,     nome: Adestramento,     grupo: social, atributos: [EMP, VON]}
+  - {id: atuacao,          nome: Atuação,          grupo: social, atributos: [CAR]}
+  - {id: comercio,         nome: Comércio,         grupo: social, atributos: [SOC, INT]}
+  - {id: conviccao,        nome: Convicção,        grupo: social, atributos: [VON, CON]}
+  - {id: intimidacao,      nome: Intimidação,      grupo: social, atributos: [CAR, FOR]}
+  - {id: intuicao,         nome: Intuição,         grupo: social, atributos: [EMP]}
+  - {id: malandragem,      nome: Malandragem,      grupo: social, atributos: [CAR, SOC]}
+  - {id: persuasao,        nome: Persuasão,        grupo: social, atributos: [CAR, SOC]}
+  - {id: politica,         nome: Política,         grupo: social, atributos: [SOC, INT]}
 
 derivados:
   - {id: regen_agravado_dia, nome: Saúde base recuperada/dia com tratamento, formula: "VIDA * 10"}
   - {id: dias_por_aliado,    nome: Dias para fazer um aliado, formula: "50 / SOCIAL"}
 
 criacao:
-  pontos_especie: 6
-  pontos_cultura: 4
+  pontos_especie: 10       # espécie + subespécie (6 + 4; orcs 4 + 6)
   atributos:
     maximo_na_criacao: 25
     metodos:
@@ -96,12 +117,18 @@ criacao:
     maximo_na_criacao: 25
 
 esquema_itens:
+  comum: [nome, peso_kg, raridade, descricao, preco, categoria, origem, proficiencia]
+  arma: [mod_dano, tipo_dano, tipo_dano_alternativo, alcance_m, alcance_efetivo_m, alcance_maximo_m, energia, cartucho, disparos_por_turno, energia_recarga, pericia, categoria, proficiencia, ignora_mp, maos, municao, especial]
+  armadura: [classe, mobilidade, durabilidade, membros, resistencia, proficiencia, inclui]
   condicoes_uso: [proficiencia, afinamento]
 
+# Como o app chama as camadas de origem.
+rotulos: {posicao: Antecedente}
+
 # Personagem entre culturas: recebe o pacote completo da cultura de adoção
-# e, da cultura de origem, a língua base e um traço ou perícia (+5).
+# e, da cultura de origem, guarda a língua base e um trait.
 adocao:
-  descricao: Criado em outra cultura (assimilado, fugido, convertido). Da cultura de origem ficam a língua base e um traço ou perícia.
+  descricao: Criado fora da cultura da sua subespécie. Da cultura de origem ficam a língua base e um trait.
   linguas_da_origem: 1
   beneficios_da_origem: 1
 
@@ -136,481 +163,1604 @@ linguas:
   - {id: floresta_pantaneira, nome: Língua pantaneira (Floresta)}
 
 # ---------------------------------------------------------------------
-# TRAÇOS E TALENTOS
-# "pericias" soma direto no nível da perícia. Bônus que só valem numa
-# situação (ex.: +5 em Sobrevivência na estepe) ficam na descrição: some
-# na hora da rolagem. Vantagem = rola 2 d20 e fica com o maior (Core 1.7).
-# a_definir: true = o efeito ainda não tem regra no SARP.
+# TRAITS
+# "pericias" soma direto no nível da perícia (bônus sempre ativo).
+# "condicional" é o bônus que só vale quando a condição da descrição vale:
+# o app mostra ao lado da perícia, e o jogador soma na hora da rolagem.
+# Traits básicos dão +5. a_definir: true = o efeito ainda não tem regra.
 # ---------------------------------------------------------------------
 tracos:
-  # --- espécies ---
-  - {id: visao_escuro, nome: Visão no escuro, descricao: "Enxerga na penumbra a até 18 m como em luz plena e no escuro como na penumbra, sem cores. As noites de Aerthe são crepusculares: vale mais em florestas fechadas, cavernas e interiores."}
-  - {id: resiliencia_ana, nome: Resiliência anã, descricao: Vantagem para resistir a venenos e resistência a dano de veneno.}
-  - {id: sentidos_agucados, nome: Sentidos aguçados, descricao: +5 em Percepção., pericias: {percepcao_natural: 5}}
-  - {id: transe, nome: Transe, descricao: "Não dorme; medita semiconsciente por 6 horas, com o benefício de 8 horas de sono."}
-  - {id: ancestral_feerico, nome: Ancestral feérico, descricao: "Vantagem para resistir a ser enfeitiçado; magias não podem pô-lo para dormir. É biológico: independe da crença do indivíduo."}
-  - id: versatilidade
-    nome: Versatilidade
-    descricao: +5 em uma perícia à escolha (a calibrar).
-    escolhas: [{id: pericia, nome: Perícia da versatilidade, tipo: pericia, valor: 5}]
-  - {id: armadura_escamas, nome: Armadura de escamas, descricao: Recebe metade do dano cortante e de fogo; imune a ser incendiado.}
+  # --- corpo das espécies ---
+  - {id: visao_escuro, nome: Visão no escuro, descricao: "+5 em Percepção na penumbra e no escuro, até 18 m; no escuro, não distingue cores.", condicional: {percepcao: 5}}
+  - {id: resiliencia_ana, nome: Resiliência anã, descricao: +5 em Convicção para resistir a venenos., condicional: {conviccao: 5}}
+  - {id: sentidos_agucados, nome: Sentidos aguçados, descricao: +5 em Percepção., pericias: {percepcao: 5}}
+  - {id: transe, nome: Transe, descricao: "Não dorme; medita semiconsciente por 6 horas, com o efeito de 8 horas de sono."}
+  - {id: ancestral_feerico, nome: Ancestral feérico, descricao: "+5 em Convicção para resistir a encantamentos; magia não o faz dormir. É biológico.", condicional: {conviccao: 5}}
+  - {id: morte_selvagem, nome: Morte selvagem, descricao: "Quando um golpe zeraria a cabeça ou o tronco, antes de cair faz um último ataque com +5 em Combate, uma vez por combate. Na fé orc, é o Pai tomando o guerreiro.", condicional: {combate: 5}}
+  - {id: armadura_escamas, nome: Armadura de escamas, descricao: "Armadura natural contra dano cortante e de fogo, com Resistência = CON × 20 e sem Durabilidade, seguindo a regra do core; não pega fogo (número a calibrar)."}
   - id: cauda_draconiana
     nome: Cauda draconiana
-    descricao: Cauda forte; golpeia como um soco ou chute. Fator de saúde 50 (não entra no dado de localização).
+    descricao: Um membro a mais na Saúde, com VIDA × 50 (não entra no dado de localização). Golpeia como a arma Cauda.
     membros_extra: [{id: cauda, nome: Cauda, fator: 50}]
-  - {id: escamas_metalicas, nome: Escamas metálicas, descricao: "Absorve metais e minerais da alimentação, que colorem as escamas. Muda anual."}
-  - {id: hermafroditismo, nome: Hermafroditismo, descricao: "Muda o sexo biológico conforme o gênero com que se identifica (8 a 24 semanas); pode permanecer andrógino."}
+  - {id: metabolismo_mineral, nome: Metabolismo mineral, descricao: "O corpo absorve os metais e minerais da dieta e elimina o excesso nas escamas, que tomam a cor do que foi eliminado; a cor muda na muda anual. O cálcio (carbonato de cálcio de conchas, ossos e calcário) não colore: reforça os chifres e faz crescer os osteodermos. Ver Cores das escamas."}
+  - {id: resistencia_mineral, nome: Resistência mineral, descricao: "+5 em Convicção para resistir a venenos e toxinas; a toxicidade das fontes de cor conta um nível abaixo.", condicional: {conviccao: 5}}
+  - {id: cauda_espinhos, nome: Cauda de espinhos, descricao: "Algumas linhagens: o cálcio forma espinhos de osteoderme na ponta da cauda. O golpe de cauda é perfurante, com Mod 3 (arma Cauda de espinhos; a calibrar)."}
+  - {id: hermafroditismo, nome: Hermafroditismo, descricao: "Muda o sexo biológico conforme o gênero com que se identifica (8 a 24 semanas)."}
   - {id: oviparo, nome: Ovíparo, descricao: Nasce de ovo.}
-  - {id: agressivo, nome: Agressivo, descricao: Investir contra um inimigo custa metade da energia.}
-  - {id: morte_selvagem, nome: Morte selvagem, descricao: "Ao receber dano letal, em vez de cair, executa uma última ação perfeita de ataque. (Na fé orc: o Pai tomando o guerreiro.)"}
-  - {id: furia_pequenos, nome: Fúria dos pequenos, descricao: "Uma vez por descanso, dano dobrado contra uma criatura maior."}
+  - {id: pequeno, nome: Pequeno, descricao: "O maior Mod de arma que aproveita é MP − 1 (mínimo 1)."}
   - {id: esguio, nome: Esguio, descricao: +5 em Esquiva e Furtividade., pericias: {esquiva: 5, furtividade: 5}}
-  - {id: garras_polegar, nome: Garras com polegar opositor, descricao: Segura e manipula objetos normalmente.}
-  - {id: mimetismo, nome: Mimetismo, descricao: "Imita qualquer som que ouviu, inclusive vozes; usa a imitação para falar outras línguas."}
+  - {id: garras, nome: Garras, descricao: "Mãos com polegar opositor, que manipulam objetos normalmente; o golpe desarmado causa dano cortante (arma Garras)."}
   - id: cauda_preensil
     nome: Cauda preênsil
-    descricao: "Segura objetos leves; ajuda a escalar e a se equilibrar. Às vezes vem com chifres. Fator de saúde 35. Como o caudato é visto depende da cultura: reverenciado, perseguido ou indiferente."
+    descricao: "Um membro a mais na Saúde, com VIDA × 35; segura objetos leves. Como o caudato é tratado depende da cultura."
     membros_extra: [{id: cauda, nome: Cauda, fator: 35}]
 
-  # --- culturas ---
-  - id: o_livro
-    nome: O livro
-    descricao: Sabe manter e ler registros; com acesso a arquivos goblins, pode descobrir dívidas, genealogias, contratos e datas.
-  - {id: ameacador, nome: Ameaçador, descricao: +5 em Intimidação., pericias: {intimidacao: 5}}
-  - {id: etica_presente, nome: Ética do presente, descricao: "Sabe quem deve o quê a quem; a economia orc é de presentes, não de comércio."}
-  - {id: saqueador_estepes, nome: Saqueador das estepes, descricao: Sem penalidades na estepe e no deserto; +5 em Sobrevivência nesses terrenos.}
-  - {id: criador_cidade, nome: Criador da cidade, descricao: "Criação de cavalos e cabras (+5 em Adestramento); conhece os ritos de mudança da cidade.", pericias: {adestramento: 5}}
-  - {id: mascara_natureza, nome: Máscara da natureza, descricao: "Pode se esconder mesmo só levemente encoberto por folhagem, chuva forte, névoa ou outro fenômeno natural."}
-  - {id: guerreiro_floresta, nome: Guerreiro da floresta, descricao: Treinado com lanças e arcos., proficiencias: [lancas, arcos]}
-  - {id: canoeiro, nome: Canoeiro, descricao: Canoas e pesca; +5 em Ofícios (navegação de rio ou costa)., pericias: {oficios: 5}}
-  - {id: corredor_savana, nome: Corredor da savana, descricao: Vantagem em testes de fôlego e marcha.}
-  - {id: negociador_rios, nome: Negociador dos rios, descricao: "Cerâmica e redes de troca; +5 em Persuasão (negociação entre povos).", pericias: {persuasao: 5}}
-  - {id: filho_mata, nome: Filho da mata, descricao: +5 em Sobrevivência na mata densa; conhece plantas de poder.}
-  - {id: danca_luta, nome: A dança que é luta, descricao: "Treinado numa arte marcial disfarçada de dança: luta desarmado sem que um anão perceba que está treinando."}
-  - {id: treinamento_elfico_armas, nome: Treinamento élfico com armas, descricao: "Espadas longas e curtas, arcos longos e curtos; armadura média.", proficiencias: [espadas, arcos, armadura_media]}
-  - {id: treinamento_anao_combate, nome: Treinamento anão em combate, descricao: "Machados de batalha, machadinhas, martelos leves e de guerra; armadura média.", proficiencias: [machados_martelos, armadura_media]}
-  - {id: ferramenta_ana, nome: Ferramenta anã, descricao: "Ofício com uma ferramenta: ferreiro, cervejeiro ou pedreiro."}
-  - {id: especializacao_rochas, nome: Especialização em rochas, descricao: +5 em História sobre a origem de um trabalho em pedra.}
-  - {id: jogo_longo, nome: O jogo longo, descricao: Vantagem em planejamento de longo prazo e em perceber intenções ocultas (a calibrar).}
-  - {id: criado_por_todos, nome: Criado por todos, descricao: Vantagem para obter ajuda e abrigo de qualquer comunidade draconiana.}
-  - {id: cor_como_fe, nome: A cor como fé, descricao: Pode consagrar-se ao aspecto de uma cor de dragão pela dieta de metais., a_definir: true}
-  - {id: codigo_honra, nome: Código de honra, descricao: "Recuar, mentir e render-se têm custo social real."}
-  - {id: culto_domestico, nome: Culto doméstico, descricao: Conhece o culto aos espíritos dos lugares dos Primeiros Homens; malvisto pelos "ocidentais puros".}
-  - {id: paz_dura, nome: Paz dura, descricao: Sem penalidades no frio e na altitude; +5 em Sobrevivência nas montanhas.}
-  - {id: ninguem_pergunta, nome: Ninguém pergunta, descricao: "Ninguém no vale conhece o passado do personagem; pode ter uma vida anterior em outra cultura (origem e adoção)."}
-  - {id: olhos_cidade, nome: Os olhos da cidade, descricao: "Com os corvos locais, o bando sabe quem entrou, saiu e foi visto onde; vantagem para obter informação numa cidade com corvos."}
-  - {id: mao_alheia, nome: Mão alheia, descricao: Falsifica caligrafia; copia com perfeição uma escrita mesmo sem saber lê-la.}
-  - {id: o_bando, nome: O bando, descricao: Lealdade ao bando e aos amigos do bando; o rancor do bando é herdado.}
+  # --- subespécies e espécies sem subespécie ---
+  - {id: memoria_criptas, nome: Memória das criptas, descricao: "+5 em Conhecimento (História) sobre criptas, ruínas e tempos antigos.", condicional: {conhecimento: 5}}
+  - {id: olho_pedreiro, nome: Olho de pedreiro, descricao: "+5 em Ofícios (Cantaria) e Engenharia para avaliar pedra, túneis e construções.", condicional: {oficios: 5, engenharia: 5}}
+  - {id: mascara_natureza, nome: Máscara da natureza, descricao: "+5 em Furtividade quando encoberto por folhagem, chuva forte, névoa ou outro fenômeno natural.", condicional: {furtividade: 5}}
+  - {id: visao_escuro_superior, nome: Visão no escuro superior, descricao: O bônus da Visão no escuro vale até 36 m.}
+  - {id: alerta, nome: Alerta, descricao: +5 em Iniciativa., pericias: {iniciativa: 5}}
+  - {id: folego_montanha, nome: Fôlego da montanha, descricao: +5 em Atletismo em altitude e terreno íngreme., condicional: {atletismo: 5}}
+  - {id: pernas_conves, nome: Pernas de convés, descricao: +5 em Acrobacia e Atletismo a bordo de embarcações., condicional: {acrobacia: 5, atletismo: 5}}
+  - {id: sangue_viajante, nome: Sangue de viajante, descricao: +5 em Convicção para resistir a doenças., condicional: {conviccao: 5}}
+  - {id: folego_estepes, nome: Fôlego das estepes, descricao: +5 em Atletismo e Sobrevivência na estepe e no deserto., condicional: {atletismo: 5, sobrevivencia: 5}}
+  - {id: couro_grosso, nome: Couro grosso, descricao: +5 em Convicção para resistir a dor e cansaço., condicional: {conviccao: 5}}
+  - {id: voz_pai_mae, nome: Voz do Pai e da Mãe, descricao: +5 em Persuasão e Intimidação diante de orcs., condicional: {persuasao: 5, intimidacao: 5}}
+  - {id: cauda_combate, nome: Cauda de combate, descricao: +5 em Combate nos golpes com a cauda e em Acrobacia para se equilibrar., condicional: {combate: 5, acrobacia: 5}}
+  - {id: furia_pequenos, nome: Fúria dos pequenos, descricao: +5 em Combate contra criaturas maiores., condicional: {combate: 5}}
+  - {id: mimetismo, nome: Mimetismo, descricao: "Imita qualquer som que ouviu, inclusive vozes, e usa isso para falar outras línguas; +5 em Atuação para imitar um som ou uma voz.", condicional: {atuacao: 5}}
+  - {id: cauda_equilibrio, nome: Cauda de equilíbrio, descricao: +5 em Acrobacia e Atletismo para escalar e se equilibrar., condicional: {acrobacia: 5, atletismo: 5}}
 
-  # --- talentos (apêndice de "Espécies Jogáveis de Aerthe") ---
-  - id: alerta
-    nome: Alerta
-    descricao: "+5 em Iniciativa. Logo após rolar a iniciativa, pode trocá-la com a de um aliado disposto (nenhum dos dois incapacitado). Não pode ser surpreendido enquanto consciente, e quem está escondido não ganha vantagem contra você."
-    pericias: {iniciativa: 5}
-  - id: atleta
-    nome: Atleta
-    descricao: "+1 em Força, Constituição ou Agilidade. Escalar custa a mesma energia que caminhar. Levantar-se do chão custa 10 de energia. Salta correndo com só 1,5 m de impulso."
-    escolhas: [{id: atributo, nome: Atributo do Atleta, tipo: atributo, valor: 1, opcoes: [fisico]}]
-  - id: prodigio
-    nome: Prodígio
-    descricao: "+5 em uma perícia, uma língua a mais e o ofício de uma ferramenta."
-    escolhas:
-      - {id: pericia, nome: Perícia do Prodígio, tipo: pericia, valor: 5}
-      - {id: lingua, nome: Língua do Prodígio, tipo: lingua}
-  - {id: arqueiro_montado, nome: Arqueiro montado, descricao: "Proficiência com arcos. Montado e não incapacitado: vantagem nos ataques a distância; com estribos, conduz a montaria sem as mãos e se move sem largar a arma.", proficiencias: [arcos]}
-  - {id: adepto_marcial, nome: Adepto marcial, descricao: "Treinamento marcial com manobras especiais. No original eram manobras e dados de superioridade do D&D; falta a versão SARP.", a_definir: true}
-  - {id: iniciado_combatente, nome: Iniciado combatente, descricao: "Treinamento militar básico: proficiência em espadas e armadura média. (No original havia também um Estilo de Combate do D&D, ainda sem versão SARP.)", proficiencias: [espadas, armadura_media]}
+  # --- culturas ---
+  - {id: jogo_longo, nome: O jogo longo, descricao: +5 em Intuição para perceber intenções ocultas e planos de longo prazo., condicional: {intuicao: 5}}
+  - {id: entre_dois_mundos, nome: Entre dois mundos, descricao: +5 em Investigação para obter informação entre os servos élficos e nos postos de fronteira anões., condicional: {investigacao: 5}}
+  - {id: tronco_migrantes, nome: Tronco dos Migrantes, descricao: +5 em Navegação em rios e costas., condicional: {navegacao: 5}}
+  - {id: tronco_savana, nome: Tronco da Savana, descricao: +5 em Atletismo em corridas e marchas longas., condicional: {atletismo: 5}}
+  - {id: tronco_rios, nome: Tronco dos Rios, descricao: +5 em Comércio em trocas entre povos., condicional: {comercio: 5}}
+  - {id: tronco_profunda, nome: Tronco da Floresta Profunda, descricao: +5 em Medicina com plantas de poder., condicional: {medicina: 5}}
+  - {id: tronco_pantaneiros, nome: Tronco dos Pantaneiros, descricao: +5 em Mira quando montado., condicional: {mira: 5}}
+  - {id: danca_luta, nome: A dança que é luta, descricao: "+5 em Combate desarmado; um anão não percebe que aquela dança é treino.", condicional: {combate: 5}}
+  - {id: elfos_marca, nome: Elfos da Marca, descricao: +5 em Combate quando montado., condicional: {combate: 5}}
+  - {id: elfos_litoral, nome: Elfos do Litoral, descricao: +5 em Política nas cortes., condicional: {politica: 5}}
+  - {id: elfos_neves, nome: Elfos das Neves, descricao: +5 em Sobrevivência no frio e na montanha., condicional: {sobrevivencia: 5}}
+  - {id: corpo_arma, nome: Corpo como arma, descricao: +5 em Combate desarmado., condicional: {combate: 5}}
+  - {id: codigo_honra, nome: Código de honra, descricao: +5 em Convicção para resistir a medo e coação enquanto age dentro do código., condicional: {conviccao: 5}}
+  - {id: culto_lugares, nome: Culto dos lugares, descricao: +5 em Conhecimento (Religião) sobre os espíritos dos lugares e os akuryo., condicional: {conhecimento: 5}}
+  - {id: cidadao, nome: Cidadão, descricao: +5 em Política nos comitês e nas instituições da República., condicional: {politica: 5}}
+  - {id: arqueiro_montado, nome: Arqueiro montado, descricao: +5 em Mira quando montado., condicional: {mira: 5}}
+  - {id: investida, nome: Investida, descricao: +5 em Combate em investidas., condicional: {combate: 5}}
+  - {id: ritos_mudanca, nome: Os ritos da mudança, descricao: "+5 em Conhecimento (Natureza) e Sobrevivência para prever eventos de clima e céu, os que fazem uma cidade inteira se mudar.", condicional: {conhecimento: 5, sobrevivencia: 5}}
+  - {id: criado_por_todos, nome: Criado por todos, descricao: +5 em Persuasão para obter ajuda e abrigo em qualquer comunidade draconiana., condicional: {persuasao: 5}}
+  - {id: cor_como_fe, nome: A cor como fé, descricao: "Consagra-se a uma cor de dragão, seguindo a dieta da cor por um ciclo (ver Cores das escamas). +5 em Convicção e Persuasão diante de draconianos da mesma cor.", condicional: {conviccao: 5, persuasao: 5}}
+  - {id: o_livro, nome: O livro, descricao: "+5 em Investigação em arquivos e registros (dívidas, genealogias, contratos, datas).", condicional: {investigacao: 5}}
+  - {id: olhos_cidade, nome: Os olhos da cidade, descricao: +5 em Investigação para obter informação numa cidade com corvos., condicional: {investigacao: 5}}
+  - {id: mao_alheia, nome: Mão alheia, descricao: +5 em Malandragem para falsificar caligrafia; copia uma escrita mesmo sem saber lê-la., condicional: {malandragem: 5}}
+  - {id: paz_dura, nome: Paz dura, descricao: +5 em Sobrevivência e Atletismo no frio e na altitude., condicional: {sobrevivencia: 5, atletismo: 5}}
+  - {id: ninguem_pergunta, nome: Ninguém pergunta, descricao: "O passado do personagem é desconhecido no vale; pode trazer uma cultura de origem anterior (regra de adoção)."}
+  - {id: cidade_vertical, nome: Cidade vertical, descricao: +5 em Atletismo para escalar e em Investigação para achar rotas e passagens numa cidade vertical., condicional: {atletismo: 5, investigacao: 5}}
+
+  # --- antecedentes ---
+  - {id: nome_abre_portas, nome: Nome que abre portas, descricao: +5 em Persuasão e Política com quem reconhece a sua casa., condicional: {persuasao: 5, politica: 5}}
+  - {id: autoridade_fe, nome: Autoridade da fé, descricao: +5 em Persuasão e Convicção diante de fiéis da sua religião., condicional: {persuasao: 5, conviccao: 5}}
+  - {id: disciplina_fileira, nome: Disciplina de fileira, descricao: +5 em Convicção para manter a posição sob medo ou cansaço em combate., condicional: {conviccao: 5}}
+  - {id: rede_comercial, nome: Rede comercial, descricao: +5 em Comércio nas praças onde a sua rede atua., condicional: {comercio: 5}}
+  - {id: mao_chancelaria, nome: Mão de chancelaria, descricao: +5 em Investigação em arquivos e documentos oficiais., condicional: {investigacao: 5}}
+  - {id: mestre_oficina, nome: Mestre da oficina, descricao: "+5 em Ofícios na sua especialização, quando trabalha com as próprias ferramentas.", condicional: {oficios: 5}}
+  - {id: gente_terra, nome: Gente da terra, descricao: +5 em Persuasão para obter abrigo e ajuda entre camponeses., condicional: {persuasao: 5}}
+  - {id: leitor_rebanhos, nome: Leitor de rebanhos, descricao: +5 em Adestramento com rebanhos e montarias., condicional: {adestramento: 5}}
+  - {id: invisivel_senhor, nome: Invisível ao senhor, descricao: "+5 em Furtividade e Malandragem diante de senhores anões, que não reparam num servo.", condicional: {furtividade: 5, malandragem: 5}}
+  - {id: dentro_casa, nome: Dentro da casa, descricao: +5 em Investigação para obter informação na casa e entre os aliados do senhor., condicional: {investigacao: 5}}
+  - {id: disciplina_mosteiro, nome: Disciplina do mosteiro, descricao: "+5 em Convicção contra dor, fome e medo.", condicional: {conviccao: 5}}
+  - {id: ponte_mundos, nome: Ponte entre mundos, descricao: +5 em Persuasão e Intuição com a comunidade que guia. Efeitos espirituais ficam para o sistema arcano., condicional: {persuasao: 5, intuicao: 5}}
+  - {id: voz_comite, nome: Voz no comitê, descricao: +5 em Política e Persuasão em assembleias e comitês., condicional: {politica: 5, persuasao: 5}}
+  - {id: rosto_esquecido, nome: Rosto esquecido, descricao: +5 em Furtividade e Malandragem para esconder quem é e de onde veio., condicional: {furtividade: 5, malandragem: 5}}
 
 # ---------------------------------------------------------------------
-# ESPÉCIES — o corpo. 6 pontos de atributo (sobretudo físicos).
+# ESPÉCIES — a espécie dá o bônus de atributo base e o corpo; a
+# subespécie, o bônus complementar e um trait. Espécie + subespécie = 10
+# pontos (6 + 4; orcs 4 + 6). "cultura" é a cultura de origem, que a ficha
+# preenche ao escolher a subespécie. Caudato: variante (caixa de seleção).
 # ---------------------------------------------------------------------
 especies:
   - id: anao
     nome: Anão
-    descricao: Homo bruttus. Montanha e Vale são diferença social (ver cultura Anã).
-    idade: Maduro aos 45, jovem até os 70. O sono fica cada vez mais longo; por volta dos 350 anos dorme a maior parte do tempo.
-    tamanho: 1,20 a 1,50 m, cerca de 75 kg. Médio.
-    bonus: {CON: 4, FOR: 2}
+    idade: Maduro aos 45, jovem até os 70; vive virtualmente para sempre, mas dorme cada vez mais (por volta dos 350 anos, passa a maior parte do tempo dormindo).
+    tamanho: 1,20 a 1,50 m, cerca de 75 kg.
+    bonus: {CON: 4, VON: 2}
     tracos: [visao_escuro, resiliencia_ana]
+    subespecies:
+      - {id: anao_montanha, nome: Anão da Montanha, cultura: ana_montanha, bonus: {FOR: 4}, tracos: [memoria_criptas]}
+      - {id: anao_vale, nome: Anão do Vale, cultura: ana_vale, bonus: {CON: 2, SAB: 2}, tracos: [olho_pedreiro]}
     variantes:
-      - {id: caudato, nome: Caudato, descricao: "Raríssimo entre anões; visto como terrível presságio.", tracos: [cauda_preensil]}
+      - {id: caudato, nome: Caudato, tracos: [cauda_preensil, cauda_equilibrio]}
 
   - id: elfo
     nome: Elfo
-    descricao: Homo feericus. Os Elfos do Norte têm a pele mais clara (só cosmético).
     idade: Maduro por volta dos 15; vive em média 60 anos.
-    tamanho: 1,30 a 1,60 m, constituição delgada. Médio.
-    bonus: {AGI: 4, CON: 2}    # a calibrar
+    tamanho: 1,30 a 1,60 m, delgado.
+    bonus: {AGI: 4, EMP: 2}
     tracos: [visao_escuro, sentidos_agucados, transe, ancestral_feerico]
+    subespecies:
+      - {id: elfo_floresta, nome: Elfo da Floresta, cultura: elfos_floresta, bonus: {SAB: 2, SOC: 2}, tracos: [mascara_natureza]}
+      - {id: elfo_costa, nome: Elfo da Costa, cultura: elfos_costa, bonus: {VON: 2, CAR: 2}, tracos: [visao_escuro_superior]}
+      - {id: elfo_norte, nome: Elfo do Norte, cultura: elfos_norte, descricao: A pele mais clara é só cosmética., bonus: {CON: 2, FOR: 2}, tracos: [alerta]}
     variantes:
-      - {id: caudato, nome: Caudato, tracos: [cauda_preensil]}
+      - {id: caudato, nome: Caudato, tracos: [cauda_preensil, cauda_equilibrio]}
 
   - id: humano
     nome: Humano
-    descricao: Homo humanus. Primeiros Homens, Homens do Oeste e Novândalos são culturas, não subespécies.
     idade: Adulto no fim da adolescência; vive menos de um século.
-    tamanho: De ~1,50 m a mais de 1,80 m. Médio.
-    escolhas:
-      - {id: fisico, nome: +2 em um atributo físico, tipo: atributo, valor: 2, opcoes: [fisico]}
-      - {id: livres, nome: +1 em quatro atributos, tipo: atributo, valor: 1, quantidade: 4}
-    tracos: [versatilidade]
+    tamanho: De cerca de 1,50 m a mais de 1,80 m.
+    bonus: {AGI: 1, CON: 1, FOR: 1, INT: 1, SAB: 1, VON: 1, CAR: 1, EMP: 1, SOC: 1}
+    subespecies:
+      - {id: primeiros_homens, nome: Primeiros Homens, cultura: primeiros_homens, bonus: {FOR: 1}, tracos: [folego_montanha]}
+      - {id: homens_oeste, nome: Homens do Oeste, cultura: imperial, bonus: {AGI: 1}, tracos: [pernas_conves]}
+      - {id: novos_homens, nome: Novos Homens, cultura: novandala, bonus: {INT: 1}, tracos: [sangue_viajante]}
     variantes:
-      - {id: caudato, nome: Caudato, tracos: [cauda_preensil]}
+      - {id: caudato, nome: Caudato, tracos: [cauda_preensil, cauda_equilibrio]}
+
+  - id: orc
+    nome: Orc
+    descricao: Os orcs têm 4 pontos na espécie e 6 na subespécie. Os caudatos orcs são a subespécie Xamanista.
+    idade: Adulto por volta dos 12; vive cerca de 50 anos.
+    tamanho: Geralmente mais de 1,80 m, 80 a 130 kg.
+    bonus: {AGI: 2, FOR: 2}
+    tracos: [visao_escuro, morte_selvagem]
+    subespecies:
+      - {id: orc_estepes, nome: Orc das Estepes, cultura: orc_estepes, bonus: {FOR: 4, CON: 2}, tracos: [folego_estepes]}
+      - {id: orc_marrom, nome: Orc Marrom, cultura: orc_marrom, bonus: {CON: 4, FOR: 2}, tracos: [couro_grosso]}
+      - {id: orc_xamanista, nome: Orc Xamanista, descricao: Tem cauda (ver Caudatos)., bonus: {SAB: 2, VON: 2, CAR: 2}, tracos: [voz_pai_mae, cauda_preensil]}
 
   - id: draconiano
     nome: Draconiano
-    descricao: Homo draconiccus.
-    idade: Maturidade sexual aos 12–14; adulto aos 16. Vive cerca de 70 anos, podendo chegar a 120.
-    tamanho: Nunca para de crescer (mais devagar após os 40). Adultos com mais de 1,80 m e 125 kg. Médio.
-    bonus: {FOR: 4, CON: 2}
-    tracos: [armadura_escamas, cauda_draconiana, escamas_metalicas, hermafroditismo, oviparo]
-
-  - id: orc
-    nome: Orc
-    descricao: Homo rex. "Ameaçador" passou a ser da cultura orc.
-    idade: Adulto por volta dos 12; vive cerca de 50 anos.
-    tamanho: Geralmente mais de 1,80 m, 80 a 130 kg. Médio.
-    bonus: {FOR: 4, AGI: 2}
-    tracos: [visao_escuro, agressivo, morte_selvagem]
+    cultura: draconiana
+    idade: Maturidade sexual aos 12–14, adulto aos 16; vive cerca de 70 anos, podendo chegar a 120.
+    tamanho: Cresce a vida toda (mais devagar depois dos 40); adultos passam de 1,80 m e 125 kg.
+    bonus: {FOR: 4, AGI: 2, CON: 2, CAR: 2}
+    tracos: [armadura_escamas, cauda_draconiana, cauda_combate, metabolismo_mineral, resistencia_mineral, hermafroditismo, oviparo]
     variantes:
-      # o fator de saúde da cauda dos xamanistas está "a definir"; usei o dos caudatos
-      - {id: xamanista, nome: Xamanista (caudato), descricao: "A liderança religiosa e militar vem da posição Xamã, não da cauda.", tracos: [cauda_preensil]}
+      - {id: cauda_espinhos, nome: Cauda de espinhos, tracos: [cauda_espinhos]}
 
   - id: goblin
     nome: Goblin
-    descricao: Homo minimmus.
+    cultura: goblin
     idade: Adulto aos 8; vive até os 45.
-    tamanho: 0,90 a 1,10 m, 18 a 36 kg. Pequeno.
-    bonus: {AGI: 6}
-    tracos: [visao_escuro, furia_pequenos, esguio]
+    tamanho: 0,90 a 1,10 m, 18 a 36 kg.
+    bonus: {AGI: 6, INT: 2, SOC: 2}
+    tracos: [visao_escuro, pequeno, esguio, furia_pequenos]
 
   - id: kraak
     nome: Kraak
-    descricao: Homo corvus ("corvinos" para Symon). Penas e bico, sem asas.
+    cultura: kraak
+    descricao: Penas e bico; sem asas, não voa.
     idade: Maduro aos 12; vive até os 40.
-    tamanho: 1,30 a 1,60 m, 40 a 50 kg. Médio.
-    # A definir no rascunho. Proposta: o antigo kenku (AGI 2, INT 4, CAR 2, SOC 2)
-    # menos o que foi para a cultura kraak (INT 2, SOC 2).
-    bonus: {AGI: 2, INT: 2, CAR: 2}
+    tamanho: 1,30 a 1,60 m, 40 a 50 kg.
+    bonus: {INT: 4, AGI: 2, CAR: 2, SOC: 2}
     linguas: [corvos]
-    tracos: [garras_polegar, mimetismo, oviparo]
+    tracos: [garras, mimetismo, oviparo]
 
 # ---------------------------------------------------------------------
-# CULTURAS — a criação. 4 pontos de atributo (+2 e +2), línguas,
-# letramento, religião, perícias, traços e uma lacuna.
+# CULTURAS — a criação. Não dão atributos. Dão 20 pontos para distribuir
+# entre as perícias da cultura (pontos_pericia), traits, línguas,
+# letramento, religião e proficiências.
 # ---------------------------------------------------------------------
 culturas:
-  - id: goblin
-    nome: Goblin
-    bonus: {INT: 2, SOC: 2}
-    linguas: [goblin_classico, goblin_mercado]
-    escolhas:
-      - {id: lingua_local, nome: A língua do povo onde a família vive, tipo: lingua}
-      - {id: pericia, nome: "+5 em comércio, história ou registros", tipo: pericia, valor: 5, opcoes: [persuasao, historia, investigacao]}
-    letramento: Pleno (alfabeto goblin).
-    religiao: O Deus Pai (religião étnica, ortodoxa).
-    tracos: [o_livro]
-    lacuna: Um goblin nunca é "do povo" para os não-goblins, nem vice-versa — forasteiro em toda parte.
+  - id: ana_montanha
+    nome: Anã da Montanha
+    pontos_pericia: {pontos: 20, pericias: [combate, politica, intimidacao, conhecimento, engenharia]}
+    tracos: [jogo_longo]
+    linguas: [anao, goblin_mercado]
+    letramento: Pleno (runas anãs).
+    religiao: "O sono no centro: heróis, ancestrais da família, reverência aos mais velhos."
+    proficiencias: [machados, martelos, armadura_media, armadura_pesada]
 
-  - id: orc
-    nome: Orc
-    linguas: [orc, goblin_mercado]
-    letramento: Iletrado (salvo posição de xamã ou escriba) — "ler e escrever é coisa de goblin".
-    religiao: O Pai e a Mãe; o deus goblin como filho caçula.
-    tracos: [ameacador, etica_presente]
-    lacuna: Iletrado; não reconhece o comércio (troca presentes, o que confunde e ofende outras culturas).
-    opcoes:
-      - {id: estepe, nome: Estepe, bonus: {FOR: 2, CON: 2}, tracos: [arqueiro_montado, saqueador_estepes]}
-      - {id: cidade, nome: Cidade (orcs marrons), bonus: {CON: 2, VON: 2}, tracos: [criador_cidade]}
+  - id: ana_vale
+    nome: Anã do Vale
+    pontos_pericia: {pontos: 20, pericias: [oficios, conhecimento, comercio, combate, politica]}
+    tracos: [entre_dois_mundos]
+    linguas: [anao, goblin_mercado, elfico_costa]
+    letramento: Pleno (runas anãs).
+    religiao: O sono no centro.
+    proficiencias: [machados, martelos, ferramentas_de_oficio, armadura_media]
 
   - id: elfos_floresta
     nome: Elfos da Floresta
-    bonus: {SAB: 2}
+    descricao: "Escolha o tronco: ele dá o trait e a quinta perícia da cultura."
     escolhas:
-      - {id: atributo, nome: +2 em Agilidade ou Empatia, tipo: atributo, valor: 2, opcoes: [AGI, EMP]}
-      - {id: lingua_povo, nome: A língua do seu povo (tronco), tipo: lingua, opcoes: [floresta_migrantes, floresta_savana, floresta_rios, floresta_profunda, floresta_pantaneira]}
-      - {id: lingua_vizinha, nome: A língua de um povo vizinho (tronco), tipo: lingua, opcoes: [floresta_migrantes, floresta_savana, floresta_rios, floresta_profunda, floresta_pantaneira]}
-    letramento: Oral (sem escrita).
+      - {id: lingua_povo, nome: A língua do seu povo, tipo: lingua, opcoes: [floresta_migrantes, floresta_savana, floresta_rios, floresta_profunda, floresta_pantaneira]}
+      - {id: lingua_vizinha, nome: A língua de um povo vizinho, tipo: lingua, opcoes: [floresta_migrantes, floresta_savana, floresta_rios, floresta_profunda, floresta_pantaneira]}
+    letramento: Oral.
     religiao: Perspectivismo pleno; donos dos lugares; xamãs.
-    tracos: [mascara_natureza, guerreiro_floresta]
-    lacuna: Iletrado; sem resistência às doenças trazidas pelos Novândalos (a calibrar).
+    proficiencias: [hastes, arcos]
     opcoes:
-      - {id: migrantes, nome: Migrantes, tracos: [canoeiro]}
-      - {id: savana, nome: Savana, tracos: [corredor_savana]}
-      - {id: rios, nome: Rios, tracos: [negociador_rios]}
-      - {id: floresta_profunda, nome: Floresta Profunda, tracos: [filho_mata]}
-      - {id: pantaneiros, nome: Pantaneiros, descricao: "Canoa e, em alguns povos, cavalo.", tracos: [arqueiro_montado]}
+      - {id: migrantes, nome: Migrantes, tracos: [tronco_migrantes], pontos_pericia: {pontos: 20, pericias: [furtividade, caca, sobrevivencia, mira, navegacao]}}
+      - {id: savana, nome: Savana, tracos: [tronco_savana], pontos_pericia: {pontos: 20, pericias: [furtividade, caca, sobrevivencia, mira, atletismo]}}
+      - {id: rios, nome: Rios, tracos: [tronco_rios], pontos_pericia: {pontos: 20, pericias: [furtividade, caca, sobrevivencia, mira, comercio]}}
+      - {id: floresta_profunda, nome: Floresta Profunda, tracos: [tronco_profunda], pontos_pericia: {pontos: 20, pericias: [furtividade, caca, sobrevivencia, mira, medicina]}}
+      - {id: pantaneiros, nome: Pantaneiros, tracos: [tronco_pantaneiros], pontos_pericia: {pontos: 20, pericias: [furtividade, caca, sobrevivencia, mira, montaria]}}
 
   - id: elfos_costa
     nome: Elfos da Costa
-    bonus: {VON: 2, EMP: 2}
-    linguas: [elfico_costa, anao]
-    pericias: {oficios: 5}     # agricultura de terraços, mineração ou navegação: o trabalho forçado ensina
-    letramento: Raro (salvo posição).
-    religiao: Ancestrais como donos da terra; culto escondido sob os olhos anões.
+    descricao: "Ofícios: agricultura ou mineração. Em aberto: o antigo trait Truque depende do sistema arcano."
+    pontos_pericia: {pontos: 20, pericias: [atuacao, oficios, navegacao, furtividade, conhecimento]}
     tracos: [danca_luta]
-    lacuna: Sem liberdade legal em território anão; armas proibidas.
-    # Em aberto: o antigo "Truque" (uma magia menor) depende do sistema arcano.
+    linguas: [elfico_costa, anao]
+    letramento: Raro.
+    religiao: Os ancestrais como donos da terra; culto escondido sob os olhos anões.
 
   - id: elfos_norte
     nome: Elfos do Norte
-    bonus: {FOR: 2, CON: 2}
+    descricao: "Escolha o grupo regional: ele dá o trait e a língua."
+    pontos_pericia: {pontos: 20, pericias: [combate, mira, montaria, politica, sobrevivencia]}
     linguas: [goblin_mercado]
-    letramento: Nobres e clero (goblin de chancelaria); o povo, raro.
+    letramento: Restrito (nobres e clero, em goblin de chancelaria).
     religiao: Realeza sagrada; a rainha e o Dono da Terra; santuários.
-    tracos: [treinamento_elfico_armas, alerta]
-    lacuna: Desconfiança de forasteiros; obrigações rígidas de linhagem materna.
+    proficiencias: [laminas, arcos, armadura_media]
     opcoes:
-      - {id: marca,   nome: Elfos da Marca,   descricao: "Subtropical úmido, fronteira orc: cavaleiros.", linguas: [elfico_marca]}
-      - {id: litoral, nome: Elfos do Litoral, descricao: "Mediterrâneo: cortes e chancelarias.", linguas: [elfico_litoral]}
-      - {id: neves,   nome: Elfos das Neves,  descricao: "Taiga: frio e montanha.", linguas: [elfico_neves]}
+      - {id: marca,   nome: Elfos da Marca,   tracos: [elfos_marca],   linguas: [elfico_marca]}
+      - {id: litoral, nome: Elfos do Litoral, tracos: [elfos_litoral], linguas: [elfico_litoral]}
+      - {id: neves,   nome: Elfos das Neves,  tracos: [elfos_neves],   linguas: [elfico_neves]}
 
-  - id: ana
-    nome: Anã
-    bonus: {VON: 2, INT: 2}
-    linguas: [anao, goblin_mercado]
-    letramento: Runas anãs.
-    religiao: O sono no centro; heróis, ancestrais da família, reverência aos mais velhos.
-    tracos: [treinamento_anao_combate, ferramenta_ana, especializacao_rochas, jogo_longo]
-    lacuna: Desprezo por povos de vida curta, que dificulta lidar com eles como iguais; reage mal a mudanças rápidas.
+  - id: primeiros_homens
+    nome: Primeiros Homens
+    pontos_pericia: {pontos: 20, pericias: [combate, atletismo, acrobacia, conviccao, sobrevivencia]}
+    tracos: [corpo_arma]
+    linguas: [monastica, goblin_mercado]
+    letramento: Restrito (monges).
+    religiao: A tradição monástica e marcial das montanhas.
+
+  - id: imperial
+    nome: Imperial
+    descricao: O descendente dos Primeiros Homens troca o Código de honra pelo Culto dos lugares.
+    pontos_pericia: {pontos: 20, pericias: [combate, mira, navegacao, politica, conhecimento]}
+    linguas: [koto, goblin_mercado]
+    letramento: Restrito (guerreiros, clero e administração, em escrita koto).
+    religiao: O Taiyoismo.
+    proficiencias: [armadura_media]
     opcoes:
-      - {id: montanha, nome: Montanha (alta nobreza), descricao: "Desperto ou primeiro filho; posição inicial elevada (nobre, general, regente); contatos na corte."}
-      - {id: vale,     nome: Vale (pequena nobreza),  descricao: "Segundo ou terceiro filho, bastardo ou inapto à vida militarista; pequeno lorde, administrador ou oficial intermediário; mais contato com os servos élficos e o mundo de fora."}
+      - {id: ocidental, nome: Ocidental, tracos: [codigo_honra]}
+      - {id: descendente, nome: Descendente dos Primeiros Homens, tracos: [culto_lugares]}
+
+  - id: novandala
+    nome: Novândala
+    descricao: "Educação pública: até 5 dos 20 pontos podem ir para qualquer perícia."
+    pontos_pericia: {pontos: 20, pericias: [conhecimento, engenharia, medicina, investigacao, persuasao], livres: 5}
+    tracos: [cidadao]
+    linguas: [novandalo, goblin_mercado]
+    escolhas:
+      - {id: lingua, nome: Mais uma língua, tipo: lingua}
+    letramento: Pleno (imprensa e escola pública).
+    religiao: O ethos de união, igualdade e paz, quase secular.
+
+  - id: orc_estepes
+    nome: Orc das Estepes
+    pontos_pericia: {pontos: 20, pericias: [montaria, mira, intimidacao, sobrevivencia, adestramento]}
+    tracos: [arqueiro_montado, investida]
+    linguas: [orc, goblin_mercado]
+    letramento: Iletrado; só xamãs e escribas leem runas orcs ("ler e escrever é coisa de goblin").
+    religiao: O Pai e a Mãe; o deus goblin como filho caçula. Não reconhece o comércio, só a troca de presentes.
+    proficiencias: [armadura_media]
+
+  - id: orc_marrom
+    nome: Orc Marrom
+    pontos_pericia: {pontos: 20, pericias: [adestramento, intimidacao, combate, sobrevivencia, conhecimento]}
+    tracos: [ritos_mudanca]
+    linguas: [orc, goblin_mercado]
+    letramento: Iletrado, como nas estepes.
+    religiao: O Pai e a Mãe; o deus goblin como filho caçula. O tributo dos vizinhos é presente.
+    proficiencias: [armadura_media]
 
   - id: draconiana
     nome: Draconiana
-    bonus: {CAR: 2, AGI: 2}
-    linguas: [draconico, goblin_mercado]
-    letramento: Glifos draconianos.
-    religiao: O mito dos dragões e suas cores.
+    descricao: "Ofícios: mineração ou ferraria."
+    pontos_pericia: {pontos: 20, pericias: [oficios, comercio, conhecimento, combate, conviccao]}
     tracos: [criado_por_todos, cor_como_fe]
-    lacuna: A linhagem quase não existe; reconhece mal hierarquias de sangue (dinastias, matrilinearidade, ancestrais).
+    linguas: [draconico, goblin_mercado]
+    letramento: Restrito (glifos draconianos, clero e líderes).
+    religiao: O mito dos dragões e suas cores; o vulcão do ninho é sagrado.
 
-  - id: primeiros_homens
-    nome: Primeiros Homens (montanhas)
-    bonus: {VON: 2}
+  - id: goblin
+    nome: Goblin
+    descricao: "Conhecimento: registros ou história. O goblin criado num clã goblin-orc usa a cultura Orc das Estepes ou Orc Marrom (adoção) e é herege para os demais goblins."
+    pontos_pericia: {pontos: 20, pericias: [comercio, conhecimento, persuasao, investigacao, malandragem]}
+    tracos: [o_livro]
+    linguas: [goblin_classico, goblin_mercado]
     escolhas:
-      - {id: atributo, nome: +2 em Força ou Agilidade, tipo: atributo, valor: 2, opcoes: [FOR, AGI]}
-    linguas: [monastica, goblin_mercado]
-    letramento: Monges, sim; o resto, raro.
-    religiao: A tradição monástica e marcial.
-    tracos: [adepto_marcial, atleta]
-    lacuna: Poucos, isolados e quase extintos; malvistos no Império.
+      - {id: lingua_local, nome: A língua do povo onde a família vive, tipo: lingua}
+    letramento: Pleno (alfabeto goblin).
+    religiao: O Deus Pai (religião étnica, ortodoxa).
 
-  - id: imperial
-    nome: Imperial (Homens do Oeste)
-    bonus: {VON: 2, AGI: 2}
-    linguas: [koto, goblin_mercado]
-    letramento: Escrita koto para as classes guerreira, sacerdotal e administrativa; o povo, raro.
-    religiao: O Taiyoismo.
-    tracos: [iniciado_combatente, codigo_honra]
-    lacuna: A honra limita as escolhas (recuar, mentir, render-se têm custo social real).
-    opcoes:
-      - {id: descendente, nome: Descendente dos Primeiros Homens, tracos: [culto_domestico]}
+  - id: kraak
+    nome: Kraak
+    pontos_pericia: {pontos: 20, pericias: [malandragem, prestidigitacao, furtividade, atletismo, investigacao]}
+    tracos: [olhos_cidade, mao_alheia]
+    linguas: [corvos, goblin_mercado]
+    escolhas:
+      - {id: lingua, nome: A língua da cidade onde vive (falada por imitação), tipo: lingua}
+    letramento: Raro.
+    religiao: O céu e a terra; centrada nos funerais. Lealdade ao bando e aos amigos do bando; o rancor do bando é herdado.
 
-  - id: homens_vale
-    nome: Homens do Vale
-    bonus: {CON: 2, SAB: 2}
+  # --- culturas extras, abertas a qualquer espécie ---
+  - id: povos_vale
+    nome: Povos do Vale
+    descricao: Qualquer espécie; sobretudo humanos e Elfos do Norte.
+    pontos_pericia: {pontos: 20, pericias: [sobrevivencia, atletismo, caca, adestramento, conhecimento]}
+    tracos: [paz_dura, ninguem_pergunta]
     linguas: [crioulo_vale]
     escolhas:
       - {id: lingua, nome: "Koto, a língua dos Primeiros Homens ou uma dos Elfos do Norte", tipo: lingua, opcoes: [koto, monastica, elfico_marca, elfico_litoral, elfico_neves]}
     letramento: Raro.
-    religiao: A natureza e os astros.
-    tracos: [paz_dura, ninguem_pergunta]
-    lacuna: Considerado herege e desertor pelo Império.
+    religiao: A terra, as águas, as montanhas, os animais e os astros.
 
-  - id: novandala
-    nome: Novândala
-    bonus: {INT: 2}
+  - id: ravina
+    nome: Ravina
+    descricao: Qualquer espécie; Federação dos Povos Livres e Cidade dos Corvos.
+    pontos_pericia: {pontos: 20, pericias: [malandragem, comercio, atletismo, prestidigitacao, furtividade]}
+    tracos: [cidade_vertical]
+    linguas: [goblin_mercado]
     escolhas:
-      - {id: atributo, nome: +2 em Sabedoria ou Sociabilidade, tipo: atributo, valor: 2, opcoes: [SAB, SOC]}
-      - {id: lingua, nome: Uma língua do ensino público, tipo: lingua}
-    linguas: [novandalo, goblin_mercado]
-    letramento: Pleno (imprensa e escola pública).
-    religiao: O ethos de união, igualdade e paz (quase secular).
-    tracos: [prodigio]
-    lacuna: Pouca familiaridade com a vida selvagem e o sobrenatural; desconfia do que não pode repetir e medir.
-
-  - id: kraak
-    nome: Kraak
-    bonus: {SOC: 2, INT: 2}    # a calibrar
-    linguas: [corvos, goblin_mercado]
-    escolhas:
-      - {id: lingua, nome: A língua da cidade onde vive (por imitação), tipo: lingua}
-    letramento: Raro, mas ver Mão alheia.
-    religiao: O céu e a terra; os funerais.
-    tracos: [olhos_cidade, mao_alheia, o_bando]
-    lacuna: Preconceito em quase todo o continente ("não é sábio confiar num kraak"); ritos funerários proibidos em muitas cidades; pouca proteção legal.
+      - {id: linguas, nome: A língua da família e mais uma, tipo: lingua, quantidade: 2}
+    letramento: Raro.
+    religiao: Nenhuma dominante; cidade laica de muitos cultos pequenos.
 
 # ---------------------------------------------------------------------
-# POSIÇÕES — o lugar na sociedade. Nem toda posição existe em toda cultura.
-# A perícia que a posição dá entra como +5 (a calibrar).
+# ANTECEDENTES — o lugar na sociedade (no app, "posicoes"). Não dão
+# atributos. Dão 10 pontos para distribuir entre as perícias do
+# antecedente, um trait, recursos, letramento, contatos e proficiências.
+# "onde" diz em que culturas é comum; fora delas, o Mestre decide.
 # ---------------------------------------------------------------------
 posicoes:
   - id: nobre
     nome: Nobre
+    pontos_pericia: {pontos: 10, pericias: [politica, persuasao, intuicao, montaria, conhecimento]}
+    tracos: [nome_abre_portas]
+    proficiencias: [armadura_media, armadura_pesada]
     recursos: Altos
-    descricao: Etiqueta de corte; um idioma de prestígio; proficiência em espadas e armadura média.
-    proficiencias: [espadas, armadura_media]
+    letramento: Sim
     contatos: Família e aliados; deveres de linhagem.
-    onde: Norte, Império, anões, cidades orcs.
-    pericias: {politica: 5}
-    escolhas: [{id: lingua, nome: Um idioma de prestígio, tipo: lingua, opcoes: [goblin_classico, koto, anao, novandalo]}]
+    onde: Elfos do Norte, Imperial, Anãs (todo anão é nobre), Orc Marrom (as famílias que governam).
   - id: clero
     nome: Clero
+    pontos_pericia: {pontos: 10, pericias: [conhecimento, conviccao, persuasao, medicina, intuicao]}
+    tracos: [autoridade_fe]
     recursos: Médios
-    descricao: Conhecimento religioso; letramento.
-    contatos: Templo, ordem; obediência.
-    onde: Império (inclui os himori dos Tōmyō-shū), Norte, goblins, anões.
-    escolhas: [{id: pericia, nome: Conhecimento religioso, tipo: pericia, valor: 5, opcoes: [historia, conviccao]}]
+    letramento: Sim
+    contatos: O templo ou a ordem; obediência.
+    onde: Imperial (inclui os himori do Tōmyō-shū), Elfos do Norte, Goblin, Anãs, Draconiana.
   - id: guerreiro
     nome: Guerreiro
+    descricao: Uma arma ou uma armadura extra no equipamento inicial, com a proficiência nela.
+    pontos_pericia: {pontos: 10, pericias: [combate, mira, esquiva, atletismo, iniciativa]}
+    tracos: [disciplina_fileira]
+    escolhas:
+      - {id: armadura, nome: "Proficiência em armadura (média; pesada, se a cultura já dá a média)", tipo: proficiencia, opcoes: [armadura_media, armadura_pesada]}
+      - {id: arma, nome: Proficiência na arma extra (categoria), tipo: proficiencia, opcoes: [laminas, machados, martelos, hastes, arcos, bestas, projeteis]}
     recursos: Médios
-    descricao: Uma arma ou armadura a mais no equipamento inicial; proficiência em todas as armas marciais e em armaduras médias e pesadas.
-    proficiencias: [espadas, machados_martelos, lancas, arcos, bestas, armadura_media, armadura_pesada]
-    contatos: Senhor, clã ou companhia.
-    onde: Quase todas.
+    letramento: Não
+    contatos: O senhor, o clã ou a companhia a que serve.
+    onde: Quase todas as culturas.
   - id: mercador
     nome: Mercador
+    pontos_pericia: {pontos: 10, pericias: [comercio, persuasao, malandragem, navegacao, conhecimento]}
+    tracos: [rede_comercial]
     recursos: Médios
-    descricao: Negociação; um idioma.
-    contatos: Rede comercial; dívidas.
-    onde: Goblins, Novândalos, Império.
-    pericias: {persuasao: 5}
-    escolhas: [{id: lingua, nome: Um idioma, tipo: lingua}]
+    letramento: O bastante para contratos e contas.
+    contatos: A rede comercial; dívidas.
+    onde: Goblin, Novândala, Imperial, Ravina, Draconiana.
   - id: escriba
     nome: Escriba
+    pontos_pericia: {pontos: 10, pericias: [conhecimento, investigacao, politica, comercio, intuicao]}
+    tracos: [mao_chancelaria]
     recursos: Médios
-    descricao: Letramento; registros.
-    contatos: Arquivo, chancelaria.
-    onde: Goblins, Norte, Império, Novândalos.
-    pericias: {investigacao: 5}
+    letramento: Pleno, inclusive o goblin de chancelaria.
+    contatos: O arquivo, a chancelaria ou o senhor a quem serve.
+    onde: Goblin, Elfos do Norte, Imperial, Novândala.
   - id: artesao
     nome: Artesão
+    descricao: As ferramentas do ofício no equipamento inicial.
+    pontos_pericia: {pontos: 10, pericias: [oficios, engenharia, comercio, atletismo, conhecimento]}
+    tracos: [mestre_oficina]
+    proficiencias: [ferramentas_de_oficio]
     recursos: Baixos a médios
-    descricao: Uma ferramenta; ofício.
-    contatos: Guilda ou oficina.
-    onde: Quase todas.
-    pericias: {oficios: 5}
+    letramento: Não
+    contatos: A guilda ou a oficina.
+    onde: Quase todas as culturas.
   - id: campones
     nome: Camponês
+    pontos_pericia: {pontos: 10, pericias: [oficios, adestramento, atletismo, sobrevivencia, medicina]}
+    tracos: [gente_terra]
     recursos: Baixos
-    descricao: Agricultura ou pastoreio.
-    contatos: Família extensa; a terra.
-    onde: Quase todas.
-    escolhas: [{id: pericia, nome: Agricultura ou pastoreio, tipo: pericia, valor: 5, opcoes: [oficios, adestramento]}]
+    letramento: Não
+    contatos: A família extensa; a terra e o senhor dela.
+    onde: Quase todas as culturas sedentárias (não entre os anões, onde todos são nobres).
   - id: nomade_pastor
     nome: Nômade pastor
-    recursos: Baixos (rebanho)
-    descricao: Trato com animais; sobrevivência.
-    contatos: Clã ou grupo.
-    onde: Orcs da estepe, Homens do Vale, Elfos da Floresta.
-    escolhas: [{id: pericia, nome: Trato com animais ou sobrevivência, tipo: pericia, valor: 5, opcoes: [adestramento, sobrevivencia]}]
+    pontos_pericia: {pontos: 10, pericias: [adestramento, montaria, sobrevivencia, caca, percepcao]}
+    tracos: [leitor_rebanhos]
+    recursos: Baixos, em rebanho
+    letramento: Não
+    contatos: O clã ou o grupo.
+    onde: Orc das Estepes, Povos do Vale, Elfos da Floresta.
   - id: servo
     nome: Servo
+    pontos_pericia: {pontos: 10, pericias: [oficios, atletismo, furtividade, intuicao, atuacao]}
+    tracos: [invisivel_senhor]
     recursos: Mínimos
-    descricao: Trabalho forçado (campo, mina, barco).
-    contatos: A comunidade servil; os ancestrais.
+    letramento: Não
+    contatos: A comunidade servil e os ancestrais; a Coroa anã.
     onde: Elfos da Costa.
-    pericias: {oficios: 5}
   - id: escravo_prestigio
     nome: Escravo de prestígio
-    recursos: Variáveis
-    descricao: Uma perícia do serviço ao senhor.
-    contatos: O senhor anão; acesso ao mundo anão.
+    descricao: Os pontos que não vão para as quatro perícias vão para a perícia do serviço ao senhor.
+    pontos_pericia: {pontos: 10, pericias: [politica, intuicao, persuasao, conhecimento], livres: 10}
+    tracos: [dentro_casa]
+    recursos: Variáveis, conforme o senhor
+    letramento: Se o serviço pedir.
+    contatos: O senhor anão; acesso ao mundo anão; pode voltar a ser servo por declaração da Coroa.
     onde: Elfos da Costa (e outros sob anões).
-    escolhas: [{id: pericia, nome: Perícia do serviço, tipo: pericia, valor: 5}]
   - id: monge
     nome: Monge
+    pontos_pericia: {pontos: 10, pericias: [combate, conviccao, acrobacia, medicina, conhecimento]}
+    tracos: [disciplina_mosteiro]
     recursos: Mínimos
-    descricao: Disciplina marcial ou mental.
+    letramento: Sim
     contatos: O mosteiro.
     onde: Primeiros Homens.
-    escolhas: [{id: pericia, nome: Disciplina marcial ou mental, tipo: pericia, valor: 5, opcoes: [combate, conviccao]}]
   - id: xama
     nome: Xamã
+    pontos_pericia: {pontos: 10, pericias: [conhecimento, percepcao_arcana, medicina, conviccao, persuasao]}
+    tracos: [ponte_mundos]
     recursos: Baixos
-    descricao: Conhecimento espiritual; liderança.
+    letramento: Entre os orcs, lê as runas orcs; entre os Elfos da Floresta, oral.
     contatos: A comunidade que guia.
-    onde: Orcs (xamanistas), Elfos da Floresta.
-    escolhas: [{id: pericia, nome: Conhecimento espiritual ou liderança, tipo: pericia, valor: 5, opcoes: [conviccao, persuasao]}]
+    onde: Orc das Estepes, Orc Marrom (sobretudo os Xamanistas), Elfos da Floresta.
   - id: cidadao_comite
     nome: Cidadão de comitê
+    pontos_pericia: {pontos: 10, pericias: [politica, persuasao, conhecimento, comercio, intuicao]}
+    tracos: [voz_comite]
     recursos: Médios
-    descricao: Política deliberativa; um idioma.
-    contatos: O comitê; deveres coletivos.
-    onde: Novândalos.
-    pericias: {politica: 5}
-    escolhas: [{id: lingua, nome: Um idioma, tipo: lingua}]
+    letramento: Sim (já pleno na cultura)
+    contatos: O comitê; deveres coletivos; pode ser destituído.
+    onde: Novândala.
   - id: paria
     nome: Pária / fugitivo
+    pontos_pericia: {pontos: 10, pericias: [furtividade, sobrevivencia, malandragem, prestidigitacao, esquiva]}
+    tracos: [rosto_esquecido]
     recursos: Mínimos
-    descricao: Furtividade ou sobrevivência.
+    letramento: Não
     contatos: Quem o acolheu; quem o persegue.
-    onde: Todas (sobretudo Homens do Vale e comunidades fugidas).
-    escolhas: [{id: pericia, nome: Furtividade ou sobrevivência, tipo: pericia, valor: 5, opcoes: [furtividade, sobrevivencia]}]
+    onde: Todas as culturas, sobretudo Povos do Vale, Ravina e comunidades de fugidos.
+
+# ---------------------------------------------------------------------
+# CORES DAS ESCAMAS (draconianos) — doc "Cores das escamas".
+# O jogador escolhe uma ou mais fontes na ficha (duas ou mais = multicor).
+# Toxicidade: quem segue uma fonte Moderada ou pior faz um teste de
+# Convicção a cada estação, que precisa do grau de "testes". Na falha, sofre
+# o efeito até a estação seguinte; na Falha Catastrófica, fica permanente.
+# Quem tem um traço de "reducao" conta a toxicidade um nível abaixo, e o
+# bônus condicional desse traço entra no teste.
+# ---------------------------------------------------------------------
+cores_escamas:
+  nome: Cor das escamas
+  especies: [draconiano]
+  pericia: conviccao
+  niveis: [nenhuma, baixa, moderada, alta, muito_alta]
+  testes: {moderada: parcial, alta: moderado, muito_alta: sucesso}
+  reducao: {resistencia_mineral: 1}
+  sem_escolha: Sem consagração, a cor vem da dieta comum (ocre e ferro, tons terrosos).
+  fontes:
+    - {id: ouro_folha, fonte: Ouro, forma: 'metal em folha', cor: 'dourado', toxicidade: nenhuma}
+    - {id: ouro_coloidal, fonte: Ouro, forma: 'coloidal (ouro potável)', cor: 'vermelho-rubi', toxicidade: nenhuma}
+    - {id: ouro_com_estanho, fonte: Ouro, forma: 'com estanho (púrpura de Cássio)', cor: 'púrpura', toxicidade: baixa}
+    - {id: prata_metal, fonte: Prata, forma: 'metal', cor: 'prateado brilhante', toxicidade: baixa}
+    - {id: prata_sais, fonte: Prata, forma: 'sais (nitrato de prata)', cor: 'cinza-azulado', toxicidade: baixa, permanente: true}
+    - {id: cobre_metal, fonte: Cobre, forma: 'metal', cor: 'acobreado', toxicidade: moderada, efeito: 'Náusea e dano ao fígado.'}
+    - {id: cobre_cuprita, fonte: Cobre, forma: 'cuprita', cor: 'vermelho-escuro', toxicidade: moderada, efeito: 'Náusea e dano ao fígado.'}
+    - {id: cobre_tenorita, fonte: Cobre, forma: 'tenorita', cor: 'preto', toxicidade: moderada, efeito: 'Náusea e dano ao fígado.'}
+    - {id: cobre_malaquita, fonte: Cobre, forma: 'malaquita, verdete', cor: 'verde', toxicidade: moderada, efeito: 'Náusea e dano ao fígado.'}
+    - {id: cobre_azurita, fonte: Cobre, forma: 'azurita', cor: 'azul profundo', toxicidade: moderada, efeito: 'Náusea e dano ao fígado.'}
+    - {id: cobre_calcantita, fonte: Cobre, forma: 'calcantita', cor: 'azul-celeste', toxicidade: alta, efeito: 'Vômitos e dano ao fígado.'}
+    - {id: ferro_ocre, fonte: Ferro, forma: 'ocre, limonita', cor: 'amarelo, ocre, marrom', toxicidade: nenhuma, comum: true}
+    - {id: ferro_hematita, fonte: Ferro, forma: 'hematita', cor: 'vermelho-sangue', toxicidade: nenhuma}
+    - {id: ferro_magnetita, fonte: Ferro, forma: 'magnetita', cor: 'preto-ferro', toxicidade: nenhuma}
+    - {id: estanho_metal, fonte: Estanho, forma: 'metal', cor: 'branco-prateado fosco', toxicidade: baixa}
+    - {id: zinco_oxido, fonte: Zinco, forma: 'óxido de zinco', cor: 'branco', toxicidade: baixa}
+    - {id: bismuto, fonte: Bismuto, forma: 'cristais oxidados', cor: 'furta-cor metálico', toxicidade: baixa, efeito: 'Escurece as gengivas.', furta_cor: true}
+    - {id: cromo_oxido, fonte: Cromo, forma: 'óxido de cromo', cor: 'verde-oliva', toxicidade: baixa}
+    - {id: cobalto_esmalte, fonte: Cobalto, forma: 'esmalte de cobalto', cor: 'azul-cobalto', toxicidade: moderada, efeito: 'Problemas no coração e na tireoide.'}
+    - {id: cobalto_eritrita, fonte: Cobalto, forma: 'eritrita', cor: 'rosa', toxicidade: moderada, efeito: 'Problemas no coração e na tireoide.'}
+    - {id: manganes_pirolusita, fonte: Manganês, forma: 'pirolusita', cor: 'preto fosco', toxicidade: moderada, efeito: 'Tremor e marcha rígida.'}
+    - {id: manganes_rodocrosita, fonte: Manganês, forma: 'rodocrosita', cor: 'rosa-salmão', toxicidade: moderada, efeito: 'Tremor e marcha rígida.'}
+    - {id: chumbo_galena, fonte: Chumbo, forma: 'galena', cor: 'cinza-chumbo', toxicidade: alta, efeito: 'Saturnismo: fraqueza, cólicas, irritabilidade e confusão; linha azulada nas gengivas.'}
+    - {id: chumbo_minio, fonte: Chumbo, forma: 'mínio', cor: 'vermelho-alaranjado', toxicidade: alta, efeito: 'Saturnismo: fraqueza, cólicas, irritabilidade e confusão; linha azulada nas gengivas.'}
+    - {id: chumbo_litargirio, fonte: Chumbo, forma: 'litargírio', cor: 'amarelo-alaranjado', toxicidade: alta, efeito: 'Saturnismo: fraqueza, cólicas, irritabilidade e confusão; linha azulada nas gengivas.'}
+    - {id: chumbo_alvaiade, fonte: Chumbo, forma: 'alvaiade', cor: 'branco puro', toxicidade: alta, efeito: 'Saturnismo: fraqueza, cólicas, irritabilidade e confusão; linha azulada nas gengivas.'}
+    - {id: chumbo_crocoita, fonte: Chumbo e cromo, forma: 'crocoíta', cor: 'laranja vivo', toxicidade: alta, efeito: 'Saturnismo: fraqueza, cólicas, irritabilidade e confusão; linha azulada nas gengivas.'}
+    - {id: antimonio_estibina, fonte: Antimônio, forma: 'estibina', cor: 'cinza brilhante', toxicidade: alta, efeito: 'Náusea, dores e fraqueza.'}
+    - {id: amarelo_napoles, fonte: Antimônio e chumbo, forma: 'amarelo de Nápoles', cor: 'amarelo-manteiga', toxicidade: alta, efeito: 'Saturnismo: fraqueza, cólicas, irritabilidade e confusão; linha azulada nas gengivas.'}
+    - {id: mercurio_metal, fonte: Mercúrio, forma: 'metal', cor: 'prateado espelhado', toxicidade: muito_alta, efeito: 'Tremores, mudanças de humor, delírio e dano aos rins.'}
+    - {id: mercurio_cinabrio, fonte: Mercúrio, forma: 'cinábrio', cor: 'vermelho-vermelhão', toxicidade: muito_alta, efeito: 'Tremores, mudanças de humor, delírio e dano aos rins.'}
+    - {id: ouro_pigmento, fonte: Arsênio, forma: 'ouro-pigmento', cor: 'amarelo-ouro', toxicidade: muito_alta, efeito: 'Manchas e calos na pele; dores e fraqueza.'}
+    - {id: arsenio_realgar, fonte: Arsênio, forma: 'realgar', cor: 'laranja-vermelho', toxicidade: muito_alta, efeito: 'Manchas e calos na pele; dores e fraqueza.'}
+    - {id: verde_arsenio, fonte: Arsênio e cobre, forma: 'verde de arsênio', cor: 'verde-esmeralda', toxicidade: muito_alta, efeito: 'Manchas e calos na pele; dores e fraqueza.'}
+    - {id: lapis_lazuli, fonte: Lápis-lazúli, forma: 'mineral', cor: 'azul-ultramar com pontos dourados', toxicidade: nenhuma}
+    - {id: turquesa, fonte: Turquesa, forma: 'mineral', cor: 'azul-esverdeado', toxicidade: baixa}
+    - {id: jade, fonte: Jade, forma: 'mineral', cor: 'verde-leitoso', toxicidade: nenhuma}
+    - {id: ametista, fonte: Ametista, forma: 'mineral', cor: 'violeta', toxicidade: nenhuma}
+    - {id: rubi, fonte: Rubi, forma: 'mineral', cor: 'vermelho translúcido', toxicidade: nenhuma}
+    - {id: safira, fonte: Safira, forma: 'mineral', cor: 'azul translúcido', toxicidade: nenhuma}
+    - {id: opala, fonte: Opala, forma: 'mineral', cor: 'furta-cor leitoso', toxicidade: nenhuma, furta_cor: true}
+    - {id: mica, fonte: Mica, forma: 'mineral', cor: 'brilho perolado', toxicidade: nenhuma, brilho: true}
+    - {id: enxofre, fonte: Enxofre, forma: 'mineral', cor: 'amarelo-limão', toxicidade: baixa, efeito: 'O cheiro denuncia.'}
+    - {id: carvao, fonte: 'Carvão, grafite', forma: 'mineral', cor: 'preto fosco', toxicidade: nenhuma}
 
 moedas:
   nome: Koronan
   unidades: [Moeda de ouro, Moeda de prata, Moeda de cobre]   # PENDENTE: taxa de câmbio
 
 # ---------------------------------------------------------------------
-# ITENS — do arquivo "Itens - Dany Devito-sama".
-# Tipo de dano das armas não estava no arquivo: marcado como suposição.
+# ITENS — da planilha "Aerthe — Catálogo de Equipamento" (revisão 7).
+# Armas: energia = Energia por ataque; ignora_mp = arma de mecanismo, o MP
+# não limita o dano; proficiencia = o grupo que a arma ou o item exige (sem
+# ele, Desvantagem).
+# Armaduras: conjuntos completos com o que vai por baixo; classe dá o teto
+# (leve 25%, média 50%, pesada 60%) e a proficiência exigida; mobilidade é
+# −5 por ponto em Esquiva, Acrobacia, Furtividade e Atletismo; o peso entra
+# na Fadiga. Preços: depois.
 # ---------------------------------------------------------------------
 itens:
-  - id: armadura_couro_fervido
-    nome: Armadura de Couro Fervido
-    tipo: armadura
-    peso_kg: 5
-    raridade: Comum
-    classe: leve        # a calibrar
-    mobilidade: 1       # antes: −1 de Agilidade
-    durabilidade: 3200
-    membros: [cabeca, tronco, braco_esquerdo, braco_direito, perna_esquerda, perna_direita]
-    resistencia: {cortante: 600, perfurante: 600, impacto: 500}
-
-  - id: besta_repeticao
-    nome: Besta de Repetição
+  # --- Armas (planilha "Aerthe — Catálogo de Equipamento", aba Armas) ---
+  - id: desarmado
+    nome: Desarmado
     tipo: arma
-    peso_kg: 3.5
-    raridade: Raro
-    mod_dano: 1            # Mod 1: dano base 200 (Core 1.7)
-    tipo_dano: perfurante  # suposição
-    alcance_efetivo_m: 80
-    alcance_maximo_m: 250
-    cartucho: 12
-    disparos_por_turno: 3
-    energia_recarga: 8
-    proficiencia: bestas
-    ignora_mp: true        # mecanismo: o MP não limita
-
+    categoria: natural
+    pericia: combate
+    mod_dano: 0.5
+    tipo_dano: impacto
+    energia: 5
+    maos: 1
+    alcance_m: 1.5
+    peso_kg: 0
+    origem: Todas
+    especial: Aparar desarmado tem Desvantagem (core).
+  - id: garras
+    nome: Garras
+    tipo: arma
+    categoria: natural
+    pericia: combate
+    mod_dano: 1
+    tipo_dano: cortante
+    energia: 5
+    maos: 1
+    alcance_m: 1.5
+    peso_kg: 0
+    origem: Kraak
+    especial: O golpe desarmado do kraak.
+  - id: cauda
+    nome: Cauda
+    tipo: arma
+    categoria: natural
+    pericia: combate
+    mod_dano: 2
+    tipo_dano: impacto
+    energia: 6
+    maos: Cauda
+    alcance_m: 1.5
+    peso_kg: 0
+    origem: Draconianos
+    especial: 'Trait Cauda de combate: +5 em Combate.'
+  - id: cauda_espinhos
+    nome: Cauda de espinhos
+    tipo: arma
+    categoria: natural
+    pericia: combate
+    mod_dano: 3
+    tipo_dano: perfurante
+    energia: 10
+    maos: Cauda
+    alcance_m: 1.5
+    peso_kg: 0
+    origem: Draconianos (linhagens com cauda de espinhos)
+    especial: 'Trait Cauda de combate: +5 em Combate. Mod a calibrar.'
+  - id: faca
+    nome: Faca
+    tipo: arma
+    categoria: lamina
+    pericia: combate
+    mod_dano: 1
+    tipo_dano: cortante
+    tipo_dano_alternativo: perfurante
+    energia: 5
+    maos: 1
+    alcance_m: 1.5
+    peso_kg: 0.3
+    raridade: Comum
+    origem: Todas
+    especial: 'Arremessável (7,5 / 20 m).'
+  - id: adaga
+    nome: Adaga
+    tipo: arma
+    categoria: lamina
+    pericia: combate
+    mod_dano: 1
+    tipo_dano: perfurante
+    energia: 5
+    maos: 1
+    alcance_m: 1.5
+    peso_kg: 0.4
+    raridade: Comum
+    origem: Todas
+    especial: 'Arremessável (7,5 / 20 m).'
   - id: adaga_arremesso
-    nome: Adaga de Arremesso
+    nome: Adaga de arremesso
     tipo: arma
-    peso_kg: 0.25
-    raridade: Comum
-    mod_dano: 0.5          # dano base 100 (Core 1.7: 200 × 0,5)
-    tipo_dano: perfurante  # suposição
+    categoria: arremesso
+    pericia: mira
+    mod_dano: 1
+    tipo_dano: perfurante
+    energia: 6
+    maos: 1
     alcance_efetivo_m: 7.5
     alcance_maximo_m: 20
-    energia: 6
-
-  - id: wakizashi
-    nome: Wakizashi
+    peso_kg: 0.25
+    raridade: Comum
+    origem: Todas
+    especial: Do material antigo.
+  - id: espada_curta
+    nome: Espada curta
     tipo: arma
+    categoria: lamina
+    pericia: combate
+    proficiencia: laminas
+    mod_dano: 2
+    tipo_dano: cortante
+    tipo_dano_alternativo: perfurante
+    energia: 6
+    maos: 1
+    alcance_m: 1.5
+    peso_kg: 1
+    raridade: Comum
+    origem: Todas
+  - id: espada
+    nome: Espada
+    tipo: arma
+    categoria: lamina
+    pericia: combate
+    proficiencia: laminas
+    mod_dano: 3
+    tipo_dano: cortante
+    energia: 10
+    maos: 1
+    alcance_m: 1.5
+    peso_kg: 1.3
+    raridade: Comum
+    origem: Todas
+  - id: espada_longa
+    nome: Espada longa
+    tipo: arma
+    categoria: lamina
+    pericia: combate
+    proficiencia: laminas
+    mod_dano: 4
+    tipo_dano: cortante
+    tipo_dano_alternativo: perfurante
+    energia: 10
+    maos: 1 ou 2
+    alcance_m: 1.5
+    peso_kg: 1.6
+    raridade: Incomum
+    origem: Elfos do Norte
+  - id: montante
+    nome: Montante
+    tipo: arma
+    categoria: lamina
+    pericia: combate
+    proficiencia: laminas
+    mod_dano: 6
+    tipo_dano: cortante
+    energia: 12
+    maos: 2
+    alcance_m: 1.5
+    peso_kg: 3
+    raridade: Raro
+    origem: 'Novândala, Elfos do Norte'
+  - id: sabre
+    nome: Sabre
+    tipo: arma
+    categoria: lamina
+    pericia: combate
+    proficiencia: laminas
+    mod_dano: 3
+    tipo_dano: cortante
+    energia: 10
+    maos: 1
+    alcance_m: 1.5
+    peso_kg: 1.2
+    raridade: Incomum
+    origem: Orc das Estepes
+    especial: Feito para golpear montado.
+  - id: espada_curva_longa
+    nome: Espada curva longa
+    tipo: arma
+    categoria: lamina
+    pericia: combate
+    proficiencia: laminas
+    mod_dano: 3
+    tipo_dano: cortante
+    energia: 10
+    maos: 1 ou 2
+    alcance_m: 1.5
+    peso_kg: 1.2
+    raridade: Incomum
+    origem: Imperial
+  - id: espada_curva_curta
+    nome: Espada curva curta
+    tipo: arma
+    categoria: lamina
+    pericia: combate
+    proficiencia: laminas
+    mod_dano: 2
+    tipo_dano: cortante
+    energia: 6
+    maos: 1
+    alcance_m: 1.5
     peso_kg: 0.5
     raridade: Incomum
+    origem: Imperial
+    especial: A wakizashi do material antigo.
+  - id: rapieira
+    nome: Rapieira
+    tipo: arma
+    categoria: lamina
+    pericia: combate
+    proficiencia: laminas
     mod_dano: 2
-    tipo_dano: cortante    # suposição
+    tipo_dano: perfurante
+    energia: 6
+    maos: 1
     alcance_m: 1.5
+    peso_kg: 1
+    raridade: Raro
+    origem: Novândala
+    especial: +5 em Combate ao aparar.
+  - id: espada_de_obsidiana
+    nome: Espada de obsidiana
+    tipo: arma
+    categoria: lamina
+    pericia: combate
+    proficiencia: laminas
+    mod_dano: 3
+    tipo_dano: cortante
+    energia: 10
+    maos: 1 ou 2
+    alcance_m: 1.5
+    peso_kg: 1.5
+    raridade: Comum
+    origem: Draconiana
+    especial: 'As lâminas lascam: depois de bater em armadura de metal, perde 1 de Mod até ser reparada.'
+  - id: machadinha
+    nome: Machadinha
+    tipo: arma
+    categoria: machado
+    pericia: combate
+    mod_dano: 2
+    tipo_dano: cortante
+    energia: 6
+    maos: 1
+    alcance_m: 1.5
+    peso_kg: 1
+    raridade: Comum
+    origem: Todas
+    especial: Arremessável (6 / 15 m).
+  - id: machado_de_batalha
+    nome: Machado de batalha
+    tipo: arma
+    categoria: machado
+    pericia: combate
+    proficiencia: machados
+    mod_dano: 4
+    tipo_dano: cortante
+    energia: 10
+    maos: 1 ou 2
+    alcance_m: 1.5
+    peso_kg: 2
+    raridade: Comum
+    origem: Anãs
+  - id: machado_grande
+    nome: Machado grande
+    tipo: arma
+    categoria: machado
+    pericia: combate
+    proficiencia: machados
+    mod_dano: 6
+    tipo_dano: cortante
+    energia: 12
+    maos: 2
+    alcance_m: 1.5
+    peso_kg: 3.5
+    raridade: Incomum
+    origem: 'Anãs, Orcs'
+  - id: borduna
+    nome: Borduna
+    tipo: arma
+    categoria: impacto
+    pericia: combate
+    mod_dano: 2
+    tipo_dano: impacto
+    energia: 6
+    maos: 1 ou 2
+    alcance_m: 1.5
+    peso_kg: 1.5
+    raridade: Comum
+    origem: Elfos da Floresta
+    especial: Clava de madeira dura.
+  - id: maca
+    nome: Maça
+    tipo: arma
+    categoria: impacto
+    pericia: combate
+    mod_dano: 3
+    tipo_dano: impacto
+    energia: 10
+    maos: 1
+    alcance_m: 1.5
+    peso_kg: 2
+    raridade: Comum
+    origem: Todas
+  - id: martelo_leve
+    nome: Martelo leve
+    tipo: arma
+    categoria: impacto
+    pericia: combate
+    mod_dano: 2
+    tipo_dano: impacto
+    energia: 6
+    maos: 1
+    alcance_m: 1.5
+    peso_kg: 1
+    raridade: Comum
+    origem: Anãs
+  - id: martelo_de_guerra
+    nome: Martelo de guerra
+    tipo: arma
+    categoria: impacto
+    pericia: combate
+    proficiencia: martelos
+    mod_dano: 4
+    tipo_dano: impacto
+    tipo_dano_alternativo: perfurante
+    energia: 10
+    maos: 1 ou 2
+    alcance_m: 1.5
+    peso_kg: 2
+    raridade: Incomum
+    origem: Anãs
+  - id: malho
+    nome: Malho
+    tipo: arma
+    categoria: impacto
+    pericia: combate
+    proficiencia: martelos
+    mod_dano: 6
+    tipo_dano: impacto
+    energia: 12
+    maos: 2
+    alcance_m: 1.5
+    peso_kg: 5
+    raridade: Incomum
+    origem: 'Anãs, Orcs'
+  - id: bastao
+    nome: Bastão
+    tipo: arma
+    categoria: haste
+    pericia: combate
+    mod_dano: 2
+    tipo_dano: impacto
+    energia: 6
+    maos: 2
+    alcance_m: 1.5
+    peso_kg: 1.5
+    raridade: Comum
+    origem: Primeiros Homens
+    especial: +5 em Combate ao aparar.
+  - id: lanca
+    nome: Lança
+    tipo: arma
+    categoria: haste
+    pericia: combate
+    mod_dano: 3
+    tipo_dano: perfurante
+    energia: 10
+    maos: 1 ou 2
+    alcance_m: 3
+    peso_kg: 2
+    raridade: Comum
+    origem: Todas
+    especial: Arremessável (10 / 30 m).
+  - id: lanca_de_cavalaria
+    nome: Lança de cavalaria
+    tipo: arma
+    categoria: haste
+    pericia: combate
+    proficiencia: hastes
+    mod_dano: 4
+    tipo_dano: perfurante
+    energia: 10
+    maos: 1
+    alcance_m: 3
+    ignora_mp: true
+    peso_kg: 4
+    raridade: Incomum
+    origem: Elfos do Norte
+    especial: 'Numa investida montada, conta como Mod 8 e o MP não se aplica: a força é do cavalo.'
+  - id: pique
+    nome: Pique
+    tipo: arma
+    categoria: haste
+    pericia: combate
+    proficiencia: hastes
+    mod_dano: 4
+    tipo_dano: perfurante
+    energia: 10
+    maos: 2
+    alcance_m: 4.5
+    peso_kg: 5
+    raridade: Incomum
+    origem: Novândala
+    especial: A arma das milícias.
+  - id: alabarda
+    nome: Alabarda
+    tipo: arma
+    categoria: haste
+    pericia: combate
+    proficiencia: hastes
+    mod_dano: 6
+    tipo_dano: cortante
+    tipo_dano_alternativo: perfurante
+    energia: 12
+    maos: 2
+    alcance_m: 3
+    peso_kg: 3
+    raridade: Raro
+    origem: Novândala
+  - id: funda
+    nome: Funda
+    tipo: arma
+    categoria: projetil
+    pericia: mira
+    mod_dano: 2
+    tipo_dano: impacto
     energia: 8
-    proficiencia: espadas
+    maos: 1
+    alcance_efetivo_m: 30
+    alcance_maximo_m: 100
+    municao: Pedras ou balas de chumbo
+    energia_recarga: 4
+    peso_kg: 0.1
+    raridade: Comum
+    origem: Goblin
+  - id: zarabatana
+    nome: Zarabatana
+    tipo: arma
+    categoria: projetil
+    pericia: mira
+    proficiencia: projeteis
+    mod_dano: 0.5
+    tipo_dano: perfurante
+    energia: 8
+    maos: 2
+    alcance_efetivo_m: 10
+    alcance_maximo_m: 20
+    municao: Dardos
+    energia_recarga: 4
+    peso_kg: 0.5
+    raridade: Incomum
+    origem: Elfos da Floresta
+    especial: Os dardos podem levar veneno (ver Itens).
+  - id: azagaia
+    nome: Azagaia
+    tipo: arma
+    categoria: arremesso
+    pericia: mira
+    mod_dano: 2
+    tipo_dano: perfurante
+    energia: 8
+    maos: 1
+    alcance_efetivo_m: 10
+    alcance_maximo_m: 30
+    peso_kg: 1
+    raridade: Comum
+    origem: Todas
+  - id: propulsor_de_dardos
+    nome: Propulsor de dardos
+    tipo: arma
+    categoria: projetil
+    pericia: mira
+    proficiencia: projeteis
+    mod_dano: 3
+    tipo_dano: perfurante
+    energia: 8
+    maos: 1
+    alcance_efetivo_m: 20
+    alcance_maximo_m: 60
+    municao: Dardos de propulsor
+    energia_recarga: 4
+    peso_kg: 0.5
+    raridade: Comum
+    origem: Draconiana
+  - id: arco_curto
+    nome: Arco curto
+    tipo: arma
+    categoria: arco
+    pericia: mira
+    mod_dano: 2
+    tipo_dano: perfurante
+    energia: 8
+    maos: 2
+    alcance_efetivo_m: 50
+    alcance_maximo_m: 150
+    municao: Flechas
+    energia_recarga: 0
+    peso_kg: 0.8
+    raridade: Comum
+    origem: Todas
+    especial: Sacar a flecha já está no custo do disparo.
+  - id: arco_longo
+    nome: Arco longo
+    tipo: arma
+    categoria: arco
+    pericia: mira
+    proficiencia: arcos
+    mod_dano: 3
+    tipo_dano: perfurante
+    energia: 8
+    maos: 2
+    alcance_efetivo_m: 80
+    alcance_maximo_m: 250
+    municao: Flechas
+    energia_recarga: 0
+    peso_kg: 1.2
+    raridade: Incomum
+    origem: Elfos do Norte
+    especial: 'Exige força: o MP se aplica.'
+  - id: arco_composto
+    nome: Arco composto
+    tipo: arma
+    categoria: arco
+    pericia: mira
+    proficiencia: arcos
+    mod_dano: 3
+    tipo_dano: perfurante
+    energia: 8
+    maos: 2
+    alcance_efetivo_m: 70
+    alcance_maximo_m: 200
+    municao: Flechas
+    energia_recarga: 0
+    peso_kg: 1
+    raridade: Incomum
+    origem: Orc das Estepes
+    especial: Curto o bastante para atirar montado.
+  - id: besta_leve
+    nome: Besta leve
+    tipo: arma
+    categoria: besta
+    pericia: mira
+    mod_dano: 3
+    tipo_dano: perfurante
+    energia: 8
+    maos: 2
+    alcance_efetivo_m: 60
+    alcance_maximo_m: 200
+    municao: Virotes
+    disparos_por_turno: 1
+    energia_recarga: 4
+    ignora_mp: true
+    peso_kg: 2.5
+    raridade: Comum
+    origem: Todas
+    especial: 'Mecânica: o MP não se aplica.'
+  - id: besta_pesada
+    nome: Besta pesada
+    tipo: arma
+    categoria: besta
+    pericia: mira
+    mod_dano: 4
+    tipo_dano: perfurante
+    energia: 8
+    maos: 2
+    alcance_efetivo_m: 80
+    alcance_maximo_m: 300
+    municao: Virotes
+    disparos_por_turno: 1
+    energia_recarga: 12
+    ignora_mp: true
+    peso_kg: 5
+    raridade: Incomum
+    origem: Anãs
+    especial: Armada com manivela; o MP não se aplica.
+  - id: besta_repeticao
+    nome: Besta de repetição
+    tipo: arma
+    categoria: besta
+    pericia: mira
+    proficiencia: bestas
+    mod_dano: 2
+    tipo_dano: perfurante
+    energia: 8
+    maos: 2
+    alcance_efetivo_m: 80
+    alcance_maximo_m: 250
+    municao: Cartucho de 12 virotes
+    disparos_por_turno: 3
+    energia_recarga: 8
+    ignora_mp: true
+    peso_kg: 3.5
+    raridade: Raro
+    especial: Do material antigo; o MP não se aplica.
+    cartucho: 12
+  - id: arcabuz
+    nome: Arcabuz
+    tipo: arma
+    categoria: arma_de_fogo
+    pericia: mira
+    proficiencia: armas_de_fogo
+    mod_dano: 8
+    tipo_dano: perfurante
+    energia: 8
+    maos: 2
+    alcance_efetivo_m: 50
+    alcance_maximo_m: 150
+    municao: Pólvora e bala
+    disparos_por_turno: 1
+    energia_recarga: 20
+    ignora_mp: true
+    peso_kg: 5
+    raridade: Restrito
+    origem: Novândala
+    especial: 'Segredo de Estado. O MP não se aplica. Estrondo e fumaça; na Falha Catastrófica, a carga explode (Mod 2, Fogo, no atirador).'
+  - id: pistola_de_roda
+    nome: Pistola de roda
+    tipo: arma
+    categoria: arma_de_fogo
+    pericia: mira
+    proficiencia: armas_de_fogo
+    mod_dano: 4
+    tipo_dano: perfurante
+    energia: 8
+    maos: 1
+    alcance_efetivo_m: 15
+    alcance_maximo_m: 40
+    municao: Pólvora e bala
+    disparos_por_turno: 1
+    energia_recarga: 30
+    ignora_mp: true
+    peso_kg: 1.5
+    raridade: Restrito
+    origem: Novândala
+    especial: 'Segredo de Estado. O MP não se aplica. Na Falha Catastrófica, a carga explode (Mod 2, Fogo, no atirador).'
+  - id: granada_de_barro
+    nome: Granada de barro
+    tipo: arma
+    categoria: arremesso
+    pericia: mira
+    mod_dano: 4
+    tipo_dano: fogo
+    tipo_dano_alternativo: impacto
+    energia: 8
+    maos: 1
+    alcance_efetivo_m: 10
+    alcance_maximo_m: 25
+    ignora_mp: true
+    peso_kg: 1
+    raridade: Restrito
+    origem: Novândala
+    especial: Atinge todos num raio de 3 m; o MP não se aplica.
 
-  - {id: kit_disfarce,   nome: Kit de disfarce,   tipo: kit}
-  - {id: kit_palhacaria, nome: Kit de palhaçaria, tipo: kit}
-  - {id: kit_escriba,    nome: Kit de escriba,    tipo: kit}
-  - {id: maco_cingaro_artista, nome: Maço de çingaro de artista, tipo: consumivel}
+  # --- Armaduras: conjuntos completos (aba Armaduras). Classe → teto e proficiência ---
+  - id: gibao_acolchoado
+    nome: Gibão acolchoado
+    tipo: armadura
+    classe: leve
+    membros: [tronco, braco_direito, braco_esquerdo]
+    resistencia: {cortante: 300, perfurante: 200, impacto: 300, fogo: 100}
+    durabilidade: 1500
+    peso_kg: 3
+    inclui: Gibão de linho ou lã acolchoado
+  - id: peles
+    nome: Peles
+    tipo: armadura
+    classe: leve
+    membros: [tronco, braco_direito, braco_esquerdo, perna_direita, perna_esquerda]
+    resistencia: {cortante: 300, perfurante: 300, impacto: 300}
+    durabilidade: 1800
+    peso_kg: 6
+    inclui: Peles curtidas e roupa de lã
+  - id: gibao_de_algodao
+    nome: Gibão de algodão
+    tipo: armadura
+    classe: leve
+    membros: [tronco, braco_direito, braco_esquerdo]
+    resistencia: {cortante: 400, perfurante: 400, impacto: 300}
+    durabilidade: 2000
+    peso_kg: 3
+    inclui: Algodão acolchoado endurecido em sal
+  - id: armadura_couro_fervido
+    nome: Couro fervido
+    tipo: armadura
+    classe: media
+    membros: [tronco, braco_direito, braco_esquerdo, perna_direita, perna_esquerda]
+    resistencia: {cortante: 600, perfurante: 600, impacto: 500, fogo: 100}
+    durabilidade: 3200
+    mobilidade: 1
+    peso_kg: 9
+    inclui: Peças de couro fervido sobre um gibão
+  - id: camisa_de_malha
+    nome: Camisa de malha
+    tipo: armadura
+    classe: media
+    membros: [tronco, braco_direito, braco_esquerdo]
+    resistencia: {cortante: 900, perfurante: 500, impacto: 400}
+    durabilidade: 5000
+    peso_kg: 10
+    inclui: Camisa de malha curta sobre gambeson
+  - id: cota_de_malha_longa
+    nome: Cota de malha longa
+    tipo: armadura
+    classe: media
+    membros: [cabeca, tronco, braco_direito, braco_esquerdo, perna_direita, perna_esquerda]
+    resistencia: {cortante: 900, perfurante: 500, impacto: 400}
+    durabilidade: 5500
+    mobilidade: 1
+    peso_kg: 16
+    inclui: 'Cota até os joelhos, capuz de malha e gambeson'
+  - id: escamas
+    nome: Escamas
+    tipo: armadura
+    classe: media
+    membros: [tronco, braco_direito, braco_esquerdo]
+    resistencia: {cortante: 800, perfurante: 700, impacto: 600, fogo: 100}
+    durabilidade: 4800
+    mobilidade: 1
+    peso_kg: 14
+    inclui: Casaco de escamas sobre gambeson
+  - id: lamelar
+    nome: Lamelar
+    tipo: armadura
+    classe: media
+    membros: [tronco, braco_direito, braco_esquerdo, perna_direita, perna_esquerda]
+    resistencia: {cortante: 800, perfurante: 700, impacto: 600, fogo: 100}
+    durabilidade: 4500
+    mobilidade: 1
+    peso_kg: 13
+    inclui: 'Lamelas amarradas, saia e ombreiras, sobre roupa acolchoada'
+  - id: brigantina
+    nome: Brigantina
+    tipo: armadura
+    classe: media
+    membros: [tronco, braco_direito, braco_esquerdo]
+    resistencia: {cortante: 900, perfurante: 900, impacto: 700, fogo: 100}
+    durabilidade: 5500
+    mobilidade: 1
+    peso_kg: 13
+    inclui: 'Brigantina, mangas de malha e gibão de armar'
+  - id: placas_de_infantaria
+    nome: Placas de infantaria
+    tipo: armadura
+    classe: pesada
+    membros: [tronco, braco_direito, braco_esquerdo, perna_direita, perna_esquerda]
+    resistencia: {cortante: 1300, perfurante: 1100, impacto: 800, fogo: 200}
+    durabilidade: 7000
+    mobilidade: 1
+    peso_kg: 22
+    inclui: 'Arnês leve para lutar a pé, gibão de armar e malha nas juntas'
+  - id: placas_de_campanha
+    nome: Placas de campanha
+    tipo: armadura
+    classe: pesada
+    membros: [tronco, braco_direito, braco_esquerdo, perna_direita, perna_esquerda]
+    resistencia: {cortante: 1400, perfurante: 1200, impacto: 800, fogo: 200}
+    durabilidade: 8000
+    mobilidade: 2
+    peso_kg: 26
+    inclui: 'Arnês completo, gibão de armar e malha nas juntas'
+  - id: placas_de_cavalaria
+    nome: Placas de cavalaria
+    tipo: armadura
+    classe: pesada
+    membros: [tronco, braco_direito, braco_esquerdo, perna_direita, perna_esquerda]
+    resistencia: {cortante: 1500, perfurante: 1300, impacto: 900, fogo: 200}
+    durabilidade: 9000
+    mobilidade: 3
+    peso_kg: 30
+    inclui: 'Arnês reforçado com descanso de lança, gibão de armar e malha'
+  - id: placas_de_torneio
+    nome: Placas de torneio
+    tipo: armadura
+    classe: pesada
+    membros: [tronco, braco_direito, braco_esquerdo, perna_direita, perna_esquerda]
+    resistencia: {cortante: 1700, perfurante: 1500, impacto: 1000, fogo: 200}
+    durabilidade: 10000
+    mobilidade: 5
+    peso_kg: 40
+    inclui: 'Arnês de justa, gibão de armar'
+  - id: capuz_de_malha
+    nome: Capuz de malha
+    tipo: armadura
+    classe: media
+    membros: [cabeca]
+    resistencia: {cortante: 900, perfurante: 500, impacto: 300}
+    durabilidade: 2000
+    peso_kg: 1.5
+    inclui: Capuz de malha com touca acolchoada
+  - id: elmo_aberto
+    nome: Elmo aberto
+    tipo: armadura
+    classe: media
+    membros: [cabeca]
+    resistencia: {cortante: 700, perfurante: 600, impacto: 500, fogo: 100}
+    durabilidade: 2500
+    peso_kg: 2
+    inclui: Capacete aberto com forro
+  - id: elmo_fechado
+    nome: Elmo fechado
+    tipo: armadura
+    classe: pesada
+    membros: [cabeca]
+    resistencia: {cortante: 1200, perfurante: 1000, impacto: 700, fogo: 100}
+    durabilidade: 4000
+    peso_kg: 3.5
+    inclui: Elmo de viseira com forro
+  - id: grevas_e_bracadeiras
+    nome: Grevas e braçadeiras
+    tipo: armadura
+    classe: media
+    membros: [braco_direito, braco_esquerdo, perna_direita, perna_esquerda]
+    resistencia: {cortante: 800, perfurante: 700, impacto: 500, fogo: 100}
+    durabilidade: 3000
+    peso_kg: 4
+    inclui: Placas de braço e perna com correias
+
+  # --- Escudos: só protegem pela reação de aparar; o peso entra na Fadiga ---
+  - id: broquel
+    nome: Broquel
+    tipo: escudo
+    durabilidade: 1500
+    peso_kg: 1
+  - id: escudo_de_vime
+    nome: Escudo de vime
+    tipo: escudo
+    durabilidade: 1200
+    peso_kg: 1.5
+  - id: escudo_redondo
+    nome: Escudo redondo
+    tipo: escudo
+    durabilidade: 3000
+    peso_kg: 4
+  - id: escudo_grande
+    nome: Escudo grande
+    tipo: escudo
+    durabilidade: 5000
+    mobilidade: 1
+    peso_kg: 8
+
+  # --- Itens (aba Itens) ---
+  - id: gazuas
+    nome: Gazuas
+    tipo: kit
+    categoria: ferramenta
+    descricao: '+5 em Arrombamento; sem elas, só a força bruta.'
+    proficiencia: gazuas
+    peso_kg: 0.1
+    raridade: Incomum
+    origem: Todas
+  - id: kit_escriba
+    nome: Kit de escriba
+    tipo: kit
+    categoria: ferramenta
+    descricao: '+5 em Conhecimento (Registros) e Malandragem ao redigir, copiar ou falsificar documentos.'
+    peso_kg: 1
+    raridade: Comum
+    origem: Goblin
+  - id: kit_disfarce
+    nome: Kit de disfarce
+    tipo: kit
+    categoria: ferramenta
+    descricao: +5 em Atuação e Malandragem para se disfarçar.
+    proficiencia: kit_disfarce
+    peso_kg: 2
+    raridade: Incomum
+    origem: Todas
+  - id: kit_palhacaria
+    nome: Kit de palhaçaria
+    tipo: kit
+    categoria: ferramenta
+    descricao: +5 em Atuação em apresentações cômicas.
+    peso_kg: 2
+    raridade: Comum
+  - id: kit_de_curandeiro
+    nome: Kit de curandeiro
+    tipo: kit
+    categoria: ferramenta
+    descricao: +5 em Medicina para tratar ferimentos; 10 usos.
+    peso_kg: 2
+    raridade: Comum
+    origem: Todas
+  - id: ervas_medicinais
+    nome: Ervas medicinais
+    tipo: consumivel
+    categoria: consumivel
+    descricao: +5 em Medicina contra doenças e venenos comuns; 5 usos.
+    peso_kg: 0.5
+    raridade: Comum
+    origem: Elfos da Floresta
+  - id: ferramentas_de_oficio
+    nome: Ferramentas de ofício
+    tipo: kit
+    categoria: ferramenta
+    descricao: '+5 em Ofícios na especialização (ferreiro, pedreiro, carpinteiro, cervejeiro…).'
+    proficiencia: ferramentas_de_oficio
+    peso_kg: 5
+    raridade: Comum
+    origem: Todas
+  - id: instrumento_musical
+    nome: Instrumento musical
+    tipo: kit
+    categoria: ferramenta
+    descricao: +5 em Atuação com música.
+    proficiencia: instrumento_musical
+    peso_kg: 2
+    raridade: Comum
+    origem: Todas
+  - id: livro_de_registros
+    nome: Livro de registros
+    tipo: kit
+    categoria: ferramenta
+    descricao: +5 em Investigação sobre o que estiver registrado nele.
+    peso_kg: 2
+    raridade: Comum
+    origem: Goblin
+  - id: corda_15_m
+    nome: Corda (15 m)
+    tipo: item
+    categoria: aventura
+    descricao: +5 em Atletismo para escalar com ela.
+    peso_kg: 3
+    raridade: Comum
+    origem: Todas
+  - id: gancho_de_escalada
+    nome: Gancho de escalada
+    tipo: item
+    categoria: aventura
+    descricao: '+5 em Atletismo para escalar, junto com uma corda.'
+    peso_kg: 1
+    raridade: Comum
+    origem: Todas
+  - id: mapa_regional
+    nome: Mapa regional
+    tipo: item
+    categoria: aventura
+    descricao: +5 em Navegação e Sobrevivência para se orientar na região do mapa.
+    peso_kg: 0.1
+    raridade: Incomum
+    origem: Todas
+  - id: tocha
+    nome: Tocha
+    tipo: item
+    categoria: luz
+    descricao: Ilumina 6 m por cerca de 1 hora.
+    peso_kg: 0.5
+    raridade: Comum
+    origem: Todas
+  - id: lampiao
+    nome: Lampião
+    tipo: item
+    categoria: luz
+    descricao: Ilumina 9 m por 6 horas com um frasco de óleo.
+    peso_kg: 1
+    raridade: Comum
+    origem: Todas
+  - id: frasco_de_oleo
+    nome: Frasco de óleo
+    tipo: consumivel
+    categoria: consumivel
+    descricao: 'Combustível de lampião; arremessado e aceso, causa dano de Fogo com Mod 2.'
+    peso_kg: 0.5
+    raridade: Comum
+    origem: Todas
+  - id: sela_e_arreios
+    nome: Sela e arreios
+    tipo: item
+    categoria: montaria
+    descricao: +5 em Montaria.
+    peso_kg: 10
+    raridade: Comum
+    origem: Todas
+  - id: bussola
+    nome: Bússola
+    tipo: item
+    categoria: navegacao
+    descricao: +5 em Navegação.
+    proficiencia: instrumentos_navegacao
+    peso_kg: 0.2
+    raridade: Raro
+    origem: Novândala
+  - id: astrolabio
+    nome: Astrolábio
+    tipo: item
+    categoria: navegacao
+    descricao: +5 em Navegação pelas estrelas.
+    proficiencia: instrumentos_navegacao
+    peso_kg: 1
+    raridade: Raro
+    origem: 'Novândala, Goblin'
+  - id: luneta
+    nome: Luneta
+    tipo: item
+    categoria: navegacao
+    descricao: +5 em Percepção a longa distância.
+    peso_kg: 1
+    raridade: Raro
+    origem: Novândala
+  - id: fogos_de_artificio
+    nome: Fogos de artifício
+    tipo: consumivel
+    categoria: consumivel
+    descricao: 'Festa e sinal à distância; estourados perto do rosto, assustam e cegam por um turno.'
+    peso_kg: 0.5
+    raridade: Incomum
+    origem: Novândala (exportados)
+  - id: veneno_de_dardo
+    nome: Veneno de dardo
+    tipo: consumivel
+    categoria: consumivel
+    descricao: Na ponta dos dardos de zarabatana; efeito a definir.
+    proficiencia: venenos
+    peso_kg: 0.1
+    raridade: Raro
+    origem: Elfos da Floresta
+  - id: flechas_20
+    nome: Flechas (20)
+    tipo: municao
+    categoria: municao
+    descricao: Para arcos.
+    peso_kg: 1
+    raridade: Comum
+    origem: Todas
+  - id: virotes_20
+    nome: Virotes (20)
+    tipo: municao
+    categoria: municao
+    descricao: Para bestas.
+    peso_kg: 1.5
+    raridade: Comum
+    origem: Todas
+  - id: balas_de_funda_20
+    nome: Balas de funda (20)
+    tipo: municao
+    categoria: municao
+    descricao: Chumbo; pedras servem de graça.
+    peso_kg: 1
+    raridade: Comum
+    origem: Todas
+  - id: dardos_10
+    nome: Dardos (10)
+    tipo: municao
+    categoria: municao
+    descricao: Para zarabatana.
+    peso_kg: 0.1
+    raridade: Comum
+    origem: Elfos da Floresta
+  - id: polvora_e_balas_10_tiros
+    nome: Pólvora e balas (10 tiros)
+    tipo: municao
+    categoria: municao
+    descricao: Para arcabuz e pistola de roda.
+    peso_kg: 1
+    raridade: Restrito
+    origem: Novândala
+  - {id: maco_cingaro_artista, nome: Maço de çingaro de artista, tipo: consumivel}   # do material antigo
 
 # ---------------------------------------------------------------------
 # MODELOS DE NPC — o mestre gera um NPC pronto a partir deles.
@@ -619,14 +1769,14 @@ itens:
 #   Fraco 0,5 · Comum 1 · Experiente 1,5 · Veterano 2 · Lendário 3
 # ---------------------------------------------------------------------
 modelos_npc:
-  - {id: plebeu,      nome: Plebeu,       atributos: [CON, SOC],      pericias: [oficios, persuasao, percepcao_natural]}
-  - {id: guarda,      nome: Guarda,       atributos: [FOR, CON, AGI], pericias: [combate, esquiva, iniciativa, intimidacao, percepcao_natural], itens: [armadura_couro_fervido, wakizashi]}
-  - {id: soldado,     nome: Soldado,      atributos: [FOR, CON, AGI], pericias: [combate, mira, esquiva, iniciativa, atletismo], itens: [armadura_couro_fervido, wakizashi, besta_repeticao]}
-  - {id: atirador,    nome: Atirador,     atributos: [AGI, SAB],      pericias: [mira, furtividade, iniciativa, percepcao_natural, camuflagem], itens: [besta_repeticao, adaga_arremesso]}
-  - {id: bandido,     nome: Bandido,      atributos: [AGI, FOR],      pericias: [combate, furtividade, malandragem, intimidacao, esquiva], itens: [adaga_arremesso, wakizashi]}
+  - {id: plebeu,      nome: Plebeu,       atributos: [CON, SOC],      pericias: [oficios, persuasao, percepcao]}
+  - {id: guarda,      nome: Guarda,       atributos: [FOR, CON, AGI], pericias: [combate, esquiva, iniciativa, intimidacao, percepcao], itens: [armadura_couro_fervido, espada_curva_curta]}
+  - {id: soldado,     nome: Soldado,      atributos: [FOR, CON, AGI], pericias: [combate, mira, esquiva, iniciativa, atletismo], itens: [armadura_couro_fervido, espada_curva_curta, besta_repeticao]}
+  - {id: atirador,    nome: Atirador,     atributos: [AGI, SAB],      pericias: [mira, furtividade, iniciativa, percepcao, caca], itens: [besta_repeticao, adaga_arremesso]}
+  - {id: bandido,     nome: Bandido,      atributos: [AGI, FOR],      pericias: [combate, furtividade, malandragem, intimidacao, esquiva], itens: [adaga_arremesso, espada_curva_curta]}
   - {id: ladrao,      nome: Ladrão,       atributos: [AGI, INT],      pericias: [furtividade, prestidigitacao, arrombamento, acrobacia, malandragem], itens: [adaga_arremesso, kit_disfarce]}
-  - {id: cacador,     nome: Caçador,      atributos: [AGI, SAB, CON], pericias: [mira, caca, sobrevivencia, orientacao_espacial, furtividade], itens: [besta_repeticao, adaga_arremesso, armadura_couro_fervido]}
-  - {id: mercador,    nome: Mercador,     atributos: [CAR, INT, SOC], pericias: [persuasao, malandragem, politica, investigacao], itens: [kit_escriba]}
-  - {id: nobre,       nome: Nobre,        atributos: [CAR, INT, SOC], pericias: [politica, persuasao, historia, conviccao], itens: [kit_escriba]}
-  - {id: curandeiro,  nome: Curandeiro,   atributos: [INT, EMP, SAB], pericias: [medicina, primeiros_socorros, percepcao_natural, persuasao]}
-  - {id: fera,        nome: Fera,         atributos: [FOR, AGI, CON], pericias: [combate, esquiva, iniciativa, furtividade, percepcao_natural]}
+  - {id: cacador,     nome: Caçador,      atributos: [AGI, SAB, CON], pericias: [mira, caca, sobrevivencia, navegacao, furtividade], itens: [besta_repeticao, adaga_arremesso, armadura_couro_fervido]}
+  - {id: mercador,    nome: Mercador,     atributos: [CAR, INT, SOC], pericias: [comercio, persuasao, malandragem, politica], itens: [kit_escriba]}
+  - {id: nobre,       nome: Nobre,        atributos: [CAR, INT, SOC], pericias: [politica, persuasao, conhecimento, conviccao], itens: [kit_escriba]}
+  - {id: curandeiro,  nome: Curandeiro,   atributos: [INT, EMP, SAB], pericias: [medicina, percepcao, intuicao, persuasao], itens: [kit_de_curandeiro]}
+  - {id: fera,        nome: Fera,         atributos: [FOR, AGI, CON], pericias: [combate, esquiva, iniciativa, furtividade, percepcao]}

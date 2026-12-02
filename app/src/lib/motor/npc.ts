@@ -59,7 +59,11 @@ export function gerarNpc(s: Sistema, o: OpcoesNpc): Ficha {
   const esp = o.especie === '*' ? especies[Math.floor(rng() * especies.length)] : especies.find((e) => e.id === o.especie)
   if (esp) {
     ficha.ficha.especie = esp.id
-    if (esp.subespecies?.length) ficha.ficha.subespecie = esp.subespecies[Math.floor(rng() * esp.subespecies.length)].id
+    const sub = esp.subespecies?.length ? esp.subespecies[Math.floor(rng() * esp.subespecies.length)] : undefined
+    if (sub) ficha.ficha.subespecie = sub.id
+    // a cultura de origem da subespécie (ou da espécie)
+    const cultura = sub?.cultura ?? esp.cultura
+    if (cultura && s.culturas?.some((c) => c.id === cultura)) ficha.ficha.cultura = cultura
   }
   if (!modelo) return esp ? sortearEscolhas(s, ficha, rng) : ficha
 

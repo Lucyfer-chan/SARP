@@ -4,7 +4,7 @@ SARP 2 — verificador de pacotes e calculadora de fichas (protótipo de referê
 
 Uso:
     python3 sarp.py validar aerthe
-    python3 sarp.py ficha ../fichas/dany-devito-sama.yaml
+    python3 sarp.py ficha ../fichas/exemplo-cybervamp.yaml
     python3 sarp.py rolar aerthe 21 14        (nível 21, d20 = 14 -> grau)
 
 Requer PyYAML:  pip install pyyaml
@@ -234,12 +234,21 @@ def validar(sistema):
         for k in c.get("tracos", []):
             if k not in tracos_ids:
                 erros.append(f"{nome}: traço '{k}' não existe")
+        for k in (c.get("pontos_pericia") or {}).get("pericias", []):
+            if k not in pericias_ids:
+                erros.append(f"{nome}: perícia '{k}' dos pontos não existe")
+        if c.get("cultura") and c["cultura"] not in {x["id"] for x in sistema.get("culturas", [])}:
+            erros.append(f"{nome}: cultura de origem '{c['cultura']}' não existe")
+        for k in c.get("condicional", {}):
+            if k not in pericias_ids:
+                erros.append(f"{nome}: perícia '{k}' do bônus condicional não existe")
         for k in c.get("linguas", []):
             if k not in linguas_ids:
                 erros.append(f"{nome}: língua '{k}' não existe")
         for e in c.get("escolhas", []):
             ops = opcoes_de(sistema, e)
-            valido = {"atributo": siglas, "pericia": pericias_ids, "lingua": linguas_ids, "traco": tracos_ids}.get(e["tipo"])
+            valido = {"atributo": siglas, "pericia": pericias_ids, "lingua": linguas_ids, "traco": tracos_ids,
+                      "proficiencia": {p["id"] for p in sistema.get("proficiencias", [])}}.get(e["tipo"])
             for o in ops:
                 if valido is not None and o not in valido:
                     erros.append(f"{nome}, escolha {e['id']}: '{o}' não existe")
@@ -410,7 +419,8 @@ def calcular_origem(sistema, dados):
     tracos = {t["id"]: t for t in sistema.get("tracos", [])}
     escolhidas = dados.get("escolhas", {})
     r = {"atributos": {}, "pericias": {}, "tracos": [], "linguas": [], "membros_extra": [],
-         "proficiencias": list(sistema.get("proficiencias_iniciais", []))}
+         "proficiencias": list(sistema.get("proficiencias_iniciais", [])), "pools": [], "condicionais": [],
+         "tracos_ids": []}
     fila = list(fontes(sistema, dados["ficha"]))
     vistos = set()
 
@@ -419,6 +429,9 @@ def calcular_origem(sistema, dados):
             return
         vistos.add(i)
         r["tracos"].append(tracos[i]["nome"])
+        r["tracos_ids"].append(i)
+        for p, v in tracos[i].get("condicional", {}).items():
+            r["condicionais"].append((p, v, i, tracos[i]["nome"]))
         fila.append((f"traco:{i}", tracos[i]["nome"], tracos[i]))
 
     def dar_lingua(i):
@@ -447,6 +460,17 @@ def calcular_origem(sistema, dados):
         for pr in c.get("proficiencias", []):
             if pr not in r["proficiencias"]:
                 r["proficiencias"].append(pr)
+        if c.get("pontos_pericia"):
+            regra = c["pontos_pericia"]
+            gastos = fora = 0
+            for p, v in (dados.get("pontos_origem") or {}).get(chave, {}).items():
+                if v and v > 0:
+                    r["pericias"][p] = r["pericias"].get(p, 0) + v
+                    gastos += v
+                    fora += 0 if p in regra["pericias"] else v
+            erro = (f"passou de {regra['pontos']} pontos" if gastos > regra["pontos"]
+                    else "pontos fora da lista" if fora > regra.get("livres", 0) else None)
+            r["pools"].append((_nome, gastos, regra["pontos"], erro))
         for e in c.get("escolhas", []):
             ops = opcoes_de(sistema, e)
             livre = e["tipo"] == "lingua" and not e.get("opcoes")
@@ -460,6 +484,9 @@ def calcular_origem(sistema, dados):
                     dar_lingua(x)
                 elif e["tipo"] == "traco":
                     dar_traco(x)
+                elif e["tipo"] == "proficiencia":
+                    if x not in r["proficiencias"]:
+                        r["proficiencias"].append(x)
                 elif x.startswith("traco:"):
                     dar_traco(x[6:])
                 elif x.startswith("pericia:"):
@@ -547,6 +574,8 @@ def calcular_ficha(caminho):
     if origem["linguas"]:
         nomes = {l["id"]: l["nome"] for l in sistema.get("linguas", [])}
         print("LÍNGUAS: " + ", ".join(nomes.get(l, l) for l in origem["linguas"]))
+    for fonte, gastos, pontos, erro in origem["pools"]:
+        print(f"PONTOS DE PERÍCIA ({fonte}): {gastos} de {pontos}" + (f" — {erro}" if erro else ""))
     print()
 
     def linha(nome, nivel):
@@ -572,13 +601,16 @@ def calcular_ficha(caminho):
 
     print("\nPERÍCIAS"); print(cab_tab)
     inicial = sistema.get("pericia_valor_inicial", 1)
+    totais_per = {}
     for p in sistema["pericias"]:
         total = inicial + dados.get("pericias", {}).get(p["id"], 0) + origem["pericias"].get(p["id"], 0)
         total += bonus_poder.get(p["id"], 0)
         if p["id"] in regra_mob["pericias"]:
             total += penal_mob
         total += sum(b["valor"] for b in dados.get("bonus", []) if b["alvo"] == p["id"])
-        print(linha(p["nome"], total))
+        totais_per[p["id"]] = total
+        cond = "".join(f"  +{v} ({n})" for k, v, _i, n in origem["condicionais"] if k == p["id"])
+        print(linha(p["nome"], total) + cond)
 
     print("\nDERIVADOS")
     vars_f = {**variaveis(sistema, totais), "FADIGA": fadiga, "PESO": peso_fadiga}
@@ -627,6 +659,24 @@ def calcular_ficha(caminho):
             b = round(base_mod * mod)
             cols = "".join(f"{round(b * graus[g]):>6}" for g in GRAUS_LIMIAR)
             print(f"  {it['nome']:<22}{b:>4} {cols}{nota}")
+
+    rc = sistema.get("cores_escamas")
+    if rc and (not rc.get("especies") or cab.get("especie") in rc["especies"]):
+        fontes_cor = {x["id"]: x for x in rc["fontes"]}
+        escolhidas = [fontes_cor[i] for i in cab.get("cores", []) if i in fontes_cor]
+        reducao = rc.get("reducao") or {}
+        red = max([n for t, n in reducao.items() if t in origem["tracos_ids"]] or [0])
+        bonus = sum(v for k, v, i, _n in origem["condicionais"] if k == rc["pericia"] and i in reducao)
+        nivel_teste = totais_per.get(rc["pericia"], 0) + bonus
+        cores = [x["cor"] for x in escolhidas]
+        desc = (rc.get("sem_escolha", "sem consagração") if not cores else cores[0] if len(cores) == 1
+                else "multicor: " + ", ".join(cores[:-1]) + " e " + cores[-1])
+        print(f"\n{rc.get('nome', 'Cor').upper()}: {desc}")
+        for x in escolhidas:
+            nivel = rc["niveis"][max(0, rc["niveis"].index(x["toxicidade"]) - red)]
+            grau = rc["testes"].get(nivel)
+            print(f"  {x['fonte']} ({x.get('forma', '')}): toxicidade {nivel}"
+                  + (f", teste por estação: {grau} (nível {nivel_teste})" if grau else ""))
     print()
 
 
