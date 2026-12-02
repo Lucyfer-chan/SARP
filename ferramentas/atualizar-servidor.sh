@@ -7,6 +7,7 @@
 #   ferramentas/atualizar-servidor.sh --parar    só desliga o servidor que estiver rodando
 #   ferramentas/atualizar-servidor.sh --ligar    liga sem atualizar
 #   … --sem-tunel                                 não abre o túnel da Cloudflare (só a rede de casa)
+#   … --tunel                                     só (re)abre o túnel, com o servidor já ligado
 #
 # Junto com o servidor, abre um túnel rápido da Cloudflare (trycloudflare.com): um
 # endereço https para quem está fora de casa, sem abrir porta no roteador. O endereço
@@ -291,21 +292,37 @@ ligar_tunel() {
     aviso "existe ~/.cloudflared/config.yaml; o túnel rápido não funciona com ele. Renomeie o arquivo para usar o túnel."
     return 0
   fi
-  local porta log url=""
+  local porta log url="" tentativa espera
   porta="$(porta_servidor)"
   log="$PASTA_SERV/tunel.log"
-  info "Abrindo o túnel da Cloudflare…"
-  (cd "$PASTA_SERV" && exec nohup "$CLOUDFLARED" tunnel --no-autoupdate --url "http://localhost:$porta" >"$log" 2>&1) &
-  for _ in $(seq 1 40); do
-    url="$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' "$log" 2>/dev/null | head -n 1 || true)"
-    [ -n "$url" ] && break
-    [ -n "$(pids_tunel)" ] || break
+  # A Cloudflare às vezes recusa criar um túnel rápido (erro 429): tenta de novo, esperando mais a cada vez.
+  for tentativa in 1 2 3 4; do
+    if [ "$tentativa" = 1 ]; then info "Abrindo o túnel da Cloudflare…"
+    else info "Tentando abrir o túnel de novo ($tentativa de 4)…"
+    fi
+    (cd "$PASTA_SERV" && exec nohup "$CLOUDFLARED" tunnel --no-autoupdate --url "http://localhost:$porta" >"$log" 2>&1) &
     sleep 0.5
+    for _ in $(seq 1 40); do
+      url="$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' "$log" 2>/dev/null | grep -v '^https://api\.' | head -n 1 || true)"
+      [ -n "$url" ] && break
+      [ -n "$(pids_tunel)" ] || break
+      sleep 0.5
+    done
+    [ -n "$url" ] && break
+    parar_tunel >/dev/null
+    if grep -q 'status 429' "$log" 2>/dev/null; then
+      aviso "a Cloudflare recusou criar o túnel agora (erro 429, limite de pedidos)."
+    else
+      tail -n 3 "$log" 2>/dev/null || true
+    fi
+    [ "$tentativa" = 4 ] && break
+    espera=$(( tentativa * 20 ))
+    info "Esperando ${espera} s…"
+    sleep "$espera"
   done
   if [ -z "$url" ]; then
-    tail -n 10 "$log" 2>/dev/null || true
-    aviso "o túnel não deu um endereço (o fim do log está acima; inteiro em servidor/tunel.log). O servidor continua na rede de casa."
-    parar_tunel
+    aviso "o túnel não abriu (log em servidor/tunel.log). O servidor continua na rede de casa."
+    echo "    Para tentar só o túnel mais tarde, sem desligar o servidor: \"$0\" --tunel"
     return 0
   fi
   echo "$url" >"$PASTA_SERV/endereco-externo.txt"
@@ -369,7 +386,8 @@ main() {
       --parar) modo="parar" ;;
       --ligar) modo="ligar" ;;
       --sem-tunel) TUNEL=0 ;;
-      -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      --tunel) modo="tunel" ;;
+      -h|--help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
       *) falha "opção desconhecida: $arg (veja --help)" ;;
     esac
   done
@@ -386,6 +404,14 @@ main() {
 
   case "$modo" in
     parar) parar; pausar; exit 0 ;;
+    tunel)
+      # só o túnel, para um servidor que já está ligado
+      [ -n "$(pids_servidor)" ] || falha "o servidor não está ligado. Ligue-o primeiro."
+      parar_tunel
+      TUNEL=1
+      ligar_tunel
+      notificar "${ENDERECO_EXTERNO:+Fora de casa: $ENDERECO_EXTERNO}"
+      pausar; exit 0 ;;
     ligar) conferir_programas; ligar "$fundo" ;;
     atualizar)
       conferir_programas
