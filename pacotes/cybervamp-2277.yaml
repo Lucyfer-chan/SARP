@@ -339,8 +339,16 @@ tracos:
   categoria: Qualidades sociais
   custo: [1, 5]
   requisito: Ter coalizão
-  descricao: '1 ponto por nível de Status. Cada grau é uma posição na coalizão: 1 Membro reconhecido, 2 Membro de
-    confiança, 3 Responsável, 4 Liderança, 5 Cúpula.'
+  descricao: >-
+    1 ponto por grau. Cada grau é uma posição na coalizão (1 a 5).
+    Diretoria: Protegido, Agente, Auditor, Conselheiro, Senescal.
+    Sétimo Selo: Penitente, Irmão, Confessor, Bispo, Cardeal.
+    Ascensão: Grau I Iniciado, Grau II Pesquisador, Grau III Doutor, Grau IV Catedrático, Grau V Decano.
+    Repúblicas: Calouro, Morador, Veterano, Síndico, Porta-voz.
+    Raiz: Cria, Caçador, Líder de matilha, Raizeiro, Voz da Mãe.
+    Filhas de Lilith: Noviça, Iniciada, Irmã da Lua, Sacerdotisa, Grã-Sacerdotisa.
+    Avulsos (nome na rua): Rosto conhecido, Palavra boa, Nome na rua, Lenda da Feira, Dono da Feira.
+    O líder máximo de cada coalizão fica fora da escala. A Qualidade exclusiva da coalizão exige Status 2.
 - {id: inofensivo, nome: Inofensivo, categoria: Qualidades sociais, custo: 1, descricao: 'Ninguém na Família o vê
     como ameaça, o que o protege, até ele provar o contrário.'}
 - {id: rosto_conhecido_na_corte, nome: Rosto Conhecido na Corte, categoria: Qualidades sociais, custo: 1, descricao: Os
