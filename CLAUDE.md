@@ -93,7 +93,7 @@ mudar esses números: atualize o teste no mesmo Pull Request e explique.
 
 ## Onde ficam as regras
 
-- A fonte das regras do Core é o **Manuel do Jogador 1.7**, nos documentos do
+- A fonte das regras do Core é o **Manuel do Jogador 1.8**, nos documentos do
   projeto SARP no Claude. Os cenários têm os próprios documentos (Clãs,
   Equipamento e Implantes, Fome e Sangue…).
 - Uma decisão de regra tomada numa conversa deve ir para o documento

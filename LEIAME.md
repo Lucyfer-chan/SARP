@@ -140,7 +140,7 @@ Regras do Core 1.7 (Manual do Jogador beta 1.7):
 - **Quem pode ter poderes:** `regras_poderes.origens: [espécies ou subespécies]` diz quem pode ter qualquer poder; `poder.origens` acrescenta origens só para aquele poder (ex.: o carniçal com Potência). Fora disso, o poder aparece com aviso e some da lista para escolher. Isso é diferente de `de` + `exclusivo`, que continua valendo para "poder do clã".
 - **`testes`** do pacote (ex.: Teste contra a Besta): `{id, nome, descricao, de, nivel, falha_se, texto_falha}`. O `nivel` é uma fórmula. O app mostra um botão na aba Combate e no cartão da mesa e rola na Tabela de Acerto. Na falha, mostra o `texto_falha` (com `{fórmula}` trocada pelo valor); com `falha_se`, só quando essa fórmula der verdadeiro.
 - **Comparações nas fórmulas:** `>=`, `<=`, `>`, `<`, `==` e `!=` dão 1 (verdadeiro) ou 0 (falso), por exemplo `FOME >= 4`.
-- **Desgaste de armadura:** cada golpe absorvido gasta a resistência da peça (`estado.desgaste`); o app tem o botão Consertar.
+- **Desgaste de armadura:** o que a peça absorve de cada golpe sai da Durabilidade dela (`estado.desgaste`); o app tem o botão Consertar.
 
 ## Ferramenta
 
