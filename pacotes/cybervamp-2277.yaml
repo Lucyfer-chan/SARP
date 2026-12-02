@@ -16,7 +16,8 @@ pacote:
   tipo: cenario
   herda: sarp-core
   modulos: []
-rotulos: {especie: Clã, cultura: Coalizão, posicao: Classe}
+# Origem: um dos 7 clãs, Mortal ou Cyberdroid. O Tipo é o subtipo de Mortal e de Cyberdroid.
+rotulos: {especie: Origem, subespecie: Tipo, cultura: Coalizão, posicao: Classe}
 atributos:
 - {id: forca, sigla: FOR, nome: Força, grupo: fisico}
 - {id: agilidade, sigla: AGI, nome: Agilidade, grupo: fisico}
@@ -141,16 +142,22 @@ contadores:
   min: 0
   max: 5
   inicial: 2
-  estados: {0: Saciado, 1: Satisfeito, 2: Com fome, 3: 'Faminto: Desvantagem social com mortais', 4: 'Sedento: teste
-      contra a Besta ao ver sangue; Energia recupera pela metade', 5: 'Voraz: teste contra a Besta com mortais por
-      perto; só Disciplinas de nível 1 e 2'}
+  de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]
+  estados:
+    0: Saciado
+    1: Satisfeito
+    2: Com fome
+    3: {nome: Faminto, efeito: Desvantagem em testes sociais com mortais}
+    4: {nome: Sedento, efeito: Teste contra a Besta ao ver ou sentir sangue fresco; a Energia recupera pela metade}
+    5: {nome: Voraz, efeito: Teste contra a Besta em toda cena com mortais por perto; não usa Disciplinas acima do nível 2,
+      nivel_maximo_poderes: 2}
   descricao: +1 ao despertar (+2 para os Orlok e com Sede Constante), ao usar o sangue, ao usar Disciplina de nível
     4 ou 5 e com a Energia zerada. Desce ao se alimentar.
 - {id: vontade, nome: Vontade, min: 0, max: VON, inicial: VON, descricao: Reserva gastável. Volta ao máximo no sepulcro.
     Cada implante mantido depois do Abraço prende 1 ponto.}
-- {id: virtude, nome: Virtude, min: 0, max: 100, inicial: VON * 2, descricao: 'Teste contra a Besta: nível = Virtude
+- {id: virtude, nome: Virtude, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], min: 0, max: 100, inicial: VON * 2, descricao: 'Teste contra a Besta: nível = Virtude
     − 5 × Mácula.'}
-- {id: macula, nome: Mácula, min: 0, max: 10, inicial: 0}
+- {id: macula, nome: Mácula, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], min: 0, max: 10, inicial: 0}
 - {id: xp, nome: XP disponível, min: 0, inicial: 0, descricao: Uma sessão rende de 2 a 5 XP. Custos no documento
     Experiência.}
 criacao:
@@ -164,8 +171,24 @@ criacao:
       valores: [6, 9, 11, 13, 14, 16]
     - {id: rolagem, vezes: 6}
   pericias: {pontos: 120, maximo_na_criacao: 25}
-regras_tracos: {nome: 'Qualidades, Defeitos e Antecedentes', pontos: 10, maximo_negativos: 7}
-regras_poderes: {nome: Disciplinas, niveis_iniciais: 1, maximo: 5}
+# 7 pontos de Qualidades (mais até 7 vindos de Defeitos) e 15 só para Antecedentes.
+regras_tracos:
+  nome: Qualidades e Defeitos
+  pontos: 7
+  maximo_negativos: 7
+  grupos:
+  - {id: antecedentes, nome: Antecedentes, categorias: [Antecedentes], pontos: 15}
+# Só vampiros têm Disciplinas; o Carniçal tem uma entre Potência, Resiliência e Celeridade.
+regras_poderes: {nome: Disciplinas, niveis_iniciais: 1, maximo: 5, origens: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]}
+testes:
+- id: besta
+  nome: Teste contra a Besta
+  de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]
+  nivel: VIRTUDE - 5 * MACULA
+  descricao: Quando algo faria a Fome passar de 5, role com Desvantagem.
+  falha_se: FOME >= 4
+  texto_falha: 'Frenesi de fome: o vampiro ataca a fonte de sangue mais próxima e bebe até ser contido ou chegar
+    a Fome 1.'
 tipos_dano:
 - {id: balistico, nome: Balístico}
 - {id: fogo, nome: Fogo}
@@ -182,6 +205,16 @@ esquema_itens:
   municao: []
   equipamento: []
 regras_especiais:
+- {id: virtude_para_vivos, nome: Virtude para mortais e cyberdroids, texto: 'Mortais e cyberdroids não têm Virtude
+    nem Mácula. Quando um Defeito pede um teste de Virtude, eles fazem um teste de Convicção.'}
+- {id: mortais, nome: Mortais, texto: 'Andam de dia sem restrição e passam em qualquer scanner. Balas e perfuração
+    causam o dano inteiro. Regeneram VIGOR pontos de vida por hora; o dano agravado só sara com Medicina, hospital
+    ou cirurgia. Instalam implantes sem gastar Vontade.'}
+- {id: cyberdroids, nome: Cyberdroids, texto: 'Não dormem nem comem: recarregam 4 horas por dia. Balas e perfuração
+    causam o dano inteiro. As partes sintéticas não saram: o dano nelas sai com um teste de Cibernética e um Kit
+    de cirurgia cibernética (um dia de trabalho recupera VIGOR × 25 por membro). Os de construção biológica regeneram
+    as partes orgânicas como um mortal. Instalam qualquer implante sem gastar Vontade. Um vampiro que bebe de um
+    cyberdroid segue o doc Cyberdroids.'}
 - {id: coice, nome: Coice e MP, texto: 'Armas de fogo e UV são de mecanismo: o MP não limita o dano delas. Com MP
     abaixo do MP mínimo da arma, o coice dá Desvantagem no ataque. Armas brancas e de arremesso seguem o core: acima
     do MP, causam dano como se o Mod fosse igual ao MP.'}
@@ -254,6 +287,34 @@ especies:
   tracos: [perdicao_sono_profundo]
   descricao: 'Disciplinas do clã: Projeção, Laço de Sangue, Auspício. Escolha 2 delas e 1 livre (que não seja exclusiva
     de outro clã).'
+- id: mortal
+  nome: Mortal
+  descricao: 'Um vivo que sabe demais: caçador, carniçal, agente da FINH ou alguém puxado para a noite. Sem Disciplinas,
+    Fome, Virtude nem Mácula. +2 num atributo e +5 em duas perícias à escolha.'
+  tracos: [vivo_de_verdade, carne_fragil]
+  escolhas:
+  - {id: atributo, nome: +2 num atributo à escolha, tipo: atributo, valor: 2}
+  - {id: pericias, nome: +5 em duas perícias à escolha, tipo: pericia, valor: 5, quantidade: 2}
+  subespecies:
+  - {id: comum, nome: Comum, pontos_tracos: 10, descricao: 'Paga a falta de Disciplinas com contatos, recursos e
+      talentos (+10 pontos de Qualidades).'}
+  - {id: cacador, nome: Caçador, pontos_tracos: 5, tracos: [olhar_do_cacador], descricao: 'Serve à Auditoria, à
+      Ordem do Sétimo Selo ou a ninguém. +5 pontos de Qualidades e o Olhar do Caçador.'}
+  - {id: carnical, nome: Carniçal, tracos: [sangue_do_regente], descricao: 'Bebe o sangue de um vampiro, o seu regente:
+      1 Disciplina no nível 1 (Potência, Resiliência ou Celeridade), sem envelhecer enquanto beber, preso por um laço
+      de sangue.'}
+- id: cyberdroid
+  nome: Cyberdroid
+  bonus: {FOR: 2, INT: 2, CAR: -2}
+  pericias: {cibernetica: 5, tecnologia: 5}
+  descricao: 'Uma inteligência artificial num corpo construído, ainda não Abraçada. Sem Disciplinas, Fome, Virtude
+    nem Mácula. Começa com até 2 implantes de raridade Comum ou Incomum, sem custo.'
+  tracos: [conexao_nata_a_rede, memoria_perfeita, corpo_modular, hackeavel, choque_e_pem, reparo_em_vez_de_cura, numero_de_serie]
+  subespecies:
+  - {id: biologica, nome: Biológica, descricao: 'Cérebro biônico com tecido vivo e órgãos cultivados: as partes orgânicas
+      regeneram VIGOR pontos de vida por hora. Um vampiro pode se alimentar dele (−1 de Fome e um Eco).'}
+  - {id: mecanica, nome: Mecânica, tracos: [corpo_sintetico], descricao: 'Estrutura e núcleo sintéticos: nada regenera,
+      tudo é reparo. Um vampiro que bebe dele ganha +1 de Fome e náusea.'}
 culturas:
 - id: a_diretoria
   nome: A Diretoria
@@ -261,7 +322,7 @@ culturas:
   pericias: {politica: 5}
 - id: ordem_do_setimo_selo
   nome: Ordem do Sétimo Selo
-  descricao: 'Qualidade exclusiva (Status 2+): Penitência.'
+  descricao: 'Qualidade exclusiva (Status 2+): Penitência. Não aceita cyberdroids: para a Ordem, são abominação.'
   pericias: {conviccao: 5}
 - id: a_ascensao
   nome: A Ascensão
@@ -303,11 +364,11 @@ tracos:
     e beber em público, mas precisa pôr tudo para fora antes do amanhecer.'}
 - {id: voz_de_veludo, nome: Voz de Veludo, categoria: Qualidades físicas, custo: 2, descricao: 'Vantagem em Persuasão,
     Sedução ou Intimidação quando a voz é o centro da ação.'}
-- {id: rubor_da_vida, nome: Rubor da Vida, categoria: Qualidades físicas, custo: 2, descricao: 'Pele com cor e temperatura
+- {id: rubor_da_vida, nome: Rubor da Vida, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Qualidades físicas, custo: 2, descricao: 'Pele com cor e temperatura
     quase vivas. Passa por scanners térmicos simples e por um olhar atento, e fingir vida não custa Fome.'}
 - {id: tolerancia_a_dor, nome: Tolerância à Dor, categoria: Qualidades físicas, custo: 2, descricao: Ignora as penalidades
     de membros feridos que ainda não estão inoperantes.}
-- {id: digestao_eficiente, nome: Digestão Eficiente, categoria: Qualidades físicas, custo: 2, descricao: Toda alimentação
+- {id: digestao_eficiente, nome: Digestão Eficiente, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Qualidades físicas, custo: 2, descricao: Toda alimentação
     reduz 1 de Fome a mais.}
 - {id: corpo_grande, nome: Corpo Grande, categoria: Qualidades físicas, custo: 3, descricao: Cada membro tem 20%
     mais pontos de vida. Desvantagem em Furtividade em meio a gente comum.}
@@ -324,6 +385,7 @@ tracos:
 - {id: codigo_de_honra, nome: Código de Honra, categoria: Qualidades mentais, custo: 2, descricao: 'Vantagem em
     testes de Virtude quando agir segundo um código pessoal, escrito na ficha.'}
 - id: temperamento_frio
+  de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]
   nome: Temperamento Frio
   categoria: Qualidades mentais
   custo: 3
@@ -353,14 +415,14 @@ tracos:
     como ameaça, o que o protege, até ele provar o contrário.'}
 - {id: rosto_conhecido_na_corte, nome: Rosto Conhecido na Corte, categoria: Qualidades sociais, custo: 1, descricao: Os
     vampiros influentes da cidade sabem quem ele é e o recebem.}
-- {id: senhor_de_prestigio, nome: Senhor de Prestígio, categoria: Qualidades sociais, custo: 1, descricao: 'Quem
+- {id: senhor_de_prestigio, nome: Senhor de Prestígio, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Qualidades sociais, custo: 1, descricao: 'Quem
     o Abraçou tem grande prestígio, e isso abre portas e desperta inveja.'}
 - id: favor
   nome: Favor
   categoria: Qualidades sociais
   custo: [1, 5]
   descricao: 'Alguém lhe deve um favor. O custo define quem: de um neófito (1) ao Príncipe (5).'
-- {id: velho_companheiro, nome: Velho Companheiro, categoria: Qualidades sociais, custo: 2, descricao: Um amigo
+- {id: velho_companheiro, nome: Velho Companheiro, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Qualidades sociais, custo: 2, descricao: Um amigo
     dos tempos de vivo foi Abraçado com ele e é um aliado muito fiel.}
 - id: dominio
   nome: Domínio
@@ -370,9 +432,9 @@ tracos:
     (4).'
 - {id: identidade_alternativa, nome: Identidade Alternativa, categoria: Qualidades sociais, custo: 3, descricao: 'Uma
     segunda identidade completa, com registros e biometria aceitos pelos sistemas da FINH.'}
-- {id: aura_enganosa, nome: Aura Enganosa, categoria: Qualidades sobrenaturais, custo: 1, descricao: Ler a Aura
+- {id: aura_enganosa, nome: Aura Enganosa, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Qualidades sobrenaturais, custo: 1, descricao: Ler a Aura
     mostra um humano.}
-- {id: afinidade_com_o_sepulcro, nome: Afinidade com o Sepulcro, categoria: Qualidades sobrenaturais, custo: 2,
+- {id: afinidade_com_o_sepulcro, nome: Afinidade com o Sepulcro, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Qualidades sobrenaturais, custo: 2,
   descricao: 'Vantagem em todos os testes dentro do sepulcro, e sempre sabe o caminho até ele.'}
 - {id: medium, nome: Médium, categoria: Qualidades sobrenaturais, custo: 2, descricao: 'Sente e conversa com fantasmas,
     mesmo sem Necromancia. Eles sempre cobram um preço.'}
@@ -382,24 +444,25 @@ tracos:
     fica preso a um laço de sangue.}
 - {id: sorte, nome: Sorte, categoria: Qualidades sobrenaturais, custo: 3, descricao: 'Pode refazer 3 testes por
     história, cada um uma vez só.'}
-- {id: amor_verdadeiro, nome: Amor Verdadeiro, categoria: Qualidades sobrenaturais, custo: 4, descricao: 'Uma vez
+- {id: amor_verdadeiro, nome: Amor Verdadeiro, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Qualidades sobrenaturais, custo: 4, descricao: 'Uma vez
     por noite, passa automaticamente num teste de Virtude, salvo em Falha Catastrófica. O amado é mortal e pode
     virar alvo.'}
-- {id: disciplina_extra, nome: Disciplina Extra, categoria: Qualidades sobrenaturais, custo: 5, requisito: Não exclusiva
+- {id: disciplina_extra, nome: Disciplina Extra, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Qualidades sobrenaturais, custo: 5, requisito: Não exclusiva
     de outro clã, descricao: 'Uma quarta Disciplina, que não pode ser exclusiva de outro clã.'}
-- {id: implante_reativado, nome: Implante Reativado, categoria: Qualidades cibernéticas, custo: 1, descricao: Um
+- {id: implante_reativado, nome: Implante Reativado, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Qualidades cibernéticas, custo: 1, descricao: Um
     implante que parou no Abraço foi hackeado e voltou a funcionar.}
 - id: cromado_antes_do_abraco
+  de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]
   nome: Cromado Antes do Abraço
   categoria: Qualidades cibernéticas
   custo: [1, 3]
   descricao: Começa com implantes instalados em vida. Eles fazem parte da forma do Abraço e não prendem Vontade.
     O custo depende do porte dos implantes.
-- {id: registro_de_vivo, nome: Registro de Vivo, categoria: Qualidades cibernéticas, custo: 2, descricao: 'Os sistemas
+- {id: registro_de_vivo, nome: Registro de Vivo, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Qualidades cibernéticas, custo: 2, descricao: 'Os sistemas
     ainda o reconhecem como vivo: documentos, contas e biometria antiga continuam valendo.'}
 - {id: interface_direta, nome: Interface Direta, categoria: Qualidades cibernéticas, custo: 2, descricao: Vantagem
     em Hacking quando conectado à Rede por um implante ou cabo.}
-- {id: cyberdroid_abracado, nome: Cyberdroid Abraçado, categoria: Qualidades cibernéticas, custo: 5, requisito: Aprovação
+- {id: cyberdroid_abracado, nome: Cyberdroid Abraçado, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Qualidades cibernéticas, custo: 5, requisito: Aprovação
     do Mestre, descricao: 'Exige aprovação do Mestre. O personagem foi um cyberdroid antes do Abraço e pertence
     ao clã de quem o Abraçou. Implantes nunca são expulsos, mente digital, conexão nata à Rede e memória perfeita;
     em troca, pode ser hackeado, é atordoado por choque e PEM e as partes sintéticas só saram com reparo. Regras
@@ -510,7 +573,7 @@ tracos:
     alcance e deslocamento menores.'}
 - {id: toque_frio, nome: Toque Frio, categoria: Defeitos físicos, custo: -1, descricao: 'A pele é gelada ao toque,
     e qualquer contato denuncia que há algo errado.'}
-- {id: ferida_do_abraco, nome: Ferida do Abraço, categoria: Defeitos físicos, custo: -2, descricao: A ferida que
+- {id: ferida_do_abraco, nome: Ferida do Abraço, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Defeitos físicos, custo: -2, descricao: A ferida que
     o matou faz parte da forma do Abraço e reabre toda noite. Sangra e precisa ser escondida.}
 - {id: mordida_infecciosa, nome: Mordida Infecciosa, categoria: Defeitos físicos, custo: -2, descricao: 'A mordida
     pode infectar a vítima, a critério do Mestre.'}
@@ -519,6 +582,7 @@ tracos:
 - {id: presas_permanentes, nome: Presas Permanentes, categoria: Defeitos físicos, custo: -2, descricao: 'As presas
     não recolhem. Desvantagem em testes sociais com mortais, salvo Intimidação.'}
 - id: sede_constante
+  de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]
   nome: Sede Constante
   categoria: Defeitos físicos
   custo: -2
@@ -540,7 +604,7 @@ tracos:
     durante o dia, mesmo em perigo.'}
 - {id: pesadelos, nome: Pesadelos, categoria: Defeitos mentais, custo: -1, descricao: 'Depois de uma noite ruim,
     Desvantagem no primeiro teste da noite seguinte.'}
-- {id: exclusao_de_presa, nome: Exclusão de Presa, categoria: Defeitos mentais, custo: -1, descricao: Recusa-se
+- {id: exclusao_de_presa, nome: Exclusão de Presa, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Defeitos mentais, custo: -1, descricao: Recusa-se
     a se alimentar de um tipo de pessoa. Fazer isso exige um teste de Virtude.}
 - {id: coracao_mole, nome: Coração Mole, categoria: Defeitos mentais, custo: -1, descricao: Evita causar dor. Ferir
     alguém indefeso exige um teste de Virtude.}
@@ -553,18 +617,19 @@ tracos:
   requisito: Não Casa Mammon
   exceto: [casa_mammon]
   descricao: 'Como a Perdição da Casa Mammon: diante de grãos ou moedas espalhados, para e conta.'
-- {id: negacao, nome: Negação, categoria: Defeitos mentais, custo: -2, descricao: 'Não aceita que é vampiro e age
+- {id: negacao, nome: Negação, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Defeitos mentais, custo: -2, descricao: 'Não aceita que é vampiro e age
     como se ainda estivesse vivo, o que ameaça a Máscara.'}
-- {id: sede_de_inocencia, nome: Sede de Inocência, categoria: Defeitos mentais, custo: -2, descricao: 'A inocência
+- {id: sede_de_inocencia, nome: Sede de Inocência, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Defeitos mentais, custo: -2, descricao: 'A inocência
     desperta a fome: teste contra a Besta diante de alguém puro.'}
 - {id: vinganca, nome: Vingança, categoria: Defeitos mentais, custo: -2, descricao: Obcecado por vingar-se de alguém.
     Abrir mão de uma chance exige um teste de Virtude.}
 - id: vicio
+  de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]
   nome: Vício
   categoria: Defeitos mentais
   custo: [-2, -3]
   descricao: Só se satisfaz com sangue misturado a uma substância. Sem ela, Desvantagem até se alimentar.
-- {id: culpa, nome: Culpa, categoria: Defeitos mentais, custo: -3, descricao: 'Alimentar-se de humanos exige um
+- {id: culpa, nome: Culpa, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Defeitos mentais, custo: -3, descricao: 'Alimentar-se de humanos exige um
     teste de Virtude. Na falha, Desvantagem até o fim da noite.'}
 - {id: vontade_fraca, nome: Vontade Fraca, categoria: Defeitos mentais, custo: -3, descricao: 'A reserva de Vontade
     é metade da VONTADE, e Domínio e Fascínio têm Vantagem contra ele.'}
@@ -598,15 +663,15 @@ tracos:
     e crianças fogem dele.}
 - {id: assombrado, nome: Assombrado, categoria: Defeitos sobrenaturais, custo: -2, descricao: Um fantasma o persegue
     e atrapalha nas piores horas.}
-- {id: aura_marcada, nome: Aura Marcada, categoria: Defeitos sobrenaturais, custo: -2, descricao: 'Ler a Aura sempre
+- {id: aura_marcada, nome: Aura Marcada, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Defeitos sobrenaturais, custo: -2, descricao: 'Ler a Aura sempre
     mostra a sua Mácula, por menor que seja.'}
 - {id: laco_preso, nome: Laço Preso, categoria: Defeitos sobrenaturais, custo: -3, descricao: Está sob um laço de
     sangue com outro vampiro.}
-- {id: implante_morto, nome: Implante Morto, categoria: Defeitos cibernéticos, custo: -1, descricao: Um implante
+- {id: implante_morto, nome: Implante Morto, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Defeitos cibernéticos, custo: -1, descricao: Um implante
     parou no Abraço e não pode ser reativado. É visível e inútil.}
 - {id: rastreado, nome: Rastreado, categoria: Defeitos cibernéticos, custo: -2, descricao: Um implante corporativo
     antigo ainda transmite a sua localização. Comum entre ex-profissionais de carreira.}
-- {id: rejeicao_violenta, nome: Rejeição Violenta, categoria: Defeitos cibernéticos, custo: -2, descricao: 'Manter
+- {id: rejeicao_violenta, nome: Rejeição Violenta, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Defeitos cibernéticos, custo: -2, descricao: 'Manter
     um implante depois do Abraço custa 2 pontos de Vontade, não 1.'}
 - id: brasao
   nome: Brasão
@@ -694,6 +759,7 @@ tracos:
   descricao: 'Um vampiro mais velho que orienta e ensina. Cumpre o requisito de mentor para subir Disciplinas. Nível
     1: Um neófito experiente. Nível 5: Um ancião da cúpula de uma coalizão.'
 - id: rebanho
+  de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]
   nome: Rebanho
   categoria: Antecedentes
   custo: [1, 5]
@@ -733,6 +799,36 @@ tracos:
 - {id: perdicao_sono_profundo, nome: Sono Profundo, categoria: Perdição, descricao: 'Desvantagem para acordar; torpor
     longo quando a cabeça chega a 0. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto completo
     no documento dos clãs.'}
+- {id: vivo_de_verdade, nome: Vivo de Verdade, categoria: Origem, descricao: 'Anda de dia sem restrição, tem registro,
+    biometria e sinais vitais reais e passa em qualquer scanner. Come, bebe e dorme. Instala implantes sem gastar
+    Vontade.'}
+- {id: carne_fragil, nome: Carne Frágil, categoria: Origem, descricao: 'Balas e perfuração causam o dano inteiro.
+    Regenera VIGOR pontos de vida por hora; o dano agravado só sara com Medicina, hospital ou cirurgia. Resiste às
+    Disciplinas mentais só com Convicção ou VONTADE.'}
+- {id: olhar_do_cacador, nome: Olhar do Caçador, categoria: Origem, condicional: {conviccao: 10}, descricao: 'Vantagem
+    em Percepção para notar um vampiro ou um uso de Disciplina. +10 em Convicção para resistir às Disciplinas mentais.'}
+- {id: sangue_do_regente, nome: Sangue do Regente, categoria: Origem, descricao: 'Preso ao regente por um laço de
+    sangue. Não envelhece enquanto beber. Sem beber por um mês, perde a Disciplina e envelhece de uma vez.'}
+- {id: conexao_nata_a_rede, nome: Conexão Nata à Rede, categoria: Origem, descricao: 'Funciona como uma Interface
+    neural de nascença e cumpre o requisito do Chip de perícia, do Smartlink e da Qualidade Interface Direta.'}
+- {id: memoria_perfeita, nome: Memória Perfeita, categoria: Origem, descricao: Guarda tudo o que viu e ouviu e pode
+    reproduzir uma lembrança como gravação para quem estiver conectado a ele.}
+- {id: corpo_modular, nome: Corpo Modular, categoria: Origem, descricao: 'Implantes são peças do corpo: instala qualquer
+    um sem gastar Vontade. Não dorme nem come: recarrega 4 horas por dia.'}
+- {id: hackeavel, nome: Hackeável, categoria: Origem, descricao: 'Hacking contra o núcleo funciona como uma Disciplina
+    mental: lê memórias, implanta uma ordem simples ou desliga um sentido por uma cena. Resiste com Tecnologia ou
+    VONTADE, o que for maior.'}
+- {id: choque_e_pem, nome: Choque e PEM, categoria: Origem, descricao: 'O bastão de choque e o taser o atordoam (perde
+    o próximo turno se falhar num teste de VIGOR). Um PEM desliga os implantes e o atordoa por 1 turno.'}
+- {id: reparo_em_vez_de_cura, nome: Reparo em Vez de Cura, categoria: Origem, descricao: 'As partes sintéticas não
+    saram: o dano nelas sai com um teste de Cibernética e um Kit de cirurgia cibernética (um dia de trabalho recupera
+    VIGOR × 25 por membro). Balas e perfuração causam o dano inteiro.'}
+- {id: numero_de_serie, nome: Número de Série, categoria: Origem, descricao: 'Por lei, todo cyberdroid é propriedade
+    de quem o fabricou ou comprou. Funciona como o Defeito Rastreado, sem dar pontos, até o personagem comprar a
+    Alforria.'}
+- {id: corpo_sintetico, nome: Corpo Sintético, categoria: Origem, descricao: 'Imune a venenos, gases, drogas e doenças.'}
+- {id: alforria, nome: Alforria, categoria: Qualidades sociais, custo: 2, de: [cyberdroid], descricao: 'Documentos
+    de pessoa livre, verdadeiros ou falsos. Tira o Número de Série: o cyberdroid não é mais propriedade de ninguém.'}
 poderes:
 - id: dominio
   nome: Domínio
@@ -1143,6 +1239,7 @@ poderes:
     contadores: {fome: 1, vontade: -1}
   de: [os_letargicos]
 - id: celeridade
+  origens: [carnical]
   nome: Celeridade
   tipo: Comum
   pericia: iniciativa
@@ -1186,6 +1283,7 @@ poderes:
     contadores: {fome: 1, vontade: -1}
   de: [casa_drakul]
 - id: potencia
+  origens: [carnical]
   nome: Potência
   tipo: Comum
   pericia: atletismo
@@ -1207,6 +1305,7 @@ poderes:
       de Vontade.
     contadores: {fome: 1, vontade: -1}
 - id: resiliencia
+  origens: [carnical]
   nome: Resiliência
   tipo: Comum
   pericia: conviccao
@@ -1320,10 +1419,10 @@ itens:
   preco: 451, descricao: Pode ser usada corpo a corpo como Faca., peso_kg: 0.2}
 - {id: shuriken, nome: Shuriken, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 1, tipo_dano: cortante,
   mp_minimo: 1, energia: 10, alcance_efetivo_m: 8, alcance_maximo_m: 15, raridade: Incomum, preco: 390, descricao: Fácil
-    de esconder. Dois por turno., peso_kg: 0.05}
+    de esconder. Dois por turno., peso_kg: 0.1}
 - {id: coquetel_molotov, nome: Coquetel molotov, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 2, tipo_dano: fogo,
   mp_minimo: 1, energia: 10, alcance_efetivo_m: 10, alcance_maximo_m: 25, raridade: Comum, preco: 97.5, descricao: 'Arma
-    caseira. Raio de 2 m, em chamas por 2 turnos. Agravado contra vampiros e provoca Pavor.', peso_kg: 1}
+    caseira. Raio de 2 m, em chamas por 2 turnos. Agravado contra vampiros e provoca Pavor.', peso_kg: 0.8}
 - {id: granada_uv, nome: Granada UV, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 2, tipo_dano: uv,
   mp_minimo: 1, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Ilegal, preco: 16745, descricao: 'Clarão
     de UVC num raio de 5 m: agravado contra vampiros e provoca Pavor. Mortais ficam ofuscados por 1 turno.', peso_kg: 0.4}
@@ -1338,7 +1437,7 @@ itens:
   preco: 18996, descricao: Raio de 5 m. Quem está no raio pode Esquivar para metade do dano., peso_kg: 0.4}
 - {id: granada_de_fumaca, nome: Granada de fumaça, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 0,
   mp_minimo: 1, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Comum, preco: 1366, descricao: 'Nuvem
-    de 8 m de raio por 5 turnos: Desvantagem em Mira e em Percepção visual através dela.', peso_kg: 0.5}
+    de 8 m de raio por 5 turnos: Desvantagem em Mira e em Percepção visual através dela.', peso_kg: 0.4}
 - {id: granada_atordoante, nome: Granada atordoante, tipo: arma, categoria: Arremesso, pericia: mira, mod_dano: 0,
   mp_minimo: 1, energia: 10, alcance_efetivo_m: 15, alcance_maximo_m: 30, raridade: Incomum, preco: 3459, descricao: 'Raio
     de 6 m: vivos perdem o próximo turno se falharem num teste de VIGOR; vampiros têm Desvantagem por 1 turno.',
@@ -1450,7 +1549,7 @@ itens:
   raridade: Comum
   preco: 1757
   descricao: Parece roupa comum.
-  peso_kg: 2.5
+  peso_kg: 1.5
 - id: jaqueta_de_couro_sintetico
   nome: Jaqueta de couro sintético
   tipo: armadura
@@ -1461,7 +1560,7 @@ itens:
   raridade: Comum
   preco: 3041
   descricao: Passa por roupa comum.
-  peso_kg: 2
+  peso_kg: 1.5
 - id: jaqueta_de_fibra
   nome: Jaqueta de fibra
   tipo: armadura
@@ -1472,7 +1571,7 @@ itens:
   raridade: Comum
   preco: 5703
   descricao: Passa por roupa comum.
-  peso_kg: 2.5
+  peso_kg: 2
 - id: colete_anticorte
   nome: Colete anticorte
   tipo: armadura
@@ -1493,7 +1592,7 @@ itens:
   durabilidade: 3000
   raridade: Comum
   preco: 8829
-  peso_kg: 4
+  peso_kg: 3
 - id: sobretudo_blindado
   nome: Sobretudo blindado
   tipo: armadura
@@ -1504,7 +1603,7 @@ itens:
   raridade: Incomum
   preco: 11442
   descricao: Passa por roupa comum.
-  peso_kg: 6
+  peso_kg: 4
 - id: traje_de_infiltracao
   nome: Traje de infiltração
   tipo: armadura
@@ -1515,7 +1614,7 @@ itens:
   raridade: Raro
   preco: 27024
   descricao: Vantagem em Furtividade no escuro. Não aparece no infravermelho.
-  peso_kg: 3
+  peso_kg: 2
 - id: traje_antichamas
   nome: Traje antichamas
   tipo: armadura
@@ -1537,7 +1636,7 @@ itens:
   raridade: Incomum
   preco: 23105
   descricao: Forte contra Impacto. Chama atenção na rua.
-  peso_kg: 12
+  peso_kg: 9
   mobilidade: 1
 - id: armadura_tatica
   nome: Armadura tática
@@ -1561,7 +1660,7 @@ itens:
   raridade: Ilegal
   preco: 117738
   descricao: 'Usada pela Auditoria. Placas no pescoço: Presas têm Desvantagem contra quem a veste.'
-  peso_kg: 10
+  peso_kg: 8
   mobilidade: 1
 - id: armadura_de_assalto
   nome: Armadura de assalto
@@ -1632,7 +1731,7 @@ itens:
   raridade: Comum
   preco: 1357
   descricao: Imunidade à Granada de gás e à areia radioativa.
-  peso_kg: 0.7
+  peso_kg: 0.8
 - id: gargantilha_antimordida
   nome: Gargantilha antimordida
   tipo: armadura
@@ -1654,7 +1753,7 @@ itens:
   raridade: Comum
   preco: 1630
   descricao: Soco desarmado sem a Desvantagem para Aparar.
-  peso_kg: 0.4
+  peso_kg: 0.5
 - id: joelheiras_e_cotoveleiras
   nome: Joelheiras e cotoveleiras
   tipo: armadura
@@ -1675,20 +1774,20 @@ itens:
   durabilidade: 500
   raridade: Comum
   preco: 1738
-  peso_kg: 1.8
+  peso_kg: 1.5
 - {id: broquel_tatico, nome: Broquel tático, tipo: escudo, durabilidade: 1500, raridade: Incomum, preco: 4314, descricao: 'Preso
     ao antebraço: deixa a mão livre.', peso_kg: 2}
 - {id: escudo_antimotim, nome: Escudo antimotim (Riot Shield), tipo: escudo, durabilidade: 3000, raridade: Incomum,
   preco: 12069, descricao: 'Transparente: dá para ver e mirar através dele. Vantagem para empurrar e derrubar. Dano
-    Balístico ao escudo conta em dobro.', peso_kg: 5, mobilidade: 1}
+    Balístico ao escudo conta em dobro.', peso_kg: 6, mobilidade: 1}
 - {id: escudo_de_choque, nome: Escudo de choque, tipo: escudo, durabilidade: 3000, raridade: Ilegal, preco: 38256,
   descricao: 'Antimotim eletrificado: quem é empurrado por ele ou o golpeia desarmado sofre o efeito do Bastão de
-    choque.', peso_kg: 6, mobilidade: 1}
+    choque.', peso_kg: 6.5, mobilidade: 1}
 - {id: escudo_balistico, nome: Escudo balístico, tipo: escudo, durabilidade: 4000, raridade: Incomum, preco: 20438,
-  peso_kg: 10, mobilidade: 1}
+  peso_kg: 8, mobilidade: 1}
 - {id: escudo_de_cacador, nome: Escudo de caçador, tipo: escudo, durabilidade: 3500, raridade: Ilegal, preco: 75902,
   descricao: 'Painel de UVC na face: um vampiro que ataca corpo a corpo fica exposto a UVC Média e testa Pavor.',
-  peso_kg: 8, mobilidade: 1}
+  peso_kg: 9, mobilidade: 1}
 - {id: municao_comum, nome: Munição comum, tipo: municao, raridade: Comum, preco: 322, descricao: 'Armas de fogo.
     Munição padrão. Contra vampiros, metade do dano.', peso_kg: 0.3}
 - {id: municao_nao_letal, nome: 'Munição: Não letal (borracha)', tipo: municao, raridade: Comum, preco: 249, descricao: 'Armas

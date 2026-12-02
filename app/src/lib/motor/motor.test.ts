@@ -443,7 +443,7 @@ describe('Cybervamp 2277 (igual ao sarp.py)', () => {
     // Vârcolac: FOR +2, AGI +2, INT −2; sem valor inicial (compra de 5 em cada já está nos pontos)
     expect(c.totais).toEqual({ FOR: 16, AGI: 17, VIG: 13, INT: 6, CAR: 9, VON: 11 })
     expect(c.origem.tracos.map((t) => t.traco.id)).toEqual(expect.arrayContaining(['perdicao_sangue_quente', 'faro_de_cacador']))
-    expect(c.tracosComprados).toMatchObject({ gastos: 5, ganhos: 2, disponiveis: 12 })
+    expect(c.tracosComprados).toMatchObject({ gastos: 5, ganhos: 2, disponiveis: 9 })   // 7 de Qualidades + 2 do Defeito
   })
   it('Disciplinas somam +5 por nível na perícia ligada', () => {
     expect(per('combate')).toBe(1 + 24 + 5 + 10)       // perícia de clã + Fúria 2
@@ -603,31 +603,14 @@ describe('Caminhos que exigem traço e Dom restrito à origem', () => {
 })
 
 describe('Recursos do Cybervamp: origens, grupos de traços, testes e estados', () => {
-  const base = structuredClone(cyber)
-  const clas = base.especies!.map((e) => e.id)
-  const cv: typeof cyber = {
-    ...base,
-    especies: [...base.especies!, { id: 'mortal', nome: 'Mortal', subespecies: [
-      { id: 'comum', nome: 'Comum', pontos_tracos: 10 }, { id: 'cacador', nome: 'Caçador', pontos_tracos: 5 },
-      { id: 'carnical', nome: 'Carniçal' }] }],
-    contadores: base.contadores!.map((c) => {
-      if (c.id !== 'fome' && c.id !== 'virtude' && c.id !== 'macula') return c
-      if (c.id !== 'fome') return { ...c, de: clas }
-      return { ...c, de: clas, estados: { 0: 'Saciado', 3: { nome: 'Faminto', efeito: 'Desvantagem em testes sociais com mortais' },
-                                          5: { nome: 'Voraz', efeito: 'Não usa Disciplinas acima do nível 2', nivel_maximo_poderes: 2 } } }
-    }),
-    regras_poderes: { ...base.regras_poderes, origens: clas },
-    poderes: base.poderes!.map((p) => p.id === 'potencia' ? { ...p, origens: ['carnical'] } : p),
-    regras_tracos: { ...base.regras_tracos, grupos: [{ id: 'antecedentes', nome: 'Antecedentes', categorias: ['Antecedentes'], pontos: 15 }] },
-    testes: [{ id: 'besta', nome: 'Teste contra a Besta', de: clas, nivel: 'VIRTUDE - 5 * MACULA', falha_se: 'FOME >= 4',
-               texto_falha: 'Frenesi de fome (Fome {FOME}).' }],
-  }
+  // O pacote do Cybervamp já traz a origem Mortal (Comum, Caçador, Carniçal), os contadores e as
+  // Disciplinas só para vampiros, o grupo de Antecedentes e o Teste contra a Besta.
+  const cv: typeof cyber = cyber
   const mortal = (sub: string, extra: Partial<Ficha> = {}): Ficha =>
     ({ ...structuredClone(mara), ficha: { ...mara.ficha, especie: 'mortal', subespecie: sub }, ...extra })
 
   it('o pacote de teste valida', () => {
-    // o "mortal" de teste não segue a soma de pontos das espécies; isso não é deste recurso
-    expect(validar(cv).erros.filter((e) => !e.includes('soma'))).toEqual([])
+    expect(validar(cv).erros).toEqual([])
   })
   it('o validar acusa origens, estados, testes e grupos errados', () => {
     const ruim: typeof cyber = { ...cv,
@@ -662,10 +645,10 @@ describe('Recursos do Cybervamp: origens, grupos de traços, testes e estados', 
   it('Antecedentes têm total próprio; pontos_tracos da origem somam ao geral', () => {
     const f: Ficha = { ...structuredClone(mara), tracos_comprados: { ...mara.tracos_comprados, aliados: 3, contatos: 2 } }
     const c = calcular(cv, f)
-    expect(c.tracosComprados).toMatchObject({ gastos: 5, disponiveis: 12, passou: false })
+    expect(c.tracosComprados).toMatchObject({ gastos: 5, disponiveis: 9, passou: false })   // 7 + 2 do Defeito
     expect(c.tracosComprados.grupos).toEqual([{ id: 'antecedentes', nome: 'Antecedentes', gastos: 5, ganhos: 0, disponiveis: 15, passou: false }])
-    expect(calcular(cv, mortal('comum')).tracosComprados.disponiveis).toBe(22)
-    expect(calcular(cv, mortal('cacador')).tracosComprados.disponiveis).toBe(17)
+    expect(calcular(cv, mortal('comum')).tracosComprados.disponiveis).toBe(19)
+    expect(calcular(cv, mortal('cacador')).tracosComprados.disponiveis).toBe(14)
     const muito = calcular(cv, { ...f, tracos_comprados: { aliados: 5, contatos: 5, fama: 5, influencia: 1 } })
     expect(muito.tracosComprados.grupos[0].passou).toBe(true)
   })
@@ -677,12 +660,22 @@ describe('Recursos do Cybervamp: origens, grupos de traços, testes e estados', 
     expect(c5.limitePoderes).toEqual({ nivel: 2, motivo: 'Fome 5 (Voraz)' })
     expect(calcular(cyber, mara).contadores.find((c) => c.contador.id === 'fome')!.estado).toMatch(/^Faminto/)   // formato antigo
   })
+  it('cyberdroid jogável: bônus, traços da origem e nada de Fome', () => {
+    const f: Ficha = { ...structuredClone(mara), poderes: {}, ficha: { ...mara.ficha, especie: 'cyberdroid', subespecie: 'mecanica' } }
+    const c = calcular(cv, f)
+    expect(c.erros).toEqual([])
+    expect(c.totais).toMatchObject({ FOR: 16, INT: 10, CAR: 7 })          // +2 FOR, +2 INT, −2 CAR
+    expect(c.origem.tracos.map((t) => t.traco.id)).toEqual(expect.arrayContaining(['hackeavel', 'numero_de_serie', 'corpo_sintetico']))
+    expect(c.contadores.map((x) => x.contador.id)).toEqual(['vontade', 'xp'])
+    expect(c.testes).toEqual([])
+  })
   it('teste contra a Besta: nível por fórmula e texto só quando falha_se é verdadeiro', () => {
     const c3 = calcular(cv, mara)
     const virtude = c3.contadores.find((c) => c.contador.id === 'virtude')!.atual
     expect(c3.testes).toEqual([expect.objectContaining({ nivel: virtude, textoFalha: undefined })])
     const c4 = calcular(cv, { ...structuredClone(mara), estado: { ...mara.estado, contadores: { fome: 2, macula: 2 } } })
-    expect(c4.testes[0]).toMatchObject({ nivel: virtude - 10, textoFalha: 'Frenesi de fome (Fome 4).' })
+    expect(c4.testes[0]).toMatchObject({ nivel: virtude - 10 })
+    expect(c4.testes[0].textoFalha).toMatch(/^Frenesi de fome/)
     expect(calcular(cv, mortal('comum')).testes).toEqual([])
   })
 })
