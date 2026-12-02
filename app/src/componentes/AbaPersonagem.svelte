@@ -120,7 +120,15 @@
   const nomePoderes = $derived(sistema.regras_poderes?.nome ?? 'Poderes')
   const maxNivel = $derived(sistema.regras_poderes?.maximo ?? 5)
   const poderesLivres = $derived((sistema.poderes ?? []).filter((p) => !(ficha.poderes ?? {})[p.id]))
+  // poderes que a origem liberou para algum caminho restrito (ex.: o campo do Dom pela crença da cultura)
+  const liberadosOrigem = $derived(new Set(Object.values(calc.origem.poderesCaminho).flat().map((x) => x.poder)))
   const daOrigem = (de?: string[]) => !!de?.some((x) => x === ficha.ficha.especie || x === ficha.ficha.cultura)
+  const poderDaOrigem = (p: { id: string; de?: string[] }) => daOrigem(p.de) || liberadosOrigem.has(p.id)
+  const tracosFicha = $derived(new Set(calc.origem.tracos.map((t) => t.traco.id)))
+  // o caminho que o personagem pode usar para este poder (tem o traço e, se restrito, a origem libera)
+  const caminhoPossivel = (id: string, c: { id: string; exige_traco?: string[]; restrito?: boolean }) =>
+    (!c.exige_traco?.length || c.exige_traco.some((t) => tracosFicha.has(t))) &&
+    (!c.restrito || (calc.origem.poderesCaminho[c.id] ?? []).some((x) => x.poder === '*' || x.poder === id))
   let novoPoder = $state('')
   // caminhos por onde o poder pode ser lançado (dom, estudo…); vazio = o sistema não usa caminhos
   const caminhosDe = (id: string) => {
@@ -130,9 +138,10 @@
   }
   function acrescentarPoder() {
     if (!novoPoder) return
-    const cs = caminhosDe(novoPoder)
     const id = novoPoder
-    mudar((f) => { f.poderes = { ...(f.poderes ?? {}), [id]: cs.length ? { nivel: 1, caminho: cs[0].id } : 1 } })
+    const cs = caminhosDe(id)
+    const c = cs.find((x) => caminhoPossivel(id, x)) ?? cs[0]
+    mudar((f) => { f.poderes = { ...(f.poderes ?? {}), [id]: c ? { nivel: 1, caminho: c.id } : 1 } })
     novoPoder = ''
   }
   // com caminho a ficha guarda {nivel, caminho}; sem caminho, só o número
@@ -510,7 +519,7 @@
               <select value={p.caminho?.id ?? ''} aria-label="Caminho de {p.poder.nome}"
                 onchange={(e) => caminhoPoder(p.poder.id, e.currentTarget.value)}>
                 {#if !p.caminho}<option value="">Caminho…</option>{/if}
-                {#each caminhosDe(p.poder.id) as c (c.id)}<option value={c.id}>{c.nome}</option>{/each}
+                {#each caminhosDe(p.poder.id) as c (c.id)}<option value={c.id}>{c.nome}{caminhoPossivel(p.poder.id, c) ? '' : ' (exceção do Mestre)'}</option>{/each}
               </select>
             {/if}
             <span class="mudo pequeno">{[p.poder.tipo,
@@ -526,13 +535,13 @@
     <div class="aprender">
       <select bind:value={novoPoder} aria-label="Escolher {nomePoderes}">
         <option value="">Escolha…</option>
-        {#if poderesLivres.some((p) => daOrigem(p.de))}
+        {#if poderesLivres.some((p) => poderDaOrigem(p))}
           <optgroup label="Da sua origem">
-            {#each poderesLivres.filter((p) => daOrigem(p.de)) as p (p.id)}<option value={p.id}>{p.nome}</option>{/each}
+            {#each poderesLivres.filter((p) => poderDaOrigem(p)) as p (p.id)}<option value={p.id}>{p.nome}</option>{/each}
           </optgroup>
         {/if}
         <optgroup label="Outros">
-          {#each poderesLivres.filter((p) => !daOrigem(p.de) && !p.exclusivo) as p (p.id)}<option value={p.id}>{p.nome}</option>{/each}
+          {#each poderesLivres.filter((p) => !poderDaOrigem(p) && !p.exclusivo) as p (p.id)}<option value={p.id}>{p.nome}</option>{/each}
         </optgroup>
       </select>
       <button onclick={acrescentarPoder} disabled={!novoPoder}>Acrescentar</button>

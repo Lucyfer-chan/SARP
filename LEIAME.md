@@ -127,6 +127,7 @@ Regras do Core 1.7 (Manual do Jogador beta 1.7):
 
 - **`poderes`** (Disciplinas, magias inatas…): cada poder tem `niveis`, e cada nível pode custar `energia`, mexer em `contadores` (ex.: `{fome: 1}`) e dar bônus a uma `pericia` (+5 por nível). `de: [clã]` limita a quem vem daquela origem e `exclusivo` impede de comprar fora dela. `regras_poderes` dá o nome da seção (`nome`) e o nível máximo (`maximo`). `bonus_por_nivel: 0` faz o poder não somar nada na perícia (ela só serve de teste).
   - **Caminhos:** `regras_poderes.caminhos: [{id, nome, pericia}]` são os jeitos de lançar um poder (no Aerthe, Dom → Convicção e Estudo → Arcanismo). Um poder com `caminhos: [estudo]` só aceita esses; sem a lista, aceita todos. Na ficha, o poder vira `{nivel: 2, caminho: estudo}` (sem caminhos, continua só o número), e a perícia do teste e do bônus é a do caminho.
+  - **Caminho com requisito:** num caminho, `exige_traco: [dom_arcano]` faz o app avisar quando o personagem tem um poder por ele sem um desses traços. Com `restrito: true`, o caminho só aceita os poderes que a origem liberou: qualquer camada (espécie, subespécie, variante, cultura, posição, traço) pode ter `poderes_caminho: {dom: [zourgia, fitourgia]}`, com `["*"]` para qualquer um, e as listas de todas as camadas somam. Fora da lista é aviso, não erro (o Mestre pode abrir exceção).
   - **Teto por fórmula:** `regras_poderes.nivel_maximo` é um número ou uma fórmula que enxerga as perícias pelo id (ex.: `"arred_baixo(conviccao / 10)"`). O app avisa quando a ficha passa dele.
   - **Regras por nível:** `regras_poderes.niveis` é uma lista (posição 1 = nível 1) com `energia`, `grau_minimo` e `teste_extra: {pericia, falha}` que vale para todo poder; o que o nível do próprio poder disser vence. Ao lançar, o app mostra se a rolagem chegou ao grau mínimo e oferece o teste extra, com o lembrete `falha` em caso de falha. Em `falha`, `{fórmula}` vira o valor (ex.: `"{VIDA * 5}"`).
 - **`contadores`** (Fome, Vontade, Virtude, Mácula…): `min`, `max` e `inicial` são número ou fórmula; `estados` nomeiam faixas de valor. Na ficha, `estado.contadores` guarda a diferença em relação ao inicial.
@@ -150,7 +151,7 @@ O `validar` confere:
 - se traços, línguas, perícias e escolhas citados existem;
 - se as fórmulas só usam siglas e papéis que existem;
 - se os papéis apontam para atributos que existem;
-- se poderes e contadores citam perícias, contadores, caminhos, graus e fórmulas válidos, e se `substitui` cita traços que existem;
+- se poderes e contadores citam perícias, contadores, caminhos, graus e fórmulas válidos, se `substitui` e `exige_traco` citam traços que existem, e se `poderes_caminho` cita caminhos e poderes que existem;
 - se o dado de localização cobre todos os membros;
 - se os itens usam tipos de dano e membros que existem.
 
