@@ -257,8 +257,11 @@ progressao:
 # ESQUEMA DE ITENS — campos que um cenário pode preencher
 # ---------------------------------------------------------------------
 esquema_itens:
-  comum: [nome, peso_kg, raridade, descricao, preco]
-  arma: [mod_dano, tipo_dano, alcance_m, alcance_efetivo_m, alcance_maximo_m, energia, cartucho, disparos_por_turno, energia_recarga, pericia, categoria, proficiencia, ignora_mp]
+  # sem_fadiga: não pesa na carga nem na Fadiga (implante, exoesqueleto motorizado)
+  # mp_bonus: equipado, soma ao Modificador de Porte
+  comum: [nome, peso_kg, raridade, descricao, preco, sem_fadiga, mp_bonus]
+  # mp_minimo: arma de mecanismo; com "mp: {coice: true}" no cenário, abaixo dele o ataque tem Desvantagem
+  arma: [mod_dano, tipo_dano, alcance_m, alcance_efetivo_m, alcance_maximo_m, energia, cartucho, disparos_por_turno, energia_recarga, pericia, categoria, proficiencia, ignora_mp, mp_minimo]
   armadura: [classe, mobilidade, durabilidade, membros, resistencia, proficiencia]
   escudo: [durabilidade, resistencia, mobilidade, proficiencia]
   condicoes_uso: [proficiencia]

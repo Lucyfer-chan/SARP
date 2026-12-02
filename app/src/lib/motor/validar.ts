@@ -32,6 +32,7 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   if (!siglas.size) for (const papel of Object.keys(PAPEIS_PADRAO)) teste[papel.toUpperCase()] = 10
   teste.FADIGA = 0   // o app calcula a partir do equipamento
   teste.PESO = 0
+  for (const c of s.contadores ?? []) teste[c.id.toUpperCase()] = 0   // valor atual do contador
   for (const d of s.derivados ?? []) {
     try { avaliar(d.formula, teste) } catch (e) { erros.push(`Derivado ${d.id}: ${(e as Error).message}`) }
   }
