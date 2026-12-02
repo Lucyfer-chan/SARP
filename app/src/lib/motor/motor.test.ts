@@ -489,7 +489,9 @@ describe('Poderes com caminhos, teto e regras por nível (Campos arcanos)', () =
         { energia: 12, grau_minimo: 'excepcional', teste_extra: { pericia: 'conviccao', falha: 'Dano agravado à cabeça: {VIDA * 5}' } },
       ],
     },
+    // mantém os campos do Aerthe (as culturas citam esses poderes) e troca a Simpatia pela de teste
     poderes: [
+      ...(base.poderes ?? []).filter((p) => p.id !== 'simpatia'),
       { id: 'fogo', nome: 'Fogo', bonus_por_nivel: 0, niveis: [1, 2, 3, 4, 5].map((n) => ({ nivel: n, nome: `Fogo ${n}` })) },
       { id: 'simpatia', nome: 'Simpatia', caminhos: ['estudo'], bonus_por_nivel: 0,
         niveis: [1, 2, 3, 4, 5].map((n) => ({ nivel: n, nome: `Simpatia ${n}`, ...(n === 1 ? { energia: 3 } : {}) })) },
