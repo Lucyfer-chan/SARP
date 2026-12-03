@@ -1,0 +1,363 @@
+// Testes das regras de segurança do Firestore (firebase/firestore.rules).
+// Rodam no emulador: `npm test` dentro de firebase/ (o CI faz isso em cada PR).
+import { readFileSync } from 'node:fs'
+import { after, before, beforeEach, describe, test } from 'node:test'
+import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
+import { deleteDoc, doc, getDoc, getDocs, collection, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
+
+let env
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-sarp',
+    firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 },
+  })
+})
+after(() => env?.cleanup())
+beforeEach(() => env.clearFirestore())
+
+const db = (uid) => (uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore()
+// grava sem regras (o estado inicial de cada teste)
+const semRegras = (fn) => env.withSecurityRulesDisabled((ctx) => fn(ctx.firestore()))
+const agora = () => Date.now()
+
+/** Contas prontas: ana (admin), bia, caio, e as que o teste pedir bloqueadas. */
+async function contas({ bloqueados = [] } = {}) {
+  await semRegras(async (d) => {
+    for (const [uid, adm] of [['ana', true], ['bia', false], ['caio', false], ['davi', false]]) {
+      await setDoc(doc(d, 'contas', uid), { email: `${uid}@x.com`, admin: adm, bloqueado: bloqueados.includes(uid) })
+      await setDoc(doc(d, 'perfis', uid), { usuario: uid, nome: uid })
+      await setDoc(doc(d, 'nomes', uid), { uid })
+    }
+  })
+}
+
+/** Mesa "m1" com a bia de Mestre e o caio de jogador (código ABC234). */
+async function mesa() {
+  await semRegras(async (d) => {
+    await setDoc(doc(d, 'mesas', 'm1'), { nome: 'Mesa', mestre: 'bia', convite: 'ABC234', criada: 1 })
+    await setDoc(doc(d, 'convitesMesa', 'ABC234'), { mesa: 'm1' })
+    await setDoc(doc(d, 'mesas/m1/membros', 'bia'), { entrou: 1 })
+    await setDoc(doc(d, 'mesas/m1/membros', 'caio'), { entrou: 1 })
+  })
+}
+
+const ficha = (extra = {}) => ({ dados: { ficha: { sistema: 'cybervamp-2277', nome: 'Mara' }, atributos: { FOR: 10 }, estado: {} },
+  atualizada: 100, apagada: false, mesa: null, ...extra })
+
+// ---------------------------------------------------------------------
+describe('cadastro e contas', () => {
+  const cadastro = (d, uid, nome, extra = {}) => {
+    const b = writeBatch(d)
+    b.set(doc(d, 'contas', uid), { email: `${uid}@x.com`, admin: false, bloqueado: false, ...extra })
+    b.set(doc(d, 'perfis', uid), { usuario: nome, nome })
+    b.set(doc(d, 'nomes', nome.toLowerCase()), { uid })
+    return b
+  }
+
+  test('cadastro aberto: conta, perfil e nome num lote só', async () => {
+    await assertSucceeds(cadastro(db('eva'), 'eva', 'Eva').commit())
+  })
+  test('ninguém se cria como admin nem bloqueado', async () => {
+    await assertFails(setDoc(doc(db('eva'), 'contas', 'eva'), { email: 'e@x.com', admin: true, bloqueado: false }))
+  })
+  test('nome de usuário já usado é recusado', async () => {
+    await contas()
+    await assertFails(cadastro(db('eva'), 'eva', 'Bia').commit())
+  })
+  test('reservar nome sem o perfil é recusado', async () => {
+    await semRegras((d) => setDoc(doc(d, 'contas', 'eva'), { email: 'e@x.com', admin: false, bloqueado: false }))
+    await assertFails(setDoc(doc(db('eva'), 'nomes', 'livre'), { uid: 'eva' }))
+  })
+  test('cadastro por convite: sem convite não entra; com convite válido entra uma vez', async () => {
+    await semRegras(async (d) => {
+      await setDoc(doc(d, 'config', 'geral'), { cadastro: 'convite' })
+      await setDoc(doc(d, 'convites', 'CV1'), { criado: 1, expira: agora() + 3600e3, usadoPor: null })
+      await setDoc(doc(d, 'convites', 'VELHO'), { criado: 1, expira: agora() - 1000, usadoPor: null })
+    })
+    await assertFails(cadastro(db('eva'), 'eva', 'Eva').commit())
+    const com = (uid, nome, codigo) => {
+      const d = db(uid)
+      const b = cadastro(d, uid, nome, { convite: codigo })
+      b.update(doc(d, 'convites', codigo), { usadoPor: uid })
+      return b.commit()
+    }
+    await assertFails(com('eva', 'Eva', 'VELHO'))
+    await assertSucceeds(com('eva', 'Eva', 'CV1'))
+    await assertFails(com('gil', 'Gil', 'CV1'))      // já usado
+  })
+  test('cadastro fechado: ninguém entra', async () => {
+    await semRegras((d) => setDoc(doc(d, 'config', 'geral'), { cadastro: 'fechado' }))
+    await assertFails(cadastro(db('eva'), 'eva', 'Eva').commit())
+  })
+  test('perfis são públicos para quem está logado; contas, não', async () => {
+    await contas()
+    await assertSucceeds(getDoc(doc(db('bia'), 'perfis', 'caio')))
+    await assertFails(getDoc(doc(db(null), 'perfis', 'caio')))
+    await assertFails(getDoc(doc(db('bia'), 'contas', 'caio')))
+    await assertSucceeds(getDoc(doc(db('caio'), 'contas', 'caio')))
+    await assertSucceeds(getDoc(doc(db('ana'), 'contas', 'caio')))   // admin
+  })
+  test('ninguém se faz admin; a administração bloqueia os outros, não a si', async () => {
+    await contas()
+    await assertFails(updateDoc(doc(db('bia'), 'contas', 'bia'), { admin: true }))
+    await assertSucceeds(updateDoc(doc(db('bia'), 'contas', 'bia'), { email: 'nova@x.com' }))
+    await assertSucceeds(updateDoc(doc(db('ana'), 'contas', 'bia'), { bloqueado: true }))
+    await assertFails(updateDoc(doc(db('ana'), 'contas', 'ana'), { admin: false }))
+    await assertFails(updateDoc(doc(db('caio'), 'contas', 'bia'), { bloqueado: false }))
+  })
+  test('o nome de usuário não muda; o nome de exibição sim', async () => {
+    await contas()
+    await assertFails(updateDoc(doc(db('bia'), 'perfis', 'bia'), { usuario: 'outra' }))
+    await assertSucceeds(updateDoc(doc(db('bia'), 'perfis', 'bia'), { nome: 'Bia Lobo', cor: '#aa0000' }))
+  })
+  test('conta bloqueada não grava nada', async () => {
+    await contas({ bloqueados: ['caio'] })
+    await assertFails(setDoc(doc(db('caio'), 'fichas/caio/lista', 'f1'), ficha()))
+  })
+  test('só a administração muda o modo de cadastro', async () => {
+    await contas()
+    await assertSucceeds(getDoc(doc(db(null), 'config', 'geral')))
+    await assertFails(setDoc(doc(db('bia'), 'config', 'geral'), { cadastro: 'aberto' }))
+    await assertSucceeds(setDoc(doc(db('ana'), 'config', 'geral'), { cadastro: 'convite' }))
+    await assertFails(setDoc(doc(db('ana'), 'config', 'geral'), { cadastro: 'qualquer' }))
+  })
+})
+
+// ---------------------------------------------------------------------
+describe('fichas', () => {
+  test('o dono lê e grava; os outros não', async () => {
+    await contas()
+    await assertSucceeds(setDoc(doc(db('caio'), 'fichas/caio/lista', 'f1'), ficha()))
+    await assertSucceeds(getDoc(doc(db('caio'), 'fichas/caio/lista', 'f1')))
+    await assertFails(getDoc(doc(db('bia'), 'fichas/caio/lista', 'f1')))
+    await assertFails(setDoc(doc(db('bia'), 'fichas/caio/lista', 'f2'), ficha()))
+  })
+  test('a versão mais velha não sobrescreve a mais nova', async () => {
+    await contas()
+    await semRegras((d) => setDoc(doc(d, 'fichas/caio/lista', 'f1'), ficha({ atualizada: 500 })))
+    await assertFails(setDoc(doc(db('caio'), 'fichas/caio/lista', 'f1'), ficha({ atualizada: 400 })))
+    await assertSucceeds(setDoc(doc(db('caio'), 'fichas/caio/lista', 'f1'), ficha({ atualizada: 600 })))
+  })
+  test('a ficha só entra numa mesa de que o dono é membro', async () => {
+    await contas(); await mesa()
+    await assertSucceeds(setDoc(doc(db('caio'), 'fichas/caio/lista', 'f1'), ficha({ mesa: 'm1' })))
+    await assertFails(setDoc(doc(db('davi'), 'fichas/davi/lista', 'f1'), ficha({ mesa: 'm1' })))
+  })
+  test('o Mestre lê as fichas da mesa e muda só o estado', async () => {
+    await contas(); await mesa()
+    await semRegras(async (d) => {
+      await setDoc(doc(d, 'mesas/m1/membros', 'davi'), { entrou: 1 })
+      await setDoc(doc(d, 'fichas/caio/lista', 'f1'), ficha({ mesa: 'm1' }))
+    })
+    await assertSucceeds(getDoc(doc(db('bia'), 'fichas/caio/lista', 'f1')))
+    await assertFails(getDoc(doc(db('davi'), 'fichas/caio/lista', 'f1')))          // outro jogador
+    const ref = doc(db('bia'), 'fichas/caio/lista', 'f1')
+    await assertSucceeds(updateDoc(ref, { 'dados.estado': { dano: { tronco: 300 } }, atualizada: 101 }))
+    await assertFails(updateDoc(ref, { 'dados.atributos': { FOR: 25 }, atualizada: 102 }))
+    await assertFails(updateDoc(ref, { 'dados.estado': {}, atualizada: 50 }))      // mais velha
+    await assertSucceeds(updateDoc(ref, { mesa: null, atualizada: 103 }))           // tira da mesa
+  })
+  test('ficha apagada pode ficar sem dados (marca de apagada)', async () => {
+    await contas()
+    await assertSucceeds(setDoc(doc(db('caio'), 'fichas/caio/lista', 'f1'), { dados: null, atualizada: 9, apagada: true, mesa: null }))
+    await assertFails(setDoc(doc(db('caio'), 'fichas/caio/lista', 'f2'), { dados: {}, atualizada: 9, apagada: false, mesa: null }))
+  })
+})
+
+// ---------------------------------------------------------------------
+describe('mesas', () => {
+  test('criar a mesa: mesa, Mestre como membro e código, num lote', async () => {
+    await contas()
+    const d = db('bia')
+    const b = writeBatch(d)
+    b.set(doc(d, 'mesas', 'mx'), { nome: 'Nova', mestre: 'bia', convite: 'XYZ789', criada: 1 })
+    b.set(doc(d, 'mesas/mx/membros', 'bia'), { entrou: 1 })
+    b.set(doc(d, 'convitesMesa', 'XYZ789'), { mesa: 'mx' })
+    await assertSucceeds(b.commit())
+    await assertFails(getDoc(doc(db('caio'), 'mesas', 'mx')))
+  })
+  test('ninguém cria mesa em nome de outro', async () => {
+    await contas()
+    const d = db('caio')
+    const b = writeBatch(d)
+    b.set(doc(d, 'mesas', 'mx'), { nome: 'Nova', mestre: 'bia', convite: 'XYZ789', criada: 1 })
+    b.set(doc(d, 'mesas/mx/membros', 'caio'), { entrou: 1 })
+    b.set(doc(d, 'convitesMesa', 'XYZ789'), { mesa: 'mx' })
+    await assertFails(b.commit())
+  })
+  test('entrar com o código certo; com o errado, não', async () => {
+    await contas(); await mesa()
+    const d = db('davi')
+    await assertSucceeds(getDoc(doc(d, 'convitesMesa', 'ABC234')))
+    await assertFails(getDocs(collection(d, 'convitesMesa')))                      // não lista os códigos
+    await assertFails(setDoc(doc(d, 'mesas/m1/membros', 'davi'), { entrou: 1, convite: 'ERRADO' }))
+    await assertSucceeds(setDoc(doc(d, 'mesas/m1/membros', 'davi'), { entrou: 1, convite: 'ABC234' }))
+    await assertSucceeds(getDoc(doc(d, 'mesas', 'm1')))
+  })
+  test('o jogador sai; o Mestre não sai, mas tira os outros', async () => {
+    await contas(); await mesa()
+    await semRegras((d) => setDoc(doc(d, 'mesas/m1/membros', 'davi'), { entrou: 1 }))
+    await assertSucceeds(deleteDoc(doc(db('caio'), 'mesas/m1/membros', 'caio')))
+    await assertFails(deleteDoc(doc(db('bia'), 'mesas/m1/membros', 'bia')))
+    await assertFails(deleteDoc(doc(db('davi'), 'mesas/m1/membros', 'bia')))
+    await assertSucceeds(deleteDoc(doc(db('bia'), 'mesas/m1/membros', 'davi')))
+  })
+  test('só o Mestre muda a mesa e o combate', async () => {
+    await contas(); await mesa()
+    await assertFails(updateDoc(doc(db('caio'), 'mesas', 'm1'), { nome: 'Minha' }))
+    await assertSucceeds(updateDoc(doc(db('bia'), 'mesas', 'm1'), { nome: 'Outra' }))
+    await assertFails(updateDoc(doc(db('bia'), 'mesas', 'm1'), { mestre: 'caio' }))
+    await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/combate', 'atual'), { rodada: 1, vez: 0, ordem: [] }))
+    await assertFails(setDoc(doc(db('caio'), 'mesas/m1/combate', 'atual'), { rodada: 2, vez: 0, ordem: [] }))
+    await assertSucceeds(getDoc(doc(db('caio'), 'mesas/m1/combate', 'atual')))
+  })
+  test('rolagens: secretas só do Mestre; o jogador não as vê', async () => {
+    await contas(); await mesa()
+    const rol = (autor, secreta) => ({ autor, secreta, quando: 10, teste: 'Combate', dados: [12], escolhido: 12 })
+    await assertSucceeds(setDoc(doc(db('caio'), 'mesas/m1/rolagens', 'r1'), rol('caio', false)))
+    await assertFails(setDoc(doc(db('caio'), 'mesas/m1/rolagens', 'r2'), rol('caio', true)))
+    await assertFails(setDoc(doc(db('caio'), 'mesas/m1/rolagens', 'r3'), rol('bia', false)))
+    await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/rolagens', 'r4'), rol('bia', true)))
+    await assertFails(getDoc(doc(db('caio'), 'mesas/m1/rolagens', 'r4')))
+    await assertSucceeds(getDoc(doc(db('bia'), 'mesas/m1/rolagens', 'r1')))
+    // as consultas que o app faz
+    await assertSucceeds(getDocs(query(collection(db('caio'), 'mesas/m1/rolagens'), where('secreta', '==', false))))
+    await assertSucceeds(getDocs(query(collection(db('caio'), 'mesas/m1/rolagens'), where('autor', '==', 'caio'))))
+    await assertFails(getDocs(collection(db('caio'), 'mesas/m1/rolagens')))
+    await assertSucceeds(getDocs(collection(db('bia'), 'mesas/m1/rolagens')))
+    await assertFails(getDocs(collection(db('davi'), 'mesas/m1/rolagens')))       // não é da mesa
+  })
+  test('diário: notas privadas só do Mestre; mudar, só quem escreveu ou o Mestre', async () => {
+    await contas(); await mesa()
+    const nota = (autor, privada) => ({ autor, privada, titulo: 'T', texto: 'x', fixada: false, criada: 1, atualizada: 1 })
+    await assertFails(setDoc(doc(db('caio'), 'mesas/m1/notas', 'n1'), nota('caio', true)))
+    await assertSucceeds(setDoc(doc(db('caio'), 'mesas/m1/notas', 'n2'), nota('caio', false)))
+    await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/notas', 'n3'), nota('bia', true)))
+    await assertFails(getDoc(doc(db('caio'), 'mesas/m1/notas', 'n3')))
+    await assertSucceeds(getDocs(query(collection(db('caio'), 'mesas/m1/notas'), where('privada', '==', false))))
+    await assertSucceeds(updateDoc(doc(db('bia'), 'mesas/m1/notas', 'n2'), { texto: 'editada pelo Mestre' }))
+    await semRegras((d) => setDoc(doc(d, 'mesas/m1/membros', 'davi'), { entrou: 1 }))
+    await assertFails(updateDoc(doc(db('davi'), 'mesas/m1/notas', 'n2'), { texto: 'não é minha' }))
+    await assertFails(updateDoc(doc(db('caio'), 'mesas/m1/notas', 'n2'), { privada: true }))
+    await assertSucceeds(deleteDoc(doc(db('caio'), 'mesas/m1/notas', 'n2')))
+  })
+  test('pacotes da mesa: todos leem, o Mestre grava', async () => {
+    await contas(); await mesa()
+    await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/pacotes', 'casa'), { nome: 'Casa', texto: 'x: 1', atualizado: 1 }))
+    await assertFails(setDoc(doc(db('caio'), 'mesas/m1/pacotes', 'casa'), { nome: 'Casa', texto: 'x: 2', atualizado: 2 }))
+    await assertSucceeds(getDoc(doc(db('caio'), 'mesas/m1/pacotes', 'casa')))
+  })
+  test('trocar o código: mesa e códigos num lote', async () => {
+    await contas(); await mesa()
+    const d = db('bia')
+    const b = writeBatch(d)
+    b.update(doc(d, 'mesas', 'm1'), { convite: 'NOV234' })
+    b.set(doc(d, 'convitesMesa', 'NOV234'), { mesa: 'm1' })
+    b.delete(doc(d, 'convitesMesa', 'ABC234'))
+    await assertSucceeds(b.commit())
+    await assertFails(setDoc(doc(db('davi'), 'mesas/m1/membros', 'davi'), { entrou: 1, convite: 'ABC234' }))
+  })
+})
+
+// ---------------------------------------------------------------------
+describe('Oficina', () => {
+  const novoItem = (autor, extra = {}) => ({ autor, tipo: 'personagem', titulo: 'Mara', descricao: '', tags: [], palavras: ['mara'],
+    sistema: 'cybervamp-2277', pacoteId: null, versao: 1, rotulo: '1', criado: 1, atualizado: 1, oculto: false,
+    inscritos: 0, notaSoma: 0, notaN: 0, ...extra })
+  const publicar = (uid, id, extra = {}) => {
+    const d = db(uid)
+    const b = writeBatch(d)
+    b.set(doc(d, 'oficina', id), novoItem(uid, extra))
+    b.set(doc(d, `oficina/${id}/versoes`, '1'), { numero: 1, rotulo: '1', notas: '', conteudo: 'ficha: {}', criada: 1 })
+    return b.commit()
+  }
+  async function itemPronto() {
+    await contas()
+    await semRegras(async (d) => {
+      await setDoc(doc(d, 'oficina', 'i1'), novoItem('bia'))
+      await setDoc(doc(d, 'oficina/i1/versoes', '1'), { numero: 1, rotulo: '1', notas: '', conteudo: 'x', criada: 1 })
+    })
+  }
+
+  test('publicar: item e versão 1 num lote; contadores começam em zero', async () => {
+    await contas()
+    await assertSucceeds(publicar('bia', 'i1'))
+    await assertFails(publicar('bia', 'i2', { notaSoma: 50, notaN: 10 }))
+    await assertFails(publicar('caio', 'i3', { autor: 'bia' }))
+  })
+  test('o id do pacote é de quem publicou primeiro', async () => {
+    await contas()
+    await semRegras((d) => setDoc(doc(d, 'pacotesOficina', 'meu-mundo'), { autor: 'bia' }))
+    await assertFails(publicar('caio', 'i1', { tipo: 'sistema', pacoteId: 'meu-mundo' }))
+    await assertSucceeds(publicar('bia', 'i2', { tipo: 'sistema', pacoteId: 'meu-mundo' }))
+  })
+  test('nova versão: só o autor, um número de cada vez', async () => {
+    await itemPronto()
+    const lancar = (uid, n) => {
+      const d = db(uid)
+      const b = writeBatch(d)
+      b.update(doc(d, 'oficina', 'i1'), { versao: n, rotulo: String(n), atualizado: 2 })
+      b.set(doc(d, 'oficina/i1/versoes', String(n)), { numero: n, rotulo: String(n), notas: '', conteudo: 'y', criada: 2 })
+      return b.commit()
+    }
+    await assertFails(lancar('caio', 2))
+    await assertFails(lancar('bia', 3))
+    await assertSucceeds(lancar('bia', 2))
+  })
+  test('inscrição: o contador acompanha, de 1 em 1', async () => {
+    await itemPronto()
+    const d = db('caio')
+    const b = writeBatch(d)
+    b.set(doc(d, 'oficina/i1/inscritos', 'caio'), { uid: 'caio', criada: 1 })
+    b.update(doc(d, 'oficina', 'i1'), { inscritos: 1 })
+    await assertSucceeds(b.commit())
+    await assertFails(updateDoc(doc(d, 'oficina', 'i1'), { inscritos: 5 }))
+    await assertFails(setDoc(doc(db('davi'), 'oficina/i1/inscritos', 'davi'), { uid: 'davi', criada: 1 }))   // sem contar
+    const s = writeBatch(d)
+    s.delete(doc(d, 'oficina/i1/inscritos', 'caio'))
+    s.update(doc(d, 'oficina', 'i1'), { inscritos: 0 })
+    await assertSucceeds(s.commit())
+  })
+  test('avaliação: a média acompanha a nota; o autor não se avalia', async () => {
+    await itemPronto()
+    const avaliar = (uid, nota, soma, n, criar = true) => {
+      const d = db(uid)
+      const b = writeBatch(d)
+      b.set(doc(d, 'oficina/i1/avaliacoes', uid), { nota })
+      b.update(doc(d, 'oficina', 'i1'), { notaSoma: soma, notaN: n })
+      return b.commit()
+    }
+    await assertFails(avaliar('bia', 5, 5, 1))
+    await assertFails(avaliar('caio', 4, 5, 1))       // soma errada
+    await assertSucceeds(avaliar('caio', 4, 4, 1))
+    await assertSucceeds(avaliar('caio', 2, 2, 1))    // muda de 4 para 2
+    await assertFails(avaliar('caio', 6, 6, 1))       // de 1 a 5
+  })
+  test('item oculto: só o autor e a moderação veem; só a moderação esconde', async () => {
+    await itemPronto()
+    await assertFails(updateDoc(doc(db('caio'), 'oficina', 'i1'), { oculto: true }))
+    await assertFails(updateDoc(doc(db('bia'), 'oficina', 'i1'), { oculto: true }))
+    await assertSucceeds(updateDoc(doc(db('ana'), 'oficina', 'i1'), { oculto: true, motivoOculto: 'spam' }))
+    await assertFails(getDoc(doc(db('caio'), 'oficina', 'i1')))
+    await assertSucceeds(getDoc(doc(db('bia'), 'oficina', 'i1')))
+    await assertSucceeds(getDoc(doc(db('ana'), 'oficina', 'i1')))
+    await assertSucceeds(getDocs(query(collection(db('caio'), 'oficina'), where('oculto', '==', false))))
+  })
+  test('comentários e denúncias', async () => {
+    await itemPronto()
+    await assertSucceeds(setDoc(doc(db('caio'), 'oficina/i1/comentarios', 'c1'), { autor: 'caio', texto: 'Boa!', criado: 1, oculto: false }))
+    await assertFails(setDoc(doc(db('caio'), 'oficina/i1/comentarios', 'c2'), { autor: 'bia', texto: 'falso', criado: 1, oculto: false }))
+    await assertSucceeds(deleteDoc(doc(db('bia'), 'oficina/i1/comentarios', 'c1')))   // o autor do item apaga
+    const den = { autor: 'caio', alvo: 'item', alvoId: 'i1', itemId: 'i1', motivo: 'cópia', criada: 1, resolvida: false }
+    await assertFails(setDoc(doc(db('caio'), 'denuncias', 'qualquer'), den))
+    await assertSucceeds(setDoc(doc(db('caio'), 'denuncias', 'item_i1_caio'), den))
+    await assertFails(getDoc(doc(db('caio'), 'denuncias', 'item_i1_caio')))
+    await assertSucceeds(getDocs(collection(db('ana'), 'denuncias')))
+    await assertSucceeds(updateDoc(doc(db('ana'), 'denuncias', 'item_i1_caio'), { resolvida: true }))
+  })
+  test('apagar: o autor ou a moderação', async () => {
+    await itemPronto()
+    await assertFails(deleteDoc(doc(db('caio'), 'oficina', 'i1')))
+    await assertSucceeds(deleteDoc(doc(db('ana'), 'oficina', 'i1')))
+  })
+})

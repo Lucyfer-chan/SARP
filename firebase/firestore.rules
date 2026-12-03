@@ -1,0 +1,344 @@
+rules_version = '2';
+
+// =====================================================================
+// Regras de segurança do SARP no Firestore.
+//
+// No plano Spark não há código no servidor: o app grava direto no
+// Firestore, e estas regras fazem o papel do servidor antigo (Node +
+// SQLite), dizendo quem lê e quem escreve cada coisa. O modelo de dados
+// está no documento "Migração para o Firebase" e no LEIAME.
+//
+// Testes: firebase/testes/regras.test.mjs (rodam no emulador, no CI).
+// =====================================================================
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // ----------------------------- ajudantes -----------------------------
+    function logado() { return request.auth != null; }
+    function eu() { return request.auth.uid; }
+    function conta(uid) { return get(/databases/$(db)/documents/contas/$(uid)).data; }
+    // conta criada e não bloqueada: só ela usa o resto do app
+    function ativo() {
+      return logado()
+        && exists(/databases/$(db)/documents/contas/$(eu()))
+        && conta(eu()).bloqueado != true;
+    }
+    function admin() { return ativo() && conta(eu()).admin == true; }
+    // no cadastro, a conta nasce no mesmo lote que o perfil e o nome
+    function ativoDepois() {
+      return logado()
+        && existsAfter(/databases/$(db)/documents/contas/$(eu()))
+        && getAfter(/databases/$(db)/documents/contas/$(eu())).data.bloqueado != true;
+    }
+    // campos que a escrita mudou
+    function mudou() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function so(campos) { return mudou().hasOnly(campos); }
+    function texto(v, max) { return v is string && v.size() <= max; }
+    function idValido(id) { return id.matches('^[A-Za-z0-9_-]{1,64}$'); }
+
+    function mesa(mid) { return get(/databases/$(db)/documents/mesas/$(mid)).data; }
+    function membro(mid) { return exists(/databases/$(db)/documents/mesas/$(mid)/membros/$(eu())); }
+    function mestre(mid) {
+      return exists(/databases/$(db)/documents/mesas/$(mid)) && mesa(mid).mestre == eu();
+    }
+
+    // ------------------------------ contas -------------------------------
+    // Configuração do cadastro: aberto, por convite ou fechado.
+    match /config/geral {
+      allow read: if true;
+      allow write: if admin()
+        && request.resource.data.cadastro in ['aberto', 'convite', 'fechado'];
+    }
+
+    // Convites de cadastro (quando o cadastro é por convite).
+    match /convites/{codigo} {
+      allow read, create, delete: if admin();
+      // quem se cadastra marca o convite como usado, uma vez só, antes de vencer
+      allow update: if admin() || (
+        logado() && resource.data.usadoPor == null
+        && request.resource.data.usadoPor == eu()
+        && request.time.toMillis() < resource.data.expira
+        && so(['usadoPor']));
+    }
+
+    // contas/{uid}: e-mail, admin, bloqueado. Privado: o dono e a administração.
+    function modoCadastro() {
+      return exists(/databases/$(db)/documents/config/geral)
+        ? get(/databases/$(db)/documents/config/geral).data.cadastro : 'aberto';
+    }
+    function podeCadastrar(d) {
+      return modoCadastro() == 'aberto' || (
+        modoCadastro() == 'convite' && d.convite is string
+        && get(/databases/$(db)/documents/convites/$(d.convite)).data.usadoPor == null
+        && getAfter(/databases/$(db)/documents/convites/$(d.convite)).data.usadoPor == eu());
+    }
+    match /contas/{uid} {
+      allow read: if (logado() && eu() == uid) || admin();
+      allow create: if logado() && eu() == uid
+        && request.resource.data.admin == false
+        && request.resource.data.bloqueado == false
+        && request.resource.data.keys().hasOnly(['email', 'admin', 'bloqueado', 'convite', 'criada'])
+        && podeCadastrar(request.resource.data);
+      // o dono só muda o e-mail; a administração muda admin e bloqueado (não os próprios)
+      allow update: if (ativo() && eu() == uid && so(['email']))
+        || (admin() && eu() != uid && so(['admin', 'bloqueado'])
+            && request.resource.data.admin is bool && request.resource.data.bloqueado is bool);
+      allow delete: if (logado() && eu() == uid) || admin();
+    }
+
+    // perfis/{uid}: o que aparece para os outros (usuário, nome, cor, avatar).
+    match /perfis/{uid} {
+      allow read: if logado();
+      allow create: if ativoDepois() && eu() == uid
+        && texto(request.resource.data.usuario, 32)
+        && request.resource.data.usuario.matches('^[A-Za-z0-9_.-]{3,32}$')
+        && getAfter(/databases/$(db)/documents/nomes/$(request.resource.data.usuario.lower())).data.uid == eu()
+        && texto(request.resource.data.get('nome', ''), 60);
+      // o nome de usuário não muda; nome, cor e versão do avatar sim
+      allow update: if ativo() && eu() == uid && so(['nome', 'cor', 'avatar'])
+        && texto(request.resource.data.get('nome', ''), 60);
+      allow delete: if (logado() && eu() == uid) || admin();
+    }
+
+    // nomes/{usuario em minúsculas}: garante que cada nome de usuário é único.
+    match /nomes/{nome} {
+      allow get: if true;   // o cadastro confere se o nome está livre
+      allow create: if ativoDepois() && request.resource.data.uid == eu() && nome == nome.lower()
+        && getAfter(/databases/$(db)/documents/perfis/$(eu())).data.usuario.lower() == nome;
+      allow delete: if logado() && (resource.data.uid == eu() || admin());
+    }
+
+    // avatares/{uid}: a imagem, pequena, em base64.
+    match /avatares/{uid} {
+      allow read: if logado();
+      allow write: if ativo() && eu() == uid
+        && texto(request.resource.data.dados, 300000)
+        && request.resource.data.tipo in ['image/png', 'image/jpeg', 'image/webp'];
+      allow delete: if (logado() && eu() == uid) || admin();
+    }
+
+    // ------------------------------ fichas -------------------------------
+    // fichas/{uid}/lista/{id}: {dados, atualizada, apagada, mesa}. A mais nova vence.
+    match /fichas/{uid}/lista/{fid} {
+      function mesaDa(d) { return d.get('mesa', null); }
+      allow read: if (ativo() && eu() == uid)
+        || (ativo() && mesaDa(resource.data) != null && mestre(mesaDa(resource.data)));
+      // o dono grava a ficha; ela só entra numa mesa de que ele é membro
+      allow create, update: if ativo() && eu() == uid && idValido(fid)
+        && request.resource.data.atualizada is int
+        && (resource == null || request.resource.data.atualizada >= resource.data.atualizada)
+        && (mesaDa(request.resource.data) == null || membro(mesaDa(request.resource.data)))
+        && (request.resource.data.apagada == true || request.resource.data.dados.ficha.sistema is string);
+      // o Mestre muda só o estado (dano, Energia, contadores) das fichas da mesa dele,
+      // ou tira a ficha da mesa (quando a mesa acaba ou o jogador sai)
+      allow update: if ativo() && mesaDa(resource.data) != null && mestre(mesaDa(resource.data))
+        && request.resource.data.atualizada is int
+        && request.resource.data.atualizada >= resource.data.atualizada
+        && ((so(['dados', 'atualizada'])
+             && request.resource.data.dados.diff(resource.data.dados).affectedKeys().hasOnly(['estado']))
+            || (so(['mesa', 'atualizada']) && request.resource.data.mesa == null));
+      allow delete: if ativo() && eu() == uid;
+    }
+
+    // ------------------------------- mesas -------------------------------
+    // mesas/{id}: {nome, mestre, convite, criada}
+    match /mesas/{mid} {
+      allow read: if ativo() && membro(mid);
+      allow create: if ativo() && request.resource.data.mestre == eu()
+        && texto(request.resource.data.nome, 80) && request.resource.data.nome.size() > 0
+        && request.resource.data.convite.matches('^[A-Z2-9]{6}$')
+        && getAfter(/databases/$(db)/documents/convitesMesa/$(request.resource.data.convite)).data.mesa == mid
+        && existsAfter(/databases/$(db)/documents/mesas/$(mid)/membros/$(eu()));
+      allow update: if ativo() && mestre(mid) && request.resource.data.mestre == resource.data.mestre
+        && texto(request.resource.data.nome, 80)
+        && (request.resource.data.convite == resource.data.convite
+            || getAfter(/databases/$(db)/documents/convitesMesa/$(request.resource.data.convite)).data.mesa == mid);
+      allow delete: if ativo() && mestre(mid);
+
+      // membros/{uid}: entrar com o código de convite; sair; o Mestre tira alguém
+      match /membros/{uid} {
+        allow read: if ativo() && membro(mid);
+        allow create: if ativo() && eu() == uid && (
+          request.resource.data.convite == mesa(mid).convite
+          // o Mestre entra na própria mesa ao criá-la
+          || (getAfter(/databases/$(db)/documents/mesas/$(mid)).data.mestre == eu() && !exists(/databases/$(db)/documents/mesas/$(mid))));
+        allow delete: if ativo() && (
+          (eu() == uid && mesa(mid).mestre != eu())          // o jogador sai (o Mestre não)
+          || (mestre(mid) && uid != eu())                     // o Mestre tira um jogador
+          || (mestre(mid) && !existsAfter(/databases/$(db)/documents/mesas/$(mid))));  // a mesa acabou
+      }
+
+      // rolagens: as secretas, só o Mestre e quem rolou veem
+      match /rolagens/{rid} {
+        allow read: if ativo() && membro(mid)
+          && (resource.data.secreta != true || resource.data.autor == eu() || mestre(mid));
+        allow create: if ativo() && membro(mid) && request.resource.data.autor == eu()
+          && (request.resource.data.secreta != true || mestre(mid))
+          && request.resource.data.quando is int;
+        allow delete: if ativo() && mestre(mid);
+      }
+
+      // combate (um documento: rodada, vez, ordem)
+      match /combate/{doc} {
+        allow read: if ativo() && membro(mid);
+        allow write: if ativo() && mestre(mid);
+      }
+
+      // diário: todos leem e escrevem as notas abertas; as privadas são só do Mestre.
+      // Mudar ou apagar: quem escreveu ou o Mestre.
+      match /notas/{nid} {
+        allow read: if ativo() && membro(mid) && (resource.data.privada != true || mestre(mid));
+        allow create: if ativo() && membro(mid) && request.resource.data.autor == eu()
+          && (request.resource.data.privada != true || mestre(mid))
+          && texto(request.resource.data.titulo, 120) && texto(request.resource.data.texto, 50000);
+        allow update: if ativo() && membro(mid)
+          && (resource.data.autor == eu() || mestre(mid))
+          && (resource.data.privada != true || mestre(mid))
+          && request.resource.data.autor == resource.data.autor
+          && (request.resource.data.privada != true || mestre(mid))
+          && texto(request.resource.data.titulo, 120) && texto(request.resource.data.texto, 50000);
+        allow delete: if ativo() && membro(mid)
+          && (resource.data.autor == eu() || mestre(mid))
+          && (resource.data.privada != true || mestre(mid));
+      }
+
+      // pacotes da mesa (regras da casa): todos leem, o Mestre escreve
+      match /pacotes/{pid} {
+        allow read: if ativo() && membro(mid);
+        allow write: if ativo() && mestre(mid) && (request.resource == null || idValido(pid));
+      }
+    }
+
+    // convitesMesa/{código}: aponta o código de convite para a mesa.
+    // Só se lê pelo código (sem listar); quem cria e apaga é o Mestre.
+    match /convitesMesa/{codigo} {
+      allow get: if ativo();
+      allow create: if ativo()
+        && getAfter(/databases/$(db)/documents/mesas/$(request.resource.data.mesa)).data.mestre == eu()
+        && getAfter(/databases/$(db)/documents/mesas/$(request.resource.data.mesa)).data.convite == codigo;
+      allow delete: if ativo() && (
+        !exists(/databases/$(db)/documents/mesas/$(resource.data.mesa))
+        || (mestre(resource.data.mesa)
+            && getAfter(/databases/$(db)/documents/mesas/$(resource.data.mesa)).data.get('convite', '') != codigo));
+    }
+
+    // ------------------------------ Oficina ------------------------------
+    // oficina/{id}: {autor, tipo, titulo, descricao, tags, palavras, sistema, pacoteId,
+    //                versao, rotulo, criado, atualizado, oculto, motivoOculto,
+    //                inscritos, notaSoma, notaN}
+    function item(id) { return get(/databases/$(db)/documents/oficina/$(id)).data; }
+    function itemDepois(id) { return getAfter(/databases/$(db)/documents/oficina/$(id)).data; }
+    function visivel(d) { return d.oculto != true || d.autor == eu() || admin(); }
+
+    match /oficina/{id} {
+      allow read: if ativo() && visivel(resource.data);
+      allow create: if ativo() && request.resource.data.autor == eu()
+        && request.resource.data.tipo in ['personagem', 'npc', 'sistema', 'modulo']
+        && texto(request.resource.data.titulo, 100) && request.resource.data.titulo.size() > 0
+        && request.resource.data.versao == 1
+        && request.resource.data.oculto == false
+        && request.resource.data.inscritos == 0
+        && request.resource.data.notaSoma == 0 && request.resource.data.notaN == 0
+        && existsAfter(/databases/$(db)/documents/oficina/$(id)/versoes/1)
+        && (request.resource.data.get('pacoteId', null) == null
+            || getAfter(/databases/$(db)/documents/pacotesOficina/$(request.resource.data.pacoteId)).data.autor == eu());
+      // o autor muda as informações e lança versões (uma de cada vez)
+      allow update: if ativo() && resource.data.autor == eu()
+        && so(['titulo', 'descricao', 'tags', 'palavras', 'sistema', 'versao', 'rotulo', 'atualizado'])
+        && texto(request.resource.data.titulo, 100) && request.resource.data.titulo.size() > 0
+        && (request.resource.data.versao == resource.data.versao
+            || (request.resource.data.versao == resource.data.versao + 1
+                && existsAfter(/databases/$(db)/documents/oficina/$(id)/versoes/$(string(request.resource.data.versao)))));
+      // a moderação esconde ou mostra
+      allow update: if admin() && so(['oculto', 'motivoOculto']);
+      // inscrições: o contador acompanha o documento da inscrição
+      allow update: if ativo() && so(['inscritos'])
+        && request.resource.data.inscritos - resource.data.inscritos ==
+           (existsAfter(/databases/$(db)/documents/oficina/$(id)/inscritos/$(eu())) ? 1 : 0)
+           - (exists(/databases/$(db)/documents/oficina/$(id)/inscritos/$(eu())) ? 1 : 0)
+        && request.resource.data.inscritos != resource.data.inscritos;
+      // avaliações: a soma e a quantidade acompanham a nota desta pessoa
+      allow update: if ativo() && resource.data.autor != eu() && so(['notaSoma', 'notaN'])
+        && request.resource.data.notaSoma - resource.data.notaSoma ==
+           getAfter(/databases/$(db)/documents/oficina/$(id)/avaliacoes/$(eu())).data.get('nota', 0)
+           - (exists(/databases/$(db)/documents/oficina/$(id)/avaliacoes/$(eu()))
+              ? get(/databases/$(db)/documents/oficina/$(id)/avaliacoes/$(eu())).data.nota : 0)
+        && request.resource.data.notaN - resource.data.notaN ==
+           (existsAfter(/databases/$(db)/documents/oficina/$(id)/avaliacoes/$(eu())) ? 1 : 0)
+           - (exists(/databases/$(db)/documents/oficina/$(id)/avaliacoes/$(eu())) ? 1 : 0);
+      allow delete: if ativo() && (resource.data.autor == eu() || admin());
+
+      match /versoes/{n} {
+        allow read: if ativo() && visivel(item(id));
+        allow create: if ativo() && itemDepois(id).autor == eu()
+          && n == string(itemDepois(id).versao)
+          && request.resource.data.numero == itemDepois(id).versao
+          && texto(request.resource.data.conteudo, 900000)
+          && texto(request.resource.data.rotulo, 20);
+        allow delete: if ativo() && (!exists(/databases/$(db)/documents/oficina/$(id))
+          || item(id).autor == eu() || admin());
+      }
+      match /comentarios/{cid} {
+        allow read: if ativo() && visivel(item(id)) && (resource.data.oculto != true || admin());
+        allow create: if ativo() && visivel(item(id)) && request.resource.data.autor == eu()
+          && request.resource.data.oculto == false
+          && texto(request.resource.data.texto, 2000) && request.resource.data.texto.size() > 0;
+        allow update: if admin() && so(['oculto']);
+        allow delete: if ativo() && (resource.data.autor == eu() || !exists(/databases/$(db)/documents/oficina/$(id))
+          || item(id).autor == eu() || admin());
+      }
+      match /avaliacoes/{uid} {
+        allow read: if ativo() && eu() == uid;
+        function notaValida() {
+          return request.resource.data.nota is int
+            && request.resource.data.nota >= 1 && request.resource.data.nota <= 5;
+        }
+        // a soma e a quantidade do item mudam no mesmo lote
+        allow create: if ativo() && eu() == uid && item(id).autor != eu() && notaValida()
+          && itemDepois(id).notaN == item(id).notaN + 1
+          && itemDepois(id).notaSoma == item(id).notaSoma + request.resource.data.nota;
+        allow update: if ativo() && eu() == uid && item(id).autor != eu() && notaValida()
+          && itemDepois(id).notaN == item(id).notaN
+          && itemDepois(id).notaSoma == item(id).notaSoma + request.resource.data.nota - resource.data.nota;
+        allow delete: if ativo() && (
+          (eu() == uid && exists(/databases/$(db)/documents/oficina/$(id))
+            && itemDepois(id).notaN == item(id).notaN - 1
+            && itemDepois(id).notaSoma == item(id).notaSoma - resource.data.nota)
+          || !existsAfter(/databases/$(db)/documents/oficina/$(id))
+          || item(id).autor == eu() || admin());
+      }
+      match /inscritos/{uid} {
+        allow read: if ativo() && eu() == uid;
+        allow create: if ativo() && eu() == uid && request.resource.data.uid == eu()
+          && itemDepois(id).inscritos == item(id).inscritos + 1;
+        allow delete: if ativo() && ((eu() == uid
+          && (!exists(/databases/$(db)/documents/oficina/$(id))
+              || itemDepois(id).inscritos == item(id).inscritos - 1))
+          || !exists(/databases/$(db)/documents/oficina/$(id)));
+      }
+    }
+
+    // "minhas inscrições": consulta em todas as oficinas de uma vez
+    match /{caminho=**}/inscritos/{uid} {
+      allow read: if ativo() && eu() == uid;
+    }
+
+    // pacotesOficina/{pacoteId}: o id de um pacote é de quem o publicou primeiro
+    match /pacotesOficina/{pid} {
+      allow get: if ativo();
+      allow create: if ativo() && request.resource.data.autor == eu() && idValido(pid);
+      allow delete: if ativo() && (resource.data.autor == eu() || admin());
+    }
+
+    // denúncias: quem está logado cria (uma por alvo); a moderação lê e resolve
+    match /denuncias/{did} {
+      allow create: if ativo() && request.resource.data.autor == eu()
+        && did == request.resource.data.alvo + '_' + request.resource.data.alvoId + '_' + eu()
+        && request.resource.data.alvo in ['item', 'comentario']
+        && texto(request.resource.data.motivo, 500) && request.resource.data.motivo.size() > 0
+        && request.resource.data.resolvida == false;
+      allow read, delete: if admin();
+      allow update: if admin() && so(['resolvida']);
+    }
+  }
+}
