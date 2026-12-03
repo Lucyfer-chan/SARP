@@ -10,8 +10,9 @@
 // Uso (na pasta firebase/, depois de "npm install"):
 //   node migrar.mjs --banco ../servidor/sarp.db --ensaio
 //       só lê o banco e mostra o que seria copiado e os problemas; não grava nada
-//   node migrar.mjs --banco ../servidor/sarp.db --chave ~/sarp-chave.json
-//       copia para o projeto da chave de serviço (pede para confirmar)
+//   node migrar.mjs --banco ../servidor/sarp.db --chave ~/sarp-chave.json --conferir seu@email.com
+//       copia para o projeto da chave de serviço (pede para confirmar) e, no fim, pede a senha
+//       dessa conta para conferir que as senhas de antes funcionam na nuvem
 //
 // A chave de serviço é secreta: fica no seu computador, nunca no git.
 // Pode rodar de novo: o que já foi copiado é regravado igual. As contas já
@@ -27,6 +28,17 @@ const EMAIL_VALIDO = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/
 const CONTEUDO_MAX = 900_000
 const AVATAR_MAX = 300_000
 const DOMINIO_PROVISORIO = 'sem-email.sarp'
+// a chave do app web (não é secreta: é a mesma de app/src/lib/nuvem/config.ts)
+const CHAVE_WEB = 'AIzaSyBn_896d1ze--eznlkRhXdWTXnYAMJxAQY'
+
+/** Entra com e-mail e senha pela API do Firebase, como o app faria. */
+export async function conferirSenha(email, senha, apiKey = CHAVE_WEB) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: senha, returnSecureToken: false }),
+  })
+  return r.ok
+}
 
 /** uid no Firebase de quem era a conta "id" no servidor antigo. */
 export const uidDe = (id) => `sarp-${id}`
@@ -294,6 +306,15 @@ async function principal() {
   console.log('')
   const { falhas } = await gravar(dados, auth, fs)
   console.log(falhas ? '\nTerminou com falhas (veja acima). Pode rodar de novo.' : '\nPronto. Todos entram com o e-mail e a senha de sempre.')
+  const conferir = valor('--conferir')
+  if (conferir && !process.env.FIRESTORE_EMULATOR_HOST) {
+    const rl = createInterface({ input: process.stdin, output: process.stdout })
+    const senha = await rl.question(`\nSenha de ${conferir} (a de sempre), para conferir o login na nuvem: `)
+    rl.close()
+    console.log(await conferirSenha(conferir, senha)
+      ? 'Login conferido: as senhas de antes funcionam na nuvem.'
+      : 'O login NÃO funcionou com essa senha. Confira se digitou certo; se continuar, avise a frente do App antes de desligar o servidor.')
+  }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

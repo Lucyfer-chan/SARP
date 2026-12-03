@@ -70,18 +70,13 @@ describe('leitura do banco antigo', () => {
 })
 
 describe('gravação no Firebase (emuladores)', { skip: !process.env.FIRESTORE_EMULATOR_HOST }, () => {
-  let auth, fs, cliente
+  let auth, fs
   before(async () => {
     const { initializeApp } = await import('firebase-admin/app')
     const { getAuth } = await import('firebase-admin/auth')
     const { getFirestore } = await import('firebase-admin/firestore')
     const app = initializeApp({ projectId: 'demo-sarp' })
     auth = getAuth(app); fs = getFirestore(app)
-    const c = await import('firebase/app')
-    const a = await import('firebase/auth')
-    const ca = a.getAuth(c.initializeApp({ apiKey: 'demo', projectId: 'demo-sarp' }, 'cliente'))
-    a.connectAuthEmulator(ca, `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}`, { disableWarnings: true })
-    cliente = { entrar: (e, s) => a.signInWithEmailAndPassword(ca, e, s), sair: () => a.signOut(ca) }
   })
 
   test('copia tudo, e as senhas de antes continuam valendo', async () => {
@@ -90,13 +85,13 @@ describe('gravação no Firebase (emuladores)', { skip: !process.env.FIRESTORE_E
     const { falhas } = await gravar(d, auth, fs, () => {})
     assert.equal(falhas, 0)
 
-    const { user } = await cliente.entrar('bia@exemplo.com', 'senha-da-bia')
-    assert.equal(user.uid, uidDe(1))
-    await cliente.sair()
-    await assert.rejects(cliente.entrar('bia@exemplo.com', 'errada'))
-    assert.equal((await cliente.entrar('caio@sem-email.sarp', 'senha-do-caio')).user.uid, uidDe(2))
-    await cliente.sair()
-
+    // O emulador de Auth só confere as próprias senhas de mentira, não o scrypt importado:
+    // aqui se confere que o login foi criado com senha; a senha de verdade se confere no projeto
+    // (node migrar.mjs ... --conferir e-mail senha).
+    const bia = await auth.getUser(uidDe(1))
+    assert.deepEqual([bia.email, bia.emailVerified], ['bia@exemplo.com', true])
+    assert.ok(bia.providerData.some((p) => p.providerId === 'password'))
+    assert.equal((await auth.getUser(uidDe(2))).email, 'caio@sem-email.sarp')
     assert.deepEqual((await fs.doc(`nomes/caio`).get()).data(), { uid: uidDe(2) })
     assert.equal((await fs.doc(`contas/${uidDe(1)}`).get()).data().admin, true)
     assert.equal((await fs.doc(`fichas/${uidDe(2)}/lista/f1`).get()).data().mesa, 'm0000000000000001')
@@ -107,8 +102,7 @@ describe('gravação no Firebase (emuladores)', { skip: !process.env.FIRESTORE_E
 
     // de novo: não estraga nada, e os logins não são reimportados
     assert.equal((await gravar(d, auth, fs, () => {})).falhas, 0)
-    assert.equal((await cliente.entrar('bia@exemplo.com', 'senha-da-bia')).user.uid, uidDe(1))
-    await cliente.sair()
+    assert.equal((await auth.getUser(uidDe(1))).email, 'bia@exemplo.com')
   })
 
   test('para antes se o nome ou o e-mail já é de outra conta na nuvem', async () => {
