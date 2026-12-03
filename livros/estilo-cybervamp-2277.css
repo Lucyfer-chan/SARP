@@ -1,0 +1,64 @@
+/* Estilo do PDF do Livro do Jogador do Cybervamp 2277: as cores do documento original
+   (fundo #272727, texto branco, títulos #FF0000, Arial). Usado por livros/gerar_pdf.py. */
+@page {
+  size: A4;
+  margin: 20mm 18mm 18mm 18mm;
+  background: #272727;
+  @bottom-center { content: counter(page); color: #9a9a9a; font: 8.5pt 'Liberation Sans', Arial, sans-serif; }
+  @top-right { content: "Cybervamp 2277 — Livro do Jogador"; color: #FF0000; font: 7.5pt 'Liberation Sans', Arial, sans-serif; }
+}
+@page :first { @bottom-center { content: none; } @top-right { content: none; } }
+
+html, body {
+  background: #272727; color: #FFFFFF;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+body { font-family: 'Liberation Sans', Arial, sans-serif; font-size: 10pt; line-height: 1.45; margin: 0; }
+
+/* capa */
+.capa { height: 257mm; position: relative; break-after: page; }
+.capa .titulo { color: #FF0000; font-size: 60pt; font-weight: 300; letter-spacing: -1px; padding-top: 32mm; line-height: 1; }
+.capa .sub { color: #FFFFFF; font-size: 22pt; margin-top: 8mm; }
+.capa .sist { color: #BDBDBD; font-size: 11pt; margin-top: 3mm; }
+.capa .autor { position: absolute; bottom: 30mm; left: 0; right: 0; text-align: center; color: #FF0000; font-size: 10pt; }
+.capa .lic { position: absolute; bottom: 0; left: 10mm; right: 10mm; text-align: center; color: #FFFFFF; font-size: 7.5pt; }
+
+/* índice */
+.indice { break-after: page; }
+.indice h1 { color: #FF0000; font-size: 22pt; font-weight: 700; margin: 0 0 6mm; }
+.indice a { display: flex; color: #FFFFFF; text-decoration: none; font-size: 9pt; line-height: 1.55; }
+.indice a span { flex: 1; overflow: hidden; white-space: nowrap; }
+.indice a span::after { content: " ..................................................................................................................................................................................................................."; color: #6a6a6a; }
+.indice a b { font-weight: 400; padding-left: 4px; }
+.indice a.n2 { font-weight: 700; color: #FF0000; margin-top: 2.2mm; }
+.indice a.n2 b { font-weight: 700; color: #FFFFFF; }
+.indice a.n3 { padding-left: 6mm; }
+
+/* texto */
+h2 { color: #FF0000; font-size: 20pt; font-weight: 700; margin: 0 0 4mm; break-before: page; break-after: avoid; }
+h3 { color: #FF0000; font-size: 13pt; font-weight: 700; margin: 6mm 0 2mm; break-after: avoid; }
+h4 { color: #FFFFFF; font-size: 11pt; font-weight: 700; margin: 4.5mm 0 1.5mm; padding-left: 2.5mm;
+     border-left: 3px solid #FF0000; break-after: avoid; }
+p { margin: 0 0 2.4mm; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 2.4mm; padding-left: 5mm; }
+li { margin: 0 0 1mm; }
+li > p { margin: 0; }
+li::marker { color: #FF0000; }
+strong { color: #FFFFFF; font-weight: 700; }
+em { color: #E6E6E6; }
+a { color: #FF5c5c; }
+code { font-family: 'Liberation Mono', monospace; color: #FFB3B3; }
+
+/* tabelas */
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 8.3pt; line-height: 1.3; }
+thead { display: table-header-group; }
+th { background: #FF0000; color: #FFFFFF; font-weight: 700; text-align: left; padding: 1.6mm 1.8mm; border: 0.6pt solid #FF0000; }
+td { padding: 1.3mm 1.8mm; border: 0.6pt solid #4a4a4a; vertical-align: top; }
+tbody tr:nth-child(even) td { background: #303030; }
+tr { break-inside: avoid; }
+td p, th p { margin: 0; }
+
+figure.grafico { margin: 3mm 0 5mm; padding: 3mm; background: #1f1f1f; border: 0.6pt solid #4a4a4a; break-inside: avoid; }
+figure.grafico svg { width: 100%; height: auto; display: block; }
+hr { border: 0; border-top: 0.6pt solid #FF0000; margin: 4mm 0; }
+blockquote { margin: 2mm 0 3mm; padding: 1mm 0 1mm 4mm; border-left: 3px solid #FF0000; color: #E6E6E6; }

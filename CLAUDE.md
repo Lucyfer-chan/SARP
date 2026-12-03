@@ -14,7 +14,7 @@ textos do app.
 | --- | --- | --- |
 | **App** | `app/`, `firebase/`, `ferramentas/`, `pacotes/sarp-core.yaml`, versão e Releases | nos pacotes dos cenários, salvo para acompanhar uma mudança do Core (ver abaixo) |
 | **Aerthe** | `pacotes/aerthe.yaml`, `pacotes/modulo-magia.yaml` (só o Aerthe usa), fichas de exemplo do Aerthe | Core, motor do app, `sarp.py`, outros cenários |
-| **Cybervamp** | `pacotes/cybervamp-2277.yaml`, `fichas/exemplo-cybervamp.yaml` | Core, motor do app, `sarp.py`, outros cenários |
+| **Cybervamp** | `pacotes/cybervamp-2277.yaml`, `fichas/exemplo-cybervamp.yaml`, o livro do Cybervamp em `livros/` (o `.md`, o estilo `.css` e as imagens `cybervamp-2277-*`) | Core, motor do app, `sarp.py`, outros cenários |
 
 - O **Core e o motor** são os arquivos que todas as frentes usam:
   `pacotes/sarp-core.yaml`, `app/src/lib/motor/` (`ficha.ts`, `tipos.ts`,
@@ -98,13 +98,21 @@ mudar esses números: atualize o teste no mesmo Pull Request e explique.
 
 ## Onde ficam as regras
 
-- A fonte das regras do Core é o **Manuel do Jogador 1.8**, nos documentos do
-  projeto SARP no Claude. Os cenários têm os próprios documentos (Clãs,
-  Equipamento e Implantes, Fome e Sangue…).
-- Uma decisão de regra tomada numa conversa deve ir para o documento
-  correspondente, não só para o código: as outras frentes leem os documentos,
-  não a conversa.
-- Se o código e o documento discordarem, pergunte à pessoa qual vale antes de
+- A versão oficial de cada livro de regras é o Markdown da pasta `livros/`, no
+  Git. Os documentos no Claude (projeto SARP, Claude Docs) são só cópias para
+  leitura: quem muda uma regra muda o livro no Git.
+  - Cybervamp 2277: `livros/cybervamp-2277-livro-do-jogador.md`.
+  - Core: o **Manuel do Jogador 1.8** ainda está nos documentos do projeto SARP
+    no Claude, até a frente do App trazê-lo para `livros/`.
+- Cada frente edita só o livro do seu assunto. `livros/gerar_pdf.py` é de todos:
+  cada frente só acrescenta ou muda a capa do seu livro (em `CAPAS`) e o seu
+  arquivo de estilo.
+- O PDF não entra no Git: ele é gerado com
+  `python3 livros/gerar_pdf.py livros/<livro>.md <saida>.pdf`.
+- Uma decisão de regra tomada numa conversa deve ir para o livro
+  correspondente, de preferência no mesmo Pull Request que muda o pacote: as
+  outras frentes leem os livros, não a conversa.
+- Se o código e o livro discordarem, pergunte à pessoa qual vale antes de
   mudar qualquer um dos dois.
 
 ## Segurança
