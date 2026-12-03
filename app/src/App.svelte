@@ -8,7 +8,7 @@
   //   #/oficina/publicar/<de>  publicar uma ficha (ficha:<id>) ou um pacote (pacote:<id>)
   //   #/pacote/<id>/<parte>    editor de sistemas: editar um pacote por formulário
   //   #/conta                  entrar / minha conta
-  //   #/admin                  administração do servidor
+  //   #/admin                  administração do SARP
   //   #/mesas                  mesas da conta
   //   #/mesa/<id>              mesa ao vivo (iniciativa, rolagens; painel para o mestre)
   //   #/mesa/<id>/diario       notas da mesa

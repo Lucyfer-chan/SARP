@@ -109,7 +109,7 @@
   const denunciar = () => acao(async () => {
     await estado.oficina.denunciar(id, motivo.trim(), denunciando?.comentario)
     denunciando = null; motivo = ''
-  }, 'Denúncia enviada para a administração do servidor.')
+  }, 'Denúncia enviada para a administração do SARP.')
 
   // ----- autor -----
   let editando = $state(false)
@@ -308,7 +308,7 @@
   <div class="fundo" onclick={() => (denunciando = null)} aria-hidden="true"></div>
   <form class="janela painel" role="dialog" aria-modal="true" aria-labelledby="den-t" onsubmit={(e) => { e.preventDefault(); denunciar() }}>
     <h2 id="den-t">Denunciar {denunciando.comentario ? 'comentário' : 'item'}</h2>
-    <p class="pequeno mudo">A denúncia vai para a administração deste servidor.</p>
+    <p class="pequeno mudo">A denúncia vai para a administração do SARP.</p>
     <label class="campo"><span>Motivo</span><textarea bind:value={motivo} rows="3" maxlength="500" required></textarea></label>
     <div class="botoes"><button class="primario" type="submit" disabled={ocupado || !motivo.trim()}>Enviar denúncia</button>
       <button class="sutil" type="button" onclick={() => (denunciando = null)}>Cancelar</button></div>

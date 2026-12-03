@@ -1,4 +1,4 @@
-// Ajudantes da Oficina no app (a API tem testes em servidor/oficina.test.js).
+// Ajudantes da Oficina no app (a API tem testes em lib/nuvem/oficina.emulador.test.ts).
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import type { Ficha } from './motor/tipos'

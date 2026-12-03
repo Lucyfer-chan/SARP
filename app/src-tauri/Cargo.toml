@@ -1,6 +1,6 @@
 [package]
 name = "sarp"
-version = "0.9.0"
+version = "0.10.0"
 description = "SARP — fichas do Sistema Aberto de Role-Play"
 authors = ["Lucyfer-chan"]
 license = ""

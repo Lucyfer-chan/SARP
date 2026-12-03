@@ -9,7 +9,7 @@ import {
   fichaParaPublicar, lerFicha, lerPacote, type ComentarioOficina, type DenunciaOficina, type InscricaoLocal, type ItemOficina,
   type TipoOficina, type VersaoOficina,
 } from './oficina'
-import { chamar, ErroServidor, normalizarServidor, planejar, type Apagada, type Conta, type FichaLocal, type FichaRemota } from './sync'
+import { chamar, ErroServidor, NUVEM, planejar, type Apagada, type Conta, type FichaLocal, type FichaRemota } from './sync'
 
 const CHAVE_FICHAS = 'sarp.fichas.v1'
 const CHAVE_PACOTES = 'sarp.pacotes.v1'
@@ -18,7 +18,7 @@ const CHAVE_APAGADAS = 'sarp.apagadas.v1'
 const CHAVE_MESAS = 'sarp.mesas.v1'
 const CHAVE_PACOTES_MESA = 'sarp.pacotes-mesa.v1'
 const CHAVE_FILA_ROLAGENS = 'sarp.fila-rolagens.v1'
-const CHAVE_ULTIMO_SERVIDOR = 'sarp.ultimo-servidor.v1'
+const CHAVE_AVISO_NUVEM = 'sarp.aviso-nuvem.v1'
 const CHAVE_PERFIL = 'sarp.perfil.v1'
 const CHAVE_OFICINA = 'sarp.oficina.v1'
 
@@ -94,7 +94,8 @@ class Estado {
   pacotesMesa = $state<PacoteMesa[]>(ler(CHAVE_PACOTES_MESA, []))
   /** Rolagens feitas sem conexão, esperando para subir ao histórico da mesa. */
   filaRolagens = $state<{ mesa: string; rolagem: Rolagem; secreta: boolean; quando: number }[]>(ler(CHAVE_FILA_ROLAGENS, []))
-  ultimoServidor = $state<string>(ler(CHAVE_ULTIMO_SERVIDOR, ''))
+  /** A conta deste aparelho era de um servidor antigo: a tela de entrar explica a mudança para a nuvem. */
+  avisoNuvem = $state<boolean>(ler(CHAVE_AVISO_NUVEM, false))
   /** Perfil da conta conectada (nome de exibição, cor, avatar, e-mail, admin). */
   perfil = $state<Perfil | null>(ler(CHAVE_PERFIL, null))
   /** Itens da Oficina em que a conta está inscrita, guardados no aparelho. */
@@ -260,17 +261,16 @@ class Estado {
   // -------------------------------------------------------------------
   async entrar(servidor: string, usuario: string, senha: string, lembrar: boolean, criar: boolean,
                extra: { email?: string; convite?: string } = {}) {
-    servidor = normalizarServidor(servidor)
-    // confere antes se o endereço é mesmo um servidor do SARP
+    // confere antes se a nuvem responde
     const saude = await chamar<{ nome?: string }>(servidor, 'GET', '/api/saude')
-    if (saude.nome !== 'SARP') throw new ErroServidor(0, 'Esse endereço respondeu, mas não é um servidor do SARP.')
+    if (saude.nome !== 'SARP') throw new ErroServidor(0, 'A nuvem do SARP não respondeu como esperado.')
     const r = await chamar<{ token: string; usuario: string; expira: number }>(
       servidor, 'POST', criar ? '/api/cadastro' : '/api/entrar',
       { usuario, senha, lembrar, aparelho: plataforma, ...(criar ? extra : {}) })
     this.conta = { servidor, usuario: r.usuario, token: r.token, expira: r.expira }
     gravar(CHAVE_CONTA, this.conta)
-    this.ultimoServidor = servidor
-    gravar(CHAVE_ULTIMO_SERVIDOR, servidor)
+    this.avisoNuvem = false
+    gravar(CHAVE_AVISO_NUVEM, false)
     // fichas que já estavam neste aparelho vão para a conta
     this.fichas = this.fichas.map((f) => ({ ...f, pendente: true }))
     this.salvarFichas(false)
@@ -278,16 +278,13 @@ class Estado {
     await this.sincronizar()
   }
 
-  /** O que o servidor permite (cadastro, e-mail), antes de entrar. */
+  /** O que a nuvem permite (cadastro aberto, por convite ou fechado), antes de entrar. */
   async infoServidor(servidor: string) {
     return chamar<{ nome: string; cadastro: 'aberto' | 'convite' | 'fechado'; emailDisponivel?: boolean }>(
-      normalizarServidor(servidor), 'GET', '/api/saude')
+      servidor, 'GET', '/api/saude')
   }
   esqueciSenha(servidor: string, usuario: string) {
-    return chamar<{ ok: boolean; emailDisponivel: boolean }>(normalizarServidor(servidor), 'POST', '/api/senha/esqueci', { usuario })
-  }
-  redefinirSenha(servidor: string, usuario: string, codigo: string, senha: string) {
-    return chamar<{ ok: boolean; usuario: string }>(normalizarServidor(servidor), 'POST', '/api/senha/redefinir', { usuario, codigo, senha })
+    return chamar<{ ok: boolean; emailDisponivel: boolean }>(servidor, 'POST', '/api/senha/esqueci', { usuario })
   }
 
   // ---------------- minha conta ----------------
@@ -411,7 +408,7 @@ class Estado {
         this.mensagemSync = err.message
       } else if (err.status === 0) {
         this.status = 'offline'
-        this.mensagemSync = 'Sem conexão com o servidor. As mudanças ficam guardadas aqui e sobem quando ele voltar.'
+        this.mensagemSync = 'Sem conexão. As mudanças ficam guardadas aqui e sobem quando a internet voltar.'
       } else {
         this.status = 'erro'
         this.mensagemSync = err.message
@@ -634,7 +631,7 @@ class Estado {
   async criarNota(id: string, n: NovaNota) {
     return (await this.api<{ nota: Nota }>('POST', `/api/mesas/${id}/notas`, n)).nota
   }
-  /** base = "atualizada" da versão que a pessoa abriu; se mudou no servidor, dá erro 409. */
+  /** base = "atualizada" da versão que a pessoa abriu; se mudou na nuvem, dá erro 409. */
   async mudarNota(id: string, nid: number, n: Partial<NovaNota>, base?: number) {
     return (await this.api<{ nota: Nota }>('PATCH', `/api/mesas/${id}/notas/${nid}`, { ...n, base })).nota
   }
@@ -646,7 +643,7 @@ class Estado {
     try {
       await this.api('POST', `/api/mesas/${mesaId}/rolagens`, { ...r, secreta })
     } catch (e) {
-      // sem conexão: guarda e manda quando o servidor voltar
+      // sem conexão: guarda e manda quando a internet voltar
       if ((e as ErroServidor).status === 0) {
         this.filaRolagens = [...this.filaRolagens, { mesa: mesaId, rolagem: r, secreta, quando: Date.now() }].slice(-200)
         gravar(CHAVE_FILA_ROLAGENS, this.filaRolagens)
@@ -696,6 +693,13 @@ class Estado {
   /** Liga a sincronização automática: ao abrir, a cada 30 s, ao voltar a conexão e ao voltar para o app. */
   iniciarSync() {
     if (typeof window === 'undefined') return
+    // Conta de um servidor antigo (antes da nuvem): sai dela e mantém as fichas no aparelho.
+    // Ao entrar na nuvem, elas sobem para a conta, e a versão mais nova de cada uma vence.
+    if (this.conta && this.conta.servidor !== NUVEM) {
+      this.sair(true)
+      this.avisoNuvem = true
+      gravar(CHAVE_AVISO_NUVEM, true)
+    }
     setInterval(() => this.sincronizar(), 30_000)
     window.addEventListener('online', () => this.sincronizar())
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.sincronizar() })

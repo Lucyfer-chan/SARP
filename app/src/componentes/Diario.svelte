@@ -95,7 +95,7 @@
   <button class="primario" onclick={nova} disabled={offline || !!form}>Nova nota</button>
 </header>
 
-{#if offline}<p class="aviso">Sem conexão: mostrando a última cópia guardada neste aparelho. Para escrever, conecte-se ao servidor.</p>{/if}
+{#if offline}<p class="aviso">Sem conexão: mostrando a última cópia guardada neste aparelho. Para escrever, conecte-se à internet.</p>{/if}
 {#if erro}<p class="erro">{erro}</p>{/if}
 
 {#if form}

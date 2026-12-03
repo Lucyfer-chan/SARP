@@ -1,4 +1,4 @@
-// Oficina: tipos e ajudantes do lado do app (a API fica em servidor/oficina.js).
+// Oficina: tipos e ajudantes do lado do app (a API fica em lib/nuvem/oficina.ts).
 import { parse, stringify } from 'yaml'
 import type { Ficha, Pacote } from './motor/tipos'
 

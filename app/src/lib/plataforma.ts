@@ -1,5 +1,5 @@
 // Onde o app está rodando e como salvar arquivos em cada lugar.
-//   web      navegador (ou o app servido pelo servidor da mesa)
+//   web      navegador (o site do SARP na nuvem)
 //   desktop  programa Tauri (Windows / Linux)
 //   android  app Capacitor
 import { Capacitor } from '@capacitor/core'
@@ -40,16 +40,4 @@ export async function salvarArquivo(nome: string, texto: string): Promise<string
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
   return `Baixado como ${nome}`
-}
-
-/**
- * fetch para falar com o servidor da mesa. Nos apps instalados, a chamada sai pelo
- * próprio programa (não pelo navegador embutido), o que evita bloqueios de http:// na rede de casa.
- */
-export async function buscar(url: string, init?: RequestInit): Promise<Response> {
-  if (plataforma === 'desktop') {
-    const { fetch: fetchTauri } = await import('@tauri-apps/plugin-http')
-    return fetchTauri(url, init)
-  }
-  return fetch(url, init)
 }

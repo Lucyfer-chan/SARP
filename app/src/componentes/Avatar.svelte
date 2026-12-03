@@ -1,10 +1,7 @@
 <script lang="ts">
   // Foto da pessoa, ou as iniciais sobre a cor dela.
-  // A imagem vem do servidor da mesa pelo mesmo caminho das outras chamadas,
-  // para funcionar também nos apps instalados.
+  // A imagem vem da nuvem (lib/nuvem), guardada por versão.
   import { estado } from '../lib/estado.svelte'
-  import { buscar } from '../lib/plataforma'
-  import { normalizarServidor, NUVEM } from '../lib/sync'
 
   let { usuario, nome = usuario, cor = null, versao = null, tamanho = 28 }: {
     usuario: string; nome?: string; cor?: string | null; versao?: number | null; tamanho?: number
@@ -17,22 +14,13 @@
     const servidor = estado.conta?.servidor
     src = null
     if (!servidor || !versao) return
-    if (servidor === NUVEM) {
-      // na nuvem a foto fica no Firestore, em base64
-      const chave = `nuvem:${usuario}:${versao}`
-      let p = cache.get(chave)
-      if (!p) {
-        p = import('../lib/nuvem').then((n) => { n.esquecerAvatar(usuario); return n.avatarDe(usuario) }).catch(() => null)
-        cache.set(chave, p)
-      }
-      p.then((s) => (src = s))
-      return
+    // a foto fica no Firestore, em base64
+    const chave = `${usuario}:${versao}`
+    let p = cache.get(chave)
+    if (!p) {
+      p = import('../lib/nuvem').then((n) => { n.esquecerAvatar(usuario); return n.avatarDe(usuario) }).catch(() => null)
+      cache.set(chave, p)
     }
-    const url = `${normalizarServidor(servidor)}/api/avatares/${encodeURIComponent(usuario)}?v=${versao}`
-    const pronto = cache.get(url)
-    if (pronto) { pronto.then((s) => (src = s)); return }
-    const p = buscar(url).then(async (r) => (r.ok ? URL.createObjectURL(await r.blob()) : null)).catch(() => null)
-    cache.set(url, p)
     p.then((s) => (src = s))
   })
 
