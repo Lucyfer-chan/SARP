@@ -3,6 +3,9 @@
 // Esta parte é pura (sem rede), para poder ser testada.
 import type { Ficha } from './motor/tipos'
 import { buscar } from './plataforma'
+import { NUVEM } from './nuvem/config'
+
+export { NUVEM }
 
 type Estado = NonNullable<Ficha['estado']>
 
@@ -112,7 +115,7 @@ export class ErroServidor extends Error {
  */
 export function normalizarServidor(endereco: string): string {
   let s = endereco.trim().replace(/\s+/g, '').replace(/\/+$/, '')
-  if (!s) return s
+  if (!s || s === NUVEM) return s
   if (!/^https?:\/\//i.test(s)) s = 'http://' + s.replace(/^\/+/, '')
   return s
 }
@@ -121,6 +124,14 @@ const NAO_E_SARP = 'Esse endereço não respondeu como um servidor do SARP. Conf
 
 export async function chamar<T>(servidor: string, metodo: string, caminho: string,
                                 corpo?: unknown, token?: string): Promise<T> {
+  // SARP na nuvem: as mesmas rotas, atendidas dentro do app pelo Firestore
+  if (servidor === NUVEM) {
+    const { chamarNuvem, ErroNuvem } = await import('./nuvem')
+    try { return await chamarNuvem<T>(metodo, caminho, corpo) } catch (e) {
+      if (e instanceof ErroNuvem) throw new ErroServidor(e.status, e.message)
+      throw e
+    }
+  }
   const base = normalizarServidor(servidor)
   let url: URL
   try { url = new URL(base + caminho) } catch { throw new ErroServidor(0, NAO_E_SARP) }

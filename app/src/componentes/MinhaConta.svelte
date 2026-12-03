@@ -4,6 +4,7 @@
   import { onMount } from 'svelte'
   import { estado, salvarArquivo, type SessaoAparelho } from '../lib/estado.svelte'
   import { escolherImagem, prepararAvatar } from '../lib/imagem'
+  import { NUVEM } from '../lib/sync'
   import Avatar from './Avatar.svelte'
 
   let { irPara }: { irPara: (rota: string) => void } = $props()
@@ -11,6 +12,8 @@
   const CORES = ['#9b2c2c', '#b7791f', '#5f9e5c', '#2c7a7b', '#3b6ea8', '#7b4fa6', '#b83280', '#4a5568']
   const conta = $derived(estado.conta!)
   const perfil = $derived(estado.perfil)
+  /** Conta do SARP na nuvem: e-mail confirmado por link, sem lista de aparelhos. */
+  const naNuvem = $derived(conta.servidor === NUVEM)
 
   // cada seção tem seu próprio aviso/erro
   let msgs = $state<Record<string, { ok?: string; erro?: string }>>({})
@@ -23,7 +26,7 @@
 
   onMount(() => {
     fazer('perfil', () => estado.atualizarPerfil())
-    carregarSessoes()
+    if (!naNuvem) carregarSessoes()
   })
 
   // ---- perfil ----
@@ -82,7 +85,11 @@
         <label class="campo"><span>Nome que aparece para a mesa</span>
           <input bind:value={nome} maxlength="40" placeholder={conta.usuario} />
         </label>
-        <p class="pequeno mudo">Você entra como <strong>{conta.usuario}</strong> em <span>{conta.servidor}</span>.</p>
+        {#if naNuvem}
+          <p class="pequeno mudo">Seu usuário é <strong>{conta.usuario}</strong>, no SARP na nuvem. Você entra com o e-mail.</p>
+        {:else}
+          <p class="pequeno mudo">Você entra como <strong>{conta.usuario}</strong> em <span>{conta.servidor}</span>.</p>
+        {/if}
         <div class="campo"><span>Sua cor (histórico e iniciativa)</span>
           <div class="cores" role="radiogroup" aria-label="Cor">
             {#each CORES as c}
@@ -111,26 +118,38 @@
     {#if perfil?.email && !editandoEmail}
       <p><strong>{perfil.email}</strong>
         {#if perfil.emailConfirmado}<span class="selo ok-selo">confirmado</span>{:else}<span class="selo">não confirmado</span>{/if}</p>
-      {#if !perfil.emailConfirmado && perfil.emailDisponivel}
+      {#if !perfil.emailConfirmado && naNuvem}
+        <p class="mudo pequeno">Mandamos um link para esse e-mail. Clique nele e depois volte aqui.</p>
+        <div class="linha">
+          <button class="primario" disabled={ocupado === 'email'} onclick={() => fazer('email', async () => {
+            await estado.confirmarEmail('')
+            msgs.email = estado.perfil?.emailConfirmado ? { ok: 'E-mail confirmado.' } : { erro: 'Ainda não aparece como confirmado. Clique no link do e-mail e tente de novo.' }
+          })}>Já confirmei</button>
+          <button class="sutil" onclick={() => fazer('email', () => estado.reenviarCodigo(), 'Link enviado. Confira também a caixa de spam.')}>Mandar outro link</button>
+        </div>
+      {:else if !perfil.emailConfirmado && perfil.emailDisponivel}
         <form class="linha" onsubmit={(e) => { e.preventDefault(); fazer('email', async () => { await estado.confirmarEmail(codigo); codigo = '' }, 'E-mail confirmado.') }}>
           <input bind:value={codigo} placeholder="Código de 6 números" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="Código de confirmação" class="codigo" />
           <button class="primario" disabled={ocupado === 'email'}>Confirmar</button>
           <button type="button" class="sutil" onclick={() => fazer('email', () => estado.reenviarCodigo(), 'Código enviado. Confira também a caixa de spam.')}>Mandar outro código</button>
         </form>
       {/if}
-      <button class="sutil" onclick={() => { editandoEmail = true; novoEmail = perfil?.email ?? '' }}>Trocar ou remover e-mail</button>
+      <button class="sutil" onclick={() => { editandoEmail = true; novoEmail = perfil?.email ?? '' }}>{naNuvem ? 'Trocar e-mail' : 'Trocar ou remover e-mail'}</button>
     {:else}
       <p class="mudo pequeno">
-        {perfil?.emailDisponivel
+        {naNuvem
+          ? 'O e-mail novo só passa a valer depois que você clicar no link que vamos mandar para ele. Até lá, continue entrando com o atual.'
+          : perfil?.emailDisponivel
           ? 'Com um e-mail confirmado, você recupera a senha se esquecer.'
           : 'Este servidor não envia e-mails: o e-mail fica guardado, mas não dá para confirmar nem recuperar a senha por ele. A administração do servidor pode redefinir sua senha.'}
       </p>
       <form class="grade-form" onsubmit={(e) => { e.preventDefault(); fazer('email', async () => { await estado.mudarEmail(novoEmail, senhaEmail); senhaEmail = ''; editandoEmail = false },
-        novoEmail.trim() ? (perfil?.emailDisponivel ? 'E-mail salvo. Mandamos um código para confirmar.' : 'E-mail salvo.') : 'E-mail removido.') }}>
-        <label class="campo"><span>E-mail (deixe vazio para remover)</span><input type="email" bind:value={novoEmail} autocomplete="email" /></label>
+        naNuvem ? 'Mandamos um link para o e-mail novo. Clique nele para a troca valer.'
+        : novoEmail.trim() ? (perfil?.emailDisponivel ? 'E-mail salvo. Mandamos um código para confirmar.' : 'E-mail salvo.') : 'E-mail removido.') }}>
+        <label class="campo"><span>{naNuvem ? 'E-mail novo' : 'E-mail (deixe vazio para remover)'}</span><input type="email" bind:value={novoEmail} required={naNuvem} autocomplete="email" /></label>
         <label class="campo"><span>Sua senha atual</span><input type="password" bind:value={senhaEmail} required autocomplete="current-password" /></label>
         <div class="linha">
-          <button class="primario" disabled={ocupado === 'email'}>Salvar e-mail</button>
+          <button class="primario" disabled={ocupado === 'email'}>{naNuvem ? 'Trocar e-mail' : 'Salvar e-mail'}</button>
           {#if editandoEmail}<button type="button" class="sutil" onclick={() => (editandoEmail = false)}>Cancelar</button>{/if}
         </div>
       </form>
@@ -145,7 +164,7 @@
     <form class="grade-form" onsubmit={(e) => {
       e.preventDefault()
       if (senhaNova !== senhaRepetida) { msgs.senha = { erro: 'As duas senhas novas não são iguais.' }; return }
-      fazer('senha', async () => { await estado.mudarSenha(senhaAtual, senhaNova); senhaAtual = senhaNova = senhaRepetida = ''; carregarSessoes() },
+      fazer('senha', async () => { await estado.mudarSenha(senhaAtual, senhaNova); senhaAtual = senhaNova = senhaRepetida = ''; if (!naNuvem) carregarSessoes() },
         'Senha alterada. Os outros aparelhos vão pedir para entrar de novo.')
     }}>
       <label class="campo"><span>Senha atual</span><input type="password" bind:value={senhaAtual} required autocomplete="current-password" /></label>
@@ -174,7 +193,8 @@
     </div>
   </section>
 
-  <!-- APARELHOS -->
+  <!-- APARELHOS (o Firebase não lista os aparelhos: na nuvem, mudar a senha desconecta os outros) -->
+  {#if !naNuvem}
   <section class="painel">
     <h2>Aparelhos conectados</h2>
     {#if !sessoes.length}<p class="mudo pequeno">Sem conexão com o servidor agora.</p>{/if}
@@ -197,6 +217,7 @@
     {#if msgs.aparelhos?.ok}<p class="ok">{msgs.aparelhos.ok}</p>{/if}
     {#if msgs.aparelhos?.erro}<p class="erro">{msgs.aparelhos.erro}</p>{/if}
   </section>
+  {/if}
 
   <!-- DADOS -->
   <section class="painel">
