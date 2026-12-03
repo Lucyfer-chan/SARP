@@ -181,6 +181,14 @@ python3 ferramentas/simular_cybervamp.py
 - **Aerthe:** espécies, subespécies, culturas, antecedentes, catálogo e cores das escamas seguem o doc "Aerthe — Base do módulo de fantasia" e a planilha "Aerthe — Catálogo de Equipamento" (30/11/2026). Falta: a armadura de escamas dos draconianos e o "Pequeno" dos goblins ainda são só texto; especializações de Conhecimento e Ofícios; a cultura de origem do Orc Xamanista; o Mod da Cauda de espinhos (a calibrar); o câmbio das moedas Koronan; preços; magia.
 - **Cybervamp 2277:** o teto da perícia por atributo ainda não é cobrado pelo app. O conjunto de pontos de Antecedentes está aproximado em 10 pontos de Qualidades. As posições de cada grau da Qualidade Status de Coalizão ficam para depois.
 
+## Livros de regras (pasta `livros/`)
+
+Os livros são escritos em Markdown, e essa é a versão oficial de cada um:
+- `manuel-do-jogador.md`: o **Manuel do Jogador**, as regras do core.
+- `cybervamp-2277-livro-do-jogador.md`: o **Livro do Jogador do Cybervamp 2277**.
+
+O PDF de cada livro sai com capa e índice com as páginas: `python3 livros/gerar_pdf.py livros/<livro>.md saida.pdf` (precisa de pandoc, poppler-utils, Python com playwright e um Chrome; `CHROME=/caminho` aponta o Chrome). Ninguém precisa gerar à mão para o grupo: a cada merge que mexe em `livros/`, os PDFs vão para o site (https://sarp-openproject.web.app/livros/, também no link **Livros de regras** do rodapé do app no navegador), e cada Release leva os PDFs junto com os instaladores.
+
 ## App (pasta `app/`)
 
 O app é feito em TypeScript com Svelte e Vite. Ele lê os pacotes direto da pasta `pacotes/`, então uma mudança num YAML aparece no app sem mexer no código. Funciona sem internet depois do primeiro acesso, e no celular dá para usar "Adicionar à tela inicial".

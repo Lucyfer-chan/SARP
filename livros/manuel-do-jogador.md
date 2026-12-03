@@ -1,0 +1,377 @@
+# O Manuel do Jogador
+
+## Mecânicas básicas
+
+O d20 é o dado padrão do Sistema Aberto de *Role-Play* (SARP) e é utilizado junto da Tabela de Acerto para se obter o resultado de todas as ações que exijam uma rolagem de dado padrão, como os testes de atributos, perícias e outras habilidades.
+
+Para obter o resultado de sua ação, o jogador deverá consultar a Tabela de Acerto: procure o nível da habilidade do personagem e o resultado obtido na rolagem do d20, e o cruzamento dos dois indica o resultado da ação. A tabela completa está no fim do manual.
+
+O nível de uma habilidade vai de **1 a 100**. Um total acima de 100 usa a coluna 100.
+
+Há sete resultados possíveis para um teste de habilidade:
+
+- **Falha Catastrófica:** independente do nível de habilidade do personagem, uma falha catastrófica é uma falha catastrófica. Além de não obter êxito em sua ação, a falha terá graves consequências, potencialmente danosas.
+- **Falha:** nada (grave) ocorre. Você apenas não obtém sucesso no teste, sem grandes prejuízos (provavelmente).
+- **Sucesso Parcial (25%):** você é bem-sucedido, mas por pouco. O resultado pode ser limitado, insatisfatório ou trazer consequências desagradáveis.
+  - *Exemplo:* o grupo encontra uma porta trancada, e Stuart, o arrombador do grupo, obtém um sucesso parcial em Arrombamento. Ele destranca a porta, mas sua última gazua quebra dentro da tranca, fazendo barulho, denunciando sua ação e impedindo que a porta seja trancada de novo.
+- **Sucesso Moderado (50%):** você é bem-sucedido, porém a ação pode ter consequências inesperadas ou ser pouco efetiva.
+  - *Exemplo:* com um sucesso moderado, Stuart destranca a porta, que se abre alguns poucos centímetros antes de emperrar, deixando uma fresta estreita que apenas ele consegue atravessar.
+- **Sucesso (75%):** você conseguiu. Parabéns! =D
+- **Sucesso Excepcional (100%):** além de ser bem-sucedido, você executa a ação com tamanha destreza que o resultado supera o esperado.
+  - *Exemplo:* Pureza, a cantora, se apresenta num bar para conseguir algum dinheiro. Com um sucesso excepcional, é aplaudida pelo bar inteiro, e as pessoas, comovidas, lhe dão gorjetas e se oferecem para pagar a bebida dela e a de seus amigos.
+- **Sucesso Crítico:** CRÍTICO!!! Independentemente do nível da habilidade, a ação não foi apenas exitosa, mas executada com perfeição e maestria, muitas vezes definindo novos padrões para aquela habilidade. Sempre que o d20 mostrar 20, o resultado é um **Crítico Natural**.
+
+**Testes resistidos.** Quando dois personagens disputam a mesma ação (um ataque e a reação do alvo, Furtividade contra Percepção), cada um rola o seu teste e vence o grau mais alto. **No empate, vence quem reage ou defende.**
+
+**Vantagem e Desvantagem.** Num teste com Vantagem, role o d20 duas vezes e fique com o maior resultado; com Desvantagem, fique com o menor. Se um teste tiver Vantagem e Desvantagem ao mesmo tempo, elas se anulam e o teste é normal.
+
+O d20 é o único dado *realmente* necessário no SARP, porém algumas mecânicas específicas podem precisar de outros dados. É recomendado ter um conjunto completo de dados de RPG para uma experiência completa.
+
+## O core e os módulos
+
+Este manual é o **core** do SARP: só as mecânicas básicas, que valem para qualquer cenário. Tudo o que é de um cenário (a lista de atributos, as perícias, espécies, magia, poderes, equipamento) fica num **módulo**. O Aerthe é o módulo de fantasia do SARP; o Cybervamp 2277 é o módulo de horror cyberpunk. Um módulo pode trocar ou acrescentar regras do core, desde que diga quais.
+
+O capítulo *Como os módulos montam o personagem* explica as peças que todo módulo usa para isso: a origem, os traços, os poderes, os contadores e os testes próprios.
+
+## Atributos
+
+Os ATRIBUTOS são as habilidades inatas do personagem. Eles são difíceis de aprimorar, pois não podem ser simplesmente aprendidos. Caso um jogador deseje aprimorar um de seus atributos, o Mestre deve definir as condições de acordo com o contexto. Outra forma de aprimorar um atributo é obter um Crítico Natural num teste daquele atributo: seu valor base aumenta em +1 ponto.
+
+Cada módulo define a própria lista de atributos. O core só exige que alguns deles cumpram os **papéis** abaixo, porque as mecânicas do core dependem deles. Um mesmo atributo pode cumprir mais de um papel.
+
+| Papel | O que define no core | No Aerthe | No Cybervamp 2277 |
+| --- | --- | --- | --- |
+| AGILIDADE | Energia inicial e máxima, e metade da Recuperação [1] | Agilidade | Agilidade |
+| FÔLEGO | A outra metade da Recuperação de Energia [1] | Constituição | Vigor |
+| VIDA | Saúde [2] e Regeneração [3] | Constituição | Vigor |
+| FORÇA | Carga [4], Modificador de Porte [5] e Fadiga [1] | Força | Força |
+| APRENDIZADO | Tempo para aprender perícias e línguas [6] | Inteligência | Intelecto |
+| SOCIAL (opcional) | Tempo para fazer Aliados [7] | Sociabilidade | — (Aliados é um Antecedente) |
+
+Os números entre colchetes remetem às Mecânicas específicas de atributos, no fim do manual.
+
+## Perícias
+
+As Perícias, diferente dos Atributos, são habilidades que devem ser aprendidas e podem ser aprimoradas com mais facilidade através de estudo, treino e dedicação. O Mestre deve definir as condições para que um jogador aprimore os seus pontos de Perícias. Assim como os Atributos, sempre que o jogador obtiver um Crítico Natural num teste de perícia, o valor base dessa perícia aumenta em +1 ponto.
+
+Cada módulo define a própria lista de perícias, os atributos ligados a cada uma e quantos pontos o personagem recebe na criação. Três perícias são usadas pelas regras de combate do core e devem existir em todo módulo, com estes ou outros nomes: **Combate** (ataque corpo a corpo e aparar), **Mira** (ataque à distância) e **Esquiva**. **Iniciativa** e **Furtividade** contra **Percepção** também aparecem no combate; um módulo pode usá-las ou dizer o que as substitui.
+
+## Combate
+
+### Turnos e iniciativa
+
+O combate é dividido em turnos de cerca de **6 segundos**. O Mestre pode fazer eventos acontecerem ao mesmo tempo dentro de um turno, para dar dinamismo à cena.
+
+No início de um combate, todos os envolvidos fazem um teste de Iniciativa, e os resultados são anotados em ordem decrescente. Essa lista define a ordem em que cada personagem age. Um jogador pode adiar sua ação num turno, se quiser.
+
+### Energia
+
+Toda ação em combate custa Energia. A AGILIDADE define o tanque: a Energia inicial e a Energia máxima. A recuperação por turno depende da AGILIDADE e do FÔLEGO, menos a Fadiga: o peso de tudo o que ele carrega [1]. Um personagem ágil faz muitas ações num turno; se tiver pouco fôlego, demora mais para recuperá-las.
+
+- **Começo do combate:** o personagem entra no combate com a sua **Energia inicial** (20 + AGILIDADE). No primeiro turno, não recupera nada: a Energia inicial já conta como a recuperação daquele turno.
+- **Turnos seguintes:** no começo de cada turno seu, você recupera a sua Recuperação de Energia e pode acumular até a **Energia máxima** (20 + AGILIDADE × 2).
+- **Sem limite de ataques:** a Energia decide quantas ações cabem num turno.
+
+| Ação | Energia |
+| --- | --- |
+| Falar | 0 |
+| Mover 1,5 m | 2 |
+| Investida (9 m) | 15 |
+| Sacar, guardar ou trocar de arma | 4 |
+| Usar um objeto (abrir uma porta, apertar um botão, pegar algo, tomar um remédio) | 4 |
+| Levantar do chão | 8 |
+| Atacar corpo a corpo | 10 (ou o valor da arma) |
+| Disparo de arma de ação simples (cada disparo) | 8 |
+| Disparo automático ou rajada (todos os disparos do turno) | 12 |
+| Recarregar | conforme a arma |
+| Aparar ou aparar com escudo (reação) | 6 |
+| Esquivar (reação, também contra tiros) | 8 |
+| Ação de perícia em combate (arrombar, primeiros socorros, usar um equipamento complexo) | 10 |
+| Poderes e habilidades especiais | conforme o módulo |
+
+O custo de atacar corpo a corpo pode vir na ficha da arma: armas leves custam menos, e armas pesadas, mais.
+
+- **Recuperar o fôlego:** quem passa o turno inteiro sem gastar Energia recupera o dobro no turno seguinte.
+- **Energia zerada:** o personagem só faz ações de custo 0 e uma ação básica por turno, com Desvantagem.
+- **Reações:** aparar e esquivar gastam a Energia de quem reage. Quem é atacado por muitos inimigos se cansa rápido.
+- **Conversar** durante o combate é uma ação livre, mas o Mestre pode limitá-la para preservar a imersão.
+
+O combate do SARP é mortal: nas simulações, um duelo entre iguais com armas médias dura cerca de 2 turnos, e só 4 em cada 10 se decidem no primeiro. Com armadura, um duelo dura de 8 a 15 turnos. Agilidade e perícia pesam, sem decidir tudo sozinhas. Fugir, se esconder, emboscar e escolher bem as brigas faz parte do jogo.
+
+### Combate corpo a corpo
+
+O combate corpo a corpo segue a ordem Ataque, Reação do alvo e Resultado. O atacante faz um teste de Combate e obtém o resultado preliminar na Tabela de Acerto. O alvo pode então reagir de uma das três formas abaixo. Em todas elas, o empate favorece o alvo.
+
+**Aparar.** O alvo faz um teste de Combate. Se o resultado for igual ou superior ao ataque, o dano é anulado; caso contrário, sofre o dano completo. É possível aparar desarmado, mas com Desvantagem.
+
+*Exemplo:* Lucari investe com sua lança contra um guarda e obtém um Sucesso Excepcional (100%). O guarda tenta aparar com sua espada e também obtém um Sucesso Excepcional. Com um movimento preciso, ele desvia o ataque mortal sem sofrer um arranhão.
+
+**Aparar com escudo.** O alvo faz um teste de Combate. Se o resultado for igual ou superior ao ataque, nenhum dano é causado. Caso contrário, o escudo absorve a diferença entre os testes: dano ao escudo = Ataque − Defesa.
+
+*Exemplo:* Bárbara ataca Pirlig com um machado e obtém um Sucesso (75%). Pirlig apara com o escudo e obtém um Sucesso Parcial (25%). O ataque causa 600 pontos de dano ao escudo, e Pirlig sai ileso.
+
+**Esquiva.** O alvo precisa poder se mover pelo menos 1,5 m e faz um teste de Esquiva. Se o resultado for igual ou superior ao ataque, não sofre dano. Caso contrário, sofre dano igual à diferença entre os testes: Dano = Ataque − Esquiva. Se não puder se mover, o teste tem Desvantagem.
+
+### Combate à distância
+
+O combate à distância é Ataque contra Dificuldade. O atacante faz um teste de Mira e precisa igualar ou superar a Dificuldade, que o Mestre define com base nas gradações da Tabela de Acerto.
+
+**Alcance.** Cada arma de distância tem um **alcance efetivo** e um **alcance máximo**. Até o alcance efetivo, vale a Dificuldade que o Mestre definiu. Entre o alcance efetivo e o máximo, a Dificuldade sobe **um grau** (por exemplo, de Sucesso Moderado para Sucesso). Além do alcance máximo, o tiro não chega ao alvo. Um módulo pode trocar essa regra pela sua (no Cybervamp 2277, o tiro entre o alcance efetivo e o máximo tem Desvantagem).
+
+**Esquiva contra tiro.** O alvo de um ataque à distância pode reagir com Esquiva (8 de Energia), jogando-se atrás de uma cobertura. O teste tem Desvantagem. Se o resultado for igual ou superior ao do ataque, não sofre dano; caso contrário, sofre dano igual à diferença entre os testes: Dano = Ataque − Esquiva.
+
+### Dano
+
+O dano depende do Modificador de Dano (Mod) da arma e do grau de sucesso do ataque: 200 × Mod × o grau. O Crítico dá o dobro do Sucesso Excepcional.
+
+| Mod | Classe | 25% | 50% | 75% | 100% | Crítico |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Muito leve | 50 | 100 | 150 | 200 | 400 |
+| 2 | Leve | 100 | 200 | 300 | 400 | 800 |
+| 4 | Média | 200 | 400 | 600 | 800 | 1.600 |
+| 6 | Pesada | 300 | 600 | 900 | 1.200 | 2.400 |
+| 8 | Muito pesada | 400 | 800 | 1.200 | 1.600 | 3.200 |
+
+**Local do golpe.** Para saber onde um golpe acerta, role 1d6:
+
+| 1d6 | Parte do corpo |
+| --- | --- |
+| 1 | Cabeça |
+| 2 | Tronco |
+| 3 | Braço esquerdo |
+| 4 | Braço direito |
+| 5 | Perna esquerda |
+| 6 | Perna direita |
+
+Partes que um módulo acrescenta ao corpo, como uma cauda, só entram nessa rolagem se o módulo disser como.
+
+**Ataque surpresa.** Um ataque contra um alvo que não sabe que vai ser atacado (numa emboscada, pelas costas, enquanto ele dorme ou está distraído) causa o dobro do dano. O alvo não pode reagir a ele. O Mestre decide quando o alvo está desprevenido; em geral, o atacante precisa vencer um teste de Furtividade contra a Percepção do alvo antes do golpe.
+
+O Modificador de Porte (MP) [5] é o maior Mod que o personagem aproveita. Com uma arma de Mod acima do MP, o dano é calculado como se o Mod da arma fosse igual ao MP: força de menos não maneja uma arma pesada. Armas de mecanismo, como bestas e armas de fogo, podem ignorar o MP; o módulo diz quais. Cada arma e cada item tem a sua própria ficha, com dano, tipo de dano, munição, Energia para atacar e para recarregar e outras características. As armas e os itens ficam nos módulos.
+
+*Exemplo:* com FORÇA 12, o MP é 3,4. Um machado de Mod 4 causa dano como se tivesse Mod 3,4: 680 com um Sucesso Excepcional, em vez de 800.
+
+**Armadura.** A armadura reduz cada golpe do tipo contra o qual protege pela sua Resistência, mas nunca absorve mais que o teto da sua **classe**: armadura leve absorve no máximo 25% do golpe, média no máximo 50% e pesada no máximo 60%. Sempre passa alguma coisa. O que ela absorve sai da sua Durabilidade, e ela nunca absorve mais do que a Durabilidade que lhe resta; com Durabilidade 0, não protege mais. Ela só protege as partes do corpo que cobre, e peças no mesmo membro não se somam: vale a que mais protege. O escudo não protege como armadura: ele só entra pela reação de aparar com escudo.
+
+Cada armadura é um **conjunto completo**, com o que vai por baixo (gibão, gambeson, malha nas juntas), e o módulo dá para cada uma a classe, a cobertura, o peso total e a **Mobilidade**. A Mobilidade é uma penalidade de −5 por ponto em Esquiva, Acrobacia, Furtividade e Atletismo; ela não mexe na Energia. O peso entra na **Fadiga** [1]: uma armadura bem feita não prende os movimentos, mas cansa. Vestir uma armadura de classe sem ter a proficiência nela faz o peso dela contar em dobro na Fadiga e dá Desvantagem na Esquiva.
+
+### Outras ações
+
+Além de atacar e defender, os personagens podem usar itens, poderes e habilidades do módulo, se mover pelo campo de batalha, se esconder e até fugir, respeitando a ordem de ação. Cada uma dessas ações tem seu custo em Energia.
+
+## Preenchendo a ficha de personagem
+
+### Atributos
+
+O core oferece três formas de definir os atributos. O módulo diz quais valem e com que números:
+
+- **Compra:** o personagem começa com um valor fixo em cada atributo e recebe pontos para distribuir.
+- **Valores padrão:** uma lista de valores, um para cada atributo.
+- **Rolagem de dados:** role 6d4, some o resultado ignorando o dado de menor valor e subtraia 1. Faça isso uma vez para cada atributo.
+
+O módulo também define o valor máximo de um atributo e os bônus que entram na criação (de espécie, de clã etc.).
+
+### Perícias
+
+Todas as perícias começam com 1 ponto. O módulo define quantos pontos o jogador tem para distribuir e o máximo por perícia na criação.
+
+### Origem, traços e poderes
+
+O resto da ficha depende do módulo: de onde o personagem vem, os seus traços, os seus poderes e os contadores que ele acompanha durante o jogo. O próximo capítulo explica como cada uma dessas partes funciona.
+
+## Como os módulos montam o personagem
+
+Cada módulo monta o personagem com as mesmas peças. Os nomes e os números mudam de um cenário para outro; o funcionamento, não.
+
+### A origem, em camadas
+
+A origem do personagem se divide em **camadas**, e cada módulo usa as que quiser e dá a elas o nome que quiser:
+
+- **Espécie:** o corpo. Pode ter **subespécies** e **variantes** (no Aerthe, um humano pode ser caudato). No Cybervamp 2277, a espécie se chama **Origem**, e a subespécie, **Tipo**: um vampiro de um dos clãs, um Mortal (Comum, Caçador ou Carniçal) ou um Cyberdroid.
+- **Cultura:** onde e como o personagem foi criado. Pode ter opções internas (no Aerthe, o orc da estepe ou da cidade). No Cybervamp 2277, é a **Coalizão**.
+- **Posição:** o lugar do personagem na sociedade. No Aerthe, é o **Antecedente**; no Cybervamp 2277, a **Classe**.
+- **Cultura de origem:** num módulo que permite, um personagem criado longe do seu povo tem uma cultura de criação e outra de origem, que lhe dá a língua base e um traço.
+
+Cada camada pode dar bônus de atributo, bônus de perícia, **pontos de perícia** para distribuir entre as perícias que ela lista, traços, línguas, proficiências, partes do corpo a mais (uma cauda) e **escolhas**.
+
+**Escolhas.** Uma escolha é algo que o jogador decide na criação: +2 num atributo físico, +5 em uma de duas perícias, uma língua a mais, um traço de uma lista. Uma escolha marcada como **opcional** pode ficar em branco. Algumas escolhas **substituem** um traço da mesma camada: no Aerthe, o jogador pode pegar Dom arcano ou Estudo arcano **no lugar** do traço que o seu antecedente dá.
+
+### Traços
+
+Os traços são características especiais do personagem: talentos, marcas do corpo, manias, vínculos. Há dois tipos:
+
+- **Traços de origem:** vêm da espécie, da cultura, da posição ou de uma escolha, e não custam nada.
+- **Traços comprados:** as **Qualidades** custam pontos e os **Defeitos** dão pontos. O módulo diz quantos pontos o personagem tem para Qualidades e quantos pontos de Defeito, no máximo, voltam para ele. Algumas origens dão pontos a mais.
+
+Um módulo pode separar uma categoria de traços num **grupo com total próprio**. No Cybervamp 2277, na 7ª geração, as Qualidades têm 7 pontos, e os Defeitos devolvem até mais 7; os **Antecedentes** (Aliados, Contatos, Recursos…) têm 7 pontos só para eles. As gerações mais antigas têm mais pontos. O Mortal Comum ganha +7 pontos de Qualidades e Defeitos, e o Caçador, +4.
+
+**Bônus condicionais.** Alguns traços dão um bônus que só vale numa situação (no Aerthe, Visão no escuro dá +5 em Percepção na penumbra e no escuro). Esse bônus não entra no total da perícia: o jogador o soma na hora da rolagem, quando a condição vale.
+
+### Proficiências
+
+As proficiências (ver *Proficiência*, em Outras mecânicas) vêm de três lugares: as que todo personagem do módulo tem, as que a origem e os traços dão, e as que o personagem treina durante o jogo.
+
+### Poderes
+
+Os poderes são as habilidades sobrenaturais do módulo: as **Disciplinas** do Cybervamp 2277, os **Campos arcanos** do Aerthe. Todos funcionam assim:
+
+- **Níveis:** cada poder vai do nível 1 até o máximo do módulo (5, nos dois módulos), e cada nível dá um efeito novo. O personagem pode usar o efeito de qualquer nível que já alcançou.
+- **Energia:** cada nível tem o seu custo em Energia, gasto quando o poder é usado. No Aerthe, os níveis 1 a 5 custam 4, 6, 8, 10 e 12. Um nível também pode mexer num contador (no Cybervamp, os níveis 4 e 5 das Disciplinas aumentam a Fome em 1).
+- **Perícia do poder:** usar o poder é um teste da perícia ligada a ele. Em alguns módulos, cada nível também soma um bônus nessa perícia (no Cybervamp, +5 por nível).
+- **Grau mínimo:** um nível pode exigir um grau mínimo no teste. Abaixo dele, a Energia é gasta e o efeito não acontece. Nos Campos arcanos, os níveis 1 a 5 exigem Sucesso Parcial, Moderado, Moderado, Sucesso e Sucesso Excepcional.
+- **Teste extra:** um nível pode pedir um segundo teste depois do primeiro, com uma consequência na falha. No Aerthe, o nível 5 cobra o *preço do prodígio*: um teste de Convicção e, na falha, dano agravado à cabeça igual a VIDA × 5.
+- **Caminhos:** num módulo com caminhos, o mesmo poder pode ser usado por mais de uma via, cada uma com a sua perícia. No Aerthe, quem tem o **Dom** lança com Convicção, e quem tem o **Estudo**, com Arcanismo. Um caminho pode exigir um traço (o Dom arcano ou o Estudo arcano) e pode aceitar só os poderes que a origem dá (o Dom só aceita os campos que a crença da cultura molda).
+- **Nível máximo:** um módulo pode limitar o nível dos poderes por uma conta. No Aerthe, nenhum campo passa de Convicção ÷ 10.
+- **Quem pode ter:** um poder pode ser exclusivo de uma origem (as Disciplinas de cada clã), e um módulo pode dizer quais origens têm poderes. No Cybervamp 2277, só os vampiros têm Disciplinas; o Carniçal pode ter Potência, Resiliência ou Celeridade.
+
+### Contadores
+
+Os contadores são valores que mudam durante o jogo, com um mínimo, um máximo e um valor inicial: a **Fome**, a **Virtude**, a **Mácula** e a **Vontade** no Cybervamp 2277, por exemplo. Um contador pode ter **estados** com nome e efeito: com Fome 3, o vampiro está Faminto e tem Desvantagem em testes sociais com mortais; com Fome 5, está Voraz e não usa Disciplinas acima do nível 2. Um contador pode existir só para algumas origens: um mortal não tem Fome.
+
+### Testes do módulo
+
+Um módulo pode ter testes próprios, com o nível calculado a partir da ficha. No Cybervamp 2277, o **Teste contra a Besta** usa o nível Virtude − 5 × Mácula; se ele falhar com Fome 4 ou 5, o vampiro entra em frenesi de fome.
+
+### Avisos, não proibições
+
+Quando uma ficha passa de um limite do módulo (pontos demais, um poder acima do nível máximo, um poder de uma origem que não o permite), o app do SARP mostra um aviso, mas não impede. O Mestre pode abrir exceções e criar regras da casa.
+
+## Outras mecânicas
+
+**Proficiência.** Alguns itens, como armas, kits de ferramentas, kits de jogos e acessórios, podem dar bônus nas rolagens. Alguns exigem treinamento prévio para que o bônus valha. Uma arma que exige proficiência, usada por quem não a tem, ataca com Desvantagem. As armaduras exigem proficiência na sua classe (leve, média ou pesada); sem ela, o peso da armadura conta em dobro na Fadiga e a Esquiva tem Desvantagem. O módulo diz quais armas, armaduras e itens exigem proficiência e de onde ela vem.
+
+**Vantagem e Desvantagem.** Ver *Mecânicas básicas*: role o d20 duas vezes e fique com o maior (Vantagem) ou com o menor (Desvantagem); as duas se anulam.
+
+## Mecânicas específicas de atributos
+
+**[1] Energia.**
+
+- Energia inicial (no começo do combate) = 20 + AGILIDADE, sem recuperação no primeiro turno
+- Energia máxima = 20 + AGILIDADE × 2
+- Recuperação de Energia por turno = 5 + (AGILIDADE + FÔLEGO) ÷ 4 − Fadiga, nunca menos que 2
+- Fadiga = peso de tudo o que o personagem carrega (kg) ÷ FORÇA, com uma casa decimal: armadura, escudo, armas, mochila. O que fica guardado (num baú, na carroça, na montaria) não conta. A armadura sem a proficiência na sua classe conta em dobro.
+
+*Exemplo:* com AGILIDADE 12, FÔLEGO 12 e FORÇA 12, a recuperação é 11 por turno. Com placas de campanha e elmo fechado (29,5 kg), a Fadiga é 2,5 e a recuperação cai para 8,5. Com FORÇA 18, a Fadiga é 1,6. Sem armadura, uma mochila com 18 kg de tesouro dá a mesma Fadiga 1,5 para quem tem FORÇA 12.
+
+**[2] Saúde.** A saúde do personagem é dividida entre partes do corpo: cabeça, tronco, braços e pernas. Cada parte tem PONTOS DE VIDA iguais ao atributo de VIDA multiplicado pelo valor base da parte.
+
+| Parte do corpo | Pontos de vida |
+| --- | --- |
+| Cabeça | VIDA × 25 |
+| Tronco | VIDA × 100 |
+| Cada braço | VIDA × 45 |
+| Cada perna | VIDA × 55 |
+
+Todo dano que passa dos pontos de vida de uma parte do corpo é DANO AGRAVADO, abatido dos pontos de saúde base daquele membro. Exemplo: um braço com 500 pontos de saúde que recebe 600 de dano fica inoperante e passa a ter 400 de saúde base.
+
+O que acontece quando uma parte chega a 0 ou é destruída (quando o dano agravado iguala ou passa a sua saúde base):
+
+| Parte | Em 0 pontos de vida | Destruída |
+| --- | --- | --- |
+| Cabeça | Inconsciente até recuperar pelo menos 1 ponto de vida | Morte |
+| Tronco | Inconsciente e morrendo | Morte |
+| Braço ou perna | Inoperante: não pode ser usado | Perdido de forma permanente |
+
+**[3] Regeneração de vida.** Um personagem recupera pontos de vida desde que nenhuma condição o impeça: REGENERAÇÃO = VIDA por hora, em cada parte do corpo.
+
+- *Regra opcional — regeneração de dano agravado:* o dano agravado pode ser regenerado por recursos especiais, como cirurgias, tratamentos ou poderes de cura do módulo.
+- Um módulo pode trocar a regeneração pela sua própria (no Cybervamp 2277, os vampiros se curam dormindo no sepulcro).
+
+**[4] Carga.** CARGA = FORÇA × 5 kg.
+
+**[5] Modificador de Porte.** MP = FORÇA ÷ 5 + 1, sem arredondar. É o maior Mod de arma que o personagem aproveita: acima dele, a arma causa dano como se o seu Mod fosse igual ao MP. Alguns itens do módulo somam ao MP (um exoesqueleto, por exemplo).
+
+**[6] Aprendizado.** Aumentar uma perícia em 1 ponto leva 50 dias ÷ APRENDIZADO. Aprender uma língua leva 250 dias ÷ APRENDIZADO.
+
+**[7] Aliados.** Num módulo com o papel SOCIAL, tornar alguém um ALIADO leva 50 dias ÷ SOCIAL.
+
+## Tabela de Acerto
+
+Cada linha é um nível de habilidade (ou uma faixa de níveis com os mesmos números); cada coluna mostra os resultados do d20 que dão aquele grau. Um total acima de 100 usa a linha 100.
+
+| Nível | Falha Catastrófica | Falha | Parcial (25%) | Moderado (50%) | Sucesso (75%) | Excepcional (100%) | Crítico |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1–5 | 6–15 | 16 | 17 | 18 | 19 | 20 |
+| 2 | 1–4 | 5–15 | 16 | 17 | 18 | 19 | 20 |
+| 3 | 1–3 | 4–14 | 15–16 | 17 | 18 | 19 | 20 |
+| 4 | 1–2 | 3–14 | 15–16 | 17 | 18 | 19 | 20 |
+| 5 | 1 | 2–13 | 14–16 | 17 | 18 | 19 | 20 |
+| 6 | 1 | 2–13 | 14–15 | 16–17 | 18 | 19 | 20 |
+| 7–8 | 1 | 2–12 | 13–15 | 16–17 | 18 | 19 | 20 |
+| 9 | 1 | 2–11 | 12–15 | 16–17 | 18 | 19 | 20 |
+| 10 | 1 | 2–10 | 11–15 | 16 | 17–18 | 19 | 20 |
+| 11 | 1 | 2–10 | 11–14 | 15–16 | 17–18 | 19 | 20 |
+| 12–13 | 1 | 2–9 | 10–14 | 15–16 | 17–18 | 19 | 20 |
+| 14–15 | 1 | 2–8 | 9–13 | 14–16 | 17–18 | 19 | 20 |
+| 16–17 | 1 | 2–7 | 8–13 | 14–15 | 16–18 | 19 | 20 |
+| 18 | 1 | 2–6 | 7–12 | 13–15 | 16–18 | 19 | 20 |
+| 19–20 | 1 | 2–5 | 6–12 | 13–15 | 16–18 | 19 | 20 |
+| 21 | 1 | 2–4 | 5–11 | 12–15 | 16–18 | 19 | 20 |
+| 22 | 1 | 2–4 | 5–11 | 12–14 | 15–18 | 19 | 20 |
+| 23–24 | 1 | 2–3 | 4–11 | 12–14 | 15–18 | 19 | 20 |
+| 25–27 | 1 | 2 | 3–10 | 11–14 | 15–18 | 19 | 20 |
+| 28–31 | 1 | 2 | 3–9 | 10–13 | 14–18 | 19 | 20 |
+| 32–33 | 1 | 2 | 3–8 | 9–13 | 14–18 | 19 | 20 |
+| 34–35 | 1 | 2 | 3–8 | 9–12 | 13–18 | 19 | 20 |
+| 36–38 | 1 | 2 | 3–7 | 8–12 | 13–18 | 19 | 20 |
+| 39–42 | 1 | 2 | 3–6 | 7–11 | 12–18 | 19 | 20 |
+| 43–44 | 1 | 2 | 3–5 | 6–11 | 12–18 | 19 | 20 |
+| 45 | 1 | 2 | 3–5 | 6–10 | 11–18 | 19 | 20 |
+| 46–47 | 1 | 2 | 3–4 | 5–10 | 11–18 | 19 | 20 |
+| 48–49 | 1 | 2 | 3–4 | 5–10 | 11–17 | 18–19 | 20 |
+| 50–51 | 1 | 2 | 3 | 4–9 | 10–17 | 18–19 | 20 |
+| 52–53 | 1 | 2 | 3 | 4–9 | 10–16 | 17–19 | 20 |
+| 54–55 | 1 | 2 | 3 | 4–8 | 9–16 | 17–19 | 20 |
+| 56–58 | 1 | 2 | 3 | 4–8 | 9–15 | 16–19 | 20 |
+| 59 | 1 | 2 | 3 | 4–7 | 8–15 | 16–19 | 20 |
+| 60–63 | 1 | 2 | 3 | 4–7 | 8–14 | 15–19 | 20 |
+| 64–67 | 1 | 2 | 3 | 4–6 | 7–13 | 14–19 | 20 |
+| 68–69 | 1 | 2 | 3 | 4–6 | 7–12 | 13–19 | 20 |
+| 70–71 | 1 | 2 | 3 | 4–5 | 6–12 | 13–19 | 20 |
+| 72–74 | 1 | 2 | 3 | 4–5 | 6–11 | 12–19 | 20 |
+| 75–78 | 1 | 2 | 3 | 4 | 5–10 | 11–19 | 20 |
+| 79–82 | 1 | 2 | 3 | 4 | 5–9 | 10–19 | 20 |
+| 83–86 | 1 | 2 | 3 | 4 | 5–8 | 9–19 | 20 |
+| 87–90 | 1 | 2 | 3 | 4 | 5–7 | 8–19 | 20 |
+| 91–92 | 1 | 2 | 3 | 4 | 5–6 | 7–18 | 19–20 |
+| 93 | 1 | 2 | 3 | 4 | 5–6 | 7–17 | 18–20 |
+| 94 | 1 | 2 | 3 | 4 | 5–6 | 7–16 | 17–20 |
+| 95 | 1 | 2 | 3 | 4 | 5 | 6–15 | 16–20 |
+| 96 | 1 | 2 | 3 | 4 | 5 | 6–14 | 15–20 |
+| 97 | 1 | 2 | 3 | 4 | 5 | 6–12 | 13–20 |
+| 98 | 1 | 2 | 3 | 4 | 5 | 6–10 | 11–20 |
+| 99 | 1 | 2 | 3 | 4 | 5 | 6–8 | 9–20 |
+| 100 | 1 | 2 | 3 | 4 | 5 | 6 | 7–20 |
+
+## O que mudou da versão 1.7
+
+A versão 1.8 não muda nenhuma regra da 1.7. Ela traz para o manual regras que o app do SARP e o pacote do core já usavam, esclarece contas que o manual deixava em aberto e explica as peças que os módulos usam para montar o personagem.
+
+- **Níveis de 1 a 100:** um total acima de 100 usa a coluna 100.
+- **Testes resistidos:** vence o grau mais alto; no empate, vence quem reage ou defende.
+- **Vantagem e Desvantagem** no mesmo teste se anulam.
+- **Local do golpe:** 1d6 (1 cabeça, 2 tronco, 3 e 4 braços, 5 e 6 pernas).
+- **Saúde:** o tronco em 0 deixa o personagem inconsciente e morrendo; cabeça ou tronco destruídos são a morte; braço ou perna destruídos são perdidos.
+- **Alcance:** entre o alcance efetivo e o máximo, a Dificuldade sobe um grau; além do máximo, o tiro não chega.
+- **Esclarecimentos:** o MP não é arredondado (FORÇA 12 dá MP 3,4); a Fadiga tem uma casa decimal; a armadura não absorve mais do que a Durabilidade que lhe resta; o escudo só protege pela reação de aparar; a regeneração vale para cada parte do corpo.
+- **Novo capítulo, Como os módulos montam o personagem:** origem em camadas e escolhas, traços (Qualidades, Defeitos, grupos com total próprio e bônus condicionais), proficiências, poderes (níveis, Energia, grau mínimo, teste extra, caminhos, nível máximo e quem pode ter), contadores com estados e testes do módulo.
+- **Tabela de Acerto** no fim do manual, com os resultados do d20 para cada nível.
+- **Exemplos do Cybervamp 2277 atualizados** (dez. de 2026), para acompanhar o pacote: 7 pontos de Antecedentes na 7ª geração (eram 15), mortais Comum e Caçador com +7 e +4 pontos (eram +10 e +5) e a regra de alcance própria do cenário.
+
+## Histórico: o que mudou da versão 1.6.1 para a 1.7
+
+- **Core neutro:** o manual passa a ter só as mecânicas básicas. A lista de 9 atributos, a lista de perícias, os bônus raciais, o Afinamento de itens mágicos e os exemplos de fantasia foram para o módulo Aerthe. Os atributos agora cumprem papéis (AGILIDADE, VIDA, FORÇA, APRENDIZADO, SOCIAL), e cada módulo diz qual dos seus atributos cumpre cada papel.
+- **Energia:** passa de AGILIDADE × 2,5 para uma Energia inicial de 20 + AGILIDADE, que pode chegar a 20 + AGILIDADE × 2 ao longo do combate. A recuperação por turno (a partir do segundo turno) é 5 + (AGILIDADE + FÔLEGO) ÷ 4 − Fadiga. Antes, um personagem com Agilidade baixa não conseguia agir.
+- **Papel FÔLEGO:** novo papel de atributo, que divide a recuperação de Energia com a AGILIDADE. Nas simulações, a recuperação só pela Constituição fazia um personagem resistente vencer um ágil em 84% dos duelos; a fórmula mista deixa +8 em qualquer dos dois valendo o mesmo.
+- **Fadiga:** o peso de tudo o que o personagem carrega (armaduras, escudo, armas, mochila), dividido pela FORÇA, sai da recuperação de Energia. A armadura deixa de tirar Agilidade: tira Mobilidade (Esquiva, Acrobacia, Furtividade, Atletismo).
+- **Turno:** passa a ter cerca de 6 segundos, e o Mestre pode fazer eventos acontecerem ao mesmo tempo.
+- **Custo das ações:** nova tabela, com disparos, reações e ações de perícia, e as regras de recuperar o fôlego e de Energia zerada. Os custos foram testados em simulações de combate. O custo de atacar corpo a corpo pode vir da arma.
+- **Dano:** a Tabela de Dano, que estava só no RulePack, entra no manual com base 200 em vez de 300.
+- **MP:** o Modificador de Porte, que estava só no RulePack, entra no manual. Acima do MP, a arma causa dano como se o Mod fosse igual ao MP. Nas simulações, a Desvantagem que estava aqui antes fazia uma arma muito pesada render mais, para um personagem fraco, que uma arma um pouco pesada.
+- **Ficha de cada arma e item:** cada um passa a ter as próprias características (dano, tipo, munição, recarga).
+- **Aliados:** a 1.6.1 dizia "25 dias ÷ CARISMA"; a 1.7 usa a fórmula do RulePack, 50 dias ÷ o atributo SOCIAL (a Sociabilidade, no Aerthe).
+- **Esquiva contra tiro:** o alvo de um ataque à distância pode esquivar, com Desvantagem. Antes, não havia defesa contra armas de fogo.
+- **Armadura:** cada armadura é um conjunto completo e tem uma classe que limita o quanto ela absorve de cada golpe: leve até 25%, média até 50%, pesada até 60%. Nas simulações, a Resistência descontada por inteiro tornava armaduras leves quase imunes a pistolas; com um teto único de metade, a Resistência deixava de importar e as armaduras pesadas perdiam para as leves.
+- **Proficiência:** uma arma que exige proficiência, usada por quem não a tem, ataca com Desvantagem. Uma armadura sem proficiência na sua classe conta em dobro na Fadiga e dá Desvantagem na Esquiva.
+- **Ataque surpresa:** contra um alvo desprevenido, o dano dobra e o alvo não reage.
+- **Combate balanceado por simulações:** com o dano base 200 e a Energia inicial menor, um duelo entre iguais com armas médias dura cerca de 2 turnos, e só 4 em cada 10 se decidem no primeiro. Com armadura, de 8 a 15 turnos.

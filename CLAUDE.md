@@ -12,7 +12,7 @@ textos do app.
 
 | Frente | Pode mexer em | Não mexe em |
 | --- | --- | --- |
-| **App** | `app/`, `firebase/`, `ferramentas/`, `pacotes/sarp-core.yaml`, versão e Releases | nos pacotes dos cenários, salvo para acompanhar uma mudança do Core (ver abaixo) |
+| **App** | `app/`, `firebase/`, `ferramentas/`, `pacotes/sarp-core.yaml`, o Manuel do Jogador em `livros/` (`manuel-do-jogador.md` e `estilo-sarp.css`), versão e Releases | nos pacotes dos cenários, salvo para acompanhar uma mudança do Core (ver abaixo) |
 | **Aerthe** | `pacotes/aerthe.yaml`, `pacotes/modulo-magia.yaml` (só o Aerthe usa), fichas de exemplo do Aerthe | Core, motor do app, `sarp.py`, outros cenários |
 | **Cybervamp** | `pacotes/cybervamp-2277.yaml`, `fichas/exemplo-cybervamp.yaml`, o livro do Cybervamp em `livros/` (o `.md`, o estilo `.css` e as imagens `cybervamp-2277-*`) | Core, motor do app, `sarp.py`, outros cenários |
 
@@ -102,13 +102,15 @@ mudar esses números: atualize o teste no mesmo Pull Request e explique.
   Git. Os documentos no Claude (projeto SARP, Claude Docs) são só cópias para
   leitura: quem muda uma regra muda o livro no Git.
   - Cybervamp 2277: `livros/cybervamp-2277-livro-do-jogador.md`.
-  - Core: o **Manuel do Jogador 1.8** ainda está nos documentos do projeto SARP
-    no Claude, até a frente do App trazê-lo para `livros/`.
+  - Core: `livros/manuel-do-jogador.md` (o **Manuel do Jogador 1.8**).
 - Cada frente edita só o livro do seu assunto. `livros/gerar_pdf.py` é de todos:
   cada frente só acrescenta ou muda a capa do seu livro (em `CAPAS`) e o seu
   arquivo de estilo.
 - O PDF não entra no Git: ele é gerado com
-  `python3 livros/gerar_pdf.py livros/<livro>.md <saida>.pdf`.
+  `python3 livros/gerar_pdf.py livros/<livro>.md <saida>.pdf`. Os PDFs de todos
+  os livros com capa em `CAPAS` são gerados sozinhos (`livros/gerar_todos.sh`):
+  vão para cada Release e para o site, em
+  https://sarp-openproject.web.app/livros/, a cada merge que mexe em `livros/`.
 - Uma decisão de regra tomada numa conversa deve ir para o livro
   correspondente, de preferência no mesmo Pull Request que muda o pacote: as
   outras frentes leem os livros, não a conversa.

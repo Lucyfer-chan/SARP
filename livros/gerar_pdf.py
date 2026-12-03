@@ -19,6 +19,12 @@ LIVROS = Path(__file__).resolve().parent
 
 # capa de cada livro: título, subtítulo, linha de apoio, autoria e licença
 CAPAS = {
+    'manuel-do-jogador': {
+        'estilo': 'estilo-sarp.css',
+        'titulo': 'O Manuel do Jogador', 'sub': 'SARP beta 1.8',
+        'apoio': 'Sistema Aberto de Role-Play: as regras do core', 'autor': 'Lucifer',
+        'licenca': '',
+    },
     'cybervamp-2277-livro-do-jogador': {
         'estilo': 'estilo-cybervamp-2277.css',
         'titulo': 'Cybervamp 2277', 'sub': 'Livro do Jogador',
