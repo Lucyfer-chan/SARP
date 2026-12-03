@@ -360,15 +360,15 @@ culturas:
   escolhas:
   - {id: pericia, nome: +5 numa perícia à escolha, tipo: pericia, valor: 5}
 posicoes:
-- {id: operario, nome: Operário, recursos: Recursos 0, descricao: '85% da população. Renda de 13.466 Cr por mês,
+- {id: operario, nome: Operário, recursos: Recursos 0 ou mais, descricao: '85% da população. Renda de 13.466 Cr por mês,
     que não cobre nem os preços do dia do pagamento.'}
-- {id: classe_media, nome: Classe média, recursos: Recursos 1, descricao: 13% da população. Renda de 46.176 Cr por
+- {id: classe_media, nome: Classe média, recursos: Recursos 1 ou mais, descricao: 13% da população. Renda de 46.176 Cr por
     mês.}
-- {id: executivo_junior, nome: Executivo júnior, recursos: Recursos 2, descricao: '1,9% da população. Renda de 165.481
+- {id: executivo_junior, nome: Executivo júnior, recursos: Recursos 2 ou mais, descricao: '1,9% da população. Renda de 165.481
     Cr por mês.'}
-- {id: alto_executivo, nome: Alto executivo, recursos: Recursos 3 a 4, descricao: '0,09% da população. Renda de
+- {id: alto_executivo, nome: Alto executivo, recursos: Recursos 3 ou mais, descricao: '0,09% da população. Renda de
     3.017.219 Cr por mês.'}
-- {id: elite, nome: Elite das arcologias, recursos: Recursos 5, descricao: '0,01% da população. Donos dos cartéis
+- {id: elite, nome: Elite das arcologias, recursos: Recursos 4 ou mais, descricao: '0,01% da população. Donos dos cartéis
     e o Conselho Administrativo Central.'}
 tracos:
 - {id: ambidestro, nome: Ambidestro, categoria: Qualidades físicas, custo: 1, descricao: Usa as duas mãos sem Desvantagem.}
