@@ -12,6 +12,7 @@
   //   #/mesas                  mesas da conta
   //   #/mesa/<id>              mesa ao vivo (iniciativa, rolagens; painel para o mestre)
   //   #/mesa/<id>/diario       notas da mesa
+  import { ehNativo } from './lib/plataforma'
   import { onMount } from 'svelte'
   import Admin from './componentes/Admin.svelte'
   import Avatar from './componentes/Avatar.svelte'
@@ -69,6 +70,8 @@
         <a href="#/sistemas">Sistemas instalados</a>
         <a href="#/oficina">Oficina</a>
         {#if estado.conta}<a href="#/mesas">Mesas</a>{/if}
+        <!-- os PDFs das regras ficam no site; nos apps instalados, estão na página de Releases -->
+        {#if !ehNativo}<a href="/livros/" target="_blank" rel="noopener">Livros de regras</a>{/if}
       </span>
       <a href="#/conta" class="sync est-{estado.status}">
         {#if estado.conta}

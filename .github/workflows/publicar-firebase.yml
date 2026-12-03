@@ -1,5 +1,5 @@
 # Publica o SARP na nuvem (Firebase) a cada envio ao main:
-#  - o site (app/dist, compilado para a nuvem) no Firebase Hosting;
+#  - o site (app/dist) no Firebase Hosting, com os PDFs dos livros em /livros/;
 #  - as regras de segurança e os índices do Firestore (firebase/).
 # Precisa do secret FIREBASE_SERVICE_ACCOUNT (o conteúdo da chave de serviço, .json).
 # Sem ele, só avisa e não publica. Também dá para rodar à mão em Actions → "Publicar no Firebase".
@@ -7,7 +7,7 @@ name: Publicar no Firebase
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'pacotes/**', 'firebase/**', '.github/workflows/publicar-firebase.yml']
+    paths: ['app/**', 'pacotes/**', 'firebase/**', 'livros/**', '.github/workflows/publicar-firebase.yml']
   workflow_dispatch:
 concurrency: { group: publicar-firebase, cancel-in-progress: false }
 jobs:
@@ -33,6 +33,16 @@ jobs:
             printf '%s' "$CHAVE" > "$RUNNER_TEMP/chave.json"
             echo "tem=sim" >> "$GITHUB_OUTPUT"
           fi
+      - if: steps.chave.outputs.tem == 'sim'
+        uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Ferramentas dos livros (pandoc, poppler, Chrome)
+        if: steps.chave.outputs.tem == 'sim'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq pandoc poppler-utils fonts-liberation
+          pip install -q playwright
+          if command -v google-chrome >/dev/null; then echo "CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else python -m playwright install --with-deps chromium; fi
       - name: Compila o app
         if: steps.chave.outputs.tem == 'sim'
         working-directory: app
@@ -45,6 +55,7 @@ jobs:
           npm ci
           # o Firebase só publica pastas dentro de firebase/: o app compilado vai para firebase/publico
           rm -rf publico && cp -r ../app/dist publico
+          ../livros/gerar_todos.sh publico/livros
           npx firebase deploy --only hosting,firestore:rules,firestore:indexes --project sarp-openproject --non-interactive --force
       - name: Apaga a chave
         if: always()

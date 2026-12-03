@@ -6,6 +6,7 @@
 #     * um envio cuja mensagem tenha [compilar];
 #     * uma tag de versão (ex.: v0.2.0).
 #   A Release recebe o nome da versão em app/package.json (ex.: v0.2.0).
+# Os PDFs dos livros (livros/) também vão para a Release.
 # Cada compilação manda o instalador direto para a Release (sem "artifacts",
 # que ocupam a cota de armazenamento do GitHub Actions).
 name: Compilar
@@ -54,6 +55,7 @@ jobs:
           **Android:** baixe `SARP-android.apk` no celular e abra (permita "instalar apps desconhecidos" se ele pedir).
           **Windows:** `SARP_..._x64-setup.exe` (instalador) ou `.msi`.
           **Linux:** `.deb` (Ubuntu, Mint, Debian), `.rpm` (Fedora) ou `.AppImage` (qualquer distribuição: dê permissão de execução e abra).
+          **Livros:** os PDFs das regras (Manuel do Jogador e livros dos cenários) também estão aqui.
           NOTAS
           )"
 
@@ -114,3 +116,22 @@ jobs:
           shopt -s nullglob
           cd app/src-tauri/target/release/bundle
           gh release upload "${{ needs.release.outputs.tag }}" deb/*.deb rpm/*.rpm appimage/*.AppImage nsis/*.exe msi/*.msi --clobber --repo "${{ github.repository }}"
+
+  livros:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Ferramentas dos livros (pandoc, poppler, Chrome)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq pandoc poppler-utils fonts-liberation
+          pip install -q playwright
+          if command -v google-chrome >/dev/null; then echo "CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else python -m playwright install --with-deps chromium; fi
+      - name: Gerar os PDFs dos livros
+        run: livros/gerar_todos.sh pdfs
+      - name: Mandar para a Release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release upload "${{ needs.release.outputs.tag }}" pdfs/*.pdf --clobber

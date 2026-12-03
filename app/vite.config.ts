@@ -15,7 +15,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
+      // /livros/ são os PDFs publicados junto com o site: não são telas do app
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], navigateFallbackDenylist: [/^\/livros\//] },
       manifest: {
         name: 'SARP — Fichas',
         short_name: 'SARP',
