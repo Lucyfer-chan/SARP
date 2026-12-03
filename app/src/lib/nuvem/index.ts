@@ -159,9 +159,13 @@ const formatarFicha = (id: string, d: FichaDoc) =>
 
 // As minhas fichas ficam num vigia: a sincronização a cada 30 s não lê tudo de novo.
 let vigiaFichas: { uid: string; v: Vigia<QuerySnapshot> } | null = null
+// O que este aparelho acabou de gravar: a transação termina antes de o vigia receber a mudança,
+// e uma leitura logo depois veria a versão velha. Some quando o vigia alcança.
+const gravadas = new Map<string, ReturnType<typeof formatarFicha>>()
 function pararVigias() {
   vigiaFichas?.v.parar()
   vigiaFichas = null
+  gravadas.clear()
   pararVigiasDaMesa()
 }
 
@@ -172,7 +176,13 @@ async function listarFichas() {
     vigiaFichas = { uid: u.uid, v: new Vigia(collection(db, 'fichas', u.uid, 'lista')) }
   }
   const r = await vigiaFichas.v.pronto()
-  return { agora: Date.now(), fichas: r.docs.map((d) => formatarFicha(d.id, d.data() as FichaDoc)) }
+  const fichas = new Map(r.docs.map((d) => [d.id, formatarFicha(d.id, d.data() as FichaDoc)]))
+  for (const [id, g] of gravadas) {
+    const lida = fichas.get(id)
+    if (lida && lida.atualizada >= g.atualizada) gravadas.delete(id)
+    else fichas.set(id, g)
+  }
+  return { agora: Date.now(), fichas: [...fichas.values()] }
 }
 
 /** A ficha só entra na mesa se o dono for membro dela (como no servidor antigo). */
@@ -201,7 +211,7 @@ async function gravarFicha(id: string, corpo: Corpo, apagar: boolean) {
       : { dados: paraFirestore(dados), atualizada, apagada: false, mesa }
     t.set(ref, novo)
     return { aceita: true, ficha: formatarFicha(id, novo) }
-  }))
+  })).then((r) => { if (vigiaFichas?.uid === u.uid) gravadas.set(id, r.ficha); return r })
 }
 
 // ---------------- minha conta ----------------

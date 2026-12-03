@@ -480,24 +480,22 @@ async function mudarNota(id: string, nid: string, metodo: string, corpo: Corpo) 
   const mestre = m.mestre === meuUid
   const ref = doc(db, 'mesas', id, 'notas', nid)
   const NAO_ACHEI = new ErroNuvem(404, 'Nota não encontrada.')
-  const r = await comPrazo(runTransaction(db, async (t) => {
-    let f: DocumentSnapshot
-    try { f = await t.get(ref) } catch (e) {
-      if (traduzirErro(e).status === 403) throw NAO_ACHEI   // nota privada de outra pessoa
-      throw e
-    }
-    const antiga = f.data() as NotaDoc | undefined
-    if (!antiga || (antiga.privada && !mestre)) throw NAO_ACHEI
-    if (!mestre && antiga.autor !== meuUid) throw new ErroNuvem(403, 'Só quem escreveu a nota ou o mestre pode mudar.')
-    if (metodo === 'DELETE') { t.delete(ref); return null }
-    // alguém mudou a nota depois que esta pessoa abriu
-    if (corpo?.base !== undefined && Number(corpo.base) !== antiga.atualizada)
-      throw new ErroNuvem(409, 'Esta nota mudou enquanto você editava.')
-    const nova: NotaDoc = { ...antiga, ...lerNota(mestre, corpo, antiga), atualizada: Math.max(Date.now(), antiga.atualizada + 1) }
-    t.set(ref, nova)
-    return nova
-  }))
-  return r ? { nota: await notaParaCliente(r) } : { ok: true }
+  // Sem transação: a gravação comum já aparece na cópia ao vivo do diário na hora.
+  let f: DocumentSnapshot
+  try { f = await getDoc(ref) } catch (e) {
+    if (traduzirErro(e).status === 403) throw NAO_ACHEI   // nota privada de outra pessoa
+    throw e
+  }
+  const antiga = f.data() as NotaDoc | undefined
+  if (!antiga || (antiga.privada && !mestre)) throw NAO_ACHEI
+  if (!mestre && antiga.autor !== meuUid) throw new ErroNuvem(403, 'Só quem escreveu a nota ou o mestre pode mudar.')
+  if (metodo === 'DELETE') { await comPrazo(deleteDoc(ref)); return { ok: true } }
+  // alguém mudou a nota depois que esta pessoa abriu
+  if (corpo?.base !== undefined && Number(corpo.base) !== antiga.atualizada)
+    throw new ErroNuvem(409, 'Esta nota mudou enquanto você editava.')
+  const r: NotaDoc = { ...antiga, ...lerNota(mestre, corpo, antiga), atualizada: Math.max(Date.now(), antiga.atualizada + 1) }
+  await comPrazo(setDoc(ref, r))
+  return { nota: await notaParaCliente(r) }
 }
 
 // ---- pacotes da mesa ----
