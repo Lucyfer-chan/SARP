@@ -44,6 +44,8 @@ jobs:
         env: { GOOGLE_APPLICATION_CREDENTIALS: '${{ runner.temp }}/chave.json' }
         run: |
           npm ci
+          # o Firebase só publica pastas dentro de firebase/: o app compilado vai para firebase/publico
+          rm -rf publico && cp -r ../app/dist publico
           npx firebase deploy --only hosting,firestore:rules,firestore:indexes --project sarp-openproject --non-interactive --force
       - name: Apaga a chave
         if: always()

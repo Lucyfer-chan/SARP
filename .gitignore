@@ -7,3 +7,4 @@ __pycache__/
 *.db-*
 .vscode/
 app/compilacao.log
+firebase/publico/
