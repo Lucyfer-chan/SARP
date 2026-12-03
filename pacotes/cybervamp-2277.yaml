@@ -1,18 +1,15 @@
 # =====================================================================
 # Cybervamp 2277 — horror cyberpunk com vampiros para o SARP
-# Herda o Core 1.7. Fontes: documentos do módulo (Clãs, Perícias, Coalizões,
-# Qualidades e Defeitos, Fome e Sangue, Experiência, Equipamento e
-# Implantes, Cyberdroids) e as planilhas Ficha de Personagem e Arsenal e
-# Itens (2026-11-30).
+# Herda o Core (Manuel do Jogador 1.8). Fonte das regras: o Livro do
+# Jogador do Cybervamp 2277.
 #
 # Camadas de origem: espécie = Clã, cultura = Coalizão, posição = Classe.
-# Montado a partir das tabelas desses documentos. Pode ser editado à mão
-# ou pelo editor de sistemas do app.
+# Editado à mão ou pelo editor de sistemas do app.
 # =====================================================================
 pacote:
   id: cybervamp-2277
   nome: Cybervamp 2277
-  versao: 1.0.0
+  versao: 1.1.0
   tipo: cenario
   herda: sarp-core
   modulos: []
@@ -173,8 +170,7 @@ contadores:
     5: {nome: Caçados, efeito: 'A Diretoria caça a coterie'}
   descricao: Regra opcional, da coterie inteira. +1 por deslize público, +2 se grave ou filmado fora
     do Núcleo. −1 por história sem deslizes, ou zera com um favor grande de alguém com Status 4 ou mais.
-- {id: xp, nome: XP disponível, min: 0, inicial: 0, descricao: Uma sessão rende de 2 a 5 XP. Custos no documento
-    Experiência.}
+- {id: xp, nome: XP disponível, min: 0, inicial: 0, descricao: 'Uma sessão rende de 2 a 5 XP. Custos no Livro do Jogador, capítulo Experiência.'}
 criacao:
   pontos_especie: 2
   pontos_cultura: 0
@@ -241,7 +237,7 @@ regras_especiais:
     causam o dano inteiro. As partes sintéticas não saram: o dano nelas sai com um teste de Cibernética e um Kit
     de cirurgia cibernética (um dia de trabalho recupera VIGOR × 25 por membro). Os de construção biológica regeneram
     as partes orgânicas como um mortal. Instalam qualquer implante sem gastar Vontade. Um vampiro que bebe de um
-    cyberdroid segue o doc Cyberdroids.'}
+    cyberdroid segue o Livro do Jogador, capítulo Fome e Sangue.'}
 - {id: coice, nome: Coice e MP, texto: 'Armas de fogo e UV são de mecanismo: o MP não limita o dano delas. Com MP
     abaixo do MP mínimo da arma, o coice dá Desvantagem no ataque. Armas brancas e de arremesso seguem o core: acima
     do MP, causam dano como se o Mod fosse igual ao MP.'}
@@ -324,10 +320,9 @@ especies:
   - {id: atributo, nome: +2 num atributo à escolha, tipo: atributo, valor: 2}
   - {id: pericias, nome: +5 em duas perícias à escolha, tipo: pericia, valor: 5, quantidade: 2}
   subespecies:
-  - {id: comum, nome: Comum, pontos_tracos: 10, descricao: 'Paga a falta de Disciplinas com contatos, recursos e
-      talentos (+10 pontos de Qualidades).'}
-  - {id: cacador, nome: Caçador, pontos_tracos: 5, tracos: [olhar_do_cacador], descricao: 'Serve à Auditoria, à
-      Ordem do Sétimo Selo ou a ninguém. +5 pontos de Qualidades e o Olhar do Caçador.'}
+  - {id: comum, nome: Comum, pontos_tracos: 7, descricao: 'Paga a falta de Disciplinas com contatos, recursos e talentos (+7 pontos de Qualidades).'}
+  - {id: cacador, nome: Caçador, pontos_tracos: 4, tracos: [olhar_do_cacador], descricao: 'Serve à Auditoria, à
+      Ordem do Sétimo Selo ou a ninguém. +4 pontos de Qualidades e o Olhar do Caçador.'}
   - {id: carnical, nome: Carniçal, tracos: [sangue_do_regente], descricao: 'Bebe o sangue de um vampiro, o seu regente:
       1 Disciplina no nível 1 (Potência, Resiliência ou Celeridade), sem envelhecer enquanto beber, preso por um laço
       de sangue.'}
@@ -494,8 +489,7 @@ tracos:
 - {id: cyberdroid_abracado, nome: Cyberdroid Abraçado, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Qualidades cibernéticas, custo: 5, requisito: Aprovação
     do Mestre, descricao: 'Exige aprovação do Mestre. O personagem foi um cyberdroid antes do Abraço e pertence
     ao clã de quem o Abraçou. Implantes nunca são expulsos, mente digital, conexão nata à Rede e memória perfeita;
-    em troca, pode ser hackeado, é atordoado por choque e PEM e as partes sintéticas só saram com reparo. Regras
-    completas no doc Cyberdroids.'}
+    em troca, pode ser hackeado, é atordoado por choque e PEM e as partes sintéticas só saram com reparo. Regras completas no Livro do Jogador, capítulo Origens.'}
 - id: convite_eterno
   nome: Convite Eterno
   categoria: Qualidade de clã
@@ -818,25 +812,20 @@ tracos:
     com segurança própria.'
 - {id: perdicao_terra_natal_e_limiar, nome: Terra Natal e Limiar, categoria: Perdição, descricao: 'Sem terra natal
     no sepulcro, não recupera vida; não entra num lar sem convite. Defeito fixo do clã: não dá pontos e não pode
-    ser removido. Texto completo no documento dos clãs.'}
+    ser removido. Texto completo no Livro do Jogador, capítulo Origens.'}
 - {id: perdicao_anagrama_e_obsessao, nome: Anagrama e Obsessão, categoria: Perdição, descricao: 'Só usa nomes feitos
     com as letras do nome verdadeiro; prende-se a um Amado. Defeito fixo do clã: não dá pontos e não pode ser removido.
-    Texto completo no documento dos clãs.'}
+    Texto completo no Livro do Jogador, capítulo Origens.'}
 - {id: perdicao_fome_sem_fundo_e_rosto_da_morte, nome: Fome Sem Fundo e Rosto da Morte, categoria: Perdição, descricao: 'Precisa
-    do dobro de sangue; aparência monstruosa. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto
-    completo no documento dos clãs.'}
+    do dobro de sangue; aparência monstruosa. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto completo no Livro do Jogador, capítulo Origens.'}
 - {id: perdicao_sangue_quente, nome: Sangue Quente, categoria: Perdição, descricao: 'Desvantagem contra a Besta
-    quando provocado. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto completo no documento dos
-    clãs.'}
+    quando provocado. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto completo no Livro do Jogador, capítulo Origens.'}
 - {id: perdicao_mania_de_contar, nome: Mania de Contar, categoria: Perdição, descricao: 'Para e conta grãos, moedas
-    e dados; não dá nada de graça. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto completo no
-    documento dos clãs.'}
+    e dados; não dá nada de graça. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto completo no Livro do Jogador, capítulo Origens.'}
 - {id: perdicao_sem_reflexo, nome: Sem Reflexo, categoria: Perdição, descricao: 'Aparece distorcido em câmeras e
-    espelhos; não tem identidade. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto completo no
-    documento dos clãs.'}
+    espelhos; não tem identidade. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto completo no Livro do Jogador, capítulo Origens.'}
 - {id: perdicao_sono_profundo, nome: Sono Profundo, categoria: Perdição, descricao: 'Desvantagem para acordar; torpor
-    longo quando a cabeça chega a 0. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto completo
-    no documento dos clãs.'}
+    longo quando a cabeça chega a 0. Defeito fixo do clã: não dá pontos e não pode ser removido. Texto completo no Livro do Jogador, capítulo Origens.'}
 - {id: vivo_de_verdade, nome: Vivo de Verdade, categoria: Origem, descricao: 'Anda de dia sem restrição, tem registro,
     biometria e sinais vitais reais e passa em qualquer scanner. Come, bebe e dorme. Instala implantes sem gastar
     Vontade.'}
@@ -1815,7 +1804,7 @@ itens:
   peso_kg: 1.5
 - {id: broquel_tatico, nome: Broquel tático, tipo: escudo, durabilidade: 1500, raridade: Incomum, preco: 4314, descricao: 'Preso
     ao antebraço: deixa a mão livre.', peso_kg: 2}
-- {id: escudo_antimotim, nome: Escudo antimotim (Riot Shield), tipo: escudo, durabilidade: 3000, raridade: Incomum,
+- {id: escudo_antimotim, nome: Escudo antimotim, tipo: escudo, durabilidade: 3000, raridade: Incomum,
   preco: 12069, descricao: 'Transparente: dá para ver e mirar através dele. Vantagem para empurrar e derrubar. Dano
     Balístico ao escudo conta em dobro.', peso_kg: 6, mobilidade: 1}
 - {id: escudo_de_choque, nome: Escudo de choque, tipo: escudo, durabilidade: 3000, raridade: Ilegal, preco: 38256,

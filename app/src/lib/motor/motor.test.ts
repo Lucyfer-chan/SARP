@@ -643,12 +643,15 @@ describe('Recursos do Cybervamp: origens, grupos de traços, testes e estados', 
     expect(calcular(cv, mara).poderes.every((p) => !(p.aviso ?? '').includes('Sua origem'))).toBe(true)
   })
   it('Antecedentes têm total próprio; pontos_tracos da origem somam ao geral', () => {
-    const f: Ficha = { ...structuredClone(mara), tracos_comprados: { ...mara.tracos_comprados, aliados: 3, contatos: 2 } }
+    // a ficha de exemplo já gasta os 7 de Antecedentes: aqui, só Aliados 3 e Contatos 2
+    const semAntecedentes = Object.fromEntries(Object.entries(mara.tracos_comprados ?? {})
+      .filter(([id]) => !['aliados', 'contatos', 'fama', 'influencia', 'lacaios', 'mentor', 'rebanho', 'recursos', 'refugio'].includes(id)))
+    const f: Ficha = { ...structuredClone(mara), tracos_comprados: { ...semAntecedentes, aliados: 3, contatos: 2 } }
     const c = calcular(cv, f)
     expect(c.tracosComprados).toMatchObject({ gastos: 5, disponiveis: 9, passou: false })   // 7 + 2 do Defeito
     expect(c.tracosComprados.grupos).toEqual([{ id: 'antecedentes', nome: 'Antecedentes', gastos: 5, ganhos: 0, disponiveis: 7, passou: false }])
-    expect(calcular(cv, mortal('comum')).tracosComprados.disponiveis).toBe(19)
-    expect(calcular(cv, mortal('cacador')).tracosComprados.disponiveis).toBe(14)
+    expect(calcular(cv, mortal('comum')).tracosComprados.disponiveis).toBe(16)   // 7 + 7 do Comum + 2 do Defeito
+    expect(calcular(cv, mortal('cacador')).tracosComprados.disponiveis).toBe(13)   // 7 + 4 do Caçador + 2
     const muito = calcular(cv, { ...f, tracos_comprados: { aliados: 5, contatos: 5, fama: 5, influencia: 1 } })
     expect(muito.tracosComprados.grupos[0].passou).toBe(true)
   })
