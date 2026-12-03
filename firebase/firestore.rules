@@ -335,8 +335,9 @@ service cloud.firestore {
     }
 
     // "minhas inscrições": consulta em todas as oficinas de uma vez
+    // (a consulta filtra pelo campo uid; as regras de criação garantem que ele é o do documento)
     match /{caminho=**}/inscritos/{uid} {
-      allow read: if ativo() && eu() == uid;
+      allow read: if ativo() && resource.data.uid == eu();
     }
 
     // pacotesOficina/{pacoteId}: o id de um pacote é de quem o publicou primeiro

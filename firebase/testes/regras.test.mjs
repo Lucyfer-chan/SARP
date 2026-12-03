@@ -343,6 +343,12 @@ describe('Oficina', () => {
     s.update(doc(d, 'oficina', 'i1'), { inscritos: 0 })
     await assertSucceeds(s.commit())
   })
+  test('minhas inscrições: consulta em todas as oficinas com o meu uid', async () => {
+    await itemPronto()
+    await semRegras((d) => setDoc(doc(d, 'oficina/i1/inscritos', 'caio'), { uid: 'caio', criada: 1 }))
+    await assertSucceeds(getDocs(query(collectionGroup(db('caio'), 'inscritos'), where('uid', '==', 'caio'))))
+    await assertFails(getDocs(query(collectionGroup(db('caio'), 'inscritos'), where('uid', '==', 'bia'))))
+  })
   test('avaliação: a média acompanha a nota; o autor não se avalia', async () => {
     await itemPronto()
     const avaliar = (uid, nota, soma, n, criar = true) => {
