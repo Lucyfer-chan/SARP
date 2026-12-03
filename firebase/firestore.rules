@@ -155,10 +155,14 @@ service cloud.firestore {
             || getAfter(/databases/$(db)/documents/convitesMesa/$(request.resource.data.convite)).data.mesa == mid);
       allow delete: if ativo() && mestre(mid);
 
-      // membros/{uid}: entrar com o código de convite; sair; o Mestre tira alguém
+      // membros/{uid}: {uid, usuario, convite?}. Entrar com o código de convite; sair; o Mestre tira alguém.
+      // uid e usuario repetem o dono do documento: servem para achar as mesas de alguém e mostrar o nome.
       match /membros/{uid} {
         allow read: if ativo() && membro(mid);
-        allow create: if ativo() && eu() == uid && (
+        allow create: if ativo() && eu() == uid
+          && request.resource.data.uid == uid
+          && request.resource.data.usuario == get(/databases/$(db)/documents/perfis/$(uid)).data.usuario
+          && (
           request.resource.data.convite == mesa(mid).convite
           // o Mestre entra na própria mesa ao criá-la
           || (getAfter(/databases/$(db)/documents/mesas/$(mid)).data.mestre == eu() && !exists(/databases/$(db)/documents/mesas/$(mid))));
@@ -207,6 +211,15 @@ service cloud.firestore {
         allow read: if ativo() && membro(mid);
         allow write: if ativo() && mestre(mid) && (request.resource == null || idValido(pid));
       }
+    }
+
+    // As mesas de alguém: consulta em todos os "membros" com uid == eu.
+    match /{caminho=**}/membros/{uid} {
+      allow read: if ativo() && resource.data.uid == eu();
+    }
+    // As fichas de uma mesa, para o Mestre: consulta em todas as "lista" com mesa == id da mesa.
+    match /{caminho=**}/lista/{fid} {
+      allow read: if ativo() && resource.data.get('mesa', null) != null && mestre(resource.data.mesa);
     }
 
     // convitesMesa/{código}: aponta o código de convite para a mesa.

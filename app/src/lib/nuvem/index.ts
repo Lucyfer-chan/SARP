@@ -8,87 +8,29 @@
 // Quem garante a segurança são as regras (firebase/firestore.rules), não este código: aqui
 // só se monta a chamada certa. Este arquivo é carregado sob demanda (import dinâmico), para
 // não pesar no app de quem usa servidor próprio.
-import { initializeApp, type FirebaseApp } from 'firebase/app'
 import {
   browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword, deleteUser,
-  EmailAuthProvider, getAuth, reauthenticateWithCredential, sendEmailVerification, sendPasswordResetEmail,
+  EmailAuthProvider, reauthenticateWithCredential, sendEmailVerification, sendPasswordResetEmail,
   setPersistence, signInWithEmailAndPassword, signOut, updatePassword, verifyBeforeUpdateEmail,
-  type Auth, type User,
+  type User,
 } from 'firebase/auth'
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, initializeFirestore, runTransaction, updateDoc, writeBatch,
-  type Firestore,
+  collection, deleteDoc, doc, getDoc, getDocs, runTransaction, updateDoc, writeBatch, type QuerySnapshot,
 } from 'firebase/firestore'
-import { firebaseConfig } from './config'
 import { deFirestore, paraFirestore } from './codec'
+import {
+  auth, comPrazo, db, ErroNuvem, ID_VALIDO, iniciar, NAO_DISPONIVEL, NUNCA, traduzirErro, uidDe, uids, usuarioAtual,
+  type Corpo, type PerfilDoc,
+} from './base'
+import { pararVigiasDaMesa, rotaMesa, sairDeTodasAsMesas } from './mesa'
+import { Vigia } from './vigia'
 
-/** Erro no mesmo formato do servidor antigo (status HTTP + mensagem). */
-export class ErroNuvem extends Error {
-  constructor(public status: number, message: string) { super(message) }
-}
-
-const NUNCA = 8640000000000000 // a conta da nuvem não expira: quem cuida da sessão é o Firebase
-const OFFLINE = 'Sem conexão com a nuvem do SARP. As mudanças ficam guardadas aqui e sobem quando a internet voltar.'
-const NAO_DISPONIVEL = 'Isto ainda não está disponível no SARP na nuvem.'
-
-let app: FirebaseApp | null = null
-let auth: Auth
-let db: Firestore
-
-/** Liga o Firebase (uma vez). Os testes passam outro app, ligado aos emuladores. */
-export function iniciar(outro?: { app: FirebaseApp; auth: Auth; db: Firestore }) {
-  if (outro) { ({ app, auth, db } = outro); return }
-  if (app) return
-  app = initializeApp(firebaseConfig)
-  auth = getAuth(app)
-  db = initializeFirestore(app, { ignoreUndefinedProperties: true })
-}
-
-// ---------------------------------------------------------------------------
-// Erros: traduz os códigos do Firebase para status e mensagens do servidor antigo
-// ---------------------------------------------------------------------------
-const MENSAGENS: Record<string, [number, string]> = {
-  'auth/invalid-credential': [401, 'E-mail ou senha incorretos.'],
-  'auth/wrong-password': [401, 'E-mail ou senha incorretos.'],
-  'auth/user-not-found': [401, 'E-mail ou senha incorretos.'],
-  'auth/invalid-email': [400, 'Esse e-mail não é válido.'],
-  'auth/missing-email': [400, 'Escreva o e-mail da conta.'],
-  'auth/email-already-in-use': [409, 'Já existe uma conta com esse e-mail.'],
-  'auth/weak-password': [400, 'A senha precisa ter pelo menos 6 caracteres.'],
-  'auth/missing-password': [400, 'Escreva a senha.'],
-  'auth/too-many-requests': [429, 'Muitas tentativas. Espere um pouco e tente de novo.'],
-  'auth/user-disabled': [403, 'Esta conta está desativada.'],
-  'auth/requires-recent-login': [401, 'Por segurança, saia e entre de novo antes de fazer isso.'],
-  'auth/user-token-expired': [401, 'A sessão expirou. Entre de novo.'],
-  'auth/network-request-failed': [0, OFFLINE],
-  'permission-denied': [403, 'Você não tem permissão para fazer isso.'],
-  'unavailable': [0, OFFLINE],
-  'deadline-exceeded': [0, OFFLINE],
-  'resource-exhausted': [429, 'A nuvem do SARP atingiu o limite de uso de hoje. Tente de novo amanhã.'],
-}
-
-export function traduzirErro(e: unknown): ErroNuvem {
-  if (e instanceof ErroNuvem) return e
-  const codigo = (e as { code?: string })?.code ?? ''
-  const conhecido = MENSAGENS[codigo]
-  if (conhecido) return new ErroNuvem(conhecido[0], conhecido[1])
-  const msg = (e as Error)?.message ?? String(e)
-  if (/offline|network|fetch/i.test(msg)) return new ErroNuvem(0, OFFLINE)
-  return new ErroNuvem(500, `Erro na nuvem do SARP: ${msg}`)
-}
+export { ErroNuvem, iniciar, traduzirErro, uidDe } from './base'
 
 // ---------------------------------------------------------------------------
 // Ajudantes
 // ---------------------------------------------------------------------------
 interface ContaDoc { email: string | null; admin: boolean; bloqueado: boolean; convite?: string; criada: number }
-interface PerfilDoc { usuario: string; nome: string; cor: string | null; avatar: number | null }
-
-async function usuarioAtual(): Promise<User> {
-  await auth.authStateReady()
-  const u = auth.currentUser
-  if (!u) throw new ErroNuvem(401, 'A sessão expirou. Entre de novo.')
-  return u
-}
 
 async function lerConta(uid: string): Promise<ContaDoc> {
   const c = await getDoc(doc(db, 'contas', uid))
@@ -129,23 +71,10 @@ async function reautenticar(u: User, senha: unknown) {
 }
 
 const NOME_USUARIO = /^[A-Za-z0-9_.-]{3,32}$/
-const ID_VALIDO = /^[A-Za-z0-9_-]{1,64}$/
-
-/** uid de um nome de usuário (para avatares e, depois, mesas). */
-const uids = new Map<string, string | null>()
-export async function uidDe(usuario: string): Promise<string | null> {
-  const chave = usuario.toLowerCase()
-  if (uids.has(chave)) return uids.get(chave)!
-  const n = await getDoc(doc(db, 'nomes', chave))
-  const uid = n.exists() ? (n.data().uid as string) : null
-  uids.set(chave, uid)
-  return uid
-}
 
 // ---------------------------------------------------------------------------
 // Rotas
 // ---------------------------------------------------------------------------
-type Corpo = Record<string, unknown> | undefined
 
 /** "Continuar conectada": guarda a sessão no aparelho ou só até fechar o app. */
 async function lembrarSessao(lembrar: boolean) {
@@ -228,10 +157,32 @@ interface FichaDoc { dados: unknown; atualizada: number; apagada: boolean; mesa:
 const formatarFicha = (id: string, d: FichaDoc) =>
   ({ id, atualizada: d.atualizada, apagada: d.apagada === true, dados: d.apagada ? null : deFirestore(d.dados) })
 
+// As minhas fichas ficam num vigia: a sincronização a cada 30 s não lê tudo de novo.
+let vigiaFichas: { uid: string; v: Vigia<QuerySnapshot> } | null = null
+// O que este aparelho acabou de gravar: a transação termina antes de o vigia receber a mudança,
+// e uma leitura logo depois veria a versão velha. Some quando o vigia alcança.
+const gravadas = new Map<string, ReturnType<typeof formatarFicha>>()
+function pararVigias() {
+  vigiaFichas?.v.parar()
+  vigiaFichas = null
+  gravadas.clear()
+  pararVigiasDaMesa()
+}
+
 async function listarFichas() {
   const u = await usuarioAtual()
-  const r = await getDocs(collection(db, 'fichas', u.uid, 'lista'))
-  return { agora: Date.now(), fichas: r.docs.map((d) => formatarFicha(d.id, d.data() as FichaDoc)) }
+  if (vigiaFichas?.uid !== u.uid) {
+    vigiaFichas?.v.parar()
+    vigiaFichas = { uid: u.uid, v: new Vigia(collection(db, 'fichas', u.uid, 'lista')) }
+  }
+  const r = await vigiaFichas.v.pronto()
+  const fichas = new Map(r.docs.map((d) => [d.id, formatarFicha(d.id, d.data() as FichaDoc)]))
+  for (const [id, g] of gravadas) {
+    const lida = fichas.get(id)
+    if (lida && lida.atualizada >= g.atualizada) gravadas.delete(id)
+    else fichas.set(id, g)
+  }
+  return { agora: Date.now(), fichas: [...fichas.values()] }
 }
 
 /** A ficha só entra na mesa se o dono for membro dela (como no servidor antigo). */
@@ -250,7 +201,7 @@ async function gravarFicha(id: string, corpo: Corpo, apagar: boolean) {
     throw new ErroNuvem(400, 'A ficha precisa ter "ficha.sistema".')
   const mesa = apagar ? null : await mesaSeMembro(u.uid, dados!.ficha!.mesa)
   const ref = doc(db, 'fichas', u.uid, 'lista', id)
-  return runTransaction(db, async (t) => {
+  return comPrazo(runTransaction(db, async (t) => {
     const atual = await t.get(ref)
     // a versão mais nova vence; uma mais velha não sobrescreve nada
     if (atual.exists() && (atual.data() as FichaDoc).atualizada > atualizada)
@@ -260,7 +211,7 @@ async function gravarFicha(id: string, corpo: Corpo, apagar: boolean) {
       : { dados: paraFirestore(dados), atualizada, apagada: false, mesa }
     t.set(ref, novo)
     return { aceita: true, ficha: formatarFicha(id, novo) }
-  })
+  })).then((r) => { if (vigiaFichas?.uid === u.uid) gravadas.set(id, r.ficha); return r })
 }
 
 // ---------------- minha conta ----------------
@@ -343,14 +294,16 @@ async function excluirConta(corpo: Corpo) {
   const u = await usuarioAtual()
   await reautenticar(u, corpo?.senha)
   const perfil = await lerPerfil(u.uid)
-  // apaga os dados primeiro (as regras pedem a conta ativa) e o login por último
+  pararVigias()
+  // sai das mesas (e apaga as de que é Mestre) antes de tudo: as regras pedem a conta ativa
+  await sairDeTodasAsMesas()
+  // apaga os dados e, por último, o login
   const fichas = await getDocs(collection(db, 'fichas', u.uid, 'lista'))
   for (let i = 0; i < fichas.docs.length; i += 400) {
     const lote = writeBatch(db)
     for (const f of fichas.docs.slice(i, i + 400)) lote.delete(f.ref)
     await lote.commit()
   }
-  // TODO (etapa 2b): sair das mesas e apagar as mesas de que é Mestre
   const lote = writeBatch(db)
   lote.delete(doc(db, 'avatares', u.uid))
   lote.delete(doc(db, 'nomes', perfil.usuario.toLowerCase()))
@@ -397,7 +350,7 @@ export async function chamarNuvem<T>(metodo: string, caminho: string, corpo?: un
     if (metodo === 'GET' && rota === '/api/saude') return saude()
     if (metodo === 'POST' && rota === '/api/cadastro') return cadastrar(c)
     if (metodo === 'POST' && rota === '/api/entrar') return entrar(c)
-    if (metodo === 'POST' && rota === '/api/sair') { await signOut(auth); uids.clear(); avatares.clear(); return { ok: true } }
+    if (metodo === 'POST' && rota === '/api/sair') { pararVigias(); await signOut(auth); uids.clear(); avatares.clear(); return { ok: true } }
     if (metodo === 'POST' && rota === '/api/senha/esqueci') return esqueci(c)
     if (rota === '/api/senha/redefinir')
       throw new ErroNuvem(400, 'Na nuvem, a senha se redefine pelo link que chega no e-mail.')
@@ -430,8 +383,12 @@ export async function chamarNuvem<T>(metodo: string, caminho: string, corpo?: un
     if (metodo === 'GET' && rota === '/api/eu/dados') return dadosDaConta()
     if (metodo === 'POST' && rota === '/api/eu/excluir') return excluirConta(c)
 
-    // Ainda por fazer (etapas 2b e 2c). Por enquanto, listas vazias para o app seguir funcionando.
-    if (metodo === 'GET' && rota === '/api/mesas') return { mesas: [] }
+    if (rota.startsWith('/api/mesas')) {
+      const r = await rotaMesa(metodo, rota, c)
+      if (r !== undefined) return r
+    }
+
+    // Ainda por fazer (etapa 2c). Por enquanto, lista vazia para o app seguir funcionando.
     if (metodo === 'GET' && rota === '/api/oficina/inscricoes') return { itens: [] }
     throw new ErroNuvem(501, NAO_DISPONIVEL)
   }
