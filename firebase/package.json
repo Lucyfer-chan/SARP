@@ -1,0 +1,14 @@
+{
+  "name": "sarp-firebase",
+  "private": true,
+  "type": "module",
+  "description": "Regras de segurança e testes do SARP no Firebase",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-sarp \"node --test testes/regras.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.0.0",
+    "firebase-tools": "^14.0.0"
+  }
+}

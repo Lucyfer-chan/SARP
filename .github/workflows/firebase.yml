@@ -1,0 +1,21 @@
+# Testes das regras de segurança do Firestore, no emulador do Firebase.
+# Rodam em cada Pull Request que mexe em firebase/ e em cada envio ao main.
+name: Firebase
+on:
+  pull_request:
+    paths: ['firebase/**', '.github/workflows/firebase.yml']
+  push:
+    branches: [main]
+    paths: ['firebase/**', '.github/workflows/firebase.yml']
+jobs:
+  regras:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: firebase } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: firebase/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm test

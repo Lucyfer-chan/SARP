@@ -1,0 +1,30 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "rolagens", "queryScope": "COLLECTION",
+      "fields": [{ "fieldPath": "secreta", "order": "ASCENDING" }, { "fieldPath": "quando", "order": "DESCENDING" }]
+    },
+    {
+      "collectionGroup": "rolagens", "queryScope": "COLLECTION",
+      "fields": [{ "fieldPath": "autor", "order": "ASCENDING" }, { "fieldPath": "quando", "order": "DESCENDING" }]
+    },
+    {
+      "collectionGroup": "oficina", "queryScope": "COLLECTION",
+      "fields": [{ "fieldPath": "oculto", "order": "ASCENDING" }, { "fieldPath": "tipo", "order": "ASCENDING" }, { "fieldPath": "atualizado", "order": "DESCENDING" }]
+    },
+    {
+      "collectionGroup": "oficina", "queryScope": "COLLECTION",
+      "fields": [{ "fieldPath": "oculto", "order": "ASCENDING" }, { "fieldPath": "inscritos", "order": "DESCENDING" }]
+    },
+    {
+      "collectionGroup": "notas", "queryScope": "COLLECTION",
+      "fields": [{ "fieldPath": "privada", "order": "ASCENDING" }, { "fieldPath": "atualizada", "order": "DESCENDING" }]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "inscritos", "fieldPath": "uid",
+      "indexes": [{ "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }]
+    }
+  ]
+}
