@@ -320,7 +320,8 @@ especies:
   - {id: atributo, nome: +2 num atributo à escolha, tipo: atributo, valor: 2}
   - {id: pericias, nome: +5 em duas perícias à escolha, tipo: pericia, valor: 5, quantidade: 2}
   subespecies:
-  - {id: comum, nome: Comum, pontos_tracos: 7, descricao: 'Paga a falta de Disciplinas com contatos, recursos e talentos (+7 pontos de Qualidades).'}
+  - {id: comum, nome: Comum, pontos_tracos: 7, descricao: 'Paga a falta de Disciplinas com talentos e manhas
+      (+7 pontos de Qualidades e Defeitos).'}
   - {id: cacador, nome: Caçador, pontos_tracos: 4, tracos: [olhar_do_cacador], descricao: 'Serve à Auditoria, à
       Ordem do Sétimo Selo ou a ninguém. +4 pontos de Qualidades e o Olhar do Caçador.'}
   - {id: carnical, nome: Carniçal, tracos: [sangue_do_regente], descricao: 'Bebe o sangue de um vampiro, o seu regente:
@@ -841,7 +842,8 @@ tracos:
 - {id: memoria_perfeita, nome: Memória Perfeita, categoria: Origem, descricao: Guarda tudo o que viu e ouviu e pode
     reproduzir uma lembrança como gravação para quem estiver conectado a ele.}
 - {id: corpo_modular, nome: Corpo Modular, categoria: Origem, descricao: 'Implantes são peças do corpo: instala qualquer
-    um sem gastar Vontade. Não dorme nem come: recarrega 4 horas por dia.'}
+    um sem gastar Vontade. Começa com até 2 implantes de raridade Comum ou Incomum, sem custo, e mais 1 por geração
+    acima da 7ª (3 na 6ª, 4 na 5ª). Não dorme nem come: recarrega 4 horas por dia.'}
 - {id: hackeavel, nome: Hackeável, categoria: Origem, descricao: 'Hacking contra o núcleo funciona como uma Disciplina
     mental: lê memórias, implanta uma ordem simples ou desliga um sentido por uma cena. Resiste com Tecnologia ou
     VONTADE, o que for maior.'}
