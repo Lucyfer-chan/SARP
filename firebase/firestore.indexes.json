@@ -2,11 +2,11 @@
   "indexes": [
     {
       "collectionGroup": "rolagens", "queryScope": "COLLECTION",
-      "fields": [{ "fieldPath": "secreta", "order": "ASCENDING" }, { "fieldPath": "quando", "order": "DESCENDING" }]
+      "fields": [{ "fieldPath": "secreta", "order": "ASCENDING" }, { "fieldPath": "id", "order": "DESCENDING" }]
     },
     {
       "collectionGroup": "rolagens", "queryScope": "COLLECTION",
-      "fields": [{ "fieldPath": "autor", "order": "ASCENDING" }, { "fieldPath": "quando", "order": "DESCENDING" }]
+      "fields": [{ "fieldPath": "autor", "order": "ASCENDING" }, { "fieldPath": "id", "order": "DESCENDING" }]
     },
     {
       "collectionGroup": "oficina", "queryScope": "COLLECTION",
@@ -22,6 +22,14 @@
     }
   ],
   "fieldOverrides": [
+    {
+      "collectionGroup": "membros", "fieldPath": "uid",
+      "indexes": [{ "order": "ASCENDING", "queryScope": "COLLECTION" }, { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }]
+    },
+    {
+      "collectionGroup": "lista", "fieldPath": "mesa",
+      "indexes": [{ "order": "ASCENDING", "queryScope": "COLLECTION" }, { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }]
+    },
     {
       "collectionGroup": "inscritos", "fieldPath": "uid",
       "indexes": [{ "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }]

@@ -1,0 +1,561 @@
+// Mesas no SARP na nuvem: as mesmas rotas /api/mesas/... do servidor antigo.
+//
+// Leitura: tudo vem de vigias (listeners) que ficam ligados enquanto o app usa a mesa, para não
+// gastar a cota de leituras do plano grátis com a tela da mesa perguntando a cada 3 s.
+//  - minhas mesas: os documentos "membros" com o meu uid (consulta em todas as mesas);
+//  - cada mesa: o documento da mesa, os membros e os pacotes;
+//  - perfis de quem está nas mesas (nome, cor, foto);
+//  - a "sala" (só enquanto a tela da mesa ou o diário estão abertos): rolagens, combate, notas
+//    e, para o Mestre, as fichas da mesa. Desliga sozinha 60 s depois da última pergunta.
+// Gravação: direto no Firestore; as regras (firebase/firestore.rules) dizem quem pode o quê.
+import {
+  collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc,
+  writeBatch, where, type DocumentData, type DocumentSnapshot, type QuerySnapshot, type WriteBatch,
+} from 'firebase/firestore'
+import { deFirestore, paraFirestore } from './codec'
+import { comPrazo, db, ErroNuvem, ID_VALIDO, traduzirErro, usuarioAtual, type Corpo, type PerfilDoc } from './base'
+import { Vigia } from './vigia'
+
+const LETRAS_CONVITE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sem 0/O, 1/I/L
+const DIA = 24 * 60 * 60 * 1000
+
+interface MesaDoc { nome: string; mestre: string; convite: string; criada: number }
+interface MembroDoc { uid: string; usuario: string }
+interface VigiasDaMesa { doc: Vigia<DocumentSnapshot>; membros: Vigia<QuerySnapshot>; pacotes: Vigia<QuerySnapshot> }
+interface Sala {
+  souMestre: boolean
+  rolagens: Vigia<QuerySnapshot>; combate: Vigia<DocumentSnapshot>; notas: Vigia<QuerySnapshot>
+  fichas: Vigia<QuerySnapshot> | null
+  timer: ReturnType<typeof setTimeout>
+}
+
+let meuUid: string | null = null
+let minhasMesas: Vigia<QuerySnapshot> | null = null
+const mesas = new Map<string, VigiasDaMesa>()
+const perfis = new Map<string, Vigia<DocumentSnapshot>>()
+const salas = new Map<string, Sala>()
+/** uid → nome de usuário de quem já apareceu (membros, autores de notas). */
+const usuarioPorUid = new Map<string, string>()
+
+// ---------------------------------------------------------------------------
+// Vigias
+// ---------------------------------------------------------------------------
+function pararMesa(id: string) {
+  const m = mesas.get(id)
+  if (m) { m.doc.parar(); m.membros.parar(); m.pacotes.parar(); mesas.delete(id) }
+  pararSala(id)
+}
+function pararSala(id: string) {
+  const s = salas.get(id)
+  if (!s) return
+  clearTimeout(s.timer)
+  s.rolagens.parar(); s.combate.parar(); s.notas.parar(); s.fichas?.parar()
+  salas.delete(id)
+}
+/** Desliga tudo (ao sair da conta). */
+export function pararVigiasDaMesa() {
+  for (const id of [...mesas.keys()]) pararMesa(id)
+  for (const id of [...salas.keys()]) pararSala(id)
+  for (const p of perfis.values()) p.parar()
+  perfis.clear()
+  minhasMesas?.parar()
+  minhasMesas = null
+  meuUid = null
+  usuarioPorUid.clear()
+}
+
+async function ligar(): Promise<string> {
+  const u = await usuarioAtual()
+  if (meuUid !== u.uid) {
+    pararVigiasDaMesa()
+    meuUid = u.uid
+    minhasMesas = new Vigia(query(collectionGroup(db, 'membros'), where('uid', '==', u.uid)))
+  }
+  return u.uid
+}
+
+/** Os ids das mesas de que participo; liga e desliga os vigias de cada uma. */
+async function idsDasMinhasMesas(): Promise<string[]> {
+  await ligar()
+  const f = await minhasMesas!.pronto()
+  const ids = f.docs.map((d) => d.ref.parent.parent!.id)
+  for (const id of [...mesas.keys()]) if (!ids.includes(id)) pararMesa(id)
+  for (const id of ids) if (!mesas.has(id)) mesas.set(id, {
+    doc: new Vigia(doc(db, 'mesas', id)),
+    membros: new Vigia(collection(db, 'mesas', id, 'membros')),
+    pacotes: new Vigia(collection(db, 'mesas', id, 'pacotes')),
+  })
+  return ids
+}
+
+function perfil(uid: string): Vigia<DocumentSnapshot> {
+  let p = perfis.get(uid)
+  if (!p) { p = new Vigia(doc(db, 'perfis', uid)); perfis.set(uid, p) }
+  return p
+}
+
+async function meuUsuario(): Promise<string> {
+  const uid = await ligar()
+  const p = await perfil(uid).pronto()
+  const usuario = (p.data() as PerfilDoc | undefined)?.usuario
+  if (!usuario) throw new ErroNuvem(401, 'Esta conta não terminou o cadastro. Crie a conta de novo.')
+  usuarioPorUid.set(uid, usuario)
+  return usuario
+}
+
+/** uid → usuário dos membros de uma mesa (da cópia que o vigia guarda). */
+function membrosDe(id: string): Map<string, string> {
+  const m = new Map<string, string>()
+  for (const d of mesas.get(id)?.membros.atual?.docs ?? []) {
+    const x = d.data() as MembroDoc
+    m.set(x.uid, x.usuario)
+    usuarioPorUid.set(x.uid, x.usuario)
+  }
+  return m
+}
+
+/** Nome de usuário de um uid; para quem já saiu da mesa, busca o perfil uma vez. */
+async function usuarioDe(uid: string | null | undefined): Promise<string | null> {
+  if (!uid) return null
+  const conhecido = usuarioPorUid.get(uid)
+  if (conhecido) return conhecido
+  const p = await getDoc(doc(db, 'perfis', uid)).catch(() => null)
+  const usuario = (p?.data() as PerfilDoc | undefined)?.usuario ?? null
+  if (usuario) usuarioPorUid.set(uid, usuario)
+  return usuario
+}
+
+/** A mesa, se eu participo dela. soMestre: só o Mestre pode. */
+async function pegarMesa(id: string, soMestre: boolean): Promise<MesaDoc> {
+  const ids = await idsDasMinhasMesas()
+  if (!ids.includes(id)) throw new ErroNuvem(404, 'Mesa não encontrada.')
+  let d: DocumentSnapshot
+  try { d = await mesas.get(id)!.doc.pronto() } catch (e) {
+    if ((e as ErroNuvem).status === 403) throw new ErroNuvem(404, 'Mesa não encontrada.')
+    throw e
+  }
+  if (!d.exists()) throw new ErroNuvem(404, 'Mesa não encontrada.')
+  const m = d.data() as MesaDoc
+  if (soMestre && m.mestre !== meuUid) throw new ErroNuvem(403, 'Só o mestre da mesa pode fazer isso.')
+  return m
+}
+
+async function pessoasDe(id: string) {
+  const membros = membrosDe(id)
+  const pessoas: Record<string, { nome: string; cor: string | null; avatar: number | null }> = {}
+  await Promise.all([...membros].map(async ([uid, usuario]) => {
+    const p = await perfil(uid).pronto().then((f) => f.data() as PerfilDoc | undefined).catch(() => undefined)
+    pessoas[usuario] = { nome: p?.nome || usuario, cor: p?.cor ?? null, avatar: p?.avatar ?? null }
+  }))
+  return pessoas
+}
+
+/** A mesa no formato do servidor antigo; null se ela sumiu ou eu não estou mais nela. */
+async function mesaParaCliente(id: string) {
+  const m = mesas.get(id)
+  if (!m) return null
+  let d: DocumentSnapshot
+  try { d = await m.doc.pronto(); await m.membros.pronto() } catch (e) {
+    if ((e as ErroNuvem).status === 403) return null
+    throw e
+  }
+  if (!d.exists()) return null
+  const dados = d.data() as MesaDoc
+  const membros = membrosDe(id)
+  const souMestre = dados.mestre === meuUid
+  return {
+    id, nome: dados.nome, mestre: membros.get(dados.mestre) ?? (await usuarioDe(dados.mestre)) ?? '?', souMestre,
+    convite: souMestre ? dados.convite : undefined,
+    membros: [...membros.values()],
+    pessoas: await pessoasDe(id),
+  }
+}
+async function mesaOuErro(id: string) {
+  const m = await mesaParaCliente(id)
+  if (!m) throw new ErroNuvem(404, 'Mesa não encontrada.')
+  return m
+}
+
+/** A sala de uma mesa: rolagens, combate, notas e (Mestre) fichas, ao vivo. */
+async function sala(id: string): Promise<Sala> {
+  const m = await pegarMesa(id, false)
+  const souMestre = m.mestre === meuUid
+  let s = salas.get(id)
+  if (s && s.souMestre !== souMestre) { pararSala(id); s = undefined }
+  if (!s) {
+    const rol = collection(db, 'mesas', id, 'rolagens')
+    const notas = collection(db, 'mesas', id, 'notas')
+    s = {
+      souMestre,
+      // quem não é Mestre só pode consultar as rolagens abertas (as secretas são só do Mestre)
+      rolagens: new Vigia(souMestre ? query(rol, orderBy('id', 'desc'), limit(60))
+                                    : query(rol, where('secreta', '==', false), orderBy('id', 'desc'), limit(60))),
+      combate: new Vigia(doc(db, 'mesas', id, 'combate', 'atual')),
+      notas: new Vigia(souMestre ? notas : query(notas, where('privada', '==', false))),
+      fichas: souMestre ? new Vigia(query(collectionGroup(db, 'lista'), where('mesa', '==', id))) : null,
+      timer: setTimeout(() => {}, 0),
+    }
+    salas.set(id, s)
+  }
+  clearTimeout(s.timer)
+  s.timer = setTimeout(() => pararSala(id), 60_000)
+  return s
+}
+
+// ---------------------------------------------------------------------------
+// Ajudantes de gravação
+// ---------------------------------------------------------------------------
+const novoCodigo = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => LETRAS_CONVITE[b % LETRAS_CONVITE.length]).join('')
+const novoIdMesa = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('')
+/** Id numérico (como os do servidor antigo), crescente com o tempo. */
+const novoIdNumerico = (quando = Date.now()) => quando * 1000 + Math.floor(Math.random() * 1000)
+function hash(texto: string) {
+  let h = 0
+  for (let i = 0; i < texto.length; i++) h = (h * 31 + texto.charCodeAt(i)) >>> 0
+  return h
+}
+
+/** Grava em lotes de até 400 operações (o limite do Firestore é 500). */
+async function emLotes<T>(itens: T[], fazer: (lote: WriteBatch, item: T) => void) {
+  for (let i = 0; i < itens.length; i += 400) {
+    const lote = writeBatch(db)
+    for (const x of itens.slice(i, i + 400)) fazer(lote, x)
+    await comPrazo(lote.commit())
+  }
+}
+
+/** Tira da mesa as fichas que estão nela (de todos, ou só de um jogador). */
+async function desligarFichas(id: string, soDoUid?: string) {
+  const r = await getDocs(query(collectionGroup(db, 'lista'), where('mesa', '==', id)))
+  const alvo = r.docs.filter((d) => !soDoUid || d.ref.parent.parent!.id === soDoUid)
+  await emLotes(alvo, (lote, d) => lote.update(d.ref, { mesa: null }))
+}
+
+/** Soma dano, Energia e contadores (a mesma conta do servidor antigo). */
+export function somarEstado(dados: { estado?: Record<string, unknown> }, delta: Record<string, unknown>) {
+  const e = (dados.estado ??= {}) as Record<string, Record<string, number> | number>
+  for (const campo of ['dano', 'agravado', 'desgaste', 'contadores']) {
+    const d = delta[campo]
+    if (!d || typeof d !== 'object') continue
+    const atual = ((e[campo] as Record<string, number>) ??= {})
+    for (const [membro, v] of Object.entries(d as Record<string, unknown>)) {
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(membro) || typeof v !== 'number' || !Number.isFinite(v)) continue
+      const soma = (atual[membro] ?? 0) + v
+      const novo = campo === 'contadores' ? soma : Math.max(0, soma)
+      if (novo) atual[membro] = novo
+      else delete atual[membro]
+    }
+  }
+  if (typeof delta.energia_gasta === 'number' && Number.isFinite(delta.energia_gasta))
+    e.energia_gasta = Math.max(0, ((e.energia_gasta as number) ?? 0) + delta.energia_gasta)
+  return dados
+}
+
+// ---------------------------------------------------------------------------
+// Rotas
+// ---------------------------------------------------------------------------
+async function listar() {
+  const ids = await idsDasMinhasMesas()
+  const lista = (await Promise.all(ids.map(mesaParaCliente))).filter((m) => m !== null)
+  return { mesas: lista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) }
+}
+
+async function criar(corpo: Corpo) {
+  const nome = String(corpo?.nome ?? '').trim().slice(0, 80)
+  if (!nome) throw new ErroNuvem(400, 'Dê um nome para a mesa.')
+  const usuario = await meuUsuario()
+  const uid = meuUid!
+  const id = novoIdMesa()
+  for (let tentativa = 0; ; tentativa++) {
+    const convite = novoCodigo()
+    const lote = writeBatch(db)
+    lote.set(doc(db, 'mesas', id), { nome, mestre: uid, convite, criada: Date.now() } satisfies MesaDoc)
+    lote.set(doc(db, 'mesas', id, 'membros', uid), { uid, usuario } satisfies MembroDoc)
+    lote.set(doc(db, 'convitesMesa', convite), { mesa: id })
+    try { await comPrazo(lote.commit()); break } catch (e) {
+      // código já usado por outra mesa: tenta outro
+      if (traduzirErro(e).status !== 403 || tentativa >= 4) throw e
+    }
+  }
+  await idsDasMinhasMesas()
+  return mesaOuErro(id)
+}
+
+async function entrar(corpo: Corpo) {
+  const codigo = String(corpo?.convite ?? '').trim().toUpperCase()
+  const NAO_ACHEI = 'Nenhuma mesa com esse código. Confira com o mestre.'
+  if (!/^[A-Z2-9]{6}$/.test(codigo)) throw new ErroNuvem(404, NAO_ACHEI)
+  const usuario = await meuUsuario()
+  const c = await getDoc(doc(db, 'convitesMesa', codigo))
+  if (!c.exists()) throw new ErroNuvem(404, NAO_ACHEI)
+  const id = c.data().mesa as string
+  if (!(await idsDasMinhasMesas()).includes(id))
+    await comPrazo(setDoc(doc(db, 'mesas', id, 'membros', meuUid!), { uid: meuUid!, usuario, convite: codigo }))
+  await idsDasMinhasMesas()
+  return mesaOuErro(id)
+}
+
+async function apagar(id: string) {
+  const m = await pegarMesa(id, true)
+  await desligarFichas(id)
+  // primeiro o que está dentro da mesa (as regras pedem a mesa ainda existindo)…
+  const dentro = (await Promise.all(['rolagens', 'notas', 'pacotes', 'combate']
+    .map((sub) => getDocs(collection(db, 'mesas', id, sub))))).flatMap((r) => r.docs)
+  const membros = await getDocs(collection(db, 'mesas', id, 'membros'))
+  const outros = membros.docs.filter((d) => d.id !== meuUid)
+  await emLotes([...dentro, ...outros], (lote, d) => lote.delete(d.ref))
+  // …depois a mesa e o Mestre como membro, juntos; por fim o código
+  const lote = writeBatch(db)
+  lote.delete(doc(db, 'mesas', id, 'membros', meuUid!))
+  lote.delete(doc(db, 'mesas', id))
+  await comPrazo(lote.commit())
+  await deleteDoc(doc(db, 'convitesMesa', m.convite)).catch(() => {})
+  pararMesa(id)
+  return { ok: true }
+}
+
+async function sair(id: string) {
+  const m = await pegarMesa(id, false)
+  if (m.mestre === meuUid) throw new ErroNuvem(400, 'O mestre não sai da mesa: apague a mesa se ela acabou.')
+  await comPrazo(deleteDoc(doc(db, 'mesas', id, 'membros', meuUid!)))
+  pararMesa(id)
+  return { ok: true }
+}
+
+async function trocarConvite(id: string) {
+  const m = await pegarMesa(id, true)
+  for (let tentativa = 0; ; tentativa++) {
+    const novo = novoCodigo()
+    const lote = writeBatch(db)
+    lote.update(doc(db, 'mesas', id), { convite: novo })
+    lote.set(doc(db, 'convitesMesa', novo), { mesa: id })
+    lote.delete(doc(db, 'convitesMesa', m.convite))
+    try { await comPrazo(lote.commit()); break } catch (e) {
+      if (traduzirErro(e).status !== 403 || tentativa >= 4) throw e
+    }
+  }
+  return mesaOuErro(id)
+}
+
+async function removerMembro(id: string, usuario: string) {
+  const m = await pegarMesa(id, true)
+  const uid = [...membrosDe(id)].find(([, u]) => u.toLowerCase() === usuario.toLowerCase())?.[0]
+  if (!uid) throw new ErroNuvem(404, 'Jogador não encontrado.')
+  if (uid === m.mestre) throw new ErroNuvem(400, 'O mestre não pode ser removido.')
+  await comPrazo(deleteDoc(doc(db, 'mesas', id, 'membros', uid)))
+  await desligarFichas(id, uid)
+  return mesaOuErro(id)
+}
+
+function rolagemParaCliente(d: DocumentData, membros: Map<string, string>) {
+  const { autor, ...resto } = d
+  return { ...resto, usuario: membros.get(autor) ?? usuarioPorUid.get(autor) ?? '?', secreta: d.secreta === true }
+}
+
+async function fichasDaSala(id: string, s: Sala) {
+  if (!s.fichas) throw new ErroNuvem(403, 'Só o mestre da mesa pode fazer isso.')
+  const f = await s.fichas.pronto()
+  const membros = membrosDe(id)
+  return f.docs.filter((d) => d.data().apagada !== true && d.data().dados).map((d) => {
+    const x = d.data()
+    const dono = d.ref.parent.parent!.id
+    return { id: d.id, dono: membros.get(dono) ?? usuarioPorUid.get(dono) ?? '?', atualizada: x.atualizada as number, dados: deFirestore(x.dados) }
+  })
+}
+
+async function estadoDaMesa(id: string) {
+  const s = await sala(id)
+  const [rol, com, notas] = await Promise.all([s.rolagens.pronto(), s.combate.pronto(), s.notas.pronto()])
+  const membros = membrosDe(id)
+  // Vão todas as últimas 60 (não só as depois de "desde"): uma rolagem feita sem conexão chega
+  // depois, com um id mais velho; a tela junta pelo id e não repete.
+  const rolagens = rol.docs.map((d) => rolagemParaCliente(d.data(), membros))
+  let ultima = 0
+  for (const n of notas.docs) ultima = Math.max(ultima, (n.data().atualizada as number) ?? 0)
+  return {
+    agora: Date.now(), rolagens,
+    combate: com.exists() ? com.data() : null,
+    fichas: s.souMestre ? await fichasDaSala(id, s) : undefined,
+    pessoas: await pessoasDe(id),
+    notas: { quantas: notas.size, ultima },
+  }
+}
+
+async function rolar(id: string, corpo: Corpo) {
+  const m = await pegarMesa(id, false)
+  const d = corpo ?? {}
+  const nums = (x: unknown) => Array.isArray(x) && x.length <= 2 && x.every((n) => Number.isInteger(n) && n >= 1 && n <= 100)
+  if (!nums(d.dados) || !Number.isInteger(d.escolhido)) throw new ErroNuvem(400, 'Rolagem inválida.')
+  const registro = {
+    personagem: String(d.personagem ?? '').slice(0, 80), teste: String(d.teste ?? '').slice(0, 80),
+    nivel: Number(d.nivel) || 0, dados: d.dados as number[], escolhido: d.escolhido as number,
+    grau: String(d.grau ?? '').slice(0, 40), grauNome: String(d.grauNome ?? '').slice(0, 40),
+    modo: ['normal', 'vantagem', 'desvantagem', 'local'].includes(d.modo as string) ? d.modo as string : 'normal',
+  }
+  const secreta = d.secreta === true && m.mestre === meuUid
+  // rolagem feita sem conexão chega depois: guarda a hora em que foi rolada (até 7 dias atrás)
+  const agora = Date.now()
+  const q = d.quando
+  const quando = typeof q === 'number' && Number.isInteger(q) && q <= agora && q > agora - 7 * DIA ? q : agora
+  // O id sai da hora e do conteúdo: se a mesma rolagem for mandada de novo (fila sem conexão),
+  // cai no mesmo documento, e as regras recusam a repetição.
+  const rid = quando * 1000 + (hash(JSON.stringify(registro) + meuUid) % 1000)
+  await comPrazo(setDoc(doc(db, 'mesas', id, 'rolagens', String(rid)),
+    { ...registro, id: rid, autor: meuUid, quando, secreta }), 10000)
+  return { id: rid }
+}
+
+async function mudarEstadoDaFicha(id: string, donoUsuario: string, fichaId: string, corpo: Corpo) {
+  await pegarMesa(id, true)
+  const NAO_ACHEI = 'Ficha não encontrada nesta mesa.'
+  const dono = [...membrosDe(id)].find(([, u]) => u === donoUsuario)?.[0]
+  if (!dono || !ID_VALIDO.test(fichaId)) throw new ErroNuvem(404, NAO_ACHEI)
+  const ref = doc(db, 'fichas', dono, 'lista', fichaId)
+  return comPrazo(runTransaction(db, async (t) => {
+    const f = await t.get(ref)
+    const x = f.data()
+    if (!f.exists() || !x || x.mesa !== id || x.apagada === true || !x.dados) throw new ErroNuvem(404, NAO_ACHEI)
+    const dados = somarEstado(deFirestore(x.dados) as { estado?: Record<string, unknown> }, (corpo?.delta ?? {}) as Record<string, unknown>)
+    const atualizada = Math.max(Date.now(), (x.atualizada as number) + 1)
+    t.update(ref, { 'dados.estado': paraFirestore(dados.estado), atualizada })
+    return { atualizada, dados }
+  }))
+}
+
+async function gravarCombate(id: string, metodo: string, corpo: Corpo) {
+  await pegarMesa(id, true)
+  const ref = doc(db, 'mesas', id, 'combate', 'atual')
+  if (metodo === 'DELETE') { await comPrazo(deleteDoc(ref)); return { combate: null } }
+  const c = corpo?.combate as { rodada?: unknown; vez?: unknown; ordem?: unknown } | undefined
+  if (!c || !Array.isArray(c.ordem) || c.ordem.length > 100) throw new ErroNuvem(400, 'Combate inválido.')
+  const limpo = {
+    rodada: Math.max(1, Number(c.rodada) || 1), vez: Math.max(0, Number(c.vez) || 0),
+    ordem: (c.ordem as Record<string, unknown>[]).map((x) => ({
+      chave: String(x.chave ?? '').slice(0, 140), nome: String(x.nome ?? '').slice(0, 80),
+      dono: String(x.dono ?? '').slice(0, 40), npc: !!x.npc,
+      grau: String(x.grau ?? '').slice(0, 40), grauNome: String(x.grauNome ?? '').slice(0, 40),
+      d20: Number(x.d20) || 0, nivel: Number(x.nivel) || 0,
+    })),
+  }
+  await comPrazo(setDoc(ref, limpo))
+  return { combate: limpo }
+}
+
+// ---- diário ----
+interface NotaDoc { id: number; autor: string; titulo: string; texto: string; privada: boolean; fixada: boolean; criada: number; atualizada: number }
+async function notaParaCliente(n: NotaDoc) {
+  return { id: n.id, titulo: n.titulo, texto: n.texto, privada: n.privada === true, fixada: n.fixada === true,
+           autor: await usuarioDe(n.autor), criada: n.criada, atualizada: n.atualizada }
+}
+function lerNota(mestre: boolean, d: Corpo, antiga: NotaDoc | null) {
+  const titulo = String(d?.titulo ?? antiga?.titulo ?? '').trim().slice(0, 120)
+  const texto = String(d?.texto ?? antiga?.texto ?? '').slice(0, 50_000)
+  if (!titulo && !texto.trim()) throw new ErroNuvem(400, 'A nota está vazia.')
+  const privada = d && 'privada' in d ? !!d.privada : !!antiga?.privada
+  if (privada && !mestre) throw new ErroNuvem(403, 'Só o mestre escreve notas privadas.')
+  const fixada = d && 'fixada' in d ? !!d.fixada : !!antiga?.fixada
+  return { titulo: titulo || texto.trim().split('\n')[0].slice(0, 60), texto, privada, fixada }
+}
+
+async function listarNotas(id: string) {
+  const s = await sala(id)
+  membrosDe(id)
+  const f = await s.notas.pronto()
+  const notas = await Promise.all(f.docs.map((d) => notaParaCliente(d.data() as NotaDoc)))
+  notas.sort((a, b) => Number(b.fixada) - Number(a.fixada) || b.atualizada - a.atualizada)
+  return { notas }
+}
+
+async function criarNota(id: string, corpo: Corpo) {
+  const m = await pegarMesa(id, false)
+  const n = lerNota(m.mestre === meuUid, corpo, null)
+  const agora = Date.now()
+  const nota: NotaDoc = { id: novoIdNumerico(agora), autor: meuUid!, ...n, criada: agora, atualizada: agora }
+  await comPrazo(setDoc(doc(db, 'mesas', id, 'notas', String(nota.id)), nota))
+  return { nota: await notaParaCliente(nota) }
+}
+
+async function mudarNota(id: string, nid: string, metodo: string, corpo: Corpo) {
+  const m = await pegarMesa(id, false)
+  const mestre = m.mestre === meuUid
+  const ref = doc(db, 'mesas', id, 'notas', nid)
+  const NAO_ACHEI = new ErroNuvem(404, 'Nota não encontrada.')
+  const r = await comPrazo(runTransaction(db, async (t) => {
+    let f: DocumentSnapshot
+    try { f = await t.get(ref) } catch (e) {
+      if (traduzirErro(e).status === 403) throw NAO_ACHEI   // nota privada de outra pessoa
+      throw e
+    }
+    const antiga = f.data() as NotaDoc | undefined
+    if (!antiga || (antiga.privada && !mestre)) throw NAO_ACHEI
+    if (!mestre && antiga.autor !== meuUid) throw new ErroNuvem(403, 'Só quem escreveu a nota ou o mestre pode mudar.')
+    if (metodo === 'DELETE') { t.delete(ref); return null }
+    // alguém mudou a nota depois que esta pessoa abriu
+    if (corpo?.base !== undefined && Number(corpo.base) !== antiga.atualizada)
+      throw new ErroNuvem(409, 'Esta nota mudou enquanto você editava.')
+    const nova: NotaDoc = { ...antiga, ...lerNota(mestre, corpo, antiga), atualizada: Math.max(Date.now(), antiga.atualizada + 1) }
+    t.set(ref, nova)
+    return nova
+  }))
+  return r ? { nota: await notaParaCliente(r) } : { ok: true }
+}
+
+// ---- pacotes da mesa ----
+async function listarPacotes(id: string) {
+  await pegarMesa(id, false)
+  const f = await mesas.get(id)!.pacotes.pronto()
+  const pacotes = f.docs.map((d) => ({ id: d.id, nome: d.data().nome as string, texto: d.data().texto as string, atualizado: d.data().atualizado as number }))
+  return { pacotes: pacotes.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) }
+}
+async function gravarPacote(id: string, pid: string, metodo: string, corpo: Corpo) {
+  await pegarMesa(id, true)
+  if (!ID_VALIDO.test(pid)) throw new ErroNuvem(400, 'Identificador de pacote inválido.')
+  const ref = doc(db, 'mesas', id, 'pacotes', pid)
+  if (metodo === 'DELETE') { await comPrazo(deleteDoc(ref)); return { ok: true } }
+  const texto = String(corpo?.texto ?? '')
+  const nome = String(corpo?.nome ?? pid).slice(0, 80)
+  if (!texto.trim()) throw new ErroNuvem(400, 'O pacote está vazio.')
+  await comPrazo(setDoc(ref, { nome, texto, atualizado: Date.now() }))
+  return listarPacotes(id)
+}
+
+/** Ao excluir a conta: sai das mesas e apaga as mesas de que é Mestre. */
+export async function sairDeTodasAsMesas() {
+  for (const id of await idsDasMinhasMesas()) {
+    const m = await pegarMesa(id, false).catch(() => null)
+    if (!m) continue
+    if (m.mestre === meuUid) await apagar(id)
+    else await sair(id)
+  }
+  pararVigiasDaMesa()
+}
+
+/** Atende /api/mesas/... ; devolve undefined se a rota não é de mesa. */
+export async function rotaMesa(metodo: string, rota: string, corpo: Corpo): Promise<unknown> {
+  if (rota === '/api/mesas') {
+    if (metodo === 'GET') return listar()
+    if (metodo === 'POST') return criar(corpo)
+  }
+  if (metodo === 'POST' && rota === '/api/mesas/entrar') return entrar(corpo)
+  const mm = /^\/api\/mesas\/([A-Za-z0-9_-]{1,64})(\/.*)?$/.exec(rota)
+  if (!mm) return undefined
+  const [, id, resto = ''] = mm
+  let r: RegExpExecArray | null
+  if (metodo === 'DELETE' && resto === '') return apagar(id)
+  if (metodo === 'POST' && resto === '/sair') return sair(id)
+  if (metodo === 'POST' && resto === '/convite') return trocarConvite(id)
+  if (metodo === 'GET' && resto === '/estado') return estadoDaMesa(id)
+  if (metodo === 'POST' && resto === '/rolagens') return rolar(id, corpo)
+  if (metodo === 'POST' && (r = /^\/fichas\/([^/]+)\/([^/]+)\/estado$/.exec(resto)))
+    return mudarEstadoDaFicha(id, decodeURIComponent(r[1]), decodeURIComponent(r[2]), corpo)
+  if (resto === '/combate' && (metodo === 'PUT' || metodo === 'DELETE')) return gravarCombate(id, metodo, corpo)
+  if (metodo === 'DELETE' && (r = /^\/membros\/([^/]+)$/.exec(resto))) return removerMembro(id, decodeURIComponent(r[1]))
+  if (metodo === 'GET' && resto === '/fichas') return { agora: Date.now(), fichas: await fichasDaSala(id, await sala(id)) }
+  if (metodo === 'GET' && resto === '/notas') return listarNotas(id)
+  if (metodo === 'POST' && resto === '/notas') return criarNota(id, corpo)
+  if ((r = /^\/notas\/(\d+)$/.exec(resto)) && (metodo === 'PATCH' || metodo === 'DELETE')) return mudarNota(id, r[1], metodo, corpo)
+  if (metodo === 'GET' && resto === '/pacotes') return listarPacotes(id)
+  if ((r = /^\/pacotes\/([^/]+)$/.exec(resto)) && (metodo === 'PUT' || metodo === 'DELETE'))
+    return gravarPacote(id, decodeURIComponent(r[1]), metodo, corpo)
+  return undefined
+}

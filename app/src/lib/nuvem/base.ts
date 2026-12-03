@@ -1,0 +1,95 @@
+// Base do SARP na nuvem: o Firebase ligado, os erros no formato do servidor antigo
+// e ajudantes usados por contas, fichas e mesas.
+import { initializeApp, type FirebaseApp } from 'firebase/app'
+import { getAuth, type Auth, type User } from 'firebase/auth'
+import { doc, getDoc, initializeFirestore, type Firestore } from 'firebase/firestore'
+import { firebaseConfig } from './config'
+
+/** Erro no mesmo formato do servidor antigo (status HTTP + mensagem). */
+export class ErroNuvem extends Error {
+  constructor(public status: number, message: string) { super(message) }
+}
+
+export const NUNCA = 8640000000000000 // a conta da nuvem não expira: quem cuida da sessão é o Firebase
+export const OFFLINE = 'Sem conexão com a nuvem do SARP. As mudanças ficam guardadas aqui e sobem quando a internet voltar.'
+export const NAO_DISPONIVEL = 'Isto ainda não está disponível no SARP na nuvem.'
+
+let app: FirebaseApp | null = null
+export let auth: Auth
+export let db: Firestore
+
+/** Liga o Firebase (uma vez). Os testes passam outro app, ligado aos emuladores. */
+export function iniciar(outro?: { app: FirebaseApp; auth: Auth; db: Firestore }) {
+  if (outro) { ({ app, auth, db } = outro); return }
+  if (app) return
+  app = initializeApp(firebaseConfig)
+  auth = getAuth(app)
+  db = initializeFirestore(app, { ignoreUndefinedProperties: true })
+}
+
+// ---------------------------------------------------------------------------
+// Erros: traduz os códigos do Firebase para status e mensagens do servidor antigo
+// ---------------------------------------------------------------------------
+const MENSAGENS: Record<string, [number, string]> = {
+  'auth/invalid-credential': [401, 'E-mail ou senha incorretos.'],
+  'auth/wrong-password': [401, 'E-mail ou senha incorretos.'],
+  'auth/user-not-found': [401, 'E-mail ou senha incorretos.'],
+  'auth/invalid-email': [400, 'Esse e-mail não é válido.'],
+  'auth/missing-email': [400, 'Escreva o e-mail da conta.'],
+  'auth/email-already-in-use': [409, 'Já existe uma conta com esse e-mail.'],
+  'auth/weak-password': [400, 'A senha precisa ter pelo menos 6 caracteres.'],
+  'auth/missing-password': [400, 'Escreva a senha.'],
+  'auth/too-many-requests': [429, 'Muitas tentativas. Espere um pouco e tente de novo.'],
+  'auth/user-disabled': [403, 'Esta conta está desativada.'],
+  'auth/requires-recent-login': [401, 'Por segurança, saia e entre de novo antes de fazer isso.'],
+  'auth/user-token-expired': [401, 'A sessão expirou. Entre de novo.'],
+  'auth/network-request-failed': [0, OFFLINE],
+  'permission-denied': [403, 'Você não tem permissão para fazer isso.'],
+  'unavailable': [0, OFFLINE],
+  'deadline-exceeded': [0, OFFLINE],
+  'resource-exhausted': [429, 'A nuvem do SARP atingiu o limite de uso de hoje. Tente de novo amanhã.'],
+}
+
+export function traduzirErro(e: unknown): ErroNuvem {
+  if (e instanceof ErroNuvem) return e
+  const codigo = (e as { code?: string })?.code ?? ''
+  const conhecido = MENSAGENS[codigo]
+  if (conhecido) return new ErroNuvem(conhecido[0], conhecido[1])
+  const msg = (e as Error)?.message ?? String(e)
+  if (/offline|network|fetch/i.test(msg)) return new ErroNuvem(0, OFFLINE)
+  return new ErroNuvem(500, `Erro na nuvem do SARP: ${msg}`)
+}
+
+export type Corpo = Record<string, unknown> | undefined
+export interface PerfilDoc { usuario: string; nome: string; cor: string | null; avatar: number | null }
+export const ID_VALIDO = /^[A-Za-z0-9_-]{1,64}$/
+
+export async function usuarioAtual(): Promise<User> {
+  await auth.authStateReady()
+  const u = auth.currentUser
+  if (!u) throw new ErroNuvem(401, 'A sessão expirou. Entre de novo.')
+  return u
+}
+
+/**
+ * Sem internet, o Firestore guarda a gravação e espera a conexão voltar, sem dar erro.
+ * O app tem a própria fila (fichas pendentes, rolagens): aqui, depois de um tempo, vira "sem conexão".
+ */
+export function comPrazo<T>(p: Promise<T>, ms = 15000): Promise<T> {
+  return new Promise((ok, falha) => {
+    const t = setTimeout(() => falha(new ErroNuvem(0, OFFLINE)), ms)
+    p.then((v) => { clearTimeout(t); ok(v) }, (e) => { clearTimeout(t); falha(e) })
+  })
+}
+
+/** uid de um nome de usuário (para avatares e, depois, mesas). */
+export const uids = new Map<string, string | null>()
+export async function uidDe(usuario: string): Promise<string | null> {
+  const chave = usuario.toLowerCase()
+  if (uids.has(chave)) return uids.get(chave)!
+  const n = await getDoc(doc(db, 'nomes', chave))
+  const uid = n.exists() ? (n.data().uid as string) : null
+  uids.set(chave, uid)
+  return uid
+}
+

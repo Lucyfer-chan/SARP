@@ -1,0 +1,150 @@
+// A mesa no SARP na nuvem, contra os emuladores do Firebase (regras de verdade).
+// Roda com: cd firebase && npm run test:app
+import { describe, expect, it } from 'vitest'
+import { criar, erro, nuvem, usarEmuladores } from './emulador'
+
+usarEmuladores()
+
+interface Mesa { id: string; nome: string; mestre: string; souMestre: boolean; convite?: string; membros: string[]
+  pessoas: Record<string, { nome: string }> }
+interface Estado { rolagens: { id: number; usuario: string; secreta: boolean; teste: string }[]
+  combate: unknown; fichas?: { id: string; dono: string; dados: { estado?: { dano?: Record<string, number> } } }[]
+  notas: { quantas: number } }
+
+const como = async (email: string) => {
+  await nuvem('POST', '/api/sair', {})
+  await nuvem('POST', '/api/entrar', { usuario: email, senha: 'segredo1' })
+}
+const minhasMesas = async () => (await nuvem<{ mesas: Mesa[] }>('GET', '/api/mesas')).mesas
+const fichaNa = (mesa: string | undefined, nome = 'Mara') =>
+  ({ ficha: { sistema: 'cybervamp-2277', nome, ...(mesa ? { mesa } : {}) }, atributos: { FOR: 10 }, estado: {} })
+const rolagem = (teste: string, extra = {}) =>
+  ({ personagem: 'Mara', teste, nivel: 3, dados: [12], escolhido: 12, grau: 'sucesso', grauNome: 'Sucesso', modo: 'normal', ...extra })
+
+/** Bia (Mestre) cria a mesa; Caio entra com o código. Termina logado como Caio. */
+async function mesaPronta() {
+  await criar('Caio', 'caio@exemplo.com')
+  await nuvem('POST', '/api/sair', {})
+  await criar('Bia', 'bia@exemplo.com')
+  const m = await nuvem<Mesa>('POST', '/api/mesas', { nome: 'Noite em Neo-Recife' })
+  await como('caio@exemplo.com')
+  await nuvem('POST', '/api/mesas/entrar', { convite: m.convite!.toLowerCase() })
+  return m
+}
+
+describe('mesa', () => {
+  it('criar, entrar com o código e ver quem está', async () => {
+    const m = await mesaPronta()
+    expect(m).toMatchObject({ nome: 'Noite em Neo-Recife', mestre: 'Bia', souMestre: true, membros: ['Bia'] })
+    expect(m.convite).toMatch(/^[A-Z2-9]{6}$/)
+    const [vista] = await minhasMesas()
+    expect(vista).toMatchObject({ id: m.id, mestre: 'Bia', souMestre: false, convite: undefined })
+    expect(vista.membros.sort()).toEqual(['Bia', 'Caio'])
+    expect(vista.pessoas.Bia.nome).toBe('Bia')
+    expect((await erro(nuvem('POST', '/api/mesas/entrar', { convite: 'ZZZZZZ' })))?.status).toBe(404)
+  })
+
+  it('rolagens: as secretas do Mestre não aparecem para o jogador', async () => {
+    const m = await mesaPronta()
+    await nuvem('POST', `/api/mesas/${m.id}/rolagens`, rolagem('Furtividade'))
+    await como('bia@exemplo.com')
+    await nuvem('POST', `/api/mesas/${m.id}/rolagens`, rolagem('Percepção do NPC', { secreta: true }))
+    const doMestre = await nuvem<Estado>('GET', `/api/mesas/${m.id}/estado?desde=0`)
+    expect(doMestre.rolagens.map((r) => r.teste).sort()).toEqual(['Furtividade', 'Percepção do NPC'])
+    expect(doMestre.rolagens.find((r) => r.secreta)?.usuario).toBe('Bia')
+    await como('caio@exemplo.com')
+    const doJogador = await nuvem<Estado>('GET', `/api/mesas/${m.id}/estado?desde=0`)
+    expect(doJogador.rolagens.map((r) => r.teste)).toEqual(['Furtividade'])
+    expect(doJogador.rolagens[0].usuario).toBe('Caio')
+    expect(doJogador.fichas).toBeUndefined()
+    // a mesma rolagem mandada de novo (fila sem conexão) não se repete
+    const r = rolagem('Atletismo', { quando: Date.now() - 1000 })
+    await nuvem('POST', `/api/mesas/${m.id}/rolagens`, r)
+    expect((await erro(nuvem('POST', `/api/mesas/${m.id}/rolagens`, r)))?.status).toBe(403)
+  })
+
+  it('o Mestre vê as fichas da mesa e muda o dano', async () => {
+    const m = await mesaPronta()
+    await nuvem('PUT', '/api/fichas/f1', { atualizada: 100, dados: fichaNa(m.id) })
+    await como('bia@exemplo.com')
+    const e = await nuvem<Estado>('GET', `/api/mesas/${m.id}/estado?desde=0`)
+    expect(e.fichas?.map((f) => [f.dono, f.id])).toEqual([['Caio', 'f1']])
+    await nuvem('POST', `/api/mesas/${m.id}/fichas/Caio/f1/estado`, { delta: { dano: { tronco: 300 }, energia_gasta: 2 } })
+    await como('caio@exemplo.com')
+    const { fichas } = await nuvem<{ fichas: { id: string; atualizada: number; dados: { estado: Record<string, unknown> } }[] }>('GET', '/api/fichas')
+    expect(fichas[0].dados.estado).toEqual({ dano: { tronco: 300 }, energia_gasta: 2 })
+    expect(fichas[0].atualizada).toBeGreaterThan(100)
+    // o jogador não mexe na ficha de ninguém pela mesa
+    expect((await erro(nuvem('POST', `/api/mesas/${m.id}/fichas/Caio/f1/estado`, { delta: { dano: { tronco: 1 } } })))?.status).toBe(403)
+  })
+
+  it('combate e pacotes: o Mestre grava, todos veem', async () => {
+    const m = await mesaPronta()
+    expect((await erro(nuvem('PUT', `/api/mesas/${m.id}/combate`, { combate: { rodada: 1, vez: 0, ordem: [] } })))?.status).toBe(403)
+    await como('bia@exemplo.com')
+    await nuvem('PUT', `/api/mesas/${m.id}/combate`, { combate: { rodada: 2, vez: 1, ordem: [{ chave: 'Caio/f1', nome: 'Mara', d20: 15 }] } })
+    await nuvem('PUT', `/api/mesas/${m.id}/pacotes/casa`, { nome: 'Regras da casa', texto: 'pacote: {id: casa}' })
+    await como('caio@exemplo.com')
+    const e = await nuvem<Estado>('GET', `/api/mesas/${m.id}/estado?desde=0`)
+    expect(e.combate).toMatchObject({ rodada: 2, vez: 1, ordem: [{ nome: 'Mara', d20: 15, npc: false }] })
+    expect((await nuvem<{ pacotes: { id: string; nome: string }[] }>('GET', `/api/mesas/${m.id}/pacotes`)).pacotes)
+      .toMatchObject([{ id: 'casa', nome: 'Regras da casa' }])
+  })
+
+  it('diário: notas privadas do Mestre; conflito de edição dá 409', async () => {
+    const m = await mesaPronta()
+    const { nota } = await nuvem<{ nota: { id: number; atualizada: number; autor: string } }>('POST', `/api/mesas/${m.id}/notas`, { titulo: 'Pistas', texto: 'O bar' })
+    expect(nota.autor).toBe('Caio')
+    expect((await erro(nuvem('POST', `/api/mesas/${m.id}/notas`, { titulo: 'X', texto: 'y', privada: true })))?.status).toBe(403)
+    await como('bia@exemplo.com')
+    await nuvem('POST', `/api/mesas/${m.id}/notas`, { titulo: 'Segredo', texto: 'o vilão', privada: true })
+    await nuvem('PATCH', `/api/mesas/${m.id}/notas/${nota.id}`, { texto: 'O bar do porto', base: nota.atualizada })
+    expect((await nuvem<{ notas: unknown[] }>('GET', `/api/mesas/${m.id}/notas`)).notas).toHaveLength(2)
+    await como('caio@exemplo.com')
+    const { notas } = await nuvem<{ notas: { titulo: string; texto: string }[] }>('GET', `/api/mesas/${m.id}/notas`)
+    expect(notas).toMatchObject([{ titulo: 'Pistas', texto: 'O bar do porto' }])
+    expect((await erro(nuvem('PATCH', `/api/mesas/${m.id}/notas/${nota.id}`, { texto: 'velha', base: nota.atualizada })))?.status).toBe(409)
+    expect((await nuvem<Estado>('GET', `/api/mesas/${m.id}/estado?desde=0`)).notas.quantas).toBe(1)
+  })
+
+  it('o Mestre tira o jogador e troca o código', async () => {
+    const m = await mesaPronta()
+    await nuvem('PUT', '/api/fichas/f1', { atualizada: 100, dados: fichaNa(m.id) })
+    expect((await erro(nuvem('POST', `/api/mesas/${m.id}/convite`, {})))?.status).toBe(403)
+    await como('bia@exemplo.com')
+    const sem = await nuvem<Mesa>('DELETE', `/api/mesas/${m.id}/membros/Caio`)
+    expect(sem.membros).toEqual(['Bia'])
+    expect((await nuvem<Estado>('GET', `/api/mesas/${m.id}/estado?desde=0`)).fichas).toEqual([])
+    const nova = await nuvem<Mesa>('POST', `/api/mesas/${m.id}/convite`, {})
+    expect(nova.convite).not.toBe(m.convite)
+    await como('caio@exemplo.com')
+    expect(await minhasMesas()).toEqual([])
+    expect((await erro(nuvem('POST', '/api/mesas/entrar', { convite: m.convite })))?.status).toBe(404)
+    expect((await nuvem<Mesa>('POST', '/api/mesas/entrar', { convite: nova.convite })).membros.sort()).toEqual(['Bia', 'Caio'])
+  })
+
+  it('o jogador sai; o Mestre não sai, apaga', async () => {
+    const m = await mesaPronta()
+    await nuvem('PUT', '/api/fichas/f1', { atualizada: 100, dados: fichaNa(m.id) })
+    await nuvem('POST', `/api/mesas/${m.id}/rolagens`, rolagem('Furtividade'))
+    await nuvem('POST', `/api/mesas/${m.id}/sair`, {})
+    expect(await minhasMesas()).toEqual([])
+    await nuvem('POST', '/api/mesas/entrar', { convite: m.convite })
+    await como('bia@exemplo.com')
+    expect((await erro(nuvem('POST', `/api/mesas/${m.id}/sair`, {})))?.status).toBe(400)
+    await nuvem('DELETE', `/api/mesas/${m.id}`)
+    expect(await minhasMesas()).toEqual([])
+    await como('caio@exemplo.com')
+    expect(await minhasMesas()).toEqual([])
+    expect((await erro(nuvem('POST', '/api/mesas/entrar', { convite: m.convite })))?.status).toBe(404)
+  })
+
+  it('excluir a conta do Mestre apaga a mesa dele', async () => {
+    const m = await mesaPronta()
+    await como('bia@exemplo.com')
+    await nuvem('POST', '/api/eu/excluir', { senha: 'segredo1' })
+    await nuvem('POST', '/api/entrar', { usuario: 'caio@exemplo.com', senha: 'segredo1' })
+    expect(await minhasMesas()).toEqual([])
+    expect((await erro(nuvem('GET', `/api/mesas/${m.id}/estado`)))?.status).toBe(404)
+  })
+})

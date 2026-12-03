@@ -1,47 +1,9 @@
 // O "servidor dentro do app" contra os emuladores do Firebase, com as regras de verdade.
 // Roda com: cd firebase && npm run test:app
-import { initializeApp } from 'firebase/app'
-import { connectAuthEmulator, getAuth } from 'firebase/auth'
-import { connectFirestoreEmulator, initializeFirestore } from 'firebase/firestore'
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { chamarNuvem, ErroNuvem, iniciar } from './index'
+import { describe, expect, it } from 'vitest'
+import { criar, erro, gravarComoDono, nuvem, usarEmuladores } from './emulador'
 
-const PROJETO = 'demo-sarp'
-const FS = 'http://127.0.0.1:8080'
-const AUTH = 'http://127.0.0.1:9099'
-
-beforeAll(() => {
-  const app = initializeApp({ apiKey: 'demo', projectId: PROJETO, authDomain: `${PROJETO}.firebaseapp.com` })
-  const auth = getAuth(app)
-  connectAuthEmulator(auth, AUTH, { disableWarnings: true })
-  const db = initializeFirestore(app, { ignoreUndefinedProperties: true })
-  connectFirestoreEmulator(db, '127.0.0.1', 8080)
-  iniciar({ app, auth, db })
-})
-
-beforeEach(async () => {
-  await chamarNuvem('POST', '/api/sair', {}).catch(() => {})
-  await fetch(`${FS}/emulator/v1/projects/${PROJETO}/databases/(default)/documents`, { method: 'DELETE' })
-  await fetch(`${AUTH}/emulator/v1/projects/${PROJETO}/accounts`, { method: 'DELETE' })
-})
-
-/** Grava um documento passando por cima das regras (como a administração faria pelo console). */
-async function gravarComoDono(caminho: string, campos: Record<string, unknown>) {
-  const valor = (v: unknown): unknown =>
-    v === null ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v }
-      : typeof v === 'number' ? { integerValue: String(v) } : { stringValue: String(v) }
-  const fields = Object.fromEntries(Object.entries(campos).map(([k, v]) => [k, valor(v)]))
-  const r = await fetch(`${FS}/v1/projects/${PROJETO}/databases/(default)/documents/${caminho}`, {
-    method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fields }),
-  })
-  expect(r.ok).toBe(true)
-}
-
-const nuvem = <T = Record<string, unknown>>(metodo: string, rota: string, corpo?: unknown) => chamarNuvem<T>(metodo, rota, corpo)
-const erro = (p: Promise<unknown>) => p.then(() => null, (e: ErroNuvem) => e)
-const criar = (usuario: string, email: string, extra: Record<string, unknown> = {}) =>
-  nuvem<{ usuario: string; token: string }>('POST', '/api/cadastro', { usuario, email, senha: 'segredo1', lembrar: true, ...extra })
+usarEmuladores()
 
 describe('contas', () => {
   it('responde como um servidor do SARP', async () => {
@@ -140,6 +102,6 @@ describe('fichas', () => {
   it('o que ainda não existe na nuvem responde 501', async () => {
     await criar('Lucy', 'lucy@exemplo.com')
     expect(await nuvem('GET', '/api/mesas')).toEqual({ mesas: [] })
-    expect((await erro(nuvem('POST', '/api/mesas', { nome: 'X' })))?.status).toBe(501)
+    expect((await erro(nuvem('POST', '/api/oficina', { titulo: 'X' })))?.status).toBe(501)
   })
 })

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, describe, test } from 'node:test'
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing'
-import { deleteDoc, doc, getDoc, getDocs, collection, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
+import { collectionGroup, deleteDoc, doc, getDoc, getDocs, collection, orderBy, limit, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
 
 let env
 before(async () => {
@@ -36,8 +36,8 @@ async function mesa() {
   await semRegras(async (d) => {
     await setDoc(doc(d, 'mesas', 'm1'), { nome: 'Mesa', mestre: 'bia', convite: 'ABC234', criada: 1 })
     await setDoc(doc(d, 'convitesMesa', 'ABC234'), { mesa: 'm1' })
-    await setDoc(doc(d, 'mesas/m1/membros', 'bia'), { entrou: 1 })
-    await setDoc(doc(d, 'mesas/m1/membros', 'caio'), { entrou: 1 })
+    await setDoc(doc(d, 'mesas/m1/membros', 'bia'), { uid: 'bia', usuario: 'bia', entrou: 1 })
+    await setDoc(doc(d, 'mesas/m1/membros', 'caio'), { uid: 'caio', usuario: 'caio', entrou: 1 })
   })
 }
 
@@ -146,7 +146,7 @@ describe('fichas', () => {
   test('o Mestre lê as fichas da mesa e muda só o estado', async () => {
     await contas(); await mesa()
     await semRegras(async (d) => {
-      await setDoc(doc(d, 'mesas/m1/membros', 'davi'), { entrou: 1 })
+      await setDoc(doc(d, 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi', entrou: 1 })
       await setDoc(doc(d, 'fichas/caio/lista', 'f1'), ficha({ mesa: 'm1' }))
     })
     await assertSucceeds(getDoc(doc(db('bia'), 'fichas/caio/lista', 'f1')))
@@ -171,7 +171,7 @@ describe('mesas', () => {
     const d = db('bia')
     const b = writeBatch(d)
     b.set(doc(d, 'mesas', 'mx'), { nome: 'Nova', mestre: 'bia', convite: 'XYZ789', criada: 1 })
-    b.set(doc(d, 'mesas/mx/membros', 'bia'), { entrou: 1 })
+    b.set(doc(d, 'mesas/mx/membros', 'bia'), { uid: 'bia', usuario: 'bia', entrou: 1 })
     b.set(doc(d, 'convitesMesa', 'XYZ789'), { mesa: 'mx' })
     await assertSucceeds(b.commit())
     await assertFails(getDoc(doc(db('caio'), 'mesas', 'mx')))
@@ -181,7 +181,7 @@ describe('mesas', () => {
     const d = db('caio')
     const b = writeBatch(d)
     b.set(doc(d, 'mesas', 'mx'), { nome: 'Nova', mestre: 'bia', convite: 'XYZ789', criada: 1 })
-    b.set(doc(d, 'mesas/mx/membros', 'caio'), { entrou: 1 })
+    b.set(doc(d, 'mesas/mx/membros', 'caio'), { uid: 'caio', usuario: 'caio', entrou: 1 })
     b.set(doc(d, 'convitesMesa', 'XYZ789'), { mesa: 'mx' })
     await assertFails(b.commit())
   })
@@ -190,13 +190,13 @@ describe('mesas', () => {
     const d = db('davi')
     await assertSucceeds(getDoc(doc(d, 'convitesMesa', 'ABC234')))
     await assertFails(getDocs(collection(d, 'convitesMesa')))                      // não lista os códigos
-    await assertFails(setDoc(doc(d, 'mesas/m1/membros', 'davi'), { entrou: 1, convite: 'ERRADO' }))
-    await assertSucceeds(setDoc(doc(d, 'mesas/m1/membros', 'davi'), { entrou: 1, convite: 'ABC234' }))
+    await assertFails(setDoc(doc(d, 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi', entrou: 1, convite: 'ERRADO' }))
+    await assertSucceeds(setDoc(doc(d, 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi', entrou: 1, convite: 'ABC234' }))
     await assertSucceeds(getDoc(doc(d, 'mesas', 'm1')))
   })
   test('o jogador sai; o Mestre não sai, mas tira os outros', async () => {
     await contas(); await mesa()
-    await semRegras((d) => setDoc(doc(d, 'mesas/m1/membros', 'davi'), { entrou: 1 }))
+    await semRegras((d) => setDoc(doc(d, 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi', entrou: 1 }))
     await assertSucceeds(deleteDoc(doc(db('caio'), 'mesas/m1/membros', 'caio')))
     await assertFails(deleteDoc(doc(db('bia'), 'mesas/m1/membros', 'bia')))
     await assertFails(deleteDoc(doc(db('davi'), 'mesas/m1/membros', 'bia')))
@@ -236,7 +236,7 @@ describe('mesas', () => {
     await assertFails(getDoc(doc(db('caio'), 'mesas/m1/notas', 'n3')))
     await assertSucceeds(getDocs(query(collection(db('caio'), 'mesas/m1/notas'), where('privada', '==', false))))
     await assertSucceeds(updateDoc(doc(db('bia'), 'mesas/m1/notas', 'n2'), { texto: 'editada pelo Mestre' }))
-    await semRegras((d) => setDoc(doc(d, 'mesas/m1/membros', 'davi'), { entrou: 1 }))
+    await semRegras((d) => setDoc(doc(d, 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi', entrou: 1 }))
     await assertFails(updateDoc(doc(db('davi'), 'mesas/m1/notas', 'n2'), { texto: 'não é minha' }))
     await assertFails(updateDoc(doc(db('caio'), 'mesas/m1/notas', 'n2'), { privada: true }))
     await assertSucceeds(deleteDoc(doc(db('caio'), 'mesas/m1/notas', 'n2')))
@@ -247,6 +247,31 @@ describe('mesas', () => {
     await assertFails(setDoc(doc(db('caio'), 'mesas/m1/pacotes', 'casa'), { nome: 'Casa', texto: 'x: 2', atualizado: 2 }))
     await assertSucceeds(getDoc(doc(db('caio'), 'mesas/m1/pacotes', 'casa')))
   })
+  test('membro: uid e usuario têm de ser os da própria pessoa', async () => {
+    await contas(); await mesa()
+    const d = db('davi')
+    await assertFails(setDoc(doc(d, 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'ana', convite: 'ABC234' }))
+    await assertFails(setDoc(doc(d, 'mesas/m1/membros', 'davi'), { uid: 'bia', usuario: 'davi', convite: 'ABC234' }))
+    await assertSucceeds(setDoc(doc(d, 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi', convite: 'ABC234' }))
+  })
+  test('as minhas mesas: consulta em todos os membros com o meu uid', async () => {
+    await contas(); await mesa()
+    await assertSucceeds(getDocs(query(collectionGroup(db('caio'), 'membros'), where('uid', '==', 'caio'))))
+    await assertFails(getDocs(query(collectionGroup(db('caio'), 'membros'), where('uid', '==', 'bia'))))
+    await assertFails(getDocs(collectionGroup(db('caio'), 'membros')))
+  })
+  test('o Mestre consulta as fichas da mesa; o jogador, não', async () => {
+    await contas(); await mesa()
+    await semRegras((d) => setDoc(doc(d, 'fichas/caio/lista', 'f1'), ficha({ mesa: 'm1' })))
+    await assertSucceeds(getDocs(query(collectionGroup(db('bia'), 'lista'), where('mesa', '==', 'm1'))))
+    await assertFails(getDocs(query(collectionGroup(db('caio'), 'lista'), where('mesa', '==', 'm1'))))
+    await assertFails(getDocs(query(collectionGroup(db('davi'), 'lista'), where('mesa', '==', 'm1'))))
+  })
+  test('rolagens: as consultas da tela da mesa', async () => {
+    await contas(); await mesa()
+    await assertSucceeds(getDocs(query(collection(db('caio'), 'mesas/m1/rolagens'), where('secreta', '==', false), orderBy('id', 'desc'), limit(60))))
+    await assertSucceeds(getDocs(query(collection(db('bia'), 'mesas/m1/rolagens'), orderBy('id', 'desc'), limit(60))))
+  })
   test('trocar o código: mesa e códigos num lote', async () => {
     await contas(); await mesa()
     const d = db('bia')
@@ -255,7 +280,7 @@ describe('mesas', () => {
     b.set(doc(d, 'convitesMesa', 'NOV234'), { mesa: 'm1' })
     b.delete(doc(d, 'convitesMesa', 'ABC234'))
     await assertSucceeds(b.commit())
-    await assertFails(setDoc(doc(db('davi'), 'mesas/m1/membros', 'davi'), { entrou: 1, convite: 'ABC234' }))
+    await assertFails(setDoc(doc(db('davi'), 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi', entrou: 1, convite: 'ABC234' }))
   })
 })
 
