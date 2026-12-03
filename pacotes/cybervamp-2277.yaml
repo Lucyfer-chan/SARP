@@ -27,10 +27,11 @@ atributos:
 - {id: vontade, sigla: VON, nome: Vontade, grupo: mental}
 papeis: {agilidade: AGI, folego: VIG, vida: VIG, forca: FOR, aprendizado: INT}
 pericias:
-- {id: combate, grupo: fisica}
-- {id: esquiva, grupo: fisica}
-- {id: iniciativa, grupo: fisica}
-- {id: mira, grupo: fisica}
+- {id: combate, grupo: fisica, atributos: [FOR, AGI]}
+- {id: esquiva, grupo: fisica, atributos: [AGI]}
+- {id: iniciativa, grupo: fisica, atributos: [AGI, VON]}
+- {id: mira, grupo: fisica, atributos: [AGI]}
+- {id: furtividade, nome: Furtividade, grupo: fisica, atributos: [AGI]}
 - id: acrobacia
   nome: Acrobacia
   grupo: fisica
@@ -184,8 +185,20 @@ criacao:
     - id: padrao
       valores: [6, 9, 11, 13, 14, 16]
     - {id: rolagem, vezes: 6}
-  pericias: {pontos: 120, maximo_na_criacao: 25}
-# 7 pontos de Qualidades (mais até 7 vindos de Defeitos) e 15 só para Antecedentes.
+  pericias: {pontos: 120, maximo_na_criacao: 25, teto_atributo: 5}
+# Geração: a 7ª (neófitos) é o padrão; as mais velhas têm limites maiores, com a aprovação do Mestre.
+geracoes:
+  rotulo: Geração
+  padrao: 7
+  niveis:
+  - {valor: 7, nome: '7ª (2268 a 2277)', pontos_atributos: 40, maximo_atributo: 25, pontos_pericias: 120, maximo_pericia: 25, pontos_tracos: 7, grupos: {antecedentes: 7}, niveis_poderes: 0}
+  - {valor: 6, nome: '6ª (2218 a 2267)', pontos_atributos: 45, maximo_atributo: 29, pontos_pericias: 150, maximo_pericia: 30, pontos_tracos: 9, grupos: {antecedentes: 9}, niveis_poderes: 1}
+  - {valor: 5, nome: '5ª (2168 a 2217)', pontos_atributos: 50, maximo_atributo: 33, pontos_pericias: 180, maximo_pericia: 35, pontos_tracos: 11, grupos: {antecedentes: 11}, niveis_poderes: 2}
+  - {valor: 4, nome: '4ª (2118 a 2167)', pontos_atributos: 55, maximo_atributo: 38, pontos_pericias: 220, maximo_pericia: 40, pontos_tracos: 13, grupos: {antecedentes: 13}, niveis_poderes: 3}
+  - {valor: 3, nome: '3ª (2068 a 2117)', pontos_atributos: 60, maximo_atributo: 42, pontos_pericias: 260, maximo_pericia: 50, pontos_tracos: 15, grupos: {antecedentes: 15}, niveis_poderes: 4}
+  - {valor: 2, nome: '2ª (2018 a 2067)', pontos_atributos: 65, maximo_atributo: 46, pontos_pericias: 300, maximo_pericia: 60, pontos_tracos: 18, grupos: {antecedentes: 18}, niveis_poderes: 5}
+  - {valor: 1, nome: '1ª (antes de 2018)', pontos_atributos: 70, maximo_atributo: 50, pontos_pericias: 350, maximo_pericia: 75, pontos_tracos: 21, grupos: {antecedentes: 21}, niveis_poderes: 6}
+# 7 pontos de Qualidades (mais até 7 vindos de Defeitos) e 7 só para Antecedentes (na 7ª geração).
 regras_tracos:
   nome: Qualidades e Defeitos
   pontos: 7
@@ -303,6 +316,7 @@ especies:
     de outro clã).'
 - id: mortal
   nome: Mortal
+  geracoes: [7]
   descricao: 'Um vivo que sabe demais: caçador, carniçal, agente da FINH ou alguém puxado para a noite. Sem Disciplinas,
     Fome, Virtude nem Mácula. +2 num atributo e +5 em duas perícias à escolha.'
   tracos: [vivo_de_verdade, carne_fragil]
@@ -319,6 +333,7 @@ especies:
       de sangue.'}
 - id: cyberdroid
   nome: Cyberdroid
+  geracoes: [5, 6, 7]
   bonus: {FOR: 2, INT: 2, CAR: -2}
   pericias: {cibernetica: 5, tecnologia: 5}
   descricao: 'Uma inteligência artificial num corpo construído, ainda não Abraçada. Sem Disciplinas, Fome, Virtude
@@ -362,13 +377,13 @@ culturas:
 posicoes:
 - {id: operario, nome: Operário, recursos: Recursos 0 ou mais, descricao: '85% da população. Renda de 13.466 Cr por mês,
     que não cobre nem os preços do dia do pagamento.'}
-- {id: classe_media, nome: Classe média, recursos: Recursos 1 ou mais, descricao: 13% da população. Renda de 46.176 Cr por
+- {id: classe_media, tracos_minimos: {recursos: 1}, nome: Classe média, recursos: Recursos 1 ou mais, descricao: 13% da população. Renda de 46.176 Cr por
     mês.}
-- {id: executivo_junior, nome: Executivo júnior, recursos: Recursos 2 ou mais, descricao: '1,9% da população. Renda de 165.481
+- {id: executivo_junior, tracos_minimos: {recursos: 2}, nome: Executivo júnior, recursos: Recursos 2 ou mais, descricao: '1,9% da população. Renda de 165.481
     Cr por mês.'}
-- {id: alto_executivo, nome: Alto executivo, recursos: Recursos 3 ou mais, descricao: '0,09% da população. Renda de
+- {id: alto_executivo, tracos_minimos: {recursos: 3}, nome: Alto executivo, recursos: Recursos 3 ou mais, descricao: '0,09% da população. Renda de
     3.017.219 Cr por mês.'}
-- {id: elite, nome: Elite das arcologias, recursos: Recursos 4 ou mais, descricao: '0,01% da população. Donos dos cartéis
+- {id: elite, tracos_minimos: {recursos: 4}, nome: Elite das arcologias, recursos: Recursos 4 ou mais, descricao: '0,01% da população. Donos dos cartéis
     e o Conselho Administrativo Central.'}
 tracos:
 - {id: ambidestro, nome: Ambidestro, categoria: Qualidades físicas, custo: 1, descricao: Usa as duas mãos sem Desvantagem.}
@@ -740,36 +755,42 @@ tracos:
   nome: Aliados
   categoria: Antecedentes
   custo: [1, 6]
+  custos_por_nivel: [1, 2, 3, 4, 6]
   descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Pessoas que ajudam o vampiro por amizade ou interesse. Nível 1: Um amigo com poucos recursos. Nível
     5: Vários aliados poderosos.'
 - id: contatos
   nome: Contatos
   categoria: Antecedentes
   custo: [1, 6]
+  custos_por_nivel: [1, 2, 3, 4, 6]
   descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Fontes de informação em áreas da cidade (polícia, mídia, corporações, submundo, Rede). Nível 1: Uma
     área. Nível 5: Cinco áreas.'
 - id: fama
   nome: Fama
   categoria: Antecedentes
   custo: [1, 6]
+  custos_por_nivel: [1, 2, 3, 4, 6]
   descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Reconhecimento entre os mortais. Dá Vantagem social com fãs e põe a Máscara em risco. Nível 1: Conhecido
     num bairro. Nível 5: Celebridade da cidade.'
 - id: influencia
   nome: Influência
   categoria: Antecedentes
   custo: [1, 6]
+  custos_por_nivel: [1, 2, 3, 4, 6]
   descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Poder sobre instituições humanas: a FINH, as polícias, a mídia. Nível 1: Um funcionário que faz favores.
     Nível 5: Peso num Conselho Regional.'
 - id: lacaios
   nome: Lacaios
   categoria: Antecedentes
   custo: [1, 6]
+  custos_por_nivel: [1, 2, 3, 4, 6]
   descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Servos leais, mortais ou carniçais, que cumprem ordens. Nível 1: Um servo. Nível 5: Uma pequena equipe
     treinada.'
 - id: mentor
   nome: Mentor
   categoria: Antecedentes
   custo: [1, 6]
+  custos_por_nivel: [1, 2, 3, 4, 6]
   descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Um vampiro mais velho que orienta e ensina. Cumpre o requisito de mentor para subir Disciplinas. Nível
     1: Um neófito experiente. Nível 5: Um ancião da cúpula de uma coalizão.'
 - id: rebanho
@@ -777,6 +798,7 @@ tracos:
   nome: Rebanho
   categoria: Antecedentes
   custo: [1, 6]
+  custos_por_nivel: [1, 2, 3, 4, 6]
   descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Mortais de quem o vampiro se alimenta com segurança, uma vez por noite e sem teste de Caça (gole nos
     níveis 1 e 2, refeição no 3 e 4, banquete no 5). Nível 1: Duas ou três pessoas. Nível 5: Uma pequena multidão
     fiel.'
@@ -784,12 +806,14 @@ tracos:
   nome: Recursos
   categoria: Antecedentes
   custo: [1, 6]
+  custos_por_nivel: [1, 2, 3, 4, 6]
   descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Riqueza de um tipo definido pelo jogador: Créditos corporativos, caixa e estoque do submundo, ou dados
     e informação. Nível 1: Vive de bicos. Nível 5: Riqueza de arcologia.'
 - id: refugio
   nome: Refúgio
   categoria: Antecedentes
   custo: [1, 6]
+  custos_por_nivel: [1, 2, 3, 4, 6]
   descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). O quão seguro, escondido e confortável é o sepulcro. Nível 1: Um buraco seguro. Nível 5: Uma fortaleza
     com segurança própria.'
 - {id: perdicao_terra_natal_e_limiar, nome: Terra Natal e Limiar, categoria: Perdição, descricao: 'Sem terra natal

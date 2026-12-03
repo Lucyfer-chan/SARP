@@ -688,7 +688,8 @@ describe('Geração, mínimos de traço pela origem e custos por nível', () => 
   const cv: typeof cyber = {
     ...base,
     geracoes: { rotulo: 'Geração', padrao: 7, niveis: [G(7, 40, 25, 120, 25, 7, 7, 0), G(6, 45, 29, 150, 30, 9, 9, 1), G(1, 70, 50, 350, 75, 21, 21, 6)] },
-    especies: base.especies!.map((e) => e.id === 'mortal' ? { ...e, geracoes: [7] } : e),
+    // só as gerações 7, 6 e 1 existem aqui: as listas de geração do pacote real (ex.: cyberdroid 5 a 7) saem
+    especies: base.especies!.map((e) => e.id === 'mortal' ? { ...e, geracoes: [7] } : { ...e, geracoes: undefined }),
     posicoes: base.posicoes!.map((p) => p.id === 'alto_executivo' ? { ...p, tracos_minimos: { recursos: 3 } } : p),
     tracos: base.tracos!.map((t) => t.categoria === 'Antecedentes' ? { ...t, custos_por_nivel: [1, 2, 3, 4, 6] } : t),
   }
@@ -752,13 +753,15 @@ describe('Geração, mínimos de traço pela origem e custos por nível', () => 
 
 describe('Teto de perícia pelo atributo', () => {
   const comTeto = <T extends typeof cyber>(s: T): T => ({ ...s, criacao: { ...s.criacao, pericias: { ...s.criacao.pericias, teto_atributo: 5 } } })
-  // no pacote do Cybervamp, as perícias de combate do Core ainda não têm atributo ligado; aqui, Combate = FOR/AGI
+  // o pacote do Cybervamp já liga o teto (5) e Combate = FOR/AGI; semTeto é uma cópia sem o campo
   const cv = comTeto({ ...structuredClone(cyber),
     pericias: cyber.pericias.map((p) => p.id === 'combate' ? { ...p, atributos: ['FOR', 'AGI'] } : p) })
+  const semTeto: typeof cyber = { ...structuredClone(cyber),
+    criacao: { ...cyber.criacao, pericias: { ...cyber.criacao.pericias, teto_atributo: undefined } } }
   const per = (c: ReturnType<typeof calcular>, id: string) => c.pericias.find((l) => l.id === id)!
 
   it('sem teto_atributo no pacote, não há teto', () => {
-    expect(per(calcular(cyber, mara), 'combate').teto).toBeUndefined()
+    expect(per(calcular(semTeto, mara), 'combate').teto).toBeUndefined()
   })
   it('as fichas de exemplo ficam dentro do teto', () => {
     expect(calcular(cv, mara).pericias.filter((l) => l.aviso)).toEqual([])
