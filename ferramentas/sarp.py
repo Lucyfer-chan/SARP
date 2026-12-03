@@ -259,6 +259,9 @@ def validar(sistema):
                 avaliar(m.group(1), teste_testes)
             except ValueError as e:
                 erros.append(f"Teste {t['id']}, texto_falha: {e}")
+    ta = sistema["criacao"]["pericias"].get("teto_atributo")
+    if ta is not None and not (isinstance(ta, (int, float)) and ta > 0):
+        erros.append("criacao.pericias.teto_atributo precisa ser um número maior que 0")
     gers = sistema.get("geracoes") or {}
     vals = [g["valor"] for g in gers.get("niveis", [])]
     grupos_ids = {g["id"] for g in (sistema.get("regras_tracos") or {}).get("grupos", [])}
@@ -714,6 +717,7 @@ def calcular_ficha(caminho):
     geracao = geracao_da_ficha(sistema, cab)
     max_attr = (geracao or {}).get("maximo_atributo", sistema["criacao"]["atributos"].get("maximo_na_criacao"))
     acima_max = {s for s, v in totais.items() if max_attr is not None and v > max_attr}   # sem equipamento
+    sem_equip = dict(totais)   # o teto de perícia usa os atributos sem o equipamento
     for eq in dados.get("equipamento", []):
         it = itens.get(eq["item"])
         if it is None:
@@ -815,6 +819,12 @@ def calcular_ficha(caminho):
         total += sum(b["valor"] for b in dados.get("bonus", []) if b["alvo"] == p["id"])
         totais_per[p["id"]] = total
         cond = "".join(f"  +{v} ({n})" for k, v, _i, n in origem["condicionais"] if k == p["id"])
+        # teto: maior atributo ligado × teto_atributo, até o nível máximo; contam os pontos e a origem
+        teto_mult = sistema["criacao"]["pericias"].get("teto_atributo")
+        if teto_mult and p.get("atributos"):
+            teto = min(sistema["teste"].get("nivel_maximo", 100), max(sem_equip.get(a, 0) for a in p["atributos"]) * teto_mult)
+            if inicial + dados.get("pericias", {}).get(p["id"], 0) + origem["pericias"].get(p["id"], 0) > teto:
+                cond += f"  — acima do teto ({teto})"
         print(linha(p["nome"], total) + cond)
 
     print("\nDERIVADOS")
