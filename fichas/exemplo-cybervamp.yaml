@@ -36,6 +36,11 @@ tracos_comprados:   # Qualidades (custo +) e Defeitos (custo −)
   tolerancia_a_dor: 2
   status_de_coalizao: 2
   sede_de_inocencia: -2
+  # Antecedentes (7 pontos à parte)
+  contatos: 2               # os caçadores da Raiz e os mateiros dos Ermos
+  refugio: 2                # uma toca escondida na Gandarela
+  mentor: 2                 # o Líder de matilha que a ensinou
+  aliados: 1                # um amigo do tempo de fábrica
 
 equipamento:
   - {item: jaqueta_de_couro_sintetico, equipado: true}
