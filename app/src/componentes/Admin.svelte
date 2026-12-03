@@ -3,6 +3,7 @@
   import { onMount } from 'svelte'
   import { estado, type ConviteCadastro, type UsuarioAdmin } from '../lib/estado.svelte'
   import { copiarTexto } from '../lib/copiar'
+  import { NUVEM } from '../lib/sync'
   import type { DenunciaOficina } from '../lib/oficina'
 
   let { irPara }: { irPara: (rota: string) => void } = $props()
@@ -15,6 +16,8 @@
   let aviso = $state('')
   let carregou = $state(false)
   let denuncias = $state<DenunciaOficina[]>([])
+  /** Na nuvem o app não mexe no login dos outros: senha por link, excluir pelo console. */
+  const naNuvem = $derived(estado.conta?.servidor === NUVEM)
 
   async function carregar() {
     try {
@@ -56,7 +59,7 @@
 
 <header>
   <button class="sutil voltar" onclick={() => irPara('#/conta')} aria-label="Voltar para Minha conta">←</button>
-  <h1>Administração do servidor</h1>
+  <h1>{naNuvem ? 'Administração do SARP' : 'Administração do servidor'}</h1>
 </header>
 
 {#if erro}<p class="erro" role="alert">{erro}</p>{/if}
@@ -103,8 +106,9 @@
         {/each}
       </div>
       <p class="pequeno mudo">
-        E-mail: {emailDisponivel ? 'ligado, o servidor envia códigos de confirmação e de recuperação de senha.'
-          : 'desligado. Configure o SMTP em servidor/config.json (veja o LEIAME) para confirmar e-mails e recuperar senhas.'}
+        {#if naNuvem}E-mail: pelo Firebase. A confirmação e a senha esquecida vão por link.
+        {:else}E-mail: {emailDisponivel ? 'ligado, o servidor envia códigos de confirmação e de recuperação de senha.'
+          : 'desligado. Configure o SMTP em servidor/config.json (veja o LEIAME) para confirmar e-mails e recuperar senhas.'}{/if}
       </p>
     </section>
 
@@ -150,8 +154,12 @@
                 {#if u.bloqueado}<span class="selo perigo-selo">bloqueada</span>{/if}
                 {#if u.eu}<span class="selo">você</span>{/if}
                 <p class="pequeno mudo">
-                  {u.email ? `${u.email}${u.emailConfirmado ? '' : ' (não confirmado)'}` : 'sem e-mail'}
-                  · {u.fichas} ficha{u.fichas === 1 ? '' : 's'} · criada {quando(u.criado)} · último acesso {quando(u.ultimoAcesso)}
+                  {#if naNuvem}
+                    {u.email ?? 'sem e-mail'} · criada {quando(u.criado)}
+                  {:else}
+                    {u.email ? `${u.email}${u.emailConfirmado ? '' : ' (não confirmado)'}` : 'sem e-mail'}
+                    · {u.fichas} ficha{u.fichas === 1 ? '' : 's'} · criada {quando(u.criado)} · último acesso {quando(u.ultimoAcesso)}
+                  {/if}
                 </p>
               </div>
               <button class="sutil" onclick={() => { aberta = aberta === u.usuario ? null : u.usuario; senhaNova = ''; confirmar = null }}
@@ -159,18 +167,27 @@
             </div>
             {#if aberta === u.usuario}
               <div class="acoes">
+                {#if naNuvem}
+                  <div class="linha">
+                    <button disabled={!u.email} onclick={() => fazer(() => estado.admin.redefinirSenha(u.usuario, ''),
+                      `Mandamos para ${u.email} um link para ${u.usuario} criar uma senha nova.`)}>Mandar link de senha nova</button>
+                  </div>
+                {:else}
                 <form class="linha" onsubmit={(e) => { e.preventDefault(); fazer(async () => { await estado.admin.redefinirSenha(u.usuario, senhaNova); senhaNova = '' },
                   `Senha de ${u.usuario} redefinida. Passe a senha nova para a pessoa; ela pode trocar depois em Minha conta.`) }}>
                   <input type="text" bind:value={senhaNova} minlength="6" required placeholder="Senha nova" aria-label="Senha nova para {u.usuario}" autocomplete="off" />
                   <button>Redefinir senha</button>
                 </form>
+                {/if}
                 {#if !u.eu}
                   <div class="linha">
                     <button onclick={() => fazer(() => estado.admin.bloquear(u.usuario, !u.bloqueado), u.bloqueado ? 'Conta desbloqueada.' : 'Conta bloqueada e desconectada.')}>
                       {u.bloqueado ? 'Desbloquear' : 'Bloquear'}</button>
                     <button onclick={() => fazer(() => estado.admin.tornarAdmin(u.usuario, !u.admin))}>
                       {u.admin ? 'Tirar administração' : 'Tornar administração'}</button>
-                    {#if confirmar === u.usuario}
+                    {#if naNuvem}
+                      <span class="pequeno mudo">Para apagar a conta: bloqueie aqui e apague o login no console do Firebase (Authentication).</span>
+                    {:else if confirmar === u.usuario}
                       <button class="perigo" onclick={() => fazer(() => estado.admin.excluir(u.usuario), `Conta ${u.usuario} excluída.`)}>Confirmar: excluir {u.usuario}</button>
                       <button class="sutil" onclick={() => (confirmar = null)}>Cancelar</button>
                     {:else}

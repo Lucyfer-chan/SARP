@@ -99,9 +99,9 @@ describe('fichas', () => {
     expect(r.aceita).toBe(true)
   })
 
-  it('o que ainda não existe na nuvem responde 501', async () => {
+  it('rota desconhecida responde 501', async () => {
     await criar('Lucy', 'lucy@exemplo.com')
     expect(await nuvem('GET', '/api/mesas')).toEqual({ mesas: [] })
-    expect((await erro(nuvem('POST', '/api/oficina', { titulo: 'X' })))?.status).toBe(501)
+    expect((await erro(nuvem('POST', '/api/qualquer', {})))?.status).toBe(501)
   })
 })

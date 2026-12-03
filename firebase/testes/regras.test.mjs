@@ -343,6 +343,12 @@ describe('Oficina', () => {
     s.update(doc(d, 'oficina', 'i1'), { inscritos: 0 })
     await assertSucceeds(s.commit())
   })
+  test('minhas inscrições: consulta em todas as oficinas com o meu uid', async () => {
+    await itemPronto()
+    await semRegras((d) => setDoc(doc(d, 'oficina/i1/inscritos', 'caio'), { uid: 'caio', criada: 1 }))
+    await assertSucceeds(getDocs(query(collectionGroup(db('caio'), 'inscritos'), where('uid', '==', 'caio'))))
+    await assertFails(getDocs(query(collectionGroup(db('caio'), 'inscritos'), where('uid', '==', 'bia'))))
+  })
   test('avaliação: a média acompanha a nota; o autor não se avalia', async () => {
     await itemPronto()
     const avaliar = (uid, nota, soma, n, criar = true) => {
@@ -357,6 +363,12 @@ describe('Oficina', () => {
     await assertSucceeds(avaliar('caio', 4, 4, 1))
     await assertSucceeds(avaliar('caio', 2, 2, 1))    // muda de 4 para 2
     await assertFails(avaliar('caio', 6, 6, 1))       // de 1 a 5
+    // tirar a nota: some a avaliação e o contador volta
+    const d = db('caio')
+    const b = writeBatch(d)
+    b.delete(doc(d, 'oficina/i1/avaliacoes', 'caio'))
+    b.update(doc(d, 'oficina', 'i1'), { notaSoma: 0, notaN: 0 })
+    await assertSucceeds(b.commit())
   })
   test('item oculto: só o autor e a moderação veem; só a moderação esconde', async () => {
     await itemPronto()
