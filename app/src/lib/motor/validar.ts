@@ -63,6 +63,12 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
       for (const p of ps) if (p !== '*' && !poderesIds.has(p)) erros.push(`${nome}: poderes_caminho cita o poder '${p}', que não existe`)
     }
     if (c.pontos_tracos !== undefined && typeof c.pontos_tracos !== 'number') erros.push(`${nome}: pontos_tracos precisa ser um número`)
+    for (const [id, n] of Object.entries(c.tracos_minimos ?? {})) {
+      const t = s.tracos?.find((x) => x.id === id)
+      if (!t) { erros.push(`${nome}: tracos_minimos cita o traço '${id}', que não existe`); continue }
+      if (t.custo === undefined && !t.custos_por_nivel?.length) erros.push(`${nome}: o traço '${id}' de tracos_minimos não é comprável`)
+      else if (t.custos_por_nivel?.length && n > t.custos_por_nivel.length) erros.push(`${nome}: tracos_minimos pede ${t.nome} ${n}, mas ele só vai até ${t.custos_por_nivel.length}`)
+    }
     const cult = (c as { cultura?: string }).cultura
     if (cult && !(s.culturas ?? []).some((x) => x.id === cult)) erros.push(`${nome}: cultura de origem '${cult}' não existe`)
     for (const e of c.escolhas ?? []) {
@@ -191,6 +197,23 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
       if (typeof f === 'string') try { avaliar(f, testeTestes) } catch (e) { erros.push(`Teste ${t.id}, ${campo}: ${(e as Error).message}`) }
     for (const m of (t.texto_falha ?? '').matchAll(/\{([^{}]+)\}/g))
       try { avaliar(m[1], testeTestes) } catch (e) { erros.push(`Teste ${t.id}, texto_falha: ${(e as Error).message}`) }
+  }
+  // Gerações: valores únicos, padrão que existe, grupos de traços que existem
+  const gers = s.geracoes
+  const valoresGer = new Set<number>()
+  for (const g of gers?.niveis ?? []) {
+    if (valoresGer.has(g.valor)) erros.push(`Geração ${g.valor}: repetida`)
+    valoresGer.add(g.valor)
+    for (const id of Object.keys(g.grupos ?? {}))
+      if (!(s.regras_tracos?.grupos ?? []).some((x) => x.id === id)) erros.push(`Geração ${g.valor}: o grupo de traços '${id}' não existe`)
+  }
+  if (gers && gers.padrao !== undefined && !valoresGer.has(gers.padrao)) erros.push(`Gerações: a padrão (${gers.padrao}) não está na lista`)
+  for (const e of s.especies ?? []) for (const x of [e, ...(e.subespecies ?? [])])
+    for (const v of x.geracoes ?? []) if (!valoresGer.has(v)) erros.push(`${x.nome}: a geração ${v} não existe`)
+  // Custos por nível: crescentes; traços citados por tracos_minimos
+  for (const t of s.tracos ?? []) {
+    const c = t.custos_por_nivel
+    if (c && c.some((v, i) => i > 0 && v <= c[i - 1])) erros.push(`Traço ${t.id}: custos_por_nivel precisa crescer a cada nível`)
   }
   // Grupos de traços com total próprio
   const categorias = new Set((s.tracos ?? []).map((t) => t.categoria).filter(Boolean))

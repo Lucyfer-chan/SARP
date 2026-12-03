@@ -3,7 +3,7 @@ import { faixa, GRAUS_LIMIAR } from './acerto'
 import { avaliar } from './formula'
 import { calcularOrigem, type OrigemCalc } from './origem'
 import { poderDaFicha } from './tipos'
-import type { Anatomia, CaminhoPoder, Contador, EstadoContador, TestePacote, Especie, FonteCor, Ficha, Item, NivelPoder, Poder, RegrasCores, Sistema, Subespecie } from './tipos'
+import type { Anatomia, CaminhoPoder, Contador, EstadoContador, NivelGeracao, TestePacote, Especie, FonteCor, Ficha, Item, NivelPoder, Poder, RegrasCores, Sistema, Subespecie } from './tipos'
 
 export interface Linha {
   id: string
@@ -15,6 +15,17 @@ export interface Linha {
   limiares: number[] // menor d20 para 25%, 50%, 75%, 100%, CRIT
   /** bônus que só valem sob uma condição (traits): não entram no total */
   condicionais?: { valor: number; nome: string; condicao?: string }[]
+  aviso?: string    // ex.: "Acima do máximo (25)"
+}
+/** Limites da criação, já com a geração da ficha. */
+export interface CriacaoCalc {
+  geracao?: NivelGeracao
+  pontosAtributos?: number          // do método de compra
+  maximoAtributo?: number
+  pontosPericias: number
+  maximoPericia?: number
+  niveisPoderes: { gratis: number; usados: number }  // níveis acima dos iniciais
+  avisos: string[]                  // o que passa dos limites da criação
 }
 
 export interface CorCalc {
@@ -86,7 +97,9 @@ export interface FichaCalc {
   contadores: ContadorCalc[]
   armaduras: ArmaduraCalc[]
   /** pontos de traços comprados: gastos (Qualidades) e ganhos (Defeitos) */
-  tracosComprados: { gastos: number; ganhos: number; disponiveis: number; passou: boolean; grupos: TotalTracos[] }
+  tracosComprados: { gastos: number; ganhos: number; disponiveis: number; passou: boolean; grupos: TotalTracos[]
+                     avisos: string[] }   // custos que não são um nível, mínimos que faltam
+  criacao: CriacaoCalc
   /** testes do pacote que valem para esta ficha (ex.: Teste contra a Besta) */
   testes: TesteCalc[]
   /** limite de nível de poder imposto pelo estado de um contador (ex.: Fome 5 → até o nível 2) */
@@ -135,6 +148,21 @@ export const PAPEIS_PADRAO: Record<string, string> = { agilidade: 'AGI', folego:
 export function siglaDoPapel(s: Sistema, papel: string): string {
   return s.papeis?.[papel] ?? PAPEIS_PADRAO[papel] ?? papel.toUpperCase()
 }
+/** A geração da ficha (ou a padrão do pacote). */
+export function geracaoDaFicha(s: Sistema, f: Ficha): NivelGeracao | undefined {
+  const g = s.geracoes
+  if (!g?.niveis.length) return undefined
+  const v = f.ficha.geracao ?? g.padrao ?? g.niveis[0].valor
+  return g.niveis.find((n) => n.valor === v)
+}
+
+/** Nível de um traço comprado a partir do custo pago (com custos_por_nivel), ou o próprio custo. */
+export function nivelDoTraco(t: { custos_por_nivel?: number[] } | undefined, custo: number): number | undefined {
+  if (!t?.custos_por_nivel?.length) return custo
+  const i = t.custos_por_nivel.indexOf(custo)
+  return i < 0 ? undefined : i + 1
+}
+
 /** A ficha é de uma destas origens (espécie ou subespécie)? Lista vazia ou ausente = todas. */
 export function daOrigem(f: Ficha, lista?: string[]): boolean {
   if (!lista?.length) return true
@@ -166,6 +194,10 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   erros.push(...origem.erros)
   const equipados = (f.equipamento ?? []).filter((e) => e.equipado && !e.guardado).map((e) => itens.get(e.item))
 
+  // Geração: troca os limites da criação (Cybervamp: 7ª = neófito … 1ª)
+  const geracao = geracaoDaFicha(s, f)
+  const maximoAtributo = geracao?.maximo_atributo ?? s.criacao.atributos.maximo_na_criacao
+
   // Atributos: 1 + base + bônus + espécie + armaduras equipadas
   const iniAttr = s.atributo_valor_inicial ?? 1
   const siglaAgi = siglaDoPapel(s, 'agilidade')
@@ -174,10 +206,13 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     const entrada = f.atributos?.[a.sigla] ?? 0
     const bonus = somaBonus(f, a.sigla)
     let extra = origem.atributos[a.sigla]?.valor ?? 0
+    // o máximo de atributo conta a origem e os bônus da ficha, não o equipamento
+    const semEquip = iniAttr + entrada + bonus + extra
     if (a.sigla === siglaAgi) for (const it of equipados) extra += it?.mod_agilidade ?? 0
     const total = iniAttr + entrada + bonus + extra
     totais[a.sigla] = total
-    return { id: a.sigla, nome: a.nome, entrada, bonus, extra, total, limiares: limiares(s, total) }
+    const aviso = maximoAtributo !== undefined && semEquip > maximoAtributo ? `Acima do máximo (${maximoAtributo})` : undefined
+    return { id: a.sigla, nome: a.nome, entrada, bonus, extra, total, limiares: limiares(s, total), aviso }
   })
 
   // Equipamento: peso, armaduras, Fadiga e Mobilidade (Core 1.7)
@@ -404,9 +439,43 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     const disponiveis = pontos + Math.min(ganhos, maxNeg ?? Infinity)
     return { id, nome, gastos, ganhos, disponiveis, passou: gastos > disponiveis }
   }
-  const geral = total('', rt.nome ?? 'Traços', (rt.pontos ?? 0) + origem.pontosTracos, rt.maximo_negativos)
+  const geral = total('', rt.nome ?? 'Traços', (geracao?.pontos_tracos ?? rt.pontos ?? 0) + origem.pontosTracos, rt.maximo_negativos)
+  // custos que não são um nível (custos_por_nivel) e mínimos pedidos pela origem (ex.: Recursos pela Classe)
+  const avisosTracos: string[] = []
+  const nomeTraco = (id: string) => s.tracos?.find((t) => t.id === id)?.nome ?? id
+  for (const [id, v] of Object.entries(f.tracos_comprados ?? {})) {
+    const t = s.tracos?.find((x) => x.id === id)
+    if (t?.custos_por_nivel?.length && nivelDoTraco(t, v) === undefined)
+      avisosTracos.push(`${t.nome}: o custo ${v} não é um nível (${t.custos_por_nivel.join(', ')})`)
+  }
+  for (const [id, m] of Object.entries(origem.tracosMinimos)) {
+    const custo = f.tracos_comprados?.[id]
+    const nivel = custo === undefined ? 0 : nivelDoTraco(s.tracos?.find((x) => x.id === id), custo) ?? 0
+    if (nivel < m.nivel) avisosTracos.push(`${m.de} pede ${nomeTraco(id)} ${m.nivel} ou mais`)
+  }
   const tracosComprados = { gastos: geral.gastos, ganhos: geral.ganhos, disponiveis: geral.disponiveis, passou: geral.passou,
-    grupos: (rt.grupos ?? []).map((g) => total(g.id, g.nome, g.pontos, g.maximo_negativos)) }
+    grupos: (rt.grupos ?? []).map((g) => total(g.id, g.nome, geracao?.grupos?.[g.id] ?? g.pontos, g.maximo_negativos)),
+    avisos: avisosTracos }
+
+  // Limites da criação (com a geração): pontos, máximos e níveis de poder de graça
+  const especieF = s.especies?.find((e) => e.id === f.ficha.especie)
+  const subF = especieF?.subespecies?.find((x) => x.id === f.ficha.subespecie)
+  const avisosCriacao: string[] = []
+  const gerPermitidas = subF?.geracoes?.length ? subF.geracoes : especieF?.geracoes
+  if (geracao && gerPermitidas?.length && !gerPermitidas.includes(geracao.valor))
+    avisosCriacao.push(`${subF?.nome ?? especieF?.nome} só pode ser da ${s.geracoes?.rotulo ?? 'geração'} ${gerPermitidas.join(', ')}`)
+  if (f.ficha.geracao !== undefined && !geracao) avisosCriacao.push(`${s.geracoes?.rotulo ?? 'Geração'} ${f.ficha.geracao} não existe`)
+  const metodoCompra = (s.criacao.atributos as { metodos?: { id: string; pontos?: number }[] }).metodos?.find((m) => m.id === 'compra')
+  const maximoPericia = geracao?.maximo_pericia ?? s.criacao.pericias.maximo_na_criacao
+  for (const p of pericias) if (maximoPericia !== undefined && p.entrada > maximoPericia)
+    avisosCriacao.push(`${p.nome}: ${p.entrada} pontos, máximo ${maximoPericia} na criação`)
+  const iniciais = regrasPod.niveis_iniciais ?? 1
+  const usados = poderes.reduce((a, p) => a + Math.max(0, p.nivel - iniciais), 0)
+  const criacao: CriacaoCalc = {
+    geracao, pontosAtributos: geracao?.pontos_atributos ?? metodoCompra?.pontos, maximoAtributo,
+    pontosPericias: geracao?.pontos_pericias ?? s.criacao.pericias.pontos, maximoPericia,
+    niveisPoderes: { gratis: geracao?.niveis_poderes ?? 0, usados }, avisos: avisosCriacao,
+  }
 
   pesoTotal = Math.round(pesoTotal * 1000) / 1000
   pesoGuardado = Math.round(pesoGuardado * 1000) / 1000
@@ -416,7 +485,7 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const cores = calcularCores(s, f, origem, pericias)
 
   return { especie, origem, atributos, pericias, totais, derivados, anatomia, saude, energia, armas,
-           poderes, contadores, armaduras, tracosComprados, testes, limitePoderes, pesoTotal, pesoGuardado, carga,
+           poderes, contadores, armaduras, tracosComprados, criacao, testes, limitePoderes, pesoTotal, pesoGuardado, carga,
            fadiga, mp, mobilidade, proficiencias: profs, esquivaComDesvantagem, cores, erros }
 }
 

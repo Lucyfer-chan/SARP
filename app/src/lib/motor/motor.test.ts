@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { faixa, grau, moverGrau, rolar } from './acerto'
-import { absorverArmadura, aplicarDano, calcular, gastaParaIniciarCombate } from './ficha'
+import { absorverArmadura, aplicarDano, calcular, gastaParaIniciarCombate, nivelDoTraco } from './ficha'
 import { avaliar } from './formula'
 import { gerarNpc, nomesEmGrupo } from './npc'
 import { mesclar, resolver } from './pacotes'
@@ -677,5 +677,75 @@ describe('Recursos do Cybervamp: origens, grupos de traços, testes e estados', 
     expect(c4.testes[0]).toMatchObject({ nivel: virtude - 10 })
     expect(c4.testes[0].textoFalha).toMatch(/^Frenesi de fome/)
     expect(calcular(cv, mortal('comum')).testes).toEqual([])
+  })
+})
+
+describe('Geração, mínimos de traço pela origem e custos por nível', () => {
+  const base = structuredClone(cyber)
+  const G = (valor: number, a: number, ma: number, p: number, mp: number, q: number, an: number, nv: number) =>
+    ({ valor, nome: `${valor}ª`, pontos_atributos: a, maximo_atributo: ma, pontos_pericias: p, maximo_pericia: mp,
+       pontos_tracos: q, grupos: { antecedentes: an }, niveis_poderes: nv })
+  const cv: typeof cyber = {
+    ...base,
+    geracoes: { rotulo: 'Geração', padrao: 7, niveis: [G(7, 40, 25, 120, 25, 7, 7, 0), G(6, 45, 29, 150, 30, 9, 9, 1), G(1, 70, 50, 350, 75, 21, 21, 6)] },
+    especies: base.especies!.map((e) => e.id === 'mortal' ? { ...e, geracoes: [7] } : e),
+    posicoes: base.posicoes!.map((p) => p.id === 'alto_executivo' ? { ...p, tracos_minimos: { recursos: 3 } } : p),
+    tracos: base.tracos!.map((t) => t.categoria === 'Antecedentes' ? { ...t, custos_por_nivel: [1, 2, 3, 4, 6] } : t),
+  }
+  const ficha = (cab: Partial<Ficha['ficha']>, extra: Partial<Ficha> = {}): Ficha =>
+    ({ ...structuredClone(mara), ...extra, ficha: { ...mara.ficha, ...cab } })
+  const forca = (c: ReturnType<typeof calcular>) => c.atributos.find((l) => l.id === 'FOR')!
+
+  it('o pacote de teste valida', () => {
+    expect(validar(cv).erros).toEqual([])
+  })
+  it('máximo de atributo pela geração: 1ª com 50 passa; 7ª com 26 recebe aviso', () => {
+    const f50 = ficha({ geracao: 1 }, { atributos: { ...mara.atributos, FOR: 48 } })   // +2 do clã = 50
+    expect(forca(calcular(cv, f50))).toMatchObject({ total: 50, aviso: undefined })
+    const f26 = ficha({}, { atributos: { ...mara.atributos, FOR: 24 } })               // 7ª (padrão), 26
+    expect(forca(calcular(cv, f26)).aviso).toBe('Acima do máximo (25)')
+  })
+  it('a geração troca os pontos de criação, de traços e de grupos', () => {
+    const c = calcular(cv, ficha({ geracao: 6 }))
+    expect(c.criacao).toMatchObject({ pontosAtributos: 45, pontosPericias: 150, maximoPericia: 30, maximoAtributo: 29 })
+    expect(c.criacao.niveisPoderes).toEqual({ gratis: 1, usados: 1 })   // Fúria 2: 1 nível acima do inicial
+    expect(c.tracosComprados.disponiveis).toBe(9 + Math.min(c.tracosComprados.ganhos, 7))
+    expect(c.tracosComprados.grupos[0].disponiveis).toBe(9)
+    expect(calcular(cv, ficha({})).criacao.geracao?.valor).toBe(7)
+  })
+  it('mortal da 6ª geração recebe aviso; da 7ª, não', () => {
+    expect(calcular(cv, ficha({ especie: 'mortal', geracao: 6 })).criacao.avisos.join()).toContain('só pode ser da Geração 7')
+    expect(calcular(cv, ficha({ especie: 'mortal', geracao: 7 })).criacao.avisos.join()).not.toContain('só pode')
+  })
+  it('perícia acima do máximo da criação vira aviso', () => {
+    const c = calcular(cv, ficha({}, { pericias: { ...mara.pericias, combate: 26 } }))
+    expect(c.criacao.avisos).toContain('Combate: 26 pontos, máximo 25 na criação')
+    expect(calcular(cv, ficha({ geracao: 6 }, { pericias: { ...mara.pericias, combate: 26 } })).criacao.avisos).toEqual([])
+  })
+  it('Alto executivo sem Recursos recebe aviso; com Recursos 3 (custo 3), não', () => {
+    const sem = calcular(cv, ficha({ posicao: 'alto_executivo' }, { tracos_comprados: {} }))
+    expect(sem.tracosComprados.avisos).toEqual(['Alto executivo pede Recursos 3 ou mais'])
+    const com = calcular(cv, ficha({ posicao: 'alto_executivo' }, { tracos_comprados: { recursos: 3 } }))
+    expect(com.tracosComprados.avisos).toEqual([])
+  })
+  it('Antecedente com custo 5 recebe aviso; com 6, é o nível 5', () => {
+    const c5 = calcular(cv, ficha({}, { tracos_comprados: { aliados: 5 } }))
+    expect(c5.tracosComprados.avisos).toEqual(['Aliados: o custo 5 não é um nível (1, 2, 3, 4, 6)'])
+    const c6 = calcular(cv, ficha({}, { tracos_comprados: { aliados: 6 } }))
+    expect(c6.tracosComprados.avisos).toEqual([])
+    expect(nivelDoTraco(cv.tracos!.find((t) => t.id === 'aliados'), 6)).toBe(5)
+    expect(c6.tracosComprados.grupos[0].gastos).toBe(6)
+  })
+  it('o validar acusa geração, grupo, custos e mínimos errados', () => {
+    const ruim: typeof cyber = { ...cv,
+      geracoes: { padrao: 9, niveis: [G(7, 40, 25, 120, 25, 7, 7, 0), { valor: 7, nome: 'de novo', grupos: { nada: 1 } }] },
+      especies: cv.especies!.map((e) => e.id === 'mortal' ? { ...e, geracoes: [3] } : e),
+      tracos: cv.tracos!.map((t) => t.id === 'aliados' ? { ...t, custos_por_nivel: [1, 3, 2] } : t),
+      posicoes: cv.posicoes!.map((p) => p.id === 'elite' ? { ...p, tracos_minimos: { recursos: 9, nao_existe: 1 } } : p),
+    }
+    const e = validar(ruim).erros.join('\n')
+    for (const t of ['Geração 7: repetida', "grupo de traços 'nada'", 'a padrão (9)', 'a geração 3 não existe',
+                     'custos_por_nivel precisa crescer', 'pede Recursos 9, mas ele só vai até 5', "traço 'nao_existe'"])
+      expect(e).toContain(t)
   })
 })
