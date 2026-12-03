@@ -34,9 +34,6 @@ jobs:
       - name: Testes do app
         working-directory: app
         run: npm ci && npm test
-      - name: Testes do servidor
-        working-directory: servidor
-        run: npm test
 
   release:
     needs: testes

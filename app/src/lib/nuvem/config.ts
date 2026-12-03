@@ -9,8 +9,5 @@ export const firebaseConfig = {
   appId: '1:2247545774:web:e6d1285a11046308ca2e3f',
 }
 
-/** "Endereço" de servidor que a conta guarda quando é da nuvem. */
+/** "Endereço" que a conta guarda: o SARP fica na nuvem. */
 export const NUVEM = 'nuvem:firebase'
-
-/** A tela de entrar começa na nuvem? (VITE_NUVEM=firebase na compilação) */
-export const nuvemPadrao = import.meta.env.VITE_NUVEM === 'firebase'

@@ -1,7 +1,7 @@
 # Instruções para quem trabalha neste repositório
 
-Este repositório é o SARP: o app (site, Android, iOS, Windows e Linux), o
-servidor, as regras do Core e os cenários. Ele é mantido por três frentes de
+Este repositório é o SARP: o app (site, Android, iOS, Windows e Linux), a
+nuvem (Firebase), as regras do Core e os cenários. Ele é mantido por três frentes de
 trabalho, cada uma num chat diferente, que não veem o que as outras fazem. As
 regras abaixo existem para que uma frente não desfaça o trabalho da outra.
 
@@ -12,7 +12,7 @@ textos do app.
 
 | Frente | Pode mexer em | Não mexe em |
 | --- | --- | --- |
-| **App** | `app/`, `servidor/`, `ferramentas/`, `pacotes/sarp-core.yaml`, versão e Releases | nos pacotes dos cenários, salvo para acompanhar uma mudança do Core (ver abaixo) |
+| **App** | `app/`, `firebase/`, `ferramentas/`, `pacotes/sarp-core.yaml`, versão e Releases | nos pacotes dos cenários, salvo para acompanhar uma mudança do Core (ver abaixo) |
 | **Aerthe** | `pacotes/aerthe.yaml`, `pacotes/modulo-magia.yaml` (só o Aerthe usa), fichas de exemplo do Aerthe | Core, motor do app, `sarp.py`, outros cenários |
 | **Cybervamp** | `pacotes/cybervamp-2277.yaml`, `fichas/exemplo-cybervamp.yaml` | Core, motor do app, `sarp.py`, outros cenários |
 
@@ -62,6 +62,11 @@ em todos estes lugares:
 Para publicar a Release com os instaladores, ponha `[compilar]` na mensagem do
 commit ou no título do Pull Request (o título vai para a mensagem do merge).
 
+O site (https://sarp-openproject.web.app), as regras e os índices do Firestore
+são publicados sozinhos a cada merge no `main` que mexe em `app/`, `pacotes/`
+ou `firebase/` (workflow "Publicar no Firebase"). Uma mudança num pacote chega
+ao site no merge, sem precisar de versão nova.
+
 ## Pacotes dos cenários
 
 - Os arquivos YAML de `pacotes/` são **editados à mão** (ou pelo editor de
@@ -84,7 +89,7 @@ python3 ferramentas/sarp.py validar sarp-core
 python3 ferramentas/sarp.py validar aerthe
 python3 ferramentas/sarp.py validar cybervamp-2277
 cd app && npx vitest run && npm run check && npm run build
-cd servidor && npm test
+cd firebase && npm test && npm run test:app   # precisam do Java; o GitHub roda em cada PR
 ```
 
 Os testes do motor (`app/src/lib/motor/motor.test.ts`) comparam o app com o
@@ -106,5 +111,10 @@ mudar esses números: atualize o teste no mesmo Pull Request e explique.
 
 - `app/android/app/sarp-release.jks` e `assinatura.properties` estão no
   repositório privado de propósito (ver LEIAME). Não mexa neles.
-- `servidor/config.json` tem a senha do e-mail e fica fora do git
-  (`.gitignore`). Nunca faça commit dele.
+- A chave de serviço do Firebase (o arquivo `.json` da conta de serviço) é
+  secreta: fica no computador da pessoa dona do projeto e no secret
+  `FIREBASE_SERVICE_ACCOUNT` do GitHub. Nunca faça commit dela nem peça que
+  seja colada no chat.
+- A configuração do app web em `app/src/lib/nuvem/config.ts` não é segredo.
+  Quem protege os dados são as regras de `firebase/firestore.rules`: toda
+  mudança nelas vem com teste em `firebase/testes/`.

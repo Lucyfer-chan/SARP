@@ -1,8 +1,7 @@
-// Sincronização das fichas com o servidor da mesa.
+// Sincronização das fichas com a conta na nuvem.
 // Regra única: em cada ficha, a versão com "atualizada" mais nova vence.
 // Esta parte é pura (sem rede), para poder ser testada.
 import type { Ficha } from './motor/tipos'
-import { buscar } from './plataforma'
 import { NUVEM } from './nuvem/config'
 
 export { NUVEM }
@@ -14,7 +13,7 @@ export interface FichaLocal {
   atualizada: number
   dados: Ficha
   pendente?: boolean   // mudou neste aparelho e ainda não foi enviada
-  /** Última versão vinda do servidor: base para juntar mudanças feitas dos dois lados. */
+  /** Última versão vinda da nuvem: base para juntar mudanças feitas dos dois lados. */
   base?: { atualizada: number; estado?: Estado }
 }
 export interface Apagada { id: string; atualizada: number }
@@ -22,8 +21,8 @@ export interface FichaRemota { id: string; atualizada: number; apagada: boolean;
 
 export interface Plano {
   fichas: FichaLocal[]          // como as fichas locais devem ficar
-  enviar: FichaLocal[]          // mandar ao servidor (PUT)
-  apagar: Apagada[]             // apagar no servidor (DELETE)
+  enviar: FichaLocal[]          // mandar à nuvem (PUT)
+  apagar: Apagada[]             // apagar na nuvem (DELETE)
 }
 
 /**
@@ -91,17 +90,18 @@ export function planejar(locais: FichaLocal[], apagadas: Apagada[], remotas: Fic
       porId.set(r.id, { ...l, pendente: false, base: { atualizada: r.atualizada, estado: r.dados!.estado } })
     }
   }
-  // fichas que o servidor ainda não conhece
+  // fichas que a nuvem ainda não conhece
   for (const l of porId.values()) if (!vistas.has(l.id)) enviar.push(l)
 
-  // mantém a ordem local (mais recentes primeiro), com as novas do servidor no topo
+  // mantém a ordem local (mais recentes primeiro), com as novas da nuvem no topo
   const fichas = [...porId.values()].sort((x, y) => y.atualizada - x.atualizada)
   return { fichas, enviar, apagar }
 }
 
 // ---------------------------------------------------------------------
-// Cliente HTTP
+// Chamadas à nuvem
 // ---------------------------------------------------------------------
+/** servidor: sempre NUVEM (contas antigas guardavam o endereço de um servidor). */
 export interface Conta { servidor: string; usuario: string; token: string; expira: number }
 
 export class ErroServidor extends Error {
@@ -109,51 +109,16 @@ export class ErroServidor extends Error {
 }
 
 /**
- * Arruma o endereço do servidor digitado pela pessoa.
- * "192.168.0.10:2277" vira "http://192.168.0.10:2277". Sem o http://, o app
- * instalado trataria o endereço como um caminho dentro dele mesmo.
+ * Todas as chamadas do app passam por aqui. As rotas são as do servidor antigo
+ * (/api/fichas, /api/mesas…), atendidas dentro do app pelo Firebase (lib/nuvem).
  */
-export function normalizarServidor(endereco: string): string {
-  let s = endereco.trim().replace(/\s+/g, '').replace(/\/+$/, '')
-  if (!s || s === NUVEM) return s
-  if (!/^https?:\/\//i.test(s)) s = 'http://' + s.replace(/^\/+/, '')
-  return s
-}
-
-const NAO_E_SARP = 'Esse endereço não respondeu como um servidor do SARP. Confira o endereço que o servidor mostra ao ligar (ex.: http://192.168.0.10:2277).'
-
 export async function chamar<T>(servidor: string, metodo: string, caminho: string,
-                                corpo?: unknown, token?: string): Promise<T> {
-  // SARP na nuvem: as mesmas rotas, atendidas dentro do app pelo Firestore
-  if (servidor === NUVEM) {
-    const { chamarNuvem, ErroNuvem } = await import('./nuvem')
-    try { return await chamarNuvem<T>(metodo, caminho, corpo) } catch (e) {
-      if (e instanceof ErroNuvem) throw new ErroServidor(e.status, e.message)
-      throw e
-    }
+                                corpo?: unknown, _token?: string): Promise<T> {
+  if (servidor !== NUVEM)
+    throw new ErroServidor(401, 'O SARP agora fica na nuvem. Entre de novo com o e-mail da sua conta.')
+  const { chamarNuvem, ErroNuvem } = await import('./nuvem')
+  try { return await chamarNuvem<T>(metodo, caminho, corpo) } catch (e) {
+    if (e instanceof ErroNuvem) throw new ErroServidor(e.status, e.message)
+    throw e
   }
-  const base = normalizarServidor(servidor)
-  let url: URL
-  try { url = new URL(base + caminho) } catch { throw new ErroServidor(0, NAO_E_SARP) }
-  let r: Response
-  try {
-    r = await buscar(url.href, {
-      method: metodo,
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: corpo === undefined ? undefined : JSON.stringify(corpo),
-    })
-  } catch {
-    throw new ErroServidor(0, 'Não foi possível falar com o servidor. Confira o endereço, se ele está ligado e se o aparelho está na mesma rede.')
-  }
-  const texto = await r.text().catch(() => '')
-  let json: unknown = undefined
-  try { json = texto ? JSON.parse(texto) : undefined } catch { /* não é JSON */ }
-  if (!r.ok) {
-    const msg = (json as { erro?: string } | undefined)?.erro
-    if (msg) throw new ErroServidor(r.status, msg)
-    throw new ErroServidor(r.status, r.status === 404 || r.status === 405 ? NAO_E_SARP : `O servidor respondeu com erro ${r.status}.`)
-  }
-  // Resposta 200 que não é JSON (ex.: uma página HTML): não é o servidor do SARP.
-  if (json === undefined || json === null || typeof json !== 'object') throw new ErroServidor(r.status, NAO_E_SARP)
-  return json as T
 }

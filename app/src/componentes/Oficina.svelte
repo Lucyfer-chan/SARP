@@ -67,14 +67,14 @@
   <button class="sutil voltar" onclick={() => irPara('#/')} aria-label="Voltar para as fichas">←</button>
   <div class="titulo">
     <h1>Oficina</h1>
-    <p class="mudo pequeno">Personagens, NPCs, sistemas e módulos que as pessoas deste servidor compartilham.</p>
+    <p class="mudo pequeno">Personagens, NPCs, sistemas e módulos que as pessoas do SARP compartilham.</p>
   </div>
   {#if estado.conta}<button class="primario" onclick={() => (escolhendo = !escolhendo)} aria-expanded={escolhendo}>Publicar</button>{/if}
 </header>
 
 {#if !estado.conta}
   <div class="painel vazio">
-    <p>A Oficina fica no servidor. Entre numa conta para explorar, publicar e se inscrever.</p>
+    <p>A Oficina fica na nuvem. Entre numa conta para explorar, publicar e se inscrever.</p>
     <button class="primario" onclick={() => irPara('#/conta')}>Entrar</button>
     {#if estado.inscricoes.length}<p class="pequeno mudo">Suas {estado.inscricoes.length} inscrições continuam neste aparelho.</p>{/if}
   </div>

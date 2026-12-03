@@ -35,7 +35,7 @@
 
 {#if !estado.conta}
   <div class="vazio">
-    <p>Mesas precisam do servidor: o mestre e os jogadores entram cada um na sua conta.</p>
+    <p>Mesas precisam de uma conta: o mestre e os jogadores entram cada um na sua conta.</p>
     <button class="primario" onclick={() => irPara('#/conta')}>Entrar</button>
   </div>
 {:else}

@@ -231,14 +231,14 @@ Os pacotes editados ficam no aparelho. **Baixar YAML** gera o arquivo, que pode 
 
 ## Apps instalados: Android, Windows e Linux
 
-O mesmo app vira programa de desktop (Tauri) e app de Android (Capacitor). Nas duas formas ele já vem dentro do instalador e funciona totalmente sem internet. As fichas ficam no aparelho, e o servidor da mesa é opcional.
+O mesmo app vira programa de desktop (Tauri) e app de Android (Capacitor). Nas duas formas ele já vem dentro do instalador e funciona totalmente sem internet. As fichas ficam no aparelho; com uma conta, elas também ficam na nuvem do SARP.
 
 **Baixar:** no GitHub, abra o repositório SARP e entre em *Releases* (coluna da direita):
 - **Android:** `SARP-android.apk`. Abra o arquivo no celular. Se ele pedir, permita "instalar apps desconhecidos" para o navegador ou o gerenciador de arquivos.
 - **Windows:** `SARP_x.y.z_x64-setup.exe`. Instala só para o seu usuário, sem pedir administrador.
 - **Linux:** `.deb` (Ubuntu, Mint, Debian: `sudo apt install ./SARP_….deb`), `.rpm` (Fedora) ou `.AppImage` (qualquer distribuição: `chmod +x` e abrir).
 
-**Para entrar no servidor da mesa** pelo app instalado, use **Entrar para sincronizar** e digite o endereço que o servidor mostra ao ligar (ex.: `http://192.168.0.10:2277`). O app guarda o último endereço usado.
+**Conta:** em **Entrar para sincronizar**, entre com o e-mail e a senha da sua conta. O app instalado fala com a mesma nuvem que o site.
 
 **Arquivos:** no app instalado, "Salvar arquivo" (ficha) e "Fazer backup de tudo" salvam assim:
 - **Desktop:** abre a janela para você escolher onde salvar.
@@ -246,7 +246,7 @@ O mesmo app vira programa de desktop (Tauri) e app de Android (Capacitor). Nas d
 
 **Backup:** "Fazer backup de tudo", no fim da lista de fichas, gera um arquivo só com todas as fichas e os pacotes importados. "Restaurar backup" traz tudo de volta em outro aparelho ou depois de reinstalar o app. Se uma ficha já existir, ela só é trocada pela do backup quando a do backup for mais nova.
 
-**Rolagens sem conexão:** numa ficha ligada a uma mesa, as rolagens feitas sem conexão ficam guardadas. Elas sobem para o histórico quando o servidor voltar, com a hora em que foram roladas.
+**Rolagens sem conexão:** numa ficha ligada a uma mesa, as rolagens feitas sem conexão ficam guardadas. Elas sobem para o histórico quando a internet voltar, com a hora em que foram roladas.
 
 ### Como sai uma versão nova
 
@@ -276,102 +276,62 @@ Antes de criar a tag, atualize a versão nestes três lugares:
 - **Não perca esse arquivo.** Sem ele, uma versão nova do app não instala por cima da antiga, e desinstalar apaga as fichas do celular.
 - Ele está no repositório porque o repositório é privado. Se um dia o repositório ficar público, gere uma chave nova antes.
 
-## Servidor da mesa (pasta `servidor/`)
+## SARP na nuvem (pasta `firebase/`)
 
-O servidor guarda as contas e as fichas, e serve o próprio app. Com ele, a mesma ficha aparece no computador e no celular, e o que um aparelho muda chega no outro. O app continua funcionando sem o servidor: as mudanças ficam guardadas no aparelho e sobem quando ele voltar.
+As contas, as fichas sincronizadas, as mesas e a Oficina ficam no **Firebase**, do Google, no plano gratuito (Spark). Não há servidor para ligar: o site fica em **https://sarp-openproject.web.app**, e os apps instalados falam com a mesma nuvem. O app continua funcionando sem internet: as mudanças ficam guardadas no aparelho e sobem quando a conexão volta.
 
-Precisa só do Node.js 22.13 ou mais novo, sem `npm install`.
+Como funciona por dentro:
+- **O "servidor dentro do app"** (`app/src/lib/nuvem/`): o app fala com a conta por uma função só, `chamar()` em `sync.ts`, com rotas como `/api/fichas` e `/api/mesas`. Essas rotas são atendidas dentro do próprio app, lendo e gravando no Firestore.
+- **As regras de segurança** (`firebase/firestore.rules`) fazem o papel do servidor: dizem quem lê e quem escreve cada coisa. Elas têm testes no emulador (`firebase/testes/`).
+- **Leituras ao vivo:** a mesa, as fichas da conta e a vitrine da Oficina ficam em "vigias" (listeners) que recebem só o que muda. O plano gratuito dá 50 mil leituras e 20 mil gravações por dia; o uso aparece no console do Firebase, em Firestore → Uso.
+- **Publicação:** a cada merge no `main` que mexe em `app/`, `pacotes/` ou `firebase/`, o workflow **Publicar no Firebase** compila o app e publica o site, as regras e os índices. Ele usa o secret `FIREBASE_SERVICE_ACCOUNT` (a chave de serviço do projeto, que fica fora do git).
+
+Testes da nuvem (precisam do Java, para os emuladores; o GitHub roda em cada PR):
 
 ```
-cd app && npm run build      # compila o app (uma vez, e de novo quando o app mudar)
-cd ../servidor && npm start  # liga o servidor
+cd firebase && npm install
+npm test             # regras de segurança
+npm run test:app     # o app (lib/nuvem) contra os emuladores
 ```
 
-Ao ligar, ele mostra os endereços:
-
-```
-SARP rodando.
-  Neste computador:  http://localhost:2277
-  Na rede de casa:   http://192.168.0.10:2277
-```
-
-Abra o endereço "na rede de casa" no celular (ele precisa estar no mesmo Wi-Fi). Em **Entrar para sincronizar**, no rodapé da lista, crie a conta no primeiro aparelho e entre com ela nos outros.
-
-**Atualizar e ligar de uma vez:** `ferramentas/atualizar-servidor.sh` desliga o servidor, faz backup do banco (em `servidor/backups`, os 10 mais novos), baixa o `main` do GitHub, recompila o app se ele mudou e liga de novo, junto com o túnel (abaixo). Com `--fundo`, liga em segundo plano (log em `servidor/servidor.log`); `--parar` só desliga; `--ligar` liga sem atualizar. Numa pasta que ainda não é cópia do git, ele guarda tudo num `.tar.gz` ao lado e a transforma em cópia. `config.json` e o banco nunca são tocados. Precisa do git com acesso ao repositório privado (o jeito mais fácil: `gh auth login` e `gh auth setup-git`).
-
-**Acesso de fora de casa:** o script também abre um **túnel rápido da Cloudflare** (`trycloudflare.com`), que dá um endereço `https://…trycloudflare.com` para quem está fora da rede de casa, sem abrir porta no roteador e mesmo com CGNAT. Na primeira vez, ele baixa o `cloudflared` oficial para `~/.local/bin`. O endereço **muda cada vez que o servidor liga**: o script mostra o novo (e avisa por notificação quando roda sem terminal), e ele fica em `servidor/endereco-externo.txt` para você mandar ao grupo. Para ligar só na rede de casa, use `--sem-tunel`. Às vezes a Cloudflare recusa criar o túnel (erro 429); o script tenta de novo até 4 vezes, esperando cada vez mais, e `--tunel` reabre só o túnel, sem desligar o servidor. O túnel rápido é um serviço de teste da Cloudflare, sem garantia de funcionamento; para um endereço fixo, é preciso um domínio próprio na Cloudflare. Pelo túnel, o limite de tentativas de login usa o IP real de quem entra (cabeçalho `CF-Connecting-IP`), aceito só em conexões do próprio computador.
-
-A configuração fica num arquivo `servidor/config.json`, que é opcional. Copie o `config.exemplo.json` e ajuste. As variáveis de ambiente, se definidas, têm prioridade.
-
-| Configuração | Padrão | Para que serve |
-| --- | --- | --- |
-| `porta` (`PORTA`) | 2277 | Porta do servidor |
-| `dados` (`SARP_DADOS`) | `servidor/sarp.db` | Arquivo do banco. **Faça backup dele**: são todas as contas e fichas. |
-| `cadastro` (`SARP_CADASTRO`) | `aberto` | Modo de cadastro **inicial** (`aberto`, `convite` ou `fechado`). Depois a administração muda pelo app. |
-| `smtp` (`SARP_SMTP_*`) | desligado | Envio de e-mail (veja abaixo) |
+O modelo de dados e a história da mudança estão no documento **Migração para o Firebase**, no projeto SARP.
 
 ### Contas
 
-- **Administração:** a **primeira conta** criada no servidor vira a administração. Em bancos antigos, vira a conta mais antiga. Quem é administração vê o link **Administração do servidor** em Minha conta.
+- **Entrar:** com o **e-mail** e a senha. O nome de usuário é como a mesa encontra você (aparece nas mesas e na Oficina) e não muda.
+- **Criar conta:** usuário, e-mail e senha (e o código de convite, se o cadastro for por convite). Chega um link para confirmar o e-mail.
+- **Esqueci minha senha:** chega um link no e-mail para criar uma senha nova.
 - **Minha conta** (rodapé da lista → seu nome):
-  - **Perfil:** foto (reduzida no próprio aparelho para 256×256 antes de subir), o nome que aparece para a mesa (livre, com espaço e acento) e sua cor. Os três aparecem no histórico de rolagens, na iniciativa, na lista de membros e no painel do mestre. O usuário de login não muda.
-  - **E-mail:** cadastre e confirme com o código de 6 números que chega por e-mail. Com o e-mail confirmado, "Esqueci minha senha", na tela de entrar, manda um código para redefinir a senha.
-  - **Senha:** trocar a senha desconecta os outros aparelhos; o aparelho em uso continua conectado.
-  - **Aparelhos conectados:** onde a conta está logada e quando foi o último acesso. Dá para desconectar um aparelho ou todos os outros.
-  - **Seus dados:** "Baixar meus dados" gera um arquivo com conta, fichas, mesas e rolagens. "Excluir minha conta" pede a senha e apaga a conta, as fichas no servidor e as mesas em que você é mestre. As fichas continuam no aparelho.
-- **Administração do servidor:**
-  - **Cadastro:** aberto (qualquer um da rede cria conta), só com convite (o app pede um código de 8 letras, que vale uma vez) ou fechado.
+  - **Perfil:** foto (reduzida no próprio aparelho para 256×256 antes de subir), o nome que aparece para a mesa (livre, com espaço e acento) e sua cor. Os três aparecem no histórico de rolagens, na iniciativa, na lista de membros e no painel do mestre.
+  - **E-mail:** trocar o e-mail manda um link para o endereço novo; a troca só vale depois do clique.
+  - **Senha:** trocar a senha desconecta os outros aparelhos.
+  - **Seus dados:** "Baixar meus dados" gera um arquivo com a conta e as fichas. "Excluir minha conta" pede a senha e apaga a conta, as fichas na nuvem e as mesas em que você é mestre. As fichas continuam no aparelho.
+- **Administração do SARP** (link em Minha conta, para quem é administração):
+  - **Cadastro:** aberto, só com convite (o app pede um código de 8 letras, que vale uma vez) ou fechado.
   - **Convites:** gere um código para cada pessoa, com validade de 1 a 30 dias.
-  - **Contas:** redefinir a senha de quem esqueceu (funciona mesmo sem e-mail), bloquear (desconecta na hora), dar ou tirar administração e excluir. O servidor nunca fica sem pelo menos uma administração.
-- **Esqueceu a senha da administração (e não tem e-mail)?** No computador do servidor, na pasta `servidor/`, rode `npm run senha`. Ele mostra as contas, pergunta qual e a senha nova. Funciona com o servidor ligado ou desligado.
-
-### Ligar o e-mail com o Gmail
-
-O servidor manda os códigos de confirmação e de recuperação de senha usando uma conta do Gmail. Use uma conta só para isso, se preferir.
-
-1. A conta Google precisa de **verificação em duas etapas** ligada (https://myaccount.google.com/security).
-2. Crie uma **senha de app** em https://myaccount.google.com/apppasswords. Dê um nome, como "SARP", e copie os 16 caracteres.
-3. Copie `servidor/config.exemplo.json` para `servidor/config.json` e preencha:
-   ```json
-   {
-     "smtp": {
-       "host": "smtp.gmail.com",
-       "porta": 465,
-       "usuario": "seu.email@gmail.com",
-       "senha": "abcd efgh ijkl mnop",
-       "remetente": "SARP <seu.email@gmail.com>"
-     }
-   }
-   ```
-4. Reinicie o servidor. Ele deve mostrar `E-mail: smtp.gmail.com (seu.email@gmail.com)`.
-
-O `config.json` tem a senha de app: ele fica **fora** do repositório (está no `.gitignore`). Sem e-mail configurado, tudo continua funcionando; só a confirmação e a recuperação por e-mail ficam desligadas, e quem esquecer a senha pede para a administração redefinir.
+  - **Contas:** mandar o link de senha nova, bloquear e dar ou tirar administração. Para apagar a conta de outra pessoa: bloqueie no app e apague o login no console do Firebase (Authentication).
+  - **A primeira administração** se faz no console do Firebase: Firestore → `contas` → o documento da conta → `admin: true`. As outras, pelo app.
 
 Como funciona a sincronização:
 - Cada ficha guarda a hora da última mudança, e a versão mais nova vence.
-- Se dois aparelhos mudarem a mesma ficha sem conexão, fica a mudança feita por último, inteira.
+- Se dois aparelhos mudarem a mesma ficha sem conexão, fica a mudança feita por último, inteira. O dano e a energia que o mestre muda pela mesa se somam aos do jogador.
 - Apagar uma ficha apaga nos outros aparelhos na próxima sincronização.
 - O app sincroniza sozinho: ao abrir, 1,5 s depois de cada mudança, a cada 30 s, e quando a conexão volta.
-
-Limites desta versão:
-- **Fora de casa:** o servidor só é visto na rede de casa. Para acessar de fora, o jeito mais simples e seguro é o [Tailscale](https://tailscale.com), que liga os seus aparelhos numa rede privada. Abrir a porta no roteador não é recomendado, porque a conexão não é criptografada (é HTTP, não HTTPS).
-- **App offline no celular:** pela rede de casa (HTTP), o celular não guarda o app para abrir sem o servidor ligado. As fichas continuam salvas, mas a página precisa do servidor para carregar. No computador, por `localhost`, isso funciona. Com Tailscale e HTTPS, funciona também no celular.
 - **Pacotes importados:** um pacote importado em Sistemas fica só naquele aparelho. Para todos da mesa receberem, o mestre envia o pacote pela tela Mesas (veja abaixo).
 
 ### Oficina
 
-A **Oficina** é a página de compartilhar, como a oficina da Steam. O link fica no rodapé da lista de fichas. Ela mora no servidor: quem tem conta nele vê o que as outras pessoas publicaram.
+A **Oficina** é a página de compartilhar, como a oficina da Steam. O link fica no rodapé da lista de fichas. Ela fica na nuvem: quem tem conta vê o que as outras pessoas publicaram.
 
 - **Publicar:** uma ficha vira **Personagem** ou **NPC** (botão **Publicar** no topo da ficha), e um pacote seu vira **Sistema** ou **Módulo** (botão **Publicar** em Sistemas). Os pacotes que vêm com o app não podem ser publicados. Vai sem o que é pessoal: a mesa e o dano. O id de um pacote fica reservado para quem o publicou primeiro.
-- **Versões:** publicar de novo a mesma ficha ou o mesmo pacote lança uma **versão nova**, com número e "o que mudou". Quem está inscrito recebe na próxima sincronização.
+- **Versões:** publicar de novo a mesma ficha ou o mesmo pacote lança uma **versão nova**, com número e "o que mudou". Quem está inscrito recebe na próxima sincronização. Cada versão pode ter até 900 KB.
 - **Inscrever:** o item fica no aparelho, funciona sem conexão e se atualiza sozinho. Sistemas e módulos inscritos aparecem em Sistemas como "da Oficina"; NPCs inscritos aparecem no **Novo NPC** da mesa, em "Da Oficina". Se o autor apagar o item, a cópia continua no aparelho, sem atualizações.
 - **Copiar para mim:** vira uma ficha ou um pacote seu, para mudar à vontade, sem atualizações.
 - **Explorar:** busca por nome, descrição, etiqueta ou autor; filtros por tipo e sistema; ordem por mais inscritos, melhor avaliados, atualizados ou mais novos.
 - **Avaliação** de 1 a 5 estrelas (não dá para avaliar o que você publicou) e **comentários**. Quem publicou pode apagar comentários no próprio item.
-- **Moderação:** qualquer pessoa denuncia um item ou comentário. As denúncias aparecem em **Administração do servidor**, onde dá para esconder o item ou o comentário, ou arquivar. Item escondido some para os outros, e o autor vê o motivo. Quem está inscrito fica com a versão que tem e não recebe as novas.
-- Excluir a conta apaga o que ela publicou; "Baixar meus dados" inclui as publicações.
+- **Moderação:** qualquer pessoa denuncia um item ou comentário. As denúncias aparecem em **Administração do SARP**, onde dá para esconder o item ou o comentário, ou arquivar. Item escondido some para os outros, e o autor vê o motivo. Quem está inscrito fica com a versão que tem e não recebe as novas.
+- Excluir a conta não apaga o que ela publicou: apague os itens antes, se quiser que sumam.
 
-**Oficina central:** a API da Oficina (`/api/oficina`) é separada do resto e não depende de mesas nem de fichas. Hoje o app usa a Oficina do próprio servidor da conta; um servidor SARP na internet pode servir de Oficina central quando o app ganhar a opção de apontar para outro endereço.
 
 ### Mesas
 
@@ -411,22 +371,3 @@ Quem pode fazer o quê:
 - **O jogador:** edita a própria ficha, vê a iniciativa e o histórico, escreve no diário e pode sair da mesa quando quiser.
 
 As rolagens são feitas no aparelho de quem rola. Numa mesa entre amigos isso basta, mas não é à prova de quem quiser trapacear mexendo no navegador.
-
-Para o servidor ligar junto com o computador (Linux com systemd), crie `~/.config/systemd/user/sarp.service`:
-
-```ini
-[Unit]
-Description=Servidor do SARP
-
-[Service]
-WorkingDirectory=%h/Documentos/SARP/SARP 2/servidor
-ExecStart=/usr/bin/env node --no-warnings=ExperimentalWarning servidor.js
-Restart=on-failure
-
-[Install]
-WantedBy=default.target
-```
-
-Depois rode `systemctl --user enable --now sarp` e `loginctl enable-linger $USER`.
-
-Testes do servidor: `cd servidor && npm test`.

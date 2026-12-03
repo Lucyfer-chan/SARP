@@ -33,10 +33,9 @@ jobs:
             printf '%s' "$CHAVE" > "$RUNNER_TEMP/chave.json"
             echo "tem=sim" >> "$GITHUB_OUTPUT"
           fi
-      - name: Compila o app para a nuvem
+      - name: Compila o app
         if: steps.chave.outputs.tem == 'sim'
         working-directory: app
-        env: { VITE_NUVEM: firebase }
         run: npm ci && npm run build
       - name: Publica site, regras e índices
         if: steps.chave.outputs.tem == 'sim'

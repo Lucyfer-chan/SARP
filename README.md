@@ -6,7 +6,9 @@ Sistema de RPG genérico e modular, e o app de fichas que roda nele.
 - `fichas/`: fichas de exemplo
 - `ferramentas/sarp.py`: valida pacotes e calcula fichas
 - `app/`: app de fichas (web, Windows, Linux e Android)
-- `servidor/`: servidor da mesa (contas, fichas sincronizadas, mesas)
+- `firebase/`: regras de segurança e testes da nuvem (contas, fichas sincronizadas, mesas, Oficina)
+
+**Usar no navegador:** https://sarp-openproject.web.app
 
 **Baixar o app:** aba *Releases*, à direita nesta página. Tem o APK do Android, o instalador do Windows e os pacotes do Linux.
 
