@@ -1,0 +1,50 @@
+# Publica o SARP na nuvem (Firebase) a cada envio ao main:
+#  - o site (app/dist, compilado para a nuvem) no Firebase Hosting;
+#  - as regras de segurança e os índices do Firestore (firebase/).
+# Precisa do secret FIREBASE_SERVICE_ACCOUNT (o conteúdo da chave de serviço, .json).
+# Sem ele, só avisa e não publica. Também dá para rodar à mão em Actions → "Publicar no Firebase".
+name: Publicar no Firebase
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'pacotes/**', 'firebase/**', '.github/workflows/publicar-firebase.yml']
+  workflow_dispatch:
+concurrency: { group: publicar-firebase, cancel-in-progress: false }
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            firebase/package-lock.json
+      - name: Confere a chave
+        id: chave
+        env: { CHAVE: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' }
+        run: |
+          if [ -z "$CHAVE" ]; then
+            echo "::warning::Falta o secret FIREBASE_SERVICE_ACCOUNT: nada foi publicado."
+            echo "tem=nao" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s' "$CHAVE" > "$RUNNER_TEMP/chave.json"
+            echo "tem=sim" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Compila o app para a nuvem
+        if: steps.chave.outputs.tem == 'sim'
+        working-directory: app
+        env: { VITE_NUVEM: firebase }
+        run: npm ci && npm run build
+      - name: Publica site, regras e índices
+        if: steps.chave.outputs.tem == 'sim'
+        working-directory: firebase
+        env: { GOOGLE_APPLICATION_CREDENTIALS: '${{ runner.temp }}/chave.json' }
+        run: |
+          npm ci
+          npx firebase deploy --only hosting,firestore:rules,firestore:indexes --project sarp-openproject --non-interactive --force
+      - name: Apaga a chave
+        if: always()
+        run: rm -f "$RUNNER_TEMP/chave.json"
