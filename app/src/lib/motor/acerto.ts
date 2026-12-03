@@ -42,8 +42,9 @@ export function moverGrau(g: string, n: number): string {
 
 /**
  * Rola o teste. Vantagem e desvantagem seguem o sistema (teste.vantagem):
- *  - "sobe_um_grau" (padrão do SARP): um d20; o grau sobe (ou desce) um passo;
- *  - "maior_de_2": dois d20, fica o maior (ou o menor).
+ *  - "maior_de_2" (o do Core, Manual 1.8): dois d20, fica o maior (ou o menor);
+ *  - "sobe_um_grau": um d20; o grau sobe (ou desce) um passo. Um cenário pode escolher esta.
+ * Sem nada no pacote, vale "sobe_um_grau"; o Core define "maior_de_2" e todo cenário herda.
  */
 export function rolar(s: Sistema, nivel: number, modo: ModoRolagem = 'normal',
                       aleatorio: () => number = Math.random): Rolagem {
