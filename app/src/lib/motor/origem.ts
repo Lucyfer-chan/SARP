@@ -38,6 +38,8 @@ export interface OrigemCalc {
   poderesCaminho: Record<string, { poder: string; de: string }[]>
   /** pontos a mais para comprar traços, vindos da origem (pontos_tracos) */
   pontosTracos: number
+  /** nível mínimo de traços pedido pelas camadas (o maior vale), com quem pediu */
+  tracosMinimos: Record<string, { nivel: number; de: string }>
   erros: string[]
 }
 
@@ -135,7 +137,7 @@ export function calcularOrigem(s: Sistema, f: Ficha): OrigemCalc {
 function calcularOrigemSem(s: Sistema, f: Ficha, tirados: Set<string>): OrigemCalc {
   const { lista, erros } = fontes(s, f)
   const r: OrigemCalc = { fontes: [], atributos: {}, pericias: {}, tracos: [], linguas: [], membrosExtra: [],
-                          proficiencias: [], pools: [], condicionais: [], escolhas: [], pendentes: 0, poderesCaminho: {}, pontosTracos: 0, erros }
+                          proficiencias: [], pools: [], condicionais: [], escolhas: [], pendentes: 0, poderesCaminho: {}, pontosTracos: 0, tracosMinimos: {}, erros }
   const nomesProf = new Map((s.proficiencias ?? []).map((p) => [p.id, p.nome]))
   const darProf = (id: string, de: string) => {
     if (!r.proficiencias.some((p) => p.id === id)) r.proficiencias.push({ id, nome: nomesProf.get(id) ?? id, de })
@@ -192,6 +194,8 @@ function calcularOrigemSem(s: Sistema, f: Ficha, tirados: Set<string>): OrigemCa
     for (const t of c.tracos ?? []) darTraco(t, fo.nome)
     for (const p of c.proficiencias ?? []) darProf(p, fo.nome)
     if (c.pontos_tracos) r.pontosTracos += c.pontos_tracos
+    for (const [t, n] of Object.entries(c.tracos_minimos ?? {}))
+      if (!r.tracosMinimos[t] || n > r.tracosMinimos[t].nivel) r.tracosMinimos[t] = { nivel: n, de: fo.nome }
     for (const [cam, ps] of Object.entries(c.poderes_caminho ?? {}))
       for (const poder of ps) (r.poderesCaminho[cam] ??= []).push({ poder, de: fo.nome })
     if (c.pontos_pericia) {

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { estado } from '../lib/estado.svelte'
   import { nomeGrau } from '../lib/motor/acerto'
-  import { daOrigem as daOrigemFicha, type FichaCalc } from '../lib/motor/ficha'
+  import { daOrigem as daOrigemFicha, nivelDoTraco, type FichaCalc } from '../lib/motor/ficha'
   import type { EscolhaPendente } from '../lib/motor/origem'
   import { poderDaFicha, type Ficha, type Sistema } from '../lib/motor/tipos'
 
@@ -37,10 +37,15 @@
   const compra = $derived(
     ((sistema.criacao.atributos as { metodos?: { id: string; base?: number; pontos?: number }[] }).metodos ?? [])
       .find((m) => m.id === 'compra'))
-  const refAtributos = $derived(compra ? (compra.base ?? 0) * sistema.atributos.length + (compra.pontos ?? 0) : null)
+  const refAtributos = $derived(compra ? (compra.base ?? 0) * sistema.atributos.length + (calc.criacao.pontosAtributos ?? compra.pontos ?? 0) : null)
+  // gerações que a origem permite (ex.: mortais só a 7ª)
+  const geracoesPermitidas = $derived.by(() => {
+    const sub = especie?.subespecies?.find((x) => x.id === ficha.ficha.subespecie)
+    return sub?.geracoes?.length ? sub.geracoes : especie?.geracoes
+  })
   const somaAtributos = $derived(calc.atributos.reduce((a, l) => a + l.entrada, 0))
   const somaPericias = $derived(calc.pericias.reduce((a, l) => a + l.entrada, 0))
-  const limitePericias = $derived(sistema.criacao.pericias.pontos)
+  const limitePericias = $derived(calc.criacao.pontosPericias)
 
   const texto = (campo: 'nome' | 'idade' | 'pele' | 'olhos' | 'cabelo' | 'povo') => (e: Event) =>
     mudar((f) => { f.ficha[campo] = (e.currentTarget as HTMLInputElement).value })
@@ -158,13 +163,27 @@
   const tirarPoder = (id: string) => mudar((f) => { if (f.poderes) delete f.poderes[id] })
 
   // ----- traços comprados (Qualidades, Defeitos…) -----
-  const compraveis = $derived((sistema.tracos ?? []).filter((t) => t.custo !== undefined && !(ficha.tracos_comprados ?? {})[t.id] ))
+  const compraveis = $derived((sistema.tracos ?? []).filter((t) => (t.custo !== undefined || t.custos_por_nivel?.length) && !(ficha.tracos_comprados ?? {})[t.id] ))
   const faixaCusto = (c: number | [number, number] | undefined): [number, number] => Array.isArray(c) ? c : [c ?? 0, c ?? 0]
+  /** custo inicial de um traço: o do nível 1, se ele tiver custos por nível */
+  const custoInicial = (t: { custo?: number | [number, number]; custos_por_nivel?: number[] }) =>
+    t.custos_por_nivel?.length ? t.custos_por_nivel[0] : faixaCusto(t.custo)[0]
+  /** A origem pede um nível mínimo (ex.: a Classe pede Recursos 3): preenche se a ficha tiver menos. */
+  function preencherMinimos(f: Ficha, minimos?: Record<string, number>) {
+    for (const [id, nivel] of Object.entries(minimos ?? {})) {
+      const t = sistema.tracos?.find((x) => x.id === id)
+      if (!t) continue
+      const custo = t.custos_por_nivel?.length ? t.custos_por_nivel[Math.min(nivel, t.custos_por_nivel.length) - 1] : nivel
+      const atual = f.tracos_comprados?.[id]
+      const nivelAtual = atual === undefined ? 0 : nivelDoTraco(t, atual) ?? 0
+      if (nivelAtual < nivel && custo !== undefined) f.tracos_comprados = { ...(f.tracos_comprados ?? {}), [id]: custo }
+    }
+  }
   let novoTraco = $state('')
   function comprarTraco() {
     const t = sistema.tracos?.find((x) => x.id === novoTraco)
     if (!t) return
-    mudar((f) => { f.tracos_comprados = { ...(f.tracos_comprados ?? {}), [t.id]: faixaCusto(t.custo)[0] } })
+    mudar((f) => { f.tracos_comprados = { ...(f.tracos_comprados ?? {}), [t.id]: custoInicial(t) } })
     novoTraco = ''
   }
   const custoTraco = (id: string, v: number) => mudar((f) => {
@@ -287,9 +306,22 @@
           <select value={ficha.ficha.posicao ?? ''} onchange={(e) => mudar((f) => {
             f.ficha.posicao = e.currentTarget.value || undefined
             limparEscolhas(f, ['posicao'])
+            preencherMinimos(f, sistema.posicoes?.find((p) => p.id === f.ficha.posicao)?.tracos_minimos)
           })}>
             <option value="">Escolha…</option>
             {#each sistema.posicoes as p}<option value={p.id}>{p.nome}</option>{/each}
+          </select>
+        </label>
+      {/if}
+      {#if sistema.geracoes?.niveis.length}
+        <label class="campo"><span>{sistema.geracoes.rotulo ?? 'Geração'}</span>
+          <select value={String(calc.criacao.geracao?.valor ?? '')} onchange={(e) => mudar((f) => {
+            const v = parseInt(e.currentTarget.value, 10)
+            f.ficha.geracao = Number.isFinite(v) ? v : undefined
+          })}>
+            {#each sistema.geracoes.niveis as g (g.valor)}
+              <option value={String(g.valor)}>{g.nome}{geracoesPermitidas?.length && !geracoesPermitidas.includes(g.valor) ? ' (não para esta origem)' : ''}</option>
+            {/each}
           </select>
         </label>
       {/if}
@@ -478,6 +510,7 @@
       <p class="pequeno mudo">{g.nome}: {g.gastos} gastos de {g.disponiveis} disponíveis
         {#if g.passou}<span class="erro"> · Passou do limite</span>{/if}</p>
     {/each}
+    {#each calc.tracosComprados.avisos as a}<p class="pequeno erro">{a}</p>{/each}
     {#if Object.keys(ficha.tracos_comprados ?? {}).length}
       <ul class="tracos">
         {#each Object.entries(ficha.tracos_comprados ?? {}) as [id, custo] (id)}
@@ -485,7 +518,13 @@
           {@const [a, b] = faixaCusto(t?.custo)}
           <li>
             <strong>{t?.nome ?? id}</strong>
-            {#if a !== b}
+            {#if t?.custos_por_nivel?.length}
+              <select class="custo" value={String(custo)} aria-label="Nível de {t.nome}"
+                onchange={(e) => mudar((f) => { f.tracos_comprados = { ...(f.tracos_comprados ?? {}), [id]: Number(e.currentTarget.value) } })}>
+                {#if !t.custos_por_nivel.includes(custo)}<option value={String(custo)}>custo {custo} (não é um nível)</option>{/if}
+                {#each t.custos_por_nivel as c, i (i)}<option value={String(c)}>Nível {i + 1} ({c} pt)</option>{/each}
+              </select>
+            {:else if a !== b}
               <input class="custo" type="number" value={custo} min={Math.min(a, b)} max={Math.max(a, b)} aria-label="Custo de {t?.nome ?? id}"
                 onchange={(e) => custoTraco(id, parseInt(e.currentTarget.value, 10))} />
             {:else}<span class="mudo pequeno">{custo > 0 ? `${custo} pt` : `dá ${-custo} pt`}</span>{/if}
@@ -657,6 +696,11 @@
   <p class:erro={somaPericias > limitePericias}>
     Perícias: <strong>{somaPericias}</strong> de {limitePericias} na criação
   </p>
+  {#if calc.criacao.niveisPoderes.gratis}
+    <p>Níveis de {sistema.regras_poderes?.nome ?? 'poderes'} a mais: <strong>{calc.criacao.niveisPoderes.usados}</strong>
+      <span class="mudo">({calc.criacao.niveisPoderes.gratis} de graça pela {(sistema.geracoes?.rotulo ?? 'geração').toLowerCase()})</span></p>
+  {/if}
+  {#each calc.criacao.avisos as a}<p class="erro">{a}</p>{/each}
   {#if Object.keys(origem.atributos).length}
     <p class="mudo">Bônus da origem nos atributos: {Object.entries(origem.atributos).map(([k, v]) => `${k} ${v.valor >= 0 ? '+' : ''}${v.valor}`).join(', ')}</p>
   {/if}

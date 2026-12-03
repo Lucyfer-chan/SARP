@@ -155,6 +155,24 @@ def variaveis(sistema, totais):
     return v
 
 
+def geracao_da_ficha(sistema, cab):
+    """A geração da ficha (ou a padrão do pacote); None se o pacote não tem gerações."""
+    g = sistema.get("geracoes") or {}
+    niveis = g.get("niveis") or []
+    if not niveis:
+        return None
+    v = cab.get("geracao", g.get("padrao", niveis[0]["valor"]))
+    return next((n for n in niveis if n["valor"] == v), None)
+
+
+def nivel_do_traco(t, custo):
+    """Nível de um traço comprado a partir do custo pago (custos_por_nivel), ou o próprio custo."""
+    lista = (t or {}).get("custos_por_nivel")
+    if not lista:
+        return custo
+    return lista.index(custo) + 1 if custo in lista else None
+
+
 def da_origem(cab, lista):
     """A ficha é de uma destas origens (espécie ou subespécie)? Lista vazia ou ausente = todas."""
     return not lista or any(x and x in lista for x in (cab.get("especie"), cab.get("subespecie")))
@@ -241,6 +259,26 @@ def validar(sistema):
                 avaliar(m.group(1), teste_testes)
             except ValueError as e:
                 erros.append(f"Teste {t['id']}, texto_falha: {e}")
+    gers = sistema.get("geracoes") or {}
+    vals = [g["valor"] for g in gers.get("niveis", [])]
+    grupos_ids = {g["id"] for g in (sistema.get("regras_tracos") or {}).get("grupos", [])}
+    for g in gers.get("niveis", []):
+        if vals.count(g["valor"]) > 1:
+            erros.append(f"Geração {g['valor']}: repetida")
+        for gid in (g.get("grupos") or {}):
+            if gid not in grupos_ids:
+                erros.append(f"Geração {g['valor']}: o grupo de traços '{gid}' não existe")
+    if gers and gers.get("padrao") is not None and gers["padrao"] not in vals:
+        erros.append(f"Gerações: a padrão ({gers['padrao']}) não está na lista")
+    for e in sistema.get("especies", []):
+        for x in [e] + e.get("subespecies", []):
+            for v in x.get("geracoes", []):
+                if v not in vals:
+                    erros.append(f"{x['nome']}: a geração {v} não existe")
+    for t in sistema.get("tracos", []):
+        c = t.get("custos_por_nivel")
+        if c and any(c[i] <= c[i - 1] for i in range(1, len(c))):
+            erros.append(f"Traço {t['id']}: custos_por_nivel precisa crescer a cada nível")
     cats = {t.get("categoria") for t in sistema.get("tracos", [])}
     em_grupo = {}
     for g in (sistema.get("regras_tracos") or {}).get("grupos", []):
@@ -331,6 +369,14 @@ def validar(sistema):
     poderes_ids = {p["id"] for p in sistema.get("poderes", [])}
 
     def conferir(nome, c):
+        for k, n in (c.get("tracos_minimos") or {}).items():
+            t = next((x for x in sistema.get("tracos", []) if x["id"] == k), None)
+            if t is None:
+                erros.append(f"{nome}: tracos_minimos cita o traço '{k}', que não existe")
+            elif "custo" not in t and not t.get("custos_por_nivel"):
+                erros.append(f"{nome}: o traço '{k}' de tracos_minimos não é comprável")
+            elif t.get("custos_por_nivel") and n > len(t["custos_por_nivel"]):
+                erros.append(f"{nome}: tracos_minimos pede {t['nome']} {n}, mas ele só vai até {len(t['custos_por_nivel'])}")
         for k in c.get("proficiencias", []):
             if k not in profs_ids:
                 erros.append(f"{nome}: proficiência '{k}' não existe")
@@ -547,7 +593,7 @@ def _calcular_origem(sistema, dados, tirados):
     escolhidas = dados.get("escolhas", {})
     r = {"atributos": {}, "pericias": {}, "tracos": [], "linguas": [], "membros_extra": [],
          "proficiencias": list(sistema.get("proficiencias_iniciais", [])), "pools": [], "condicionais": [],
-         "tracos_ids": [], "_tirar": set(), "poderes_caminho": {}, "pontos_tracos": 0}
+         "tracos_ids": [], "_tirar": set(), "poderes_caminho": {}, "pontos_tracos": 0, "tracos_minimos": {}}
     fila = list(fontes(sistema, dados["ficha"]))
     vistos = set()
 
@@ -571,7 +617,7 @@ def _calcular_origem(sistema, dados, tirados):
 
     k = 0
     while k < len(fila):
-        chave, _nome, c = fila[k]
+        chave, nome_camada, c = fila[k]
         k += 1
         for a, v in c.get("bonus", {}).items():
             r["atributos"][a] = r["atributos"].get(a, 0) + v
@@ -590,6 +636,9 @@ def _calcular_origem(sistema, dados, tirados):
         for cam, ps in c.get("poderes_caminho", {}).items():
             r["poderes_caminho"].setdefault(cam, []).extend(ps)
         r["pontos_tracos"] += c.get("pontos_tracos", 0)
+        for t, n in (c.get("tracos_minimos") or {}).items():
+            if n > r["tracos_minimos"].get(t, (0, ""))[0]:
+                r["tracos_minimos"][t] = (n, nome_camada)
         if c.get("pontos_pericia"):
             regra = c["pontos_pericia"]
             gastos = fora = 0
@@ -600,7 +649,7 @@ def _calcular_origem(sistema, dados, tirados):
                     fora += 0 if p in regra["pericias"] else v
             erro = (f"passou de {regra['pontos']} pontos" if gastos > regra["pontos"]
                     else "pontos fora da lista" if fora > regra.get("livres", 0) else None)
-            r["pools"].append((_nome, gastos, regra["pontos"], erro))
+            r["pools"].append((nome_camada, gastos, regra["pontos"], erro))
         for e in c.get("escolhas", []):
             ops = opcoes_de(sistema, e)
             livre = e["tipo"] == "lingua" and not e.get("opcoes")
@@ -662,6 +711,9 @@ def calcular_ficha(caminho):
         total = inicial_attr + dados["atributos"].get(s, 0) + origem["atributos"].get(s, 0)
         total += sum(b["valor"] for b in dados.get("bonus", []) if b["alvo"] == s)
         totais[s] = total
+    geracao = geracao_da_ficha(sistema, cab)
+    max_attr = (geracao or {}).get("maximo_atributo", sistema["criacao"]["atributos"].get("maximo_na_criacao"))
+    acima_max = {s for s, v in totais.items() if max_attr is not None and v > max_attr}   # sem equipamento
     for eq in dados.get("equipamento", []):
         it = itens.get(eq["item"])
         if it is None:
@@ -718,7 +770,7 @@ def calcular_ficha(caminho):
     cab_tab = "  " + " " * 22 + "Nív   25%  50%  75% 100% CRIT"
     print("ATRIBUTOS"); print(cab_tab)
     for a in sistema["atributos"]:
-        print(linha(a["nome"], totais[a["sigla"]]))
+        print(linha(a["nome"], totais[a["sigla"]]) + (f"  — acima do máximo ({max_attr})" if a["sigla"] in acima_max else ""))
 
     # Poderes: cada nível dá bônus na perícia ligada
     # Com caminhos (dom, estudo…), a perícia é a do caminho escolhido na ficha.
@@ -808,13 +860,42 @@ def calcular_ficha(caminho):
             g = grupo_de.get(cat.get(i), "")
             gs, gn = somas.get(g, (0, 0))
             somas[g] = (gs + v, gn) if v > 0 else (gs, gn - v)
-        totais_tr = [("", rt.get("nome", "Traços"), rt.get("pontos", 0) + origem["pontos_tracos"], rt.get("maximo_negativos"))]
-        totais_tr += [(g["id"], g["nome"], g["pontos"], g.get("maximo_negativos")) for g in rt.get("grupos", [])]
+        gpts = (geracao or {}).get("grupos", {})
+        totais_tr = [("", rt.get("nome", "Traços"), (geracao or {}).get("pontos_tracos", rt.get("pontos", 0)) + origem["pontos_tracos"],
+                      rt.get("maximo_negativos"))]
+        totais_tr += [(g["id"], g["nome"], gpts.get(g["id"], g["pontos"]), g.get("maximo_negativos")) for g in rt.get("grupos", [])]
         print()
         for gid, nome, pontos, maxneg in totais_tr:
             gs, gn = somas.get(gid, (0, 0))
             disp = pontos + (min(gn, maxneg) if maxneg is not None else gn)
             print(f"{nome.upper()}: {gs} de {disp} pontos" + ("  — passou do limite" if gs > disp else ""))
+
+    # Avisos: custos que não são um nível, mínimos da origem, limites da criação
+    tracos_sis = {t["id"]: t for t in sistema.get("tracos", [])}
+    avisos = []
+    for i, v in (dados.get("tracos_comprados") or {}).items():
+        t = tracos_sis.get(i, {})
+        if t.get("custos_por_nivel") and nivel_do_traco(t, v) is None:
+            avisos.append(f"{t['nome']}: o custo {v} não é um nível ({', '.join(map(str, t['custos_por_nivel']))})")
+    for i, (n, de) in origem["tracos_minimos"].items():
+        v = (dados.get("tracos_comprados") or {}).get(i)
+        nv = 0 if v is None else (nivel_do_traco(tracos_sis.get(i), v) or 0)
+        if nv < n:
+            avisos.append(f"{de} pede {tracos_sis.get(i, {}).get('nome', i)} {n} ou mais")
+    esp = next((e for e in sistema.get("especies", []) if e["id"] == cab.get("especie")), {})
+    sub = next((x for x in esp.get("subespecies", []) if x["id"] == cab.get("subespecie")), {})
+    permitidas = sub.get("geracoes") or esp.get("geracoes")
+    if geracao and permitidas and geracao["valor"] not in permitidas:
+        avisos.append(f"{sub.get('nome') or esp.get('nome')} só pode ser da geração {', '.join(map(str, permitidas))}")
+    max_per = (geracao or {}).get("maximo_pericia", sistema["criacao"]["pericias"].get("maximo_na_criacao"))
+    for p in sistema["pericias"]:
+        v = dados.get("pericias", {}).get(p["id"], 0)
+        if max_per is not None and v > max_per:
+            avisos.append(f"{p['nome']}: {v} pontos, máximo {max_per} na criação")
+    if geracao:
+        print(f"\n{(sistema['geracoes'].get('rotulo') or 'Geração').upper()}: {geracao['nome']}")
+    for a in avisos:
+        print(f"AVISO: {a}")
 
     # Testes do pacote (ex.: contra a Besta)
     vars_t = {**vars_f, **derivados, **totais_per}

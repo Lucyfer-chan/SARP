@@ -33,6 +33,7 @@
         {#each l.condicionais ?? [] as c}
           <span class="cond pequeno mudo" title={c.condicao}>+{c.valor} ({c.nome})</span>
         {/each}
+        {#if l.aviso}<span class="erro pequeno">{l.aviso}</span>{/if}
       </span>
       <input class="entrada" type="number" inputmode="numeric" min="0" max="100" value={l.entrada}
              aria-label="Pontos em {l.nome}" onchange={(e) => mudarEntrada(l.id, num(e))} />

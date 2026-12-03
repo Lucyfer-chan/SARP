@@ -81,6 +81,8 @@ export interface Concessao {
   poderes_caminho?: Record<string, string[]>
   /** pontos a mais para comprar traços (soma ao total geral de regras_tracos) */
   pontos_tracos?: number
+  /** nível mínimo de traços compráveis (ex.: a Classe pede {recursos: 3}); em níveis, não em custo */
+  tracos_minimos?: Record<string, number>
 }
 export interface GrupoTracos { id: string; nome: string; categorias: string[]; pontos: number; maximo_negativos?: number }
 export interface PontosPericia { pontos: number; pericias: string[]; livres?: number }
@@ -89,6 +91,8 @@ export interface Traco extends Concessao {
   id: string; nome: string; descricao?: string; a_definir?: boolean
   /** traço comprável: custo em pontos (negativo = Defeito, dá pontos); [mín, máx] se varia */
   custo?: number | [number, number]
+  /** custo acumulado de cada nível (ex.: [1, 2, 3, 4, 6]): a ficha grava o custo, e só esses valores valem */
+  custos_por_nivel?: number[]
   categoria?: string
   requisito?: string
   /** só para estas origens (ids de espécie ou cultura); vazio = qualquer uma */
@@ -102,6 +106,8 @@ export interface Lingua { id: string; nome: string; escrita?: string; descricao?
 
 export interface Subespecie extends Concessao {
   id: string; nome: string; descricao?: string
+  /** gerações que esta origem pode ter (ex.: mortais só a 7ª); vazio = todas */
+  geracoes?: number[]
   /** cultura de origem: a ficha a preenche ao escolher a subespécie (ou a espécie sem subespécie) */
   cultura?: string
 }
@@ -197,6 +203,18 @@ export interface TestePacote {
   texto_falha?: string             // aceita {fórmula}
 }
 
+/** Um nível de geração: o que não estiver aqui segue o pacote (criacao, regras_tracos). */
+export interface NivelGeracao {
+  valor: number; nome: string; descricao?: string
+  pontos_atributos?: number     // pontos do método de compra
+  maximo_atributo?: number      // máximo de atributo (com bônus de origem), na criação e depois
+  pontos_pericias?: number
+  maximo_pericia?: number       // máximo de pontos numa perícia na criação
+  pontos_tracos?: number        // troca regras_tracos.pontos
+  grupos?: Record<string, number> // troca os pontos de cada grupo de traços (ex.: {antecedentes: 9})
+  niveis_poderes?: number       // níveis de poder a mais, de graça, acima dos níveis iniciais
+}
+
 /** Uma fonte de cor (metal, composto ou mineral) da dieta que colore as escamas. */
 export interface FonteCor {
   id: string; fonte: string; forma?: string; cor: string
@@ -264,6 +282,8 @@ export interface Sistema {
     origens?: string[]             // quem pode ter poderes (espécie ou subespécie); vazio = todos
   }
   testes?: TestePacote[]
+  /** Gerações (ou outra escala de idade/poder): cada uma troca os limites da criação */
+  geracoes?: { rotulo?: string; padrao?: number; niveis: NivelGeracao[] }
   contadores?: Contador[]
   /** como o cenário chama as camadas de origem (ex.: especie: Clã) */
   rotulos?: Record<string, string>
@@ -312,6 +332,7 @@ export interface Ficha {
     cultura?: string
     cultura_opcao?: string
     cultura_origem?: string  // criado em outra cultura (origem + adoção)
+    geracao?: number         // geração (Cybervamp): muda os limites da criação; vazio = a padrão
     posicao?: string
     anatomia?: string
     povo?: string
