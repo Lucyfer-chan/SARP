@@ -29,7 +29,7 @@
   </div>
   {#each linhas as l (l.id)}
     <div class="linha">
-      <span class="nome">{l.nome}
+      <span class="nome" title={l.teto !== undefined ? `Teto ${l.teto}` : undefined}>{l.nome}
         {#each l.condicionais ?? [] as c}
           <span class="cond pequeno mudo" title={c.condicao}>+{c.valor} ({c.nome})</span>
         {/each}

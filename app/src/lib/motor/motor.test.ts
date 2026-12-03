@@ -749,3 +749,38 @@ describe('Geração, mínimos de traço pela origem e custos por nível', () => 
       expect(e).toContain(t)
   })
 })
+
+describe('Teto de perícia pelo atributo', () => {
+  const comTeto = <T extends typeof cyber>(s: T): T => ({ ...s, criacao: { ...s.criacao, pericias: { ...s.criacao.pericias, teto_atributo: 5 } } })
+  // no pacote do Cybervamp, as perícias de combate do Core ainda não têm atributo ligado; aqui, Combate = FOR/AGI
+  const cv = comTeto({ ...structuredClone(cyber),
+    pericias: cyber.pericias.map((p) => p.id === 'combate' ? { ...p, atributos: ['FOR', 'AGI'] } : p) })
+  const per = (c: ReturnType<typeof calcular>, id: string) => c.pericias.find((l) => l.id === id)!
+
+  it('sem teto_atributo no pacote, não há teto', () => {
+    expect(per(calcular(cyber, mara), 'combate').teto).toBeUndefined()
+  })
+  it('as fichas de exemplo ficam dentro do teto', () => {
+    expect(calcular(cv, mara).pericias.filter((l) => l.aviso)).toEqual([])
+    expect(calcular(comTeto(structuredClone(aerthe)), exemplo).pericias.filter((l) => l.aviso)).toEqual([])
+  })
+  it('teto = maior atributo ligado × 5; os pontos e a origem contam', () => {
+    const c = calcular(cv, mara)
+    const int = c.atributos.find((l) => l.id === 'INT')!.total
+    expect(per(c, 'investigacao').teto).toBe(int * 5)
+    const f = { ...structuredClone(mara), pericias: { ...mara.pericias, investigacao: int * 5 } }   // 1 + pontos = teto + 1
+    expect(per(calcular(cv, f), 'investigacao').aviso).toBe(`Acima do teto (${int * 5})`)
+    const forAgi = Math.max(...['FOR', 'AGI'].map((a) => c.atributos.find((l) => l.id === a)!.total))
+    expect(per(c, 'combate').teto).toBe(forAgi * 5)
+  })
+  it('o bônus de poder não conta contra o teto, e o teto para no nível máximo', () => {
+    const c = calcular(cv, { ...structuredClone(mara), poderes: { furia: 5 } })   // Fúria soma em Combate
+    expect(per(c, 'combate').aviso).toBeUndefined()
+    const forte = calcular(cv, { ...structuredClone(mara), atributos: { ...mara.atributos, FOR: 23, AGI: 23 } })
+    expect(per(forte, 'combate').teto).toBe(100)
+  })
+  it('o validar recusa teto_atributo que não é número positivo', () => {
+    const ruim = { ...cv, criacao: { ...cv.criacao, pericias: { ...cv.criacao.pericias, teto_atributo: 0 } } }
+    expect(validar(ruim).erros).toContain('criacao.pericias.teto_atributo precisa ser um número maior que 0')
+  })
+})

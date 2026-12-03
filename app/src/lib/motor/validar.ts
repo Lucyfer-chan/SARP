@@ -198,6 +198,8 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     for (const m of (t.texto_falha ?? '').matchAll(/\{([^{}]+)\}/g))
       try { avaliar(m[1], testeTestes) } catch (e) { erros.push(`Teste ${t.id}, texto_falha: ${(e as Error).message}`) }
   }
+  const ta = s.criacao.pericias.teto_atributo
+  if (ta !== undefined && !(typeof ta === 'number' && ta > 0)) erros.push('criacao.pericias.teto_atributo precisa ser um número maior que 0')
   // Gerações: valores únicos, padrão que existe, grupos de traços que existem
   const gers = s.geracoes
   const valoresGer = new Set<number>()

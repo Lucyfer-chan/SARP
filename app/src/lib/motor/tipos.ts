@@ -256,7 +256,8 @@ export interface Sistema {
     pontos_especie?: number
     pontos_cultura?: number
     atributos: { maximo_na_criacao: number }
-    pericias: { pontos: number; maximo_na_criacao: number }
+    /** teto_atributo: o teto de cada perícia é o maior atributo ligado × este número, até o nível máximo (ex.: 5) */
+    pericias: { pontos: number; maximo_na_criacao: number; teto_atributo?: number }
   }
   esquema_itens: Record<string, string[]>
   especies?: Especie[]

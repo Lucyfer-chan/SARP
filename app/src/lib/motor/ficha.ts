@@ -16,6 +16,7 @@ export interface Linha {
   /** bônus que só valem sob uma condição (traits): não entram no total */
   condicionais?: { valor: number; nome: string; condicao?: string }[]
   aviso?: string    // ex.: "Acima do máximo (25)"
+  teto?: number     // perícias: maior atributo ligado × criacao.pericias.teto_atributo
 }
 /** Limites da criação, já com a geração da ficha. */
 export interface CriacaoCalc {
@@ -202,12 +203,14 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const iniAttr = s.atributo_valor_inicial ?? 1
   const siglaAgi = siglaDoPapel(s, 'agilidade')
   const totais: Record<string, number> = {}
+  const semEquipamento: Record<string, number> = {}   // atributos sem o equipamento (teto de perícia)
   const atributos: Linha[] = s.atributos.map((a) => {
     const entrada = f.atributos?.[a.sigla] ?? 0
     const bonus = somaBonus(f, a.sigla)
     let extra = origem.atributos[a.sigla]?.valor ?? 0
     // o máximo de atributo conta a origem e os bônus da ficha, não o equipamento
     const semEquip = iniAttr + entrada + bonus + extra
+    semEquipamento[a.sigla] = semEquip
     if (a.sigla === siglaAgi) for (const it of equipados) extra += it?.mod_agilidade ?? 0
     const total = iniAttr + entrada + bonus + extra
     totais[a.sigla] = total
@@ -295,6 +298,7 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
 
   // Perícias: 1 + pontos + bônus + origem (cultura, traços…) + poderes
   const iniPer = s.pericia_valor_inicial ?? 1
+  const tetoAtrib = s.criacao.pericias.teto_atributo
   const pericias: Linha[] = s.pericias.map((p) => {
     const entrada = f.pericias?.[p.id] ?? 0
     const bonus = somaBonus(f, p.id)
@@ -303,8 +307,16 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     const total = iniPer + entrada + bonus + extra
     const condicionais = origem.condicionais.filter((c) => c.pericia === p.id)
       .map((c) => ({ valor: c.valor, nome: c.traco.nome, condicao: c.traco.descricao }))
+    // Teto: o maior atributo ligado × teto_atributo, até o nível máximo. Contra ele contam os pontos
+    // e os bônus da origem (espécie, cultura, posição, traços); poderes, equipamento e Mobilidade não.
+    let teto: number | undefined
+    let aviso: string | undefined
+    if (tetoAtrib && p.atributos?.length) {
+      teto = Math.min(s.teste.nivel_maximo ?? 100, Math.max(...p.atributos.map((a) => semEquipamento[a] ?? 0)) * tetoAtrib)
+      if (iniPer + entrada + (origem.pericias[p.id]?.valor ?? 0) > teto) aviso = `Acima do teto (${teto})`
+    }
     return { id: p.id, nome: p.nome, entrada, bonus, extra, total, limiares: limiares(s, total),
-             ...(condicionais.length ? { condicionais } : {}) }
+             ...(condicionais.length ? { condicionais } : {}), ...(teto !== undefined ? { teto } : {}), ...(aviso ? { aviso } : {}) }
   })
 
   const vars: Record<string, number> = { ...variaveisDeFormula(s, totais), FADIGA: fadiga.valor, PESO: pesoTotal }
