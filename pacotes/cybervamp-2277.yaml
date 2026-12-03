@@ -191,7 +191,7 @@ regras_tracos:
   pontos: 7
   maximo_negativos: 7
   grupos:
-  - {id: antecedentes, nome: Antecedentes, categorias: [Antecedentes], pontos: 15}
+  - {id: antecedentes, nome: Antecedentes, categorias: [Antecedentes], pontos: 7}
 # Só vampiros têm Disciplinas; o Carniçal tem uma entre Potência, Resiliência e Celeridade.
 regras_poderes: {nome: Disciplinas, niveis_iniciais: 1, maximo: 5, origens: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]}
 testes:
@@ -739,58 +739,58 @@ tracos:
 - id: aliados
   nome: Aliados
   categoria: Antecedentes
-  custo: [1, 5]
-  descricao: 'Pessoas que ajudam o vampiro por amizade ou interesse. Nível 1: Um amigo com poucos recursos. Nível
+  custo: [1, 6]
+  descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Pessoas que ajudam o vampiro por amizade ou interesse. Nível 1: Um amigo com poucos recursos. Nível
     5: Vários aliados poderosos.'
 - id: contatos
   nome: Contatos
   categoria: Antecedentes
-  custo: [1, 5]
-  descricao: 'Fontes de informação em áreas da cidade (polícia, mídia, corporações, submundo, Rede). Nível 1: Uma
+  custo: [1, 6]
+  descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Fontes de informação em áreas da cidade (polícia, mídia, corporações, submundo, Rede). Nível 1: Uma
     área. Nível 5: Cinco áreas.'
 - id: fama
   nome: Fama
   categoria: Antecedentes
-  custo: [1, 5]
-  descricao: 'Reconhecimento entre os mortais. Dá Vantagem social com fãs e põe a Máscara em risco. Nível 1: Conhecido
+  custo: [1, 6]
+  descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Reconhecimento entre os mortais. Dá Vantagem social com fãs e põe a Máscara em risco. Nível 1: Conhecido
     num bairro. Nível 5: Celebridade da cidade.'
 - id: influencia
   nome: Influência
   categoria: Antecedentes
-  custo: [1, 5]
-  descricao: 'Poder sobre instituições humanas: a FINH, as polícias, a mídia. Nível 1: Um funcionário que faz favores.
+  custo: [1, 6]
+  descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Poder sobre instituições humanas: a FINH, as polícias, a mídia. Nível 1: Um funcionário que faz favores.
     Nível 5: Peso num Conselho Regional.'
 - id: lacaios
   nome: Lacaios
   categoria: Antecedentes
-  custo: [1, 5]
-  descricao: 'Servos leais, mortais ou ghouls, que cumprem ordens. Nível 1: Um servo. Nível 5: Uma pequena equipe
+  custo: [1, 6]
+  descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Servos leais, mortais ou carniçais, que cumprem ordens. Nível 1: Um servo. Nível 5: Uma pequena equipe
     treinada.'
 - id: mentor
   nome: Mentor
   categoria: Antecedentes
-  custo: [1, 5]
-  descricao: 'Um vampiro mais velho que orienta e ensina. Cumpre o requisito de mentor para subir Disciplinas. Nível
+  custo: [1, 6]
+  descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Um vampiro mais velho que orienta e ensina. Cumpre o requisito de mentor para subir Disciplinas. Nível
     1: Um neófito experiente. Nível 5: Um ancião da cúpula de uma coalizão.'
 - id: rebanho
   de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]
   nome: Rebanho
   categoria: Antecedentes
-  custo: [1, 5]
-  descricao: 'Mortais de quem o vampiro se alimenta com segurança, uma vez por noite e sem teste de Caça (gole nos
+  custo: [1, 6]
+  descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Mortais de quem o vampiro se alimenta com segurança, uma vez por noite e sem teste de Caça (gole nos
     níveis 1 e 2, refeição no 3 e 4, banquete no 5). Nível 1: Duas ou três pessoas. Nível 5: Uma pequena multidão
     fiel.'
 - id: recursos
   nome: Recursos
   categoria: Antecedentes
-  custo: [1, 5]
-  descricao: 'Riqueza de um tipo definido pelo jogador: Créditos corporativos, caixa e estoque do submundo, ou dados
+  custo: [1, 6]
+  descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Riqueza de um tipo definido pelo jogador: Créditos corporativos, caixa e estoque do submundo, ou dados
     e informação. Nível 1: Vive de bicos. Nível 5: Riqueza de arcologia.'
 - id: refugio
   nome: Refúgio
   categoria: Antecedentes
-  custo: [1, 5]
-  descricao: 'O quão seguro, escondido e confortável é o sepulcro. Nível 1: Um buraco seguro. Nível 5: Uma fortaleza
+  custo: [1, 6]
+  descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). O quão seguro, escondido e confortável é o sepulcro. Nível 1: Um buraco seguro. Nível 5: Uma fortaleza
     com segurança própria.'
 - {id: perdicao_terra_natal_e_limiar, nome: Terra Natal e Limiar, categoria: Perdição, descricao: 'Sem terra natal
     no sepulcro, não recupera vida; não entra num lar sem convite. Defeito fixo do clã: não dá pontos e não pode
