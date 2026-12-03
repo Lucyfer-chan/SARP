@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vite'
+import { configDefaults } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // base './' deixa o app funcionar em qualquer pasta ou endereço.
@@ -29,5 +30,6 @@ export default defineConfig({
     }),
   ],
   server: { fs: { allow: ['..'] } },
-  test: { environment: 'node' },
+  // *.emulador.test.ts precisam dos emuladores do Firebase: rodam à parte (vitest.emulador.config.ts)
+  test: { environment: 'node', exclude: [...configDefaults.exclude, '**/*.emulador.test.ts'] },
 })

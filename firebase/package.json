@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Regras de segurança e testes do SARP no Firebase",
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-sarp \"node --test testes/regras.test.mjs\""
+    "test": "firebase emulators:exec --only firestore --project demo-sarp \"node --test testes/regras.test.mjs\"",
+    "test:app": "firebase emulators:exec --only firestore,auth --project demo-sarp \"cd ../app && npx vitest run --config vitest.emulador.config.ts\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
