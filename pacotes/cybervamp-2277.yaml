@@ -238,6 +238,8 @@ regras_especiais:
     de cirurgia cibernética (um dia de trabalho recupera VIGOR × 25 por membro). Os de construção biológica regeneram
     as partes orgânicas como um mortal. Instalam qualquer implante sem gastar Vontade. Um vampiro que bebe de um
     cyberdroid segue o Livro do Jogador, capítulo Fome e Sangue.'}
+- {id: alcance, nome: Alcance, texto: 'Até o alcance efetivo, o tiro é normal; entre o efetivo e o máximo, tem Desvantagem;
+    além do máximo, não chega. Substitui a regra do Manuel, em que a Dificuldade sobe um grau.'}
 - {id: coice, nome: Coice e MP, texto: 'Armas de fogo e UV são de mecanismo: o MP não limita o dano delas. Com MP
     abaixo do MP mínimo da arma, o coice dá Desvantagem no ataque. Armas brancas e de arremesso seguem o core: acima
     do MP, causam dano como se o Mod fosse igual ao MP.'}
