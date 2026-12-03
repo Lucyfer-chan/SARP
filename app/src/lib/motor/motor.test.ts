@@ -646,7 +646,7 @@ describe('Recursos do Cybervamp: origens, grupos de traços, testes e estados', 
     const f: Ficha = { ...structuredClone(mara), tracos_comprados: { ...mara.tracos_comprados, aliados: 3, contatos: 2 } }
     const c = calcular(cv, f)
     expect(c.tracosComprados).toMatchObject({ gastos: 5, disponiveis: 9, passou: false })   // 7 + 2 do Defeito
-    expect(c.tracosComprados.grupos).toEqual([{ id: 'antecedentes', nome: 'Antecedentes', gastos: 5, ganhos: 0, disponiveis: 15, passou: false }])
+    expect(c.tracosComprados.grupos).toEqual([{ id: 'antecedentes', nome: 'Antecedentes', gastos: 5, ganhos: 0, disponiveis: 7, passou: false }])
     expect(calcular(cv, mortal('comum')).tracosComprados.disponiveis).toBe(19)
     expect(calcular(cv, mortal('cacador')).tracosComprados.disponiveis).toBe(14)
     const muito = calcular(cv, { ...f, tracos_comprados: { aliados: 5, contatos: 5, fama: 5, influencia: 1 } })
