@@ -12,7 +12,7 @@ export class ErroNuvem extends Error {
 
 export const NUNCA = 8640000000000000 // a conta da nuvem não expira: quem cuida da sessão é o Firebase
 export const OFFLINE = 'Sem conexão com a nuvem do SARP. As mudanças ficam guardadas aqui e sobem quando a internet voltar.'
-export const NAO_DISPONIVEL = 'Isto ainda não está disponível no SARP na nuvem.'
+export const NAO_DISPONIVEL = 'Isto não existe no SARP na nuvem.'
 
 let app: FirebaseApp | null = null
 export let auth: Auth
@@ -93,3 +93,27 @@ export async function uidDe(usuario: string): Promise<string | null> {
   return uid
 }
 
+
+/** Usuário e nome de exibição de um uid (lidos uma vez por sessão). */
+const pessoas = new Map<string, Promise<{ usuario: string; nome: string } | null>>()
+export function pessoaDe(uid: string): Promise<{ usuario: string; nome: string } | null> {
+  let p = pessoas.get(uid)
+  if (!p) {
+    p = getDoc(doc(db, 'perfis', uid))
+      .then((d) => { const x = d.data() as PerfilDoc | undefined; return x ? { usuario: x.usuario, nome: x.nome || x.usuario } : null })
+      .catch(() => { pessoas.delete(uid); return null })
+    pessoas.set(uid, p)
+  }
+  return p
+}
+export function esquecerPessoas() { pessoas.clear() }
+
+/** Esta conta é da administração? (lido uma vez por sessão) */
+let admin: { uid: string; e: Promise<boolean> } | null = null
+export async function souAdmin(): Promise<boolean> {
+  const u = await usuarioAtual()
+  if (admin?.uid !== u.uid)
+    admin = { uid: u.uid, e: getDoc(doc(db, 'contas', u.uid)).then((c) => c.data()?.admin === true) }
+  return admin.e.catch(() => { admin = null; return false })
+}
+export function esquecerAdmin() { admin = null }

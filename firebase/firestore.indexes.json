@@ -19,6 +19,14 @@
     {
       "collectionGroup": "notas", "queryScope": "COLLECTION",
       "fields": [{ "fieldPath": "privada", "order": "ASCENDING" }, { "fieldPath": "atualizada", "order": "DESCENDING" }]
+    },
+    {
+      "collectionGroup": "comentarios", "queryScope": "COLLECTION",
+      "fields": [{ "fieldPath": "oculto", "order": "ASCENDING" }, { "fieldPath": "criado", "order": "DESCENDING" }]
+    },
+    {
+      "collectionGroup": "denuncias", "queryScope": "COLLECTION",
+      "fields": [{ "fieldPath": "resolvida", "order": "ASCENDING" }, { "fieldPath": "criada", "order": "DESCENDING" }]
     }
   ],
   "fieldOverrides": [

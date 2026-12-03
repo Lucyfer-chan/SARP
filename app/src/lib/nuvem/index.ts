@@ -19,10 +19,12 @@ import {
 } from 'firebase/firestore'
 import { deFirestore, paraFirestore } from './codec'
 import {
-  auth, comPrazo, db, ErroNuvem, ID_VALIDO, iniciar, NAO_DISPONIVEL, NUNCA, traduzirErro, uidDe, uids, usuarioAtual,
+  auth, comPrazo, esquecerAdmin, esquecerPessoas, db, ErroNuvem, ID_VALIDO, iniciar, NAO_DISPONIVEL, NUNCA, traduzirErro, uidDe, uids, usuarioAtual,
   type Corpo, type PerfilDoc,
 } from './base'
+import { rotaAdmin } from './admin'
 import { pararVigiasDaMesa, rotaMesa, sairDeTodasAsMesas } from './mesa'
+import { pararVigiasDaOficina, rotaOficina } from './oficina'
 import { Vigia } from './vigia'
 
 export { ErroNuvem, iniciar, traduzirErro, uidDe } from './base'
@@ -166,6 +168,9 @@ function pararVigias() {
   vigiaFichas?.v.parar()
   vigiaFichas = null
   gravadas.clear()
+  pararVigiasDaOficina()
+  esquecerAdmin()
+  esquecerPessoas()
   pararVigiasDaMesa()
 }
 
@@ -388,8 +393,15 @@ export async function chamarNuvem<T>(metodo: string, caminho: string, corpo?: un
       if (r !== undefined) return r
     }
 
-    // Ainda por fazer (etapa 2c). Por enquanto, lista vazia para o app seguir funcionando.
-    if (metodo === 'GET' && rota === '/api/oficina/inscricoes') return { itens: [] }
+    if (caminho.startsWith('/api/oficina')) {
+      const r = await rotaOficina(metodo, caminho, c)
+      if (r !== undefined) return r
+    }
+    if (rota.startsWith('/api/admin/')) {
+      const r = await rotaAdmin(metodo, rota, c)
+      if (r !== undefined) return r
+    }
+
     throw new ErroNuvem(501, NAO_DISPONIVEL)
   }
   try { return (await r()) as T } catch (e) { throw traduzirErro(e) }

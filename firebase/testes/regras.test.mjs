@@ -357,6 +357,12 @@ describe('Oficina', () => {
     await assertSucceeds(avaliar('caio', 4, 4, 1))
     await assertSucceeds(avaliar('caio', 2, 2, 1))    // muda de 4 para 2
     await assertFails(avaliar('caio', 6, 6, 1))       // de 1 a 5
+    // tirar a nota: some a avaliação e o contador volta
+    const d = db('caio')
+    const b = writeBatch(d)
+    b.delete(doc(d, 'oficina/i1/avaliacoes', 'caio'))
+    b.update(doc(d, 'oficina', 'i1'), { notaSoma: 0, notaN: 0 })
+    await assertSucceeds(b.commit())
   })
   test('item oculto: só o autor e a moderação veem; só a moderação esconde', async () => {
     await itemPronto()

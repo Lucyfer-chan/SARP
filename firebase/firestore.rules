@@ -237,7 +237,8 @@ service cloud.firestore {
 
     // ------------------------------ Oficina ------------------------------
     // oficina/{id}: {autor, tipo, titulo, descricao, tags, palavras, sistema, pacoteId,
-    //                versao, rotulo, criado, atualizado, oculto, motivoOculto,
+    //                versao, rotulo, versaoNotas, versaoCriada, historico (a lista das versões,
+    //                sem o conteúdo), criado, atualizado, oculto, motivoOculto,
     //                inscritos, notaSoma, notaN}
     function item(id) { return get(/databases/$(db)/documents/oficina/$(id)).data; }
     function itemDepois(id) { return getAfter(/databases/$(db)/documents/oficina/$(id)).data; }
@@ -257,7 +258,8 @@ service cloud.firestore {
             || getAfter(/databases/$(db)/documents/pacotesOficina/$(request.resource.data.pacoteId)).data.autor == eu());
       // o autor muda as informações e lança versões (uma de cada vez)
       allow update: if ativo() && resource.data.autor == eu()
-        && so(['titulo', 'descricao', 'tags', 'palavras', 'sistema', 'versao', 'rotulo', 'atualizado'])
+        && so(['titulo', 'descricao', 'tags', 'palavras', 'sistema', 'versao', 'rotulo', 'atualizado',
+               'versaoNotas', 'versaoCriada', 'historico'])
         && texto(request.resource.data.titulo, 100) && request.resource.data.titulo.size() > 0
         && (request.resource.data.versao == resource.data.versao
             || (request.resource.data.versao == resource.data.versao + 1
@@ -273,7 +275,8 @@ service cloud.firestore {
       // avaliações: a soma e a quantidade acompanham a nota desta pessoa
       allow update: if ativo() && resource.data.autor != eu() && so(['notaSoma', 'notaN'])
         && request.resource.data.notaSoma - resource.data.notaSoma ==
-           getAfter(/databases/$(db)/documents/oficina/$(id)/avaliacoes/$(eu())).data.get('nota', 0)
+           (existsAfter(/databases/$(db)/documents/oficina/$(id)/avaliacoes/$(eu()))
+              ? getAfter(/databases/$(db)/documents/oficina/$(id)/avaliacoes/$(eu())).data.nota : 0)
            - (exists(/databases/$(db)/documents/oficina/$(id)/avaliacoes/$(eu()))
               ? get(/databases/$(db)/documents/oficina/$(id)/avaliacoes/$(eu())).data.nota : 0)
         && request.resource.data.notaN - resource.data.notaN ==
