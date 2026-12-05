@@ -3,12 +3,14 @@ import { faixa, GRAUS_LIMIAR } from './acerto'
 import { avaliar } from './formula'
 import { calcularOrigem, type OrigemCalc } from './origem'
 import { poderDaFicha } from './tipos'
-import type { Anatomia, CaminhoPoder, Contador, EstadoContador, NivelGeracao, TestePacote, Especie, FonteCor, Ficha, Item, NivelPoder, Poder, RegrasCores, Sistema, Subespecie } from './tipos'
+import type { RegraDescanso, Anatomia, CaminhoPoder, Contador, EstadoContador, NivelGeracao, TestePacote, Especie, FonteCor, Ficha, Item, NivelPoder, Poder, RegrasCores, Sistema, Subespecie } from './tipos'
 
 export interface Linha {
   id: string
   nome: string
   entrada: number   // pontos distribuídos pelo jogador
+  /** o número da caixa: a base do sistema mais os pontos (o máximo na criação vale para ele) */
+  valor: number
   bonus: number     // bônus manuais da ficha
   extra: number     // espécie, cultura, posição, traços + equipamento
   total: number
@@ -22,9 +24,12 @@ export interface Linha {
 export interface CriacaoCalc {
   geracao?: NivelGeracao
   pontosAtributos?: number          // do método de compra
-  maximoAtributo?: number
+  /** método de compra: cada atributo parte de "base"; gastos = soma do que passa da base */
+  compra?: { base: number; pontos: number; gastos: number }
+  maximoAtributo?: number           // vale para base + pontos (a caixa), sem os bônus da origem
   pontosPericias: number
-  maximoPericia?: number
+  periciasGastos: number            // pontos distribuídos nas perícias (o valor de cada uma menos a base)
+  maximoPericia?: number            // idem
   niveisPoderes: { gratis: number; usados: number }  // níveis acima dos iniciais
   avisos: string[]                  // o que passa dos limites da criação
 }
@@ -214,8 +219,10 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
     if (a.sigla === siglaAgi) for (const it of equipados) extra += it?.mod_agilidade ?? 0
     const total = iniAttr + entrada + bonus + extra
     totais[a.sigla] = total
-    const aviso = maximoAtributo !== undefined && semEquip > maximoAtributo ? `Acima do máximo (${maximoAtributo})` : undefined
-    return { id: a.sigla, nome: a.nome, entrada, bonus, extra, total, limiares: limiares(s, total), aviso }
+    // o máximo da criação vale para a caixa (base + pontos); bônus da origem podem passar dele
+    const valor = iniAttr + entrada
+    const aviso = maximoAtributo !== undefined && valor > maximoAtributo ? `Acima do máximo (${maximoAtributo})` : undefined
+    return { id: a.sigla, nome: a.nome, entrada, valor, bonus, extra, total, limiares: limiares(s, total), aviso }
   })
 
   // Equipamento: peso, armaduras, Fadiga e Mobilidade (Core 1.7)
@@ -315,7 +322,7 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
       teto = Math.min(s.teste.nivel_maximo ?? 100, Math.max(...p.atributos.map((a) => semEquipamento[a] ?? 0)) * tetoAtrib)
       if (iniPer + entrada + (origem.pericias[p.id]?.valor ?? 0) > teto) aviso = `Acima do teto (${teto})`
     }
-    return { id: p.id, nome: p.nome, entrada, bonus, extra, total, limiares: limiares(s, total),
+    return { id: p.id, nome: p.nome, entrada, valor: iniPer + entrada, bonus, extra, total, limiares: limiares(s, total),
              ...(condicionais.length ? { condicionais } : {}), ...(teto !== undefined ? { teto } : {}), ...(aviso ? { aviso } : {}) }
   })
 
@@ -477,15 +484,22 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   if (geracao && gerPermitidas?.length && !gerPermitidas.includes(geracao.valor))
     avisosCriacao.push(`${subF?.nome ?? especieF?.nome} só pode ser da ${s.geracoes?.rotulo ?? 'geração'} ${gerPermitidas.join(', ')}`)
   if (f.ficha.geracao !== undefined && !geracao) avisosCriacao.push(`${s.geracoes?.rotulo ?? 'Geração'} ${f.ficha.geracao} não existe`)
-  const metodoCompra = (s.criacao.atributos as { metodos?: { id: string; pontos?: number }[] }).metodos?.find((m) => m.id === 'compra')
+  const metodoCompra = (s.criacao.atributos as { metodos?: { id: string; base?: number; pontos?: number }[] }).metodos?.find((m) => m.id === 'compra')
   const maximoPericia = geracao?.maximo_pericia ?? s.criacao.pericias.maximo_na_criacao
-  for (const p of pericias) if (maximoPericia !== undefined && p.entrada > maximoPericia)
-    avisosCriacao.push(`${p.nome}: ${p.entrada} pontos, máximo ${maximoPericia} na criação`)
+  // o máximo vale para o valor da perícia (a base 1 mais os pontos), não para os pontos
+  for (const p of pericias) if (maximoPericia !== undefined && p.valor > maximoPericia)
+    avisosCriacao.push(`${p.nome}: ${p.valor}, máximo ${maximoPericia} na criação`)
+  const pontosCompra = geracao?.pontos_atributos ?? metodoCompra?.pontos
+  const compra = metodoCompra && pontosCompra !== undefined
+    ? { base: metodoCompra.base ?? iniAttr, pontos: pontosCompra,
+        gastos: atributos.reduce((a, l) => a + l.valor - (metodoCompra.base ?? iniAttr), 0) }
+    : undefined
   const iniciais = regrasPod.niveis_iniciais ?? 1
   const usados = poderes.reduce((a, p) => a + Math.max(0, p.nivel - iniciais), 0)
   const criacao: CriacaoCalc = {
-    geracao, pontosAtributos: geracao?.pontos_atributos ?? metodoCompra?.pontos, maximoAtributo,
+    geracao, pontosAtributos: pontosCompra, ...(compra ? { compra } : {}), maximoAtributo,
     pontosPericias: geracao?.pontos_pericias ?? s.criacao.pericias.pontos, maximoPericia,
+    periciasGastos: pericias.reduce((a, l) => a + l.entrada, 0),
     niveisPoderes: { gratis: geracao?.niveis_poderes ?? 0, usados }, avisos: avisosCriacao,
   }
 
@@ -589,4 +603,96 @@ export function aplicarDano(s: Sistema, f: Ficha, membroId: string, valor: numbe
 /** Energia gasta para começar o combate com a Energia inicial (Core 1.7). */
 export function gastaParaIniciarCombate(c: FichaCalc): number {
   return Math.max(0, c.energia.maxima - c.energia.inicial)
+}
+
+// ---------------------------------------------------------------------------
+// Descanso: a cura de horas dormidas, conforme a origem (Combate → Saúde → Descansar)
+// ---------------------------------------------------------------------------
+/** A regra de descanso desta ficha: da subespécie, senão da espécie, senão do sistema. */
+export function regraDescanso(s: Sistema, f: Ficha): { regra: RegraDescanso; de: string } | undefined {
+  const esp = s.especies?.find((e) => e.id === f.ficha.especie)
+  const sub = esp?.subespecies?.find((x) => x.id === f.ficha.subespecie)
+  if (sub?.descanso) return { regra: sub.descanso, de: sub.nome }
+  if (esp?.descanso) return { regra: esp.descanso, de: esp.nome }
+  return s.descanso ? { regra: s.descanso, de: s.pacote.nome } : undefined
+}
+
+/** Os traços da ficha que mudam a cura do descanso. */
+export function tracosDoDescanso(s: Sistema, f: Ficha): { id: string; nome: string; multiplicador: number; salvo_se?: string }[] {
+  const calc = calcular(s, f)
+  return calc.origem.tracos.filter((t) => t.traco.descanso)
+    .map((t) => ({ id: t.traco.id, nome: t.traco.nome, ...t.traco.descanso! }))
+}
+
+export interface ResultadoDescanso {
+  ficha: Ficha
+  /** pontos de vida curados em cada parte do corpo */
+  curado: Record<string, number>
+  multiplicador: number
+  /** contadores que mudaram ao despertar: o valor novo */
+  contadores: Record<string, number>
+  explicacao: string
+}
+
+/**
+ * Descansa: cura o dano comum de cada parte conforme a regra da origem (o agravado não sara),
+ * aplica os traços (metade, nada) e muda os contadores do despertar.
+ *  - horas: as horas dormidas;
+ *  - condicao: o jogador marcou a condição da regra "completo" (ex.: dormiu no sepulcro);
+ *  - ressalvas: ids dos traços cuja ressalva vale (ex.: havia terra natal no sepulcro).
+ */
+export function descansar(s: Sistema, f: Ficha, op: { horas: number; condicao?: boolean; ressalvas?: string[] }): ResultadoDescanso {
+  const r = regraDescanso(s, f)
+  const calc = calcular(s, f)
+  const horas = Math.max(0, op.horas || 0)
+  const tracos = tracosDoDescanso(s, f)
+  const multiplicador = tracos.filter((t) => !(t.salvo_se && op.ressalvas?.includes(t.id)))
+    .reduce((m, t) => m * t.multiplicador, 1)
+  const curado: Record<string, number> = {}
+  let explicacao = 'O sistema não define o descanso.'
+  if (r) {
+    const { regra } = r
+    let porParte: (dano: number) => number = () => 0
+    if (regra.modo === 'por_hora') {
+      const vars: Record<string, number> = { ...variaveisDeFormula(s, calc.totais), FADIGA: calc.fadiga.valor, PESO: calc.pesoTotal }
+      for (const c of calc.contadores) vars[c.contador.id.toUpperCase()] = c.atual
+      let porHora = 0
+      try { porHora = avaliar(regra.formula ?? '0', vars) } catch { /* a validação do pacote avisa */ }
+      porParte = (dano) => Math.min(dano, Math.floor(porHora * horas * multiplicador))
+      explicacao = `${Math.floor(porHora * multiplicador * 100) / 100} pontos por hora em cada parte, por ${horas} h`
+    } else if (regra.modo === 'completo') {
+      const vale = !regra.condicao || !!op.condicao
+      porParte = (dano) => (vale ? Math.floor(dano * Math.min(1, multiplicador)) : 0)
+      explicacao = vale ? 'o descanso cura o dano comum' : `sem a condição (${regra.condicao}), o descanso não cura`
+    } else {
+      explicacao = 'recarga: as horas não curam'
+    }
+    if (multiplicador !== 1 && regra.modo !== 'recarga')
+      explicacao += multiplicador === 0 ? ' (zerada pelos traços)' : ` (× ${multiplicador} pelos traços)`
+    for (const m of calc.saude) {
+      const dano = f.estado?.dano?.[m.id] ?? 0
+      const cura = dano > 0 ? porParte(dano) : 0
+      if (cura > 0) curado[m.id] = cura
+    }
+  }
+  // quem descansa acorda com a Energia cheia
+  const estado = { ...(f.estado ?? {}), dano: { ...(f.estado?.dano ?? {}) }, agravado: { ...(f.estado?.agravado ?? {}) },
+                   energia_gasta: 0 }
+  for (const [m, v] of Object.entries(curado)) {
+    const resto = (estado.dano[m] ?? 0) - v
+    if (resto > 0) estado.dano[m] = resto
+    else delete estado.dano[m]
+  }
+  // contadores ao despertar (ex.: Fome +1), sem passar dos limites
+  const contadores: Record<string, number> = {}
+  const deltas = { ...(f.estado?.contadores ?? {}) }
+  for (const [id, soma] of Object.entries(r?.regra.contadores ?? {})) {
+    const c = calc.contadores.find((x) => x.contador.id === id)
+    if (!c || !soma) continue
+    const novo = Math.max(c.min, Math.min(c.max, c.atual + soma))
+    deltas[id] = novo - c.inicial
+    contadores[id] = novo
+  }
+  const novoEstado = Object.keys(contadores).length ? { ...estado, contadores: deltas } : estado
+  return { ficha: { ...f, estado: novoEstado }, curado, multiplicador, contadores, explicacao }
 }

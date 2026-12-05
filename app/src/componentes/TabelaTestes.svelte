@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Tabela de atributos ou perícias: Nome | Pontos | Bônus | Total | régua.
+  // Tabela de atributos ou perícias: Nome | Valor | Bônus | Total | régua.
+  // O valor é a base do sistema mais os pontos do jogador (a ficha guarda os pontos).
   // Tocar no total abre a rolagem.
   import type { Linha } from '../lib/motor/ficha'
   import type { Sistema } from '../lib/motor/tipos'
@@ -23,7 +24,7 @@
 
 <div class="tabela" class:com-extra={temExtra}>
   <div class="cab mudo pequeno" aria-hidden="true">
-    <span class="nome"></span><span class="entrada">Pontos</span><span class="bonus">Bônus</span>
+    <span class="nome"></span><span class="entrada">Valor</span><span class="bonus">Bônus</span>
     {#if temExtra}<span class="extra">{rotuloExtra}</span>{/if}
     <span class="total-cab">Total</span><span class="regua cab-regua">Resultado do d20, de 1 a 20</span>
   </div>
@@ -35,8 +36,8 @@
         {/each}
         {#if l.aviso}<span class="erro pequeno">{l.aviso}</span>{/if}
       </span>
-      <input class="entrada" type="number" inputmode="numeric" min="0" max="100" value={l.entrada}
-             aria-label="Pontos em {l.nome}" onchange={(e) => mudarEntrada(l.id, num(e))} />
+      <input class="entrada" type="number" inputmode="numeric" min={l.valor - l.entrada} max="100" value={l.valor}
+             aria-label="Valor de {l.nome}" onchange={(e) => mudarEntrada(l.id, num(e) - (l.valor - l.entrada))} />
       <input class="bonus" type="number" inputmode="numeric" value={l.bonus}
              aria-label="Bônus em {l.nome}" onchange={(e) => mudarBonus(l.id, num(e))} />
       {#if temExtra}<span class="extra mudo">{l.extra > 0 ? '+' : ''}{l.extra || ''}</span>{/if}

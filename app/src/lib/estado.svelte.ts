@@ -160,7 +160,8 @@ class Estado {
     const id = novoId()
     const dados: Ficha = {
       ficha: { sistema: sistemaId, nome: 'Novo personagem', anatomia: s?.anatomias?.[0]?.id ?? 'humanoide' },
-      atributos: Object.fromEntries((s?.atributos ?? []).map((a) => [a.sigla, 0])),
+      // com o método de compra, cada atributo começa na base dele (a ficha guarda o que passa do inicial)
+      atributos: Object.fromEntries((s?.atributos ?? []).map((a) => [a.sigla, baseDeCompra(s) - (s?.atributo_valor_inicial ?? 1)])),
       bonus: [], pericias: {}, equipamento: [], estado: { dano: {}, agravado: {}, energia_gasta: 0 }, anotacoes: '',
     }
     this.fichas = [{ id, atualizada: Date.now(), dados, pendente: true }, ...this.fichas]
@@ -732,4 +733,10 @@ export function lerArquivo(): Promise<string | null> {
     }
     input.click()
   })
+}
+
+/** O valor em que cada atributo começa na criação: a base da compra, se o sistema tiver; senão, o inicial. */
+function baseDeCompra(s: Sistema | undefined): number {
+  const compra = (s?.criacao.atributos as { metodos?: { id: string; base?: number }[] } | undefined)?.metodos?.find((m) => m.id === 'compra')
+  return compra?.base ?? s?.atributo_valor_inicial ?? 1
 }

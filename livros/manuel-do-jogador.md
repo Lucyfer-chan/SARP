@@ -169,11 +169,13 @@ O core oferece três formas de definir os atributos. O módulo diz quais valem e
 - **Valores padrão:** uma lista de valores, um para cada atributo.
 - **Rolagem de dados:** role 6d4, some o resultado ignorando o dado de menor valor e subtraia 1. Faça isso uma vez para cada atributo.
 
-O módulo também define o valor máximo de um atributo e os bônus que entram na criação (de espécie, de clã etc.).
+O módulo também define o valor máximo de um atributo na criação e os bônus que entram nela (de espécie, de clã etc.). O máximo vale para o valor do atributo **antes dos bônus da origem**: a base do método mais os pontos distribuídos. Os bônus de espécie, clã ou cultura podem passar dele.
+
+*Exemplo:* no Cybervamp 2277, na compra, cada atributo começa em 5 e o personagem de 7ª geração tem 40 pontos para o que passa de 5, até 25 em cada atributo. Com +2 do clã, um atributo comprado até 25 fica com 27.
 
 ### Perícias
 
-Todas as perícias começam com 1 ponto. O módulo define quantos pontos o jogador tem para distribuir e o máximo por perícia na criação.
+Todas as perícias começam com 1 ponto. O módulo define quantos pontos o jogador tem para distribuir e o máximo por perícia na criação. Como nos atributos, o máximo vale para o valor da perícia antes dos bônus da origem: o 1 inicial mais os pontos. Com máximo 25, uma perícia recebe até 24 pontos.
 
 ### Origem, traços e poderes
 
@@ -231,6 +233,16 @@ Os contadores são valores que mudam durante o jogo, com um mínimo, um máximo 
 ### Testes do módulo
 
 Um módulo pode ter testes próprios, com o nível calculado a partir da ficha. No Cybervamp 2277, o **Teste contra a Besta** usa o nível Virtude − 5 × Mácula; se ele falhar com Fome 4 ou 5, o vampiro entra em frenesi de fome.
+
+### Descanso
+
+O módulo diz como cada origem recupera a vida ao descansar (a regra do core é a Regeneração [3]: VIDA pontos por hora em cada parte do corpo). Há três modos:
+
+- **Por hora:** cada hora de descanso cura uma quantidade de pontos em cada parte do corpo, dada por uma conta (no core, VIDA).
+- **Descanso completo:** um descanso cura todo o dano comum. Ele pode exigir uma condição (no Cybervamp 2277, o vampiro precisa dormir no sepulcro).
+- **Recarga:** as horas de descanso não curam nada (um corpo mecânico, por exemplo).
+
+Em todos os modos, o dano agravado não sara com o descanso. Um traço pode mudar a cura: cortá-la pela metade (Cura Lenta, no Cybervamp) ou zerá-la, às vezes com uma ressalva. Um módulo também pode fazer um contador mudar ao despertar, como a Fome do vampiro.
 
 ### Avisos, não proibições
 
@@ -356,6 +368,8 @@ A versão 1.8 não muda nenhuma regra da 1.7. Ela traz para o manual regras que 
 - **Esclarecimentos:** o MP não é arredondado (FORÇA 12 dá MP 3,4); a Fadiga tem uma casa decimal; a armadura não absorve mais do que a Durabilidade que lhe resta; o escudo só protege pela reação de aparar; a regeneração vale para cada parte do corpo.
 - **Novo capítulo, Como os módulos montam o personagem:** origem em camadas e escolhas, traços (Qualidades, Defeitos, grupos com total próprio e bônus condicionais), proficiências, poderes (níveis, Energia, grau mínimo, teste extra, caminhos, nível máximo e quem pode ter), contadores com estados e testes do módulo.
 - **Tabela de Acerto** no fim do manual, com os resultados do d20 para cada nível.
+- **Máximo na criação** (dez. de 2026): vale para a base mais os pontos distribuídos, antes dos bônus da origem, tanto nos atributos quanto nas perícias. Antes, a perícia comparava só os pontos, e com máximo 25 chegava a 26.
+- **Descanso** (dez. de 2026): o capítulo *Como os módulos montam o personagem* explica como cada origem cura ao descansar.
 - **Exemplos do Cybervamp 2277 atualizados** (dez. de 2026), para acompanhar o pacote: 7 pontos de Antecedentes na 7ª geração (eram 15), mortais Comum e Caçador com +7 e +4 pontos (eram +10 e +5) e a regra de alcance própria do cenário.
 
 ## Histórico: o que mudou da versão 1.6.1 para a 1.7

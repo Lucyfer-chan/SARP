@@ -101,6 +101,24 @@ export interface Traco extends Concessao {
   exceto?: string[]
   /** bônus que só vale sob a condição da descrição: o app mostra ao lado da perícia */
   condicional?: Record<string, number>
+  /** muda a cura do descanso: multiplicador 0,5 (metade), 0 (nada); salvo_se: ressalva que o jogador marca */
+  descanso?: { multiplicador: number; salvo_se?: string }
+}
+
+/**
+ * Como a origem recupera a vida no descanso (Combate → Saúde → Descansar). Vale a da
+ * subespécie, senão a da espécie, senão a do sistema. O dano agravado nunca sara no descanso.
+ *  - por_hora: cada hora cura "formula" pontos em cada parte do corpo (Core: VIDA);
+ *  - completo: um descanso cura todo o dano comum; com "condicao", só se o jogador marcar;
+ *  - recarga: as horas não curam nada (ex.: um corpo mecânico).
+ */
+export interface RegraDescanso {
+  modo: 'por_hora' | 'completo' | 'recarga'
+  formula?: string
+  condicao?: string
+  /** soma nos contadores ao despertar (ex.: {fome: 1}) */
+  contadores?: Record<string, number>
+  descricao?: string
 }
 export interface Lingua { id: string; nome: string; escrita?: string; descricao?: string }
 
@@ -110,6 +128,8 @@ export interface Subespecie extends Concessao {
   geracoes?: number[]
   /** cultura de origem: a ficha a preenche ao escolher a subespécie (ou a espécie sem subespécie) */
   cultura?: string
+  /** como esta origem cura no descanso (senão, a da espécie ou a do sistema) */
+  descanso?: RegraDescanso
 }
 export interface Variante extends Concessao { id: string; nome: string; descricao?: string }
 export interface Especie extends Subespecie {
@@ -247,6 +267,8 @@ export interface Sistema {
   papeis?: Record<string, string>
   pericias: Pericia[]
   pericia_valor_inicial?: number
+  /** a cura do descanso que vale quando a origem não define outra */
+  descanso?: RegraDescanso
   derivados: Derivado[]
   anatomias: Anatomia[]
   acoes: Acao[]
