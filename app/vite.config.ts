@@ -15,8 +15,16 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
-      // /livros/ são os PDFs publicados junto com o site: não são telas do app
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], navigateFallbackDenylist: [/^\/livros\//] },
+      // /livros/ são os PDFs publicados junto com o site: não são telas do app.
+      // skipWaiting e clientsClaim: a versão nova assume assim que é baixada,
+      // sem esperar que todas as abas do site sejam fechadas. O aviso e a
+      // recarga ficam em src/lib/atualizacao.svelte.ts.
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        navigateFallbackDenylist: [/^\/livros\//],
+        skipWaiting: true,
+        clientsClaim: true,
+      },
       manifest: {
         name: 'SARP — Fichas',
         short_name: 'SARP',
