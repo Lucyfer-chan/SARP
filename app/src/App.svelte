@@ -14,6 +14,7 @@
   //   #/mesa/<id>/diario       notas da mesa
   //   #/mesa/<id>/mapa         mapa da mesa
   import { ehNativo } from './lib/plataforma'
+  import { atualizacao, aplicarAtualizacao } from './lib/atualizacao.svelte'
   import { onMount } from 'svelte'
   import Admin from './componentes/Admin.svelte'
   import Avatar from './componentes/Avatar.svelte'
@@ -39,6 +40,13 @@
 </script>
 
 <svelte:window onhashchange={() => { hash = location.hash || '#/'; scrollTo(0, 0) }} />
+
+{#if atualizacao.disponivel}
+  <div class="atualizacao" role="status">
+    <span>Há uma versão nova do SARP. Ela entra na próxima troca de tela.</span>
+    <button class="primario" onclick={aplicarAtualizacao}>Atualizar agora</button>
+  </div>
+{/if}
 
 <div class="pagina">
   {#if partes[0] === 'ficha' && partes[1]}
@@ -95,6 +103,13 @@
 </div>
 
 <style>
+  .atualizacao {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; gap: 0.75rem; align-items: center; justify-content: center; flex-wrap: wrap;
+    padding: 0.5rem max(1rem, env(safe-area-inset-left));
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+    background: var(--papel); border-bottom: 1px solid var(--linha);
+  }
   .pagina {
     max-width: 1040px;
     margin: 0 auto;
