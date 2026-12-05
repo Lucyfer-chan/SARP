@@ -47,6 +47,16 @@ service cloud.firestore {
 
     function mesa(mid) { return get(/databases/$(db)/documents/mesas/$(mid)).data; }
     function membro(mid) { return exists(/databases/$(db)/documents/mesas/$(mid)/membros/$(eu())); }
+    function meuUsuarioNaMesa(mid) {
+      return get(/databases/$(db)/documents/mesas/$(mid)/membros/$(eu())).data.usuario;
+    }
+    // Sem combate (ou com a ordem vazia), vale a qualquer hora; com combate, só na vez da ficha.
+    function vezDaFicha(mid, ficha) {
+      let ref = /databases/$(db)/documents/mesas/$(mid)/combate/atual;
+      let c = exists(ref) ? get(ref).data : null;
+      return c == null || c.ordem.size() == 0
+        || (c.vez < c.ordem.size() && c.ordem[c.vez].chave == ficha.dono + '/' + ficha.id);
+    }
     function mestre(mid) {
       return exists(/databases/$(db)/documents/mesas/$(mid)) && mesa(mid).mestre == eu();
     }
@@ -228,12 +238,23 @@ service cloud.firestore {
         allow create, update: if ativo() && mestre(mid) && idValido(mapa) && mapaValido(request.resource.data);
         allow delete: if ativo() && mestre(mid);
 
-        // tokens/{token}: {x, y, nome, cor, tamanho, ficha?, npc, oculto?}. Por enquanto só o Mestre move.
+        // tokens/{token}: {x, y, nome, cor, tamanho, ficha?, npc, oculto?}.
+        // O Mestre grava tudo. O jogador só move (x, y) o token da própria ficha, e, durante um
+        // combate, só na vez dessa ficha. (A Energia do movimento sai da ficha, que é do jogador.)
         match /tokens/{token} {
           allow read: if ativo() && membro(mid);
           allow create, update: if ativo() && mestre(mid) && idValido(token)
             && request.resource.data.x is number && request.resource.data.y is number
             && texto(request.resource.data.nome, 80) && request.resource.data.tamanho in [1, 2, 3];
+          allow update: if ativo() && membro(mid)
+            && resource.data.get('ficha', null) != null
+            && resource.data.ficha.dono == meuUsuarioNaMesa(mid)
+            && resource.data.get('oculto', false) != true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x', 'y'])
+            && request.resource.data.x is number && request.resource.data.y is number
+            && request.resource.data.x >= 0 && request.resource.data.x <= 200
+            && request.resource.data.y >= 0 && request.resource.data.y <= 200
+            && vezDaFicha(mid, resource.data.ficha);
           allow delete: if ativo() && mestre(mid);
         }
         // fundo/imagem: a imagem de fundo (base64, até ~700 KB). Fica à parte para o mapa não

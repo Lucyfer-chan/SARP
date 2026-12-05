@@ -1,7 +1,10 @@
 <script lang="ts">
   // Tela do mapa da mesa. O Mestre cria mapas, desenha (paredes, portas, janelas, formas,
   // itens), põe tokens e escolhe qual mapa os jogadores veem. Os jogadores veem o mapa ativo,
-  // ao vivo. (Movimento dos jogadores, névoa e ataque chegam nas próximas etapas.)
+  // ao vivo, e cada jogador arrasta o token da própria ficha: fora de combate, mover é livre;
+  // em combate, só na vez da ficha, e cada casa (1,5 m) custa a Energia da ação "Mover" do
+  // sistema (2 no Core). O caminho desvia de paredes, portas fechadas e terreno bloqueado.
+  // (Névoa e ataque chegam nas próximas etapas.)
   import { onDestroy, untrack } from 'svelte'
   import { estado, type FichaDaMesa } from '../lib/estado.svelte'
   import { escolherImagem, prepararFundo } from '../lib/imagem'
@@ -9,6 +12,9 @@
     LIMITES, novoIdMapa, tamanhoDoMapa, type Forma, type ItemMapa, type Mapa, type Parede, type Ponto, type TipoGrade, type Token,
   } from '../lib/mapa/geometria'
   import type { Fundo, ResumoMapa } from '../lib/nuvem/mapa'
+  import { planejarMovimento, prepararTerreno, type Plano } from '../lib/mapa/movimento'
+  import { calcular } from '../lib/motor/ficha'
+  import type { CombateNoMapa } from '../lib/nuvem/mapa'
   import Tabuleiro, { type Alvo, type Ferramenta } from './mapa/Tabuleiro.svelte'
 
   let { id, irPara }: { id: string; irPara: (rota: string) => void } = $props()
@@ -30,6 +36,7 @@
   const paradas: (() => void)[] = []
   nuvem.then((n) => {
     paradas.push(n.ouvirMapaAtivo(id, (a) => (mapaAtivo = a), falhou))
+    paradas.push(n.ouvirCombate(id, (c) => (combate = c), falhou))
   }, falhou)
   $effect(() => {
     if (!souMestre) return
@@ -150,7 +157,58 @@
     try { await (await nuvem).gravarToken(id, aberto, { ...t, ...patch }) } catch (e) { falhou(e) }
   }
 
+  // ---- movimento dos jogadores ----
+  let combate = $state<CombateNoMapa | null>(null)
+  const emCombate = $derived(!!combate?.ordem.length)
+  const daVez = $derived(emCombate ? combate!.ordem[combate!.vez] : undefined)
+  const meuUsuario = $derived(estado.conta?.usuario ?? '')
+  const terreno = $derived(rascunho ? prepararTerreno(rascunho) : null)
+  const meusTokens = $derived(souMestre ? [] : tokens.filter((t) => t.ficha?.dono === meuUsuario && !t.oculto))
+  const podeMover = (t: Token) => !souMestre && !!meuUsuario && t.ficha?.dono === meuUsuario && !t.oculto
+  const vezDe = (t: Token) => !emCombate || daVez?.chave === `${t.ficha?.dono}/${t.ficha?.id}`
+
+  /** A ficha do token neste aparelho, com a Energia e o custo de mover 1,5 m no sistema dela. */
+  function energiaDo(t: Token): { restante: number; porCasa: number; ficha: (typeof estado.fichas)[number] } | null {
+    const f = t.ficha ? estado.fichas.find((x) => x.id === t.ficha!.id) : undefined
+    const s = f ? estado.sistema(f.dados.ficha.sistema) : undefined
+    if (!f || !s) return null
+    const andar = s.acoes?.find((a) => a.id === 'andar')?.custo
+    return { restante: calcular(s, f.dados).energia.restante, porCasa: typeof andar === 'number' ? andar : 2, ficha: f }
+  }
+
+  function planejar(t: Token, destino: Ponto): Plano | null {
+    if (!terreno) return null
+    const e = emCombate ? energiaDo(t) : null
+    const plano = planejarMovimento(terreno, t, destino, tokens, e, false)
+    if (emCombate && !vezDe(t)) return { ...plano, ok: false, motivo: `Não é a sua vez: agora é ${daVez?.nome ?? 'outro personagem'}.` }
+    if (emCombate && !e) return { ...plano, ok: false, motivo: 'A ficha deste token não está neste aparelho.' }
+    return plano
+  }
+
+  async function moverMeu(t: Token, p: Ponto) {
+    const plano = planejar(t, p)
+    if (!plano || !aberto) return
+    if (!plano.ok) { aviso = plano.motivo ?? 'Não dá para ir até aí.'; return }
+    aviso = ''
+    try {
+      await (await nuvem).moverToken(id, aberto, t.id, p[0], p[1])
+    } catch (e) { falhou(e); return }
+    // em combate, a Energia sai da ficha (que é do jogador)
+    const e = plano.custo ? energiaDo(t) : null
+    if (e && plano.custo) {
+      const dados = structuredClone($state.snapshot(e.ficha.dados))
+      dados.estado ??= {}
+      dados.estado.energia_gasta = (dados.estado.energia_gasta ?? 0) + plano.custo
+      estado.atualizarFicha(e.ficha.id, dados)
+    }
+  }
+
   function mover(a: Alvo, p: Ponto) {
+    if (!souMestre) {
+      const t = a.tipo === 'token' ? tokens.find((x) => x.id === a.id) : undefined
+      if (t && podeMover(t)) moverMeu(t, p)
+      return
+    }
     if (a.tipo === 'item') mudar((m) => { const i = m.itens.find((x) => x.id === a.id); if (i) { i.x = p[0]; i.y = p[1] } })
     if (a.tipo === 'token') { const t = tokens.find((x) => x.id === a.id); if (t) mudarToken(t, { x: p[0], y: p[1] }) }
   }
@@ -266,7 +324,7 @@
     <button class="sutil voltar" onclick={() => irPara(`#/mesa/${id}`)} aria-label="Voltar para a mesa">←</button>
     <div class="titulo">
       <h1>{rascunho?.nome ?? 'Mapa'}</h1>
-      <p class="mudo pequeno">{mesa?.nome ?? ''}{souMestre && aberto ? (aberto === mapaAtivo ? ' · os jogadores veem este mapa' : ' · os jogadores não veem este mapa') : ''}{salvando ? ' · salvando…' : ''}</p>
+      <p class="mudo pequeno">{mesa?.nome ?? ''}{souMestre && aberto ? (aberto === mapaAtivo ? ' · os jogadores veem este mapa' : ' · os jogadores não veem este mapa') : ''}{emCombate ? ` · rodada ${combate!.rodada}, vez de ${daVez?.nome ?? '?'}` : ''}{salvando ? ' · salvando…' : ''}</p>
     </div>
     {#if souMestre}
       {#if mapas.length}
@@ -321,9 +379,28 @@
         </div>
       {/if}
 
+      {#if !souMestre}
+        <div class="meu-turno" aria-live="polite">
+          {#if !meusTokens.length}
+            <p class="mudo">Você ainda não tem um token neste mapa. O Mestre põe o do seu personagem.</p>
+          {:else}
+            {#each meusTokens as t (t.id)}
+              {@const e = emCombate ? energiaDo(t) : null}
+              <p>
+                <strong>{t.nome}</strong>:
+                {#if !emCombate}fora de combate, mover é livre. Arraste o token.
+                {:else if !vezDe(t)}vez de {daVez?.nome ?? 'outro personagem'}. Você move na sua vez.
+                {:else if e}<span class="sua-vez">sua vez</span>, {e.restante} de Energia. Cada casa (1,5 m) custa {e.porCasa}.
+                {:else}sua vez, mas a ficha deste token não está neste aparelho.{/if}
+              </p>
+            {/each}
+          {/if}
+        </div>
+      {/if}
+
       <div class="quadro">
         <Tabuleiro mapa={rascunho} {tokens} {fundoUrl} {ferramenta} {editavel} {selecionado}
-          tokensOcultosVisiveis={souMestre} tamanhoNovoToken={tamanhoToken}
+          tokensOcultosVisiveis={souMestre} tamanhoNovoToken={tamanhoToken} {podeMover} planejar={souMestre ? undefined : planejar}
           aoParede={addParede} aoForma={addForma} aoItem={addItem} aoToken={addToken}
           aoSelecionar={(a) => (selecionado = a)} aoMover={mover} />
       </div>
@@ -473,6 +550,8 @@
   .config summary { font-weight: 700; cursor: pointer; }
   .config > :global(*) + :global(*) { margin-top: 0.4rem; }
   .aviso { margin: 0; color: var(--tinta-2); }
+  .meu-turno p { margin: 0; }
+  .sua-vez { font-weight: 700; color: var(--g-moderado); }
   .visivel-so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   @media (max-width: 52rem) {
     .tela { height: auto; }
