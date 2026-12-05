@@ -150,11 +150,26 @@
     {#if abaAtual === 'personagem'}
       <AbaPersonagem {sistema} {ficha} {calc} {mudar} rolar={(a) => (alvo = a)} />
     {:else if abaAtual === 'atributos'}
-      <p class="dica mudo">Toque no total para rolar. A faixa colorida mostra o grau de cada resultado do d20.</p>
+      {@const cr = calc.criacao}
+      {#if cr.compra}
+        <p class="pontos" class:erro={cr.compra.gastos > cr.compra.pontos}>
+          Compra: <strong>{cr.compra.gastos}</strong> de {cr.compra.pontos} pontos
+          <span class="mudo">· cada atributo parte de {cr.compra.base}{cr.maximoAtributo !== undefined ? `; máximo ${cr.maximoAtributo} na criação` : ''}</span>
+        </p>
+      {:else if cr.maximoAtributo !== undefined}
+        <p class="pontos mudo">Máximo {cr.maximoAtributo} por atributo na criação.</p>
+      {/if}
+      <p class="dica mudo">O valor é o que você distribuiu; os bônus da origem somam no total. Toque no total para rolar.</p>
       <TabelaTestes {sistema} linhas={calc.atributos} rotuloExtra="Esp./Eq."
         mudarEntrada={(sig, v) => mudar((f) => { f.atributos[sig] = v })}
         {mudarBonus} rolar={rolarLinha} />
     {:else if abaAtual === 'pericias'}
+      {@const cr = calc.criacao}
+      <p class="pontos" class:erro={cr.periciasGastos > cr.pontosPericias}>
+        Pontos: <strong>{cr.periciasGastos}</strong> de {cr.pontosPericias}
+        <span class="mudo">· cada perícia parte de {calc.pericias[0] ? calc.pericias[0].valor - calc.pericias[0].entrada : 1}{cr.maximoPericia !== undefined ? `; máximo ${cr.maximoPericia} na criação` : ''}</span>
+      </p>
+      {#each cr.avisos.filter((a) => calc!.pericias.some((p) => a.startsWith(p.nome + ':'))) as a}<p class="erro pequeno">{a}</p>{/each}
       {#each gruposPericias as g (g.grupo)}
         <h2 class="grupo">{g.grupo}</h2>
         <TabelaTestes {sistema} linhas={g.linhas} rotuloExtra="Origem"
@@ -199,6 +214,7 @@
   .grupo { margin: 1.5rem 0 0.5rem; }
   .grupo:first-child { margin-top: 0; }
   .dica { margin-bottom: 0.75rem; }
+  .pontos { margin: 0 0 0.5rem; }
   .aviso { margin-bottom: 0.75rem; }
   .vazio { padding: 3rem 0; display: grid; gap: 1rem; justify-items: start; }
   main { padding-bottom: 4rem; }

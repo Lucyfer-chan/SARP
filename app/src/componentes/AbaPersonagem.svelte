@@ -34,18 +34,11 @@
   const origem = $derived(calc.origem)
   const faltamProfs = $derived((sistema.proficiencias ?? []).filter((p) => !origem.proficiencias.some((x) => x.id === p.id)))
 
-  const compra = $derived(
-    ((sistema.criacao.atributos as { metodos?: { id: string; base?: number; pontos?: number }[] }).metodos ?? [])
-      .find((m) => m.id === 'compra'))
-  const refAtributos = $derived(compra ? (compra.base ?? 0) * sistema.atributos.length + (calc.criacao.pontosAtributos ?? compra.pontos ?? 0) : null)
   // gerações que a origem permite (ex.: mortais só a 7ª)
   const geracoesPermitidas = $derived.by(() => {
     const sub = especie?.subespecies?.find((x) => x.id === ficha.ficha.subespecie)
     return sub?.geracoes?.length ? sub.geracoes : especie?.geracoes
   })
-  const somaAtributos = $derived(calc.atributos.reduce((a, l) => a + l.entrada, 0))
-  const somaPericias = $derived(calc.pericias.reduce((a, l) => a + l.entrada, 0))
-  const limitePericias = $derived(calc.criacao.pontosPericias)
 
   const texto = (campo: 'nome' | 'idade' | 'pele' | 'olhos' | 'cabelo' | 'povo') => (e: Event) =>
     mudar((f) => { f.ficha[campo] = (e.currentTarget as HTMLInputElement).value })
@@ -179,12 +172,23 @@
       if (nivelAtual < nivel && custo !== undefined) f.tracos_comprados = { ...(f.tracos_comprados ?? {}), [id]: custo }
     }
   }
-  let novoTraco = $state('')
-  function comprarTraco() {
-    const t = sistema.tracos?.find((x) => x.id === novoTraco)
+  const nomeRegrasTracos = $derived(sistema.regras_tracos?.nome ?? 'Qualidades e Defeitos')
+  // Uma caixa para Qualidades e Defeitos e uma para cada grupo com total próprio (ex.: Antecedentes)
+  const grupoPorCategoria = $derived(new Map((sistema.regras_tracos?.grupos ?? []).flatMap((g) => g.categorias.map((c) => [c, g.id] as const))))
+  const grupoDoTraco = (id: string) => {
+    const cat = sistema.tracos?.find((t) => t.id === id)?.categoria
+    return (cat && grupoPorCategoria.get(cat)) || ''
+  }
+  const caixasTracos = $derived([
+    { id: '', nome: nomeRegrasTracos, total: calc.tracosComprados },
+    ...calc.tracosComprados.grupos.map((g) => ({ id: g.id, nome: g.nome, total: g })),
+  ])
+  let novoTraco = $state<Record<string, string>>({})
+  function comprarTraco(caixa: string) {
+    const t = sistema.tracos?.find((x) => x.id === novoTraco[caixa])
     if (!t) return
     mudar((f) => { f.tracos_comprados = { ...(f.tracos_comprados ?? {}), [t.id]: custoInicial(t) } })
-    novoTraco = ''
+    novoTraco[caixa] = ''
   }
   const custoTraco = (id: string, v: number) => mudar((f) => {
     const t = sistema.tracos?.find((x) => x.id === id)
@@ -201,7 +205,6 @@
     if (t.exceto?.length && daOrigem(t.exceto)) return 'Proibido para a sua origem'
     return ''
   }
-  const nomeRegrasTracos = $derived(sistema.regras_tracos?.nome ?? 'Qualidades e Defeitos')
 
   const bonusTexto = (m: Record<string, number> | undefined, nome: (x: string) => string) =>
     Object.entries(m ?? {}).filter(([, v]) => v).map(([k, v]) => `${nome(k)} ${v > 0 ? '+' : ''}${v}`).join(', ')
@@ -211,6 +214,39 @@
   <label class="campo largo"><span>Nome do personagem</span>
     <input value={ficha.ficha.nome} oninput={texto('nome')} />
   </label>
+</div>
+
+<div class="grade aparencia">
+  {#if sistema.povos?.length}
+    <label class="campo"><span>Povo</span>
+      <select value={ficha.ficha.povo ?? ''} onchange={texto('povo')}>
+        <option value="">Escolha…</option>
+        {#each sistema.povos as p}<option value={p}>{p}</option>{/each}
+      </select>
+    </label>
+  {/if}
+
+  {#if estado.conta && estado.mesas.length}
+    <label class="campo"><span>Mesa</span>
+      <select value={ficha.ficha.mesa ?? ''} onchange={(e) => mudar((f) => {
+        const v = e.currentTarget.value
+        if (v) f.ficha.mesa = v
+        else delete f.ficha.mesa
+      })}>
+        <option value="">Nenhuma</option>
+        {#each estado.mesas as m (m.id)}<option value={m.id}>{m.nome}</option>{/each}
+      </select>
+    </label>
+  {/if}
+
+  <label class="campo"><span>Idade</span><input value={ficha.ficha.idade ?? ''} oninput={texto('idade')} /></label>
+  <label class="campo"><span>Altura (cm)</span>
+    <input type="number" inputmode="numeric" min="1" value={ficha.ficha.altura ?? ''}
+      onchange={(e) => mudar((f) => { const v = parseInt(e.currentTarget.value, 10); f.ficha.altura = v > 0 ? v : undefined })} />
+  </label>
+  <label class="campo"><span>Cor de pele</span><input value={ficha.ficha.pele ?? ''} oninput={texto('pele')} /></label>
+  <label class="campo"><span>Olhos</span><input value={ficha.ficha.olhos ?? ''} oninput={texto('olhos')} /></label>
+  <label class="campo"><span>Cabelo</span><input value={ficha.ficha.cabelo ?? ''} oninput={texto('cabelo')} /></label>
 </div>
 
 {#if sistema.especies?.length || sistema.culturas?.length || sistema.posicoes?.length}
@@ -498,63 +534,86 @@
   </section>
 {/if}
 
-{#if sistema.tracos?.some((t) => t.custo !== undefined)}
-  <section>
-    <h3>{nomeRegrasTracos}</h3>
-    <p class="pequeno mudo">{calc.tracosComprados.grupos.length ? `${sistema.regras_tracos?.nome ?? 'Pontos'}: ` : 'Pontos: '}{calc.tracosComprados.gastos} gastos de {calc.tracosComprados.disponiveis} disponíveis
-      {#if calc.tracosComprados.ganhos} (inclui {Math.min(calc.tracosComprados.ganhos, sistema.regras_tracos?.maximo_negativos ?? Infinity)} dos Defeitos){/if}
-      {#if calc.origem.pontosTracos} (inclui {calc.origem.pontosTracos} da origem){/if}
-      {#if calc.tracosComprados.passou}<span class="erro"> · Passou do limite</span>{/if}
-    </p>
-    {#each calc.tracosComprados.grupos as g (g.id)}
-      <p class="pequeno mudo">{g.nome}: {g.gastos} gastos de {g.disponiveis} disponíveis
-        {#if g.passou}<span class="erro"> · Passou do limite</span>{/if}</p>
-    {/each}
-    {#each calc.tracosComprados.avisos as a}<p class="pequeno erro">{a}</p>{/each}
-    {#if Object.keys(ficha.tracos_comprados ?? {}).length}
-      <ul class="tracos">
-        {#each Object.entries(ficha.tracos_comprados ?? {}) as [id, custo] (id)}
-          {@const t = sistema.tracos?.find((x) => x.id === id)}
-          {@const [a, b] = faixaCusto(t?.custo)}
-          <li>
-            <strong>{t?.nome ?? id}</strong>
-            {#if t?.custos_por_nivel?.length}
-              <select class="custo" value={String(custo)} aria-label="Nível de {t.nome}"
-                onchange={(e) => mudar((f) => { f.tracos_comprados = { ...(f.tracos_comprados ?? {}), [id]: Number(e.currentTarget.value) } })}>
-                {#if !t.custos_por_nivel.includes(custo)}<option value={String(custo)}>custo {custo} (não é um nível)</option>{/if}
-                {#each t.custos_por_nivel as c, i (i)}<option value={String(c)}>Nível {i + 1} ({c} pt)</option>{/each}
-              </select>
-            {:else if a !== b}
-              <input class="custo" type="number" value={custo} min={Math.min(a, b)} max={Math.max(a, b)} aria-label="Custo de {t?.nome ?? id}"
-                onchange={(e) => custoTraco(id, parseInt(e.currentTarget.value, 10))} />
-            {:else}<span class="mudo pequeno">{custo > 0 ? `${custo} pt` : `dá ${-custo} pt`}</span>{/if}
-            {#if avisoTraco(id)}<span class="erro pequeno"> · {avisoTraco(id)}</span>{/if}
-            <button class="sutil pequeno" onclick={() => tirarTraco(id)}>Tirar</button>
-            {#if t?.requisito}<p class="pequeno mudo">Requisito: {t.requisito}</p>{/if}
-          </li>
-        {/each}
-      </ul>
-    {/if}
-    <div class="aprender">
-      <select bind:value={novoTraco} aria-label="Escolher {nomeRegrasTracos}">
-        <option value="">Escolha…</option>
-        {#each [...new Set(compraveis.map((t) => t.categoria ?? ''))] as cat}
-          <optgroup label={cat || 'Outros'}>
-            {#each compraveis.filter((t) => (t.categoria ?? '') === cat) as t (t.id)}
-              {@const [a, b] = faixaCusto(t.custo)}
-              <option value={t.id}>{t.nome} ({a === b ? a : `${a} a ${b}`})</option>
+{#if sistema.tracos?.some((t) => t.custo !== undefined || t.custos_por_nivel?.length)}
+  {#each caixasTracos as cx (cx.id)}
+    {@const escolhidos = Object.entries(ficha.tracos_comprados ?? {}).filter(([id]) => grupoDoTraco(id) === cx.id)}
+    {@const opcoes = compraveis.filter((t) => grupoDoTraco(t.id) === cx.id)}
+    {#if escolhidos.length || opcoes.length}
+    <section>
+      <h3>{cx.nome}</h3>
+      <p class="pequeno" class:erro={cx.total.passou}>
+        <strong>{cx.total.gastos}</strong> de {cx.total.disponiveis} pontos
+        {#if cx.id === '' && cx.total.ganhos} <span class="mudo">(inclui {Math.min(cx.total.ganhos, sistema.regras_tracos?.maximo_negativos ?? Infinity)} dos Defeitos)</span>{/if}
+        {#if cx.id === '' && calc.origem.pontosTracos} <span class="mudo">(inclui {calc.origem.pontosTracos} da origem)</span>{/if}
+        {#if cx.total.passou} · passou do limite{/if}
+      </p>
+      {#if cx.id === ''}{#each calc.tracosComprados.avisos as a}<p class="pequeno erro">{a}</p>{/each}{/if}
+      {#if opcoes.length}
+        <div class="aprender">
+          <select bind:value={novoTraco[cx.id]} aria-label="Escolher {cx.nome}">
+            <option value="">Escolha…</option>
+            {#each [...new Set(opcoes.map((t) => t.categoria ?? ''))] as cat}
+              <optgroup label={cat || 'Outros'}>
+                {#each opcoes.filter((t) => (t.categoria ?? '') === cat) as t (t.id)}
+                  {@const [a, b] = faixaCusto(t.custo)}
+                  <option value={t.id}>{t.nome} ({t.custos_por_nivel?.length ? `${t.custos_por_nivel[0]}+` : a === b ? a : `${a} a ${b}`})</option>
+                {/each}
+              </optgroup>
             {/each}
-          </optgroup>
-        {/each}
-      </select>
-      <button onclick={comprarTraco} disabled={!novoTraco}>Acrescentar</button>
-    </div>
-  </section>
+          </select>
+          <button onclick={() => comprarTraco(cx.id)} disabled={!novoTraco[cx.id]}>Acrescentar</button>
+        </div>
+      {/if}
+      {#if escolhidos.length}
+        <ul class="tracos">
+          {#each escolhidos as [id, custo] (id)}
+            {@const t = sistema.tracos?.find((x) => x.id === id)}
+            {@const [a, b] = faixaCusto(t?.custo)}
+            <li>
+              <strong>{t?.nome ?? id}</strong>
+              {#if t?.custos_por_nivel?.length}
+                <select class="custo" value={String(custo)} aria-label="Nível de {t.nome}"
+                  onchange={(e) => mudar((f) => { f.tracos_comprados = { ...(f.tracos_comprados ?? {}), [id]: Number(e.currentTarget.value) } })}>
+                  {#if !t.custos_por_nivel.includes(custo)}<option value={String(custo)}>custo {custo} (não é um nível)</option>{/if}
+                  {#each t.custos_por_nivel as c, i (i)}<option value={String(c)}>Nível {i + 1} ({c} pt)</option>{/each}
+                </select>
+              {:else if a !== b}
+                <input class="custo" type="number" value={custo} min={Math.min(a, b)} max={Math.max(a, b)} aria-label="Custo de {t?.nome ?? id}"
+                  onchange={(e) => custoTraco(id, parseInt(e.currentTarget.value, 10))} />
+              {:else}<span class="mudo pequeno">{custo > 0 ? `${custo} pt` : `dá ${-custo} pt`}</span>{/if}
+              {#if avisoTraco(id)}<span class="erro pequeno"> · {avisoTraco(id)}</span>{/if}
+              <button class="sutil pequeno" onclick={() => tirarTraco(id)}>Tirar</button>
+              {#if t?.requisito}<p class="pequeno mudo">Requisito: {t.requisito}</p>{/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </section>
+    {/if}
+  {/each}
 {/if}
 
 {#if calc.poderes.length || poderesLivres.length}
   <section>
     <h3>{nomePoderes}</h3>
+    {#if calc.criacao.niveisPoderes.gratis}
+      <p class="pequeno">Níveis acima do inicial: <strong>{calc.criacao.niveisPoderes.usados}</strong>
+        <span class="mudo">({calc.criacao.niveisPoderes.gratis} de graça pela {(sistema.geracoes?.rotulo ?? 'geração').toLowerCase()})</span></p>
+    {/if}
+    <div class="aprender">
+      <select bind:value={novoPoder} aria-label="Escolher {nomePoderes}">
+        <option value="">Escolha…</option>
+        {#if poderesLivres.some((p) => poderDaOrigem(p))}
+          <optgroup label="Da sua origem">
+            {#each poderesLivres.filter((p) => poderDaOrigem(p)) as p (p.id)}<option value={p.id}>{p.nome}</option>{/each}
+          </optgroup>
+        {/if}
+        <optgroup label="Outros">
+          {#each poderesLivres.filter((p) => !poderDaOrigem(p) && !p.exclusivo) as p (p.id)}<option value={p.id}>{p.nome}</option>{/each}
+        </optgroup>
+      </select>
+      <button onclick={acrescentarPoder} disabled={!novoPoder}>Acrescentar</button>
+    </div>
     {#if calc.poderes.length}
       <ul class="tracos">
         {#each calc.poderes as p (p.poder.id)}
@@ -579,26 +638,18 @@
         {/each}
       </ul>
     {/if}
-    <div class="aprender">
-      <select bind:value={novoPoder} aria-label="Escolher {nomePoderes}">
-        <option value="">Escolha…</option>
-        {#if poderesLivres.some((p) => poderDaOrigem(p))}
-          <optgroup label="Da sua origem">
-            {#each poderesLivres.filter((p) => poderDaOrigem(p)) as p (p.id)}<option value={p.id}>{p.nome}</option>{/each}
-          </optgroup>
-        {/if}
-        <optgroup label="Outros">
-          {#each poderesLivres.filter((p) => !poderDaOrigem(p) && !p.exclusivo) as p (p.id)}<option value={p.id}>{p.nome}</option>{/each}
-        </optgroup>
-      </select>
-      <button onclick={acrescentarPoder} disabled={!novoPoder}>Acrescentar</button>
-    </div>
   </section>
 {/if}
 
 {#if origem.linguas.length || sistema.linguas?.length}
   <section>
     <h3>Línguas</h3>
+    <div class="aprender">
+      <input list="linguas-sistema" bind:value={novaLingua} placeholder="Língua aprendida (ex.: a língua do seu povo)"
+        aria-label="Língua aprendida" onkeydown={(e) => e.key === 'Enter' && aprender()} />
+      <datalist id="linguas-sistema">{#each sistema.linguas ?? [] as l}<option value={l.nome}></option>{/each}</datalist>
+      <button onclick={aprender} disabled={!novaLingua.trim()}>Acrescentar</button>
+    </div>
     {#if origem.linguas.length}
       <ul class="linguas">
         {#each origem.linguas as l (l.id)}
@@ -612,12 +663,6 @@
         {/each}
       </ul>
     {/if}
-    <div class="aprender">
-      <input list="linguas-sistema" bind:value={novaLingua} placeholder="Língua aprendida (ex.: a língua do seu povo)"
-        aria-label="Língua aprendida" onkeydown={(e) => e.key === 'Enter' && aprender()} />
-      <datalist id="linguas-sistema">{#each sistema.linguas ?? [] as l}<option value={l.nome}></option>{/each}</datalist>
-      <button onclick={aprender} disabled={!novaLingua.trim()}>Acrescentar</button>
-    </div>
     {#if cultura?.letramento}<p class="pequeno mudo">Ler e escrever depende da cultura e da posição: {cultura.letramento}</p>{/if}
   </section>
 {/if}
@@ -625,6 +670,18 @@
 {#if sistema.proficiencias?.length}
   <section>
     <h3>Proficiências</h3>
+    {#if faltamProfs.length}
+      <div class="aprender">
+        <select aria-label="Proficiência treinada" onchange={(e) => {
+          const v = e.currentTarget.value
+          if (v) mudar((f) => { f.proficiencias = [...new Set([...(f.proficiencias ?? []), v])] })
+          e.currentTarget.value = ''
+        }}>
+          <option value="">Acrescentar proficiência treinada…</option>
+          {#each faltamProfs as p (p.id)}<option value={p.id}>{p.nome}</option>{/each}
+        </select>
+      </div>
+    {/if}
     {#if origem.proficiencias.length}
       <ul class="linguas">
         {#each origem.proficiencias as p (p.id)}
@@ -638,68 +695,13 @@
         {/each}
       </ul>
     {:else}<p class="mudo pequeno">Nenhuma ainda.</p>{/if}
-    {#if faltamProfs.length}
-      <div class="aprender">
-        <select aria-label="Proficiência treinada" onchange={(e) => {
-          const v = e.currentTarget.value
-          if (v) mudar((f) => { f.proficiencias = [...new Set([...(f.proficiencias ?? []), v])] })
-          e.currentTarget.value = ''
-        }}>
-          <option value="">Acrescentar proficiência treinada…</option>
-          {#each faltamProfs as p (p.id)}<option value={p.id}>{p.nome}</option>{/each}
-        </select>
-      </div>
-    {/if}
     <p class="pequeno mudo">Arma sem a proficiência que exige: ataque com Desvantagem. Armadura sem a proficiência na classe: o peso conta em dobro na Fadiga e a Esquiva tem Desvantagem.</p>
   </section>
 {/if}
 
-<div class="grade aparencia">
-  {#if sistema.povos?.length}
-    <label class="campo"><span>Povo</span>
-      <select value={ficha.ficha.povo ?? ''} onchange={texto('povo')}>
-        <option value="">Escolha…</option>
-        {#each sistema.povos as p}<option value={p}>{p}</option>{/each}
-      </select>
-    </label>
-  {/if}
-
-  {#if estado.conta && estado.mesas.length}
-    <label class="campo"><span>Mesa</span>
-      <select value={ficha.ficha.mesa ?? ''} onchange={(e) => mudar((f) => {
-        const v = e.currentTarget.value
-        if (v) f.ficha.mesa = v
-        else delete f.ficha.mesa
-      })}>
-        <option value="">Nenhuma</option>
-        {#each estado.mesas as m (m.id)}<option value={m.id}>{m.nome}</option>{/each}
-      </select>
-    </label>
-  {/if}
-
-  <label class="campo"><span>Idade</span><input value={ficha.ficha.idade ?? ''} oninput={texto('idade')} /></label>
-  <label class="campo"><span>Altura (cm)</span>
-    <input type="number" inputmode="numeric" min="1" value={ficha.ficha.altura ?? ''}
-      onchange={(e) => mudar((f) => { const v = parseInt(e.currentTarget.value, 10); f.ficha.altura = v > 0 ? v : undefined })} />
-  </label>
-  <label class="campo"><span>Cor de pele</span><input value={ficha.ficha.pele ?? ''} oninput={texto('pele')} /></label>
-  <label class="campo"><span>Olhos</span><input value={ficha.ficha.olhos ?? ''} oninput={texto('olhos')} /></label>
-  <label class="campo"><span>Cabelo</span><input value={ficha.ficha.cabelo ?? ''} oninput={texto('cabelo')} /></label>
-</div>
 
 <section class="resumo">
-  <h3>Pontos distribuídos</h3>
-  <p>
-    Atributos: <strong>{somaAtributos}</strong>
-    {#if refAtributos !== null}<span class="mudo"> (no método de Compra: {refAtributos})</span>{/if}
-  </p>
-  <p class:erro={somaPericias > limitePericias}>
-    Perícias: <strong>{somaPericias}</strong> de {limitePericias} na criação
-  </p>
-  {#if calc.criacao.niveisPoderes.gratis}
-    <p>Níveis de {sistema.regras_poderes?.nome ?? 'poderes'} a mais: <strong>{calc.criacao.niveisPoderes.usados}</strong>
-      <span class="mudo">({calc.criacao.niveisPoderes.gratis} de graça pela {(sistema.geracoes?.rotulo ?? 'geração').toLowerCase()})</span></p>
-  {/if}
+  <h3>Criação</h3>
   {#each calc.criacao.avisos as a}<p class="erro">{a}</p>{/each}
   {#if Object.keys(origem.atributos).length}
     <p class="mudo">Bônus da origem nos atributos: {Object.entries(origem.atributos).map(([k, v]) => `${k} ${v.valor >= 0 ? '+' : ''}${v.valor}`).join(', ')}</p>

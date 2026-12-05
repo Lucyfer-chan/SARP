@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { aplicarDano, gastaParaIniciarCombate, type FichaCalc, type Linha, type PoderCalc } from '../lib/motor/ficha'
+  import { aplicarDano, descansar, gastaParaIniciarCombate, regraDescanso, tracosDoDescanso, type FichaCalc, type Linha, type PoderCalc } from '../lib/motor/ficha'
   import type { Ficha, Item, NivelPoder, Sistema } from '../lib/motor/tipos'
   import { nomeGrau, type AlvoRolagem } from '../lib/motor/acerto'
 
@@ -63,7 +63,7 @@
     f.estado.energia_gasta = Math.max(0, (f.estado.energia_gasta ?? 0) - calc.energia.porTurno * vezes)
   })
   const nomeClasse = (c: string) => sistema.armadura?.classes?.[c]?.nome ?? c
-  const descansar = () => mudar((f) => { f.estado ??= {}; f.estado.energia_gasta = 0 })
+  const recuperarEnergia = () => mudar((f) => { f.estado ??= {}; f.estado.energia_gasta = 0 })
   // Core 1.7: o combate começa com a Energia inicial, sem recuperar no 1º turno
   const iniciarCombate = () => mudar((f) => { f.estado ??= {}; f.estado.energia_gasta = gastaParaIniciarCombate(calc) })
   const consertar = () => mudar((f) => { if (f.estado) delete f.estado.desgaste })
@@ -115,6 +115,24 @@
     if (p) rolar({ nome: `${it.nome} (${p.nome})${motivos.length ? ` — ${motivos.join(', ')}` : ''}`, nivel: p.total,
                    modo: motivos.length ? 'desvantagem' : 'normal' })
   }
+  // ---- descanso: as horas dormidas curam conforme a origem ----
+  let descanso = $state<{ horas: number; condicao: boolean; ressalvas: string[] } | null>(null)
+  let ultimoDescanso = $state('')
+  const regra = $derived(regraDescanso(sistema, ficha))
+  const tracosDesc = $derived(tracosDoDescanso(sistema, ficha))
+  const previa = $derived(descanso ? descansar(sistema, ficha, descanso) : null)
+  const nomeMembro = (id: string) => calc.saude.find((m) => m.id === id)?.nome ?? id
+  const nomeContador = (id: string) => calc.contadores.find((c) => c.contador.id === id)?.contador.nome ?? id
+  function confirmarDescanso() {
+    if (!previa || !descanso) return
+    const curas = Object.entries(previa.curado)
+    const total = curas.reduce((a, [, v]) => a + v, 0)
+    ultimoDescanso = `Descansou ${descanso.horas} h: ` + (total ? `curou ${total} (${curas.map(([m, v]) => `${nomeMembro(m)} ${v}`).join(', ')})` : 'nada curado')
+      + Object.entries(previa.contadores).map(([c, v]) => `; ${nomeContador(c)} agora ${v}`).join('') + '.'
+    substituir(previa.ficha)
+    descanso = null
+  }
+
   const fmt = (n: number) => (Number.isInteger(n) ? n.toString() : n.toFixed(1).replace('.', ','))
 </script>
 
@@ -129,9 +147,41 @@
         </select>
       </label>
       <button onclick={rolarLocal}>Rolar local do golpe</button>
+      {#if regra}<button onclick={() => (descanso = { horas: 8, condicao: false, ressalvas: [] })} aria-expanded={!!descanso}>Descansar</button>{/if}
       <button class="sutil" onclick={curarTudo}>Curar dano comum</button>
     </div>
   </div>
+  {#if descanso && regra}
+    <form class="painel descanso" onsubmit={(e) => { e.preventDefault(); confirmarDescanso() }}>
+      <h3>Descansar</h3>
+      <p class="pequeno mudo">{regra.regra.descricao ?? ({ por_hora: 'Cura a cada hora, em cada parte do corpo.', completo: 'Um descanso cura todo o dano comum.', recarga: 'As horas não curam.' })[regra.regra.modo]}
+        {regra.regra.descricao ? '' : 'O dano agravado não sara.'} <span>(Regra de {regra.de}.)</span></p>
+      <label class="campo-linha"><span>Horas dormidas</span>
+        <input class="horas" type="number" min="0" max="72" step="0.5" bind:value={descanso.horas} aria-label="Horas dormidas" /></label>
+      {#if regra.regra.modo === 'completo' && regra.regra.condicao}
+        <label class="check"><input type="checkbox" bind:checked={descanso.condicao} /> {regra.regra.condicao}</label>
+      {/if}
+      {#each tracosDesc as t (t.id)}
+        {#if t.salvo_se}
+          <label class="check"><input type="checkbox" checked={descanso.ressalvas.includes(t.id)}
+            onchange={(e) => (descanso!.ressalvas = e.currentTarget.checked ? [...descanso!.ressalvas, t.id] : descanso!.ressalvas.filter((x) => x !== t.id))} />
+            {t.salvo_se} <span class="mudo pequeno">({t.nome})</span></label>
+        {:else}
+          <p class="pequeno mudo">{t.nome}: a cura vale × {fmt(t.multiplicador)}.</p>
+        {/if}
+      {/each}
+      {#if previa}
+        <p class="pequeno">{previa.explicacao}.
+          {#if Object.keys(previa.curado).length}Cura: {Object.entries(previa.curado).map(([m, v]) => `${nomeMembro(m)} ${v}`).join(', ')}.{:else}Nada a curar.{/if}
+          {#each Object.entries(previa.contadores) as [c, v] (c)} Ao despertar, {nomeContador(c)} vai a {v}.{/each}</p>
+      {/if}
+      <div class="botoes">
+        <button class="primario" type="submit">Descansar</button>
+        <button class="sutil" type="button" onclick={() => (descanso = null)}>Cancelar</button>
+      </div>
+    </form>
+  {/if}
+  {#if ultimoDescanso}<p class="local" aria-live="polite">{ultimoDescanso}</p>{/if}
   {#if ultimoGolpe}<p class="local" aria-live="polite">{ultimoGolpe}</p>{/if}
   {#if calc.armaduras.length}
     <p class="pequeno mudo">
@@ -178,7 +228,7 @@
       <button onclick={iniciarCombate} title="Começa o combate com a Energia inicial; não recupera no 1º turno">Iniciar combate ({fmt(calc.energia.inicial)})</button>
       <button onclick={() => novoTurno()}>Novo turno (+{fmt(calc.energia.porTurno)})</button>
       <button onclick={() => novoTurno(2)} title="Quem passou o turno inteiro sem gastar Energia recupera o dobro">Recuperar o fôlego (+{fmt(calc.energia.porTurno * 2)})</button>
-      <button class="sutil" onclick={descansar}>Descansar</button>
+      <button class="sutil" onclick={recuperarEnergia}>Recuperar toda</button>
     </div>
   </div>
   <div class="energia">
@@ -324,4 +374,9 @@
   th:first-child, td:first-child { position: sticky; left: 0; background: var(--papel); z-index: 1; }
   .n { text-align: right; }
   th:nth-child(n+2):nth-child(-n+7) { text-align: right; }
+  .descanso { display: grid; gap: 0.5rem; margin: 0.5rem 0; max-width: 34rem; }
+  .descanso h3 { margin: 0; }
+  .descanso .horas { width: 6rem; }
+  .descanso p { margin: 0; }
+  .check { display: flex; gap: 0.5rem; align-items: center; }
 </style>

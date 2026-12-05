@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { faixa, grau, moverGrau, rolar } from './acerto'
-import { absorverArmadura, aplicarDano, calcular, gastaParaIniciarCombate, nivelDoTraco } from './ficha'
+import { absorverArmadura, aplicarDano, calcular, descansar, gastaParaIniciarCombate, nivelDoTraco, regraDescanso } from './ficha'
 import { avaliar } from './formula'
 import { gerarNpc, nomesEmGrupo } from './npc'
 import { mesclar, resolver } from './pacotes'
@@ -692,11 +692,19 @@ describe('Geração, mínimos de traço pela origem e custos por nível', () => 
   it('o pacote de teste valida', () => {
     expect(validar(cv).erros).toEqual([])
   })
-  it('máximo de atributo pela geração: 1ª com 50 passa; 7ª com 26 recebe aviso', () => {
-    const f50 = ficha({ geracao: 1 }, { atributos: { ...mara.atributos, FOR: 48 } })   // +2 do clã = 50
-    expect(forca(calcular(cv, f50))).toMatchObject({ total: 50, aviso: undefined })
-    const f26 = ficha({}, { atributos: { ...mara.atributos, FOR: 24 } })               // 7ª (padrão), 26
+  it('máximo de atributo pela geração vale para a caixa (base + pontos), sem o bônus da origem', () => {
+    const f50 = ficha({ geracao: 1 }, { atributos: { ...mara.atributos, FOR: 50 } })   // 1ª: até 50
+    expect(forca(calcular(cv, f50))).toMatchObject({ valor: 50, total: 52, aviso: undefined })
+    const f25 = ficha({}, { atributos: { ...mara.atributos, FOR: 25 } })               // 7ª: 25 na caixa, 27 com o clã
+    expect(forca(calcular(cv, f25))).toMatchObject({ valor: 25, total: 27, aviso: undefined })
+    const f26 = ficha({}, { atributos: { ...mara.atributos, FOR: 26 } })
     expect(forca(calcular(cv, f26)).aviso).toBe('Acima do máximo (25)')
+  })
+  it('compra: os pontos gastos são o que passa da base em cada atributo', () => {
+    const base = Object.fromEntries(cv.atributos.map((a) => [a.sigla, 5]))
+    const c = calcular(cv, ficha({}, { atributos: { ...base, FOR: 15, AGI: 12 } }))
+    expect(c.criacao.compra).toEqual({ base: 5, pontos: 40, gastos: 17 })
+    expect(c.atributos.find((a) => a.id === 'AGI')?.valor).toBe(12)
   })
   it('a geração troca os pontos de criação, de traços e de grupos', () => {
     const c = calcular(cv, ficha({ geracao: 6 }))
@@ -710,10 +718,16 @@ describe('Geração, mínimos de traço pela origem e custos por nível', () => 
     expect(calcular(cv, ficha({ especie: 'mortal', geracao: 6 })).criacao.avisos.join()).toContain('só pode ser da Geração 7')
     expect(calcular(cv, ficha({ especie: 'mortal', geracao: 7 })).criacao.avisos.join()).not.toContain('só pode')
   })
-  it('perícia acima do máximo da criação vira aviso', () => {
-    const c = calcular(cv, ficha({}, { pericias: { ...mara.pericias, combate: 26 } }))
-    expect(c.criacao.avisos).toContain('Combate: 26 pontos, máximo 25 na criação')
+  it('o máximo de perícia vale para o valor (a base 1 mais os pontos): 24 pontos dão 25, 25 pontos passam', () => {
+    expect(calcular(cv, ficha({}, { pericias: { ...mara.pericias, combate: 24 } })).criacao.avisos).toEqual([])
+    const c = calcular(cv, ficha({}, { pericias: { ...mara.pericias, combate: 25 } }))
+    expect(c.criacao.avisos).toContain('Combate: 26, máximo 25 na criação')
+    expect(c.pericias.find((p) => p.id === 'combate')?.valor).toBe(26)
     expect(calcular(cv, ficha({ geracao: 6 }, { pericias: { ...mara.pericias, combate: 26 } })).criacao.avisos).toEqual([])
+  })
+  it('perícias: os pontos gastos são a soma do que passa da base', () => {
+    const c = calcular(cv, ficha({}, { pericias: { combate: 10, mira: 5 } }))
+    expect(c.criacao.periciasGastos).toBe(15)
   })
   it('Alto executivo sem Recursos recebe aviso; com Recursos 3 (custo 3), não', () => {
     const sem = calcular(cv, ficha({ posicao: 'alto_executivo' }, { tracos_comprados: {} }))
@@ -777,5 +791,51 @@ describe('Teto de perícia pelo atributo', () => {
   it('o validar recusa teto_atributo que não é número positivo', () => {
     const ruim = { ...cv, criacao: { ...cv.criacao, pericias: { ...cv.criacao.pericias, teto_atributo: 0 } } }
     expect(validar(ruim).erros).toContain('criacao.pericias.teto_atributo precisa ser um número maior que 0')
+  })
+})
+
+describe('Descanso', () => {
+  const comDano = (extra: Partial<Ficha> = {}): Ficha => ({ ...structuredClone(mara), ...extra,
+    estado: { dano: { tronco: 300, cabeca: 40 }, agravado: { braco_e: 100 }, energia_gasta: 0 } })
+  const vigor = calcular(cyber, mara).totais.VIG
+
+  it('sem regra da origem vale a do Core: VIDA por hora em cada parte; o agravado não sara', () => {
+    expect(regraDescanso(cyber, mara)?.regra.modo).toBe('por_hora')
+    const r = descansar(cyber, comDano(), { horas: 2 })
+    expect(r.curado).toEqual({ tronco: Math.min(300, vigor * 2), cabeca: Math.min(40, vigor * 2) })
+    expect(r.ficha.estado?.agravado).toEqual({ braco_e: 100 })
+    expect(r.ficha.estado?.dano?.tronco ?? 0).toBe(Math.max(0, 300 - vigor * 2))
+    expect(descansar(cyber, { ...comDano(), estado: { ...comDano().estado, energia_gasta: 12 } }, { horas: 1 }).ficha.estado?.energia_gasta).toBe(0)
+  })
+
+  it('completo com condição: sem marcar não cura; marcando, cura todo o dano comum e a Fome sobe ao despertar', () => {
+    const cv = structuredClone(cyber)
+    const esp = cv.especies!.find((e) => e.id === mara.ficha.especie)!
+    esp.descanso = { modo: 'completo', condicao: 'Dormiu no sepulcro', contadores: { fome: 1 } }
+    const sem = descansar(cv, comDano(), { horas: 8 })
+    expect(sem.curado).toEqual({})
+    const com = descansar(cv, comDano(), { horas: 8, condicao: true })
+    expect(com.curado).toEqual({ tronco: 300, cabeca: 40 })
+    expect(com.ficha.estado?.dano).toEqual({})
+    const fome = calcular(cv, comDano()).contadores.find((c) => c.contador.id === 'fome')!
+    expect(com.contadores.fome).toBe(Math.min(fome.max, fome.atual + 1))
+    expect(calcular(cv, com.ficha).contadores.find((c) => c.contador.id === 'fome')!.atual).toBe(com.contadores.fome)
+  })
+
+  it('recarga não cura; traços cortam pela metade ou zeram, salvo a ressalva marcada', () => {
+    const cv = structuredClone(cyber)
+    const esp = cv.especies!.find((e) => e.id === mara.ficha.especie)!
+    esp.descanso = { modo: 'recarga' }
+    expect(descansar(cv, comDano(), { horas: 8 }).curado).toEqual({})
+
+    esp.descanso = { modo: 'completo' }
+    const traco = mara.tracos_comprados ? Object.keys(mara.tracos_comprados)[0] : undefined
+    expect(traco).toBeDefined()
+    const t = cv.tracos!.find((x) => x.id === traco)!
+    t.descanso = { multiplicador: 0.5 }
+    expect(descansar(cv, comDano(), { horas: 8 }).curado).toEqual({ tronco: 150, cabeca: 20 })
+    t.descanso = { multiplicador: 0, salvo_se: 'Terra natal no sepulcro' }
+    expect(descansar(cv, comDano(), { horas: 8 }).curado).toEqual({})
+    expect(descansar(cv, comDano(), { horas: 8, ressalvas: [t.id] }).curado).toEqual({ tronco: 300, cabeca: 40 })
   })
 })

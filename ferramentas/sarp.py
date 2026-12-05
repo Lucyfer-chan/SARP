@@ -278,6 +278,37 @@ def validar(sistema):
             for v in x.get("geracoes", []):
                 if v not in vals:
                     erros.append(f"{x['nome']}: a geração {v} não existe")
+    # Descanso: no sistema, em cada espécie e subespécie; e o modificador dos traços
+    teste_desc = {**variaveis(sistema, {x: 10 for x in siglas}), "FADIGA": 0, "PESO": 0}
+    if not siglas:
+        teste_desc.update({p.upper(): 10 for p in PAPEIS_PADRAO})
+    teste_desc.update({c.upper(): 0 for c in contadores_ids})
+    def conferir_descanso(nome, r):
+        if not r:
+            return
+        if r.get("modo") not in ("por_hora", "completo", "recarga"):
+            erros.append(f"{nome}: descanso.modo precisa ser por_hora, completo ou recarga")
+        if r.get("modo") == "por_hora":
+            if not r.get("formula"):
+                erros.append(f"{nome}: descanso por_hora precisa de formula (ex.: VIDA)")
+            else:
+                try:
+                    avaliar(str(r["formula"]), teste_desc)
+                except Exception as e:
+                    erros.append(f"{nome}: descanso.formula: {e}")
+        for c, v in (r.get("contadores") or {}).items():
+            if c not in contadores_ids:
+                erros.append(f"{nome}: descanso.contadores cita '{c}', que não é um contador")
+            if not isinstance(v, (int, float)):
+                erros.append(f"{nome}: descanso.contadores.{c} precisa ser um número")
+    conferir_descanso("Sistema", sistema.get("descanso"))
+    for e in sistema.get("especies", []):
+        for x in [e] + e.get("subespecies", []):
+            conferir_descanso(f"Espécie {x['id']}", x.get("descanso"))
+    for t in sistema.get("tracos", []):
+        d = t.get("descanso")
+        if d is not None and not (isinstance(d.get("multiplicador"), (int, float)) and d["multiplicador"] >= 0):
+            erros.append(f"Traço {t['id']}: descanso.multiplicador precisa ser um número de 0 para cima")
     for t in sistema.get("tracos", []):
         c = t.get("custos_por_nivel")
         if c and any(c[i] <= c[i - 1] for i in range(1, len(c))):
@@ -716,7 +747,9 @@ def calcular_ficha(caminho):
         totais[s] = total
     geracao = geracao_da_ficha(sistema, cab)
     max_attr = (geracao or {}).get("maximo_atributo", sistema["criacao"]["atributos"].get("maximo_na_criacao"))
-    acima_max = {s for s, v in totais.items() if max_attr is not None and v > max_attr}   # sem equipamento
+    # o máximo da criação vale para a base mais os pontos (a caixa da ficha), sem os bônus da origem
+    acima_max = {a["sigla"] for a in sistema["atributos"]
+                 if max_attr is not None and inicial_attr + dados["atributos"].get(a["sigla"], 0) > max_attr}
     sem_equip = dict(totais)   # o teto de perícia usa os atributos sem o equipamento
     for eq in dados.get("equipamento", []):
         it = itens.get(eq["item"])
@@ -898,10 +931,12 @@ def calcular_ficha(caminho):
     if geracao and permitidas and geracao["valor"] not in permitidas:
         avisos.append(f"{sub.get('nome') or esp.get('nome')} só pode ser da geração {', '.join(map(str, permitidas))}")
     max_per = (geracao or {}).get("maximo_pericia", sistema["criacao"]["pericias"].get("maximo_na_criacao"))
+    inicial_per = sistema.get("pericia_valor_inicial", 1)
     for p in sistema["pericias"]:
-        v = dados.get("pericias", {}).get(p["id"], 0)
+        # o máximo vale para o valor da perícia (a base mais os pontos), não para os pontos
+        v = inicial_per + dados.get("pericias", {}).get(p["id"], 0)
         if max_per is not None and v > max_per:
-            avisos.append(f"{p['nome']}: {v} pontos, máximo {max_per} na criação")
+            avisos.append(f"{p['nome']}: {v}, máximo {max_per} na criação")
     if geracao:
         print(f"\n{(sistema['geracoes'].get('rotulo') or 'Geração').upper()}: {geracao['nome']}")
     for a in avisos:

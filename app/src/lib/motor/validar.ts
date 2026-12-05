@@ -4,7 +4,7 @@ import { avaliar } from './formula'
 import { PAPEIS_PADRAO, siglaDoPapel, variaveisDeFormula } from './ficha'
 import { modelosNpc } from './npc'
 import { opcoesDe, pontosDeAtributo } from './origem'
-import type { Concessao, RegraNivelPoder, Sistema } from './tipos'
+import type { RegraDescanso, Concessao, RegraNivelPoder, Sistema } from './tipos'
 
 export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   const erros: string[] = []
@@ -36,6 +36,29 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   for (const d of s.derivados ?? []) {
     try { avaliar(d.formula, teste) } catch (e) { erros.push(`Derivado ${d.id}: ${(e as Error).message}`) }
   }
+
+  // Descanso: no sistema, em cada espécie e subespécie; e o modificador dos traços
+  const contadoresIds = new Set((s.contadores ?? []).map((c) => c.id))
+  const conferirDescanso = (nome: string, r?: RegraDescanso) => {
+    if (!r) return
+    if (!['por_hora', 'completo', 'recarga'].includes(r.modo)) erros.push(`${nome}: descanso.modo precisa ser por_hora, completo ou recarga`)
+    if (r.modo === 'por_hora') {
+      if (!r.formula) erros.push(`${nome}: descanso por_hora precisa de formula (ex.: VIDA)`)
+      else try { avaliar(r.formula, teste) } catch (e) { erros.push(`${nome}: descanso.formula: ${(e as Error).message}`) }
+    }
+    for (const [c, v] of Object.entries(r.contadores ?? {})) {
+      if (!contadoresIds.has(c)) erros.push(`${nome}: descanso.contadores cita '${c}', que não é um contador`)
+      if (typeof v !== 'number') erros.push(`${nome}: descanso.contadores.${c} precisa ser um número`)
+    }
+  }
+  conferirDescanso('Sistema', s.descanso)
+  for (const esp of s.especies ?? []) {
+    conferirDescanso(`Espécie ${esp.id}`, esp.descanso)
+    for (const sub of esp.subespecies ?? []) conferirDescanso(`Espécie ${sub.id}`, sub.descanso)
+  }
+  for (const t of s.tracos ?? [])
+    if (t.descanso && !(typeof t.descanso.multiplicador === 'number' && t.descanso.multiplicador >= 0))
+      erros.push(`Traço ${t.id}: descanso.multiplicador precisa ser um número de 0 para cima`)
 
   for (const an of s.anatomias ?? []) {
     const n = parseInt(an.dado_localizacao.replace(/^d/, ''), 10)

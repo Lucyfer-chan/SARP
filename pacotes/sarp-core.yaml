@@ -171,6 +171,14 @@ condicoes:
 # Agravado acumulado >= saúde base original = membro destruído.
 dano_agravado: true
 
+# Descanso (Manuel [3]): cada hora de descanso cura VIDA pontos em cada parte
+# do corpo; o dano agravado não sara. Um cenário pode trocar, no sistema, numa
+# espécie ou subespécie: modo por_hora (formula), completo (cura todo o dano
+# comum; condicao opcional que o jogador marca) ou recarga (não cura), e
+# contadores que mudam ao despertar. Traços mudam a cura com
+# descanso: {multiplicador: 0.5} (ou 0, com salvo_se: a ressalva).
+descanso: {modo: por_hora, formula: "VIDA", descricao: 'VIDA pontos por hora em cada parte do corpo; o dano agravado não sara.'}
+
 # ---------------------------------------------------------------------
 # COMBATE (Manual 1.7)
 # Turno de ~6 s. Energia inicial 20 + AGILIDADE, sem recuperação no 1º
@@ -181,6 +189,7 @@ dano_agravado: true
 # Modificador de Porte: acima do MP, a arma causa dano como se o Mod fosse o MP
 # (armas com ignora_mp, como bestas e armas de fogo, não têm esse limite).
 # ---------------------------------------------------------------------
+
 dano:
   base_por_mod: 200     # dano = 200 × Mod × grau; Crítico = 2 × 100%
   ataque_surpresa: 2    # alvo desprevenido: dano × 2 e não reage
