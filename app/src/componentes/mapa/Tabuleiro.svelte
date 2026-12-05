@@ -1,0 +1,339 @@
+<script lang="ts" module>
+  export type Ferramenta = 'mao' | 'selecionar' | 'parede' | 'porta' | 'janela' | 'retangulo' | 'circulo' | 'poligono' | 'item' | 'token'
+  export type Alvo = { tipo: 'parede' | 'forma' | 'item' | 'token'; id: string }
+</script>
+
+<script lang="ts">
+  // O tabuleiro: desenha o mapa (grid, fundo, formas, paredes, itens, tokens) em SVG e traduz
+  // o ponteiro (mouse, toque, caneta) em ações. Quem guarda e grava é a tela (MapaMesa).
+  // Arrastar com a mão (ou com dois dedos) move a vista; a roda do mouse ou a pinça dá zoom.
+  import {
+    caminhoHexagonos, distanciaAoSegmento, encaixarParede, encaixarToken, pontoNaForma, tamanhoDoMapa,
+    type Forma, type Mapa, type Ponto, type Token,
+  } from '../../lib/mapa/geometria'
+
+  let {
+    mapa, tokens, fundoUrl = null, ferramenta, editavel, selecionado = null, tokensOcultosVisiveis = false,
+    tamanhoNovoToken = 1,
+    aoParede, aoForma, aoItem, aoToken, aoSelecionar, aoMover,
+  }: {
+    mapa: Mapa; tokens: Token[]; fundoUrl?: string | null
+    ferramenta: Ferramenta; editavel: boolean; selecionado?: Alvo | null
+    /** o Mestre vê os tokens escondidos (meio transparentes) */
+    tokensOcultosVisiveis?: boolean
+    tamanhoNovoToken?: number
+    aoParede?: (a: Ponto, b: Ponto) => void
+    aoForma?: (f: Omit<Forma, 'id' | 'cor' | 'opacidade'>) => void
+    aoItem?: (p: Ponto) => void
+    aoToken?: (p: Ponto) => void
+    aoSelecionar?: (a: Alvo | null) => void
+    aoMover?: (a: Alvo, p: Ponto) => void
+  } = $props()
+
+  const g = $derived(mapa.grade)
+  const tam = $derived(tamanhoDoMapa(g))
+  const hexagonos = $derived(g.tipo === 'hex' ? caminhoHexagonos(g) : '')
+
+  // ---- vista: k pixels por casa, deslocada de (ox, oy) pixels ----
+  let svg: SVGSVGElement
+  let largura = $state(800), altura = $state(600)
+  let k = $state(48), ox = $state(20), oy = $state(20)
+  let ajustou = false
+  /** O mapa inteiro na tela. */
+  export function centralizar() {
+    k = Math.max(8, Math.min(80, Math.min((largura - 40) / tam.largura, (altura - 40) / tam.altura)))
+    ox = (largura - tam.largura * k) / 2; oy = (altura - tam.altura * k) / 2
+  }
+  $effect(() => {
+    // na primeira vez que o tabuleiro tem tamanho, o mapa inteiro cabe na tela
+    if (ajustou || !largura || !altura) return
+    ajustou = true
+    centralizar()
+  })
+  const paraMundo = (e: { clientX: number; clientY: number }): Ponto => {
+    const r = svg.getBoundingClientRect()
+    return [(e.clientX - r.left - ox) / k, (e.clientY - r.top - oy) / k]
+  }
+  function zoom(fator: number, cx: number, cy: number) {
+    const novo = Math.max(8, Math.min(200, k * fator))
+    ox = cx - ((cx - ox) * novo) / k; oy = cy - ((cy - oy) * novo) / k; k = novo
+  }
+  function roda(e: WheelEvent) {
+    e.preventDefault()
+    const r = svg.getBoundingClientRect()
+    zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top)
+  }
+
+  // ---- ponteiros ----
+  const ponteiros = new Map<number, { x: number; y: number }>()
+  let pinca: { d: number } | null = null
+  let arrastandoVista: { x: number; y: number } | null = null
+  let arrastando = $state<{ alvo: Alvo; de: Ponto; p: Ponto } | null>(null)
+  let inicio = $state<Ponto | null>(null)          // parede ou forma começada
+  let cursor = $state<Ponto | null>(null)
+  let poligono = $state<Ponto[]>([])
+
+  const desenhaParede = $derived(ferramenta === 'parede' || ferramenta === 'porta' || ferramenta === 'janela')
+
+  function acharAlvo(p: Ponto): Alvo | null {
+    const visiveis = tokens.filter((t) => !t.oculto || tokensOcultosVisiveis)
+    for (const t of [...visiveis].reverse())
+      if (Math.hypot(p[0] - t.x, p[1] - t.y) <= 0.45 * t.tamanho) return { tipo: 'token', id: t.id }
+    for (const i of [...mapa.itens].reverse()) if (Math.hypot(p[0] - i.x, p[1] - i.y) <= 0.4) return { tipo: 'item', id: i.id }
+    let melhor: { id: string; d: number } | null = null
+    for (const w of mapa.paredes) {
+      const d = distanciaAoSegmento(p, w.a, w.b)
+      if (d < 0.25 && (!melhor || d < melhor.d)) melhor = { id: w.id, d }
+    }
+    if (melhor) return { tipo: 'parede', id: melhor.id }
+    for (const f of [...mapa.formas].reverse()) if (pontoNaForma(p, f)) return { tipo: 'forma', id: f.id }
+    return null
+  }
+
+  function baixo(e: PointerEvent) {
+    svg.setPointerCapture(e.pointerId)
+    ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (ponteiros.size === 2) {
+      // dois dedos: pinça e arrasto da vista; cancela o que estava sendo feito
+      const [a, b] = [...ponteiros.values()]
+      pinca = { d: Math.hypot(a.x - b.x, a.y - b.y) }
+      arrastando = null; inicio = null
+      return
+    }
+    const p = paraMundo(e)
+    if (ferramenta === 'mao' || e.button === 1 || (!editavel && ferramenta !== 'selecionar')) {
+      arrastandoVista = { x: e.clientX, y: e.clientY }
+      return
+    }
+    if (!editavel) return
+    if (ferramenta === 'selecionar') {
+      const alvo = acharAlvo(p)
+      aoSelecionar?.(alvo)
+      if (alvo && (alvo.tipo === 'token' || alvo.tipo === 'item')) arrastando = { alvo, de: p, p }
+      else if (!alvo) arrastandoVista = { x: e.clientX, y: e.clientY }
+      return
+    }
+    if (desenhaParede) {
+      const q = e.altKey ? p : encaixarParede(g, p)
+      if (!inicio) inicio = q
+      else {
+        if (q[0] !== inicio[0] || q[1] !== inicio[1]) aoParede?.(inicio, q)
+        inicio = q   // continua da ponta: um clique por canto
+      }
+      return
+    }
+    if (ferramenta === 'retangulo' || ferramenta === 'circulo') { inicio = e.altKey ? p : encaixarParede(g, p); return }
+    if (ferramenta === 'poligono') {
+      const q = e.altKey ? p : encaixarParede(g, p)
+      if (poligono.length >= 3 && Math.hypot(q[0] - poligono[0][0], q[1] - poligono[0][1]) < 0.2) fecharPoligono()
+      else poligono = [...poligono, q]
+      return
+    }
+    if (ferramenta === 'item') { aoItem?.(encaixarToken(g, p)); return }
+    if (ferramenta === 'token') { aoToken?.(encaixarToken(g, p, tamanhoNovoToken)); return }
+  }
+
+  function move(e: PointerEvent) {
+    const antes = ponteiros.get(e.pointerId)
+    if (antes) ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pinca && ponteiros.size === 2) {
+      const [a, b] = [...ponteiros.values()]
+      const d = Math.hypot(a.x - b.x, a.y - b.y)
+      const r = svg.getBoundingClientRect()
+      if (antes) { ox += (e.clientX - antes.x) / 2; oy += (e.clientY - antes.y) / 2 }
+      zoom(d / pinca.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top)
+      pinca.d = d
+      return
+    }
+    if (arrastandoVista) {
+      ox += e.clientX - arrastandoVista.x; oy += e.clientY - arrastandoVista.y
+      arrastandoVista = { x: e.clientX, y: e.clientY }
+      return
+    }
+    const p = paraMundo(e)
+    if (arrastando) { arrastando = { ...arrastando, p }; return }
+    cursor = desenhaParede || ferramenta === 'poligono' || inicio ? (e.altKey ? p : encaixarParede(g, p)) : p
+  }
+
+  function cima(e: PointerEvent) {
+    ponteiros.delete(e.pointerId)
+    if (ponteiros.size < 2) pinca = null
+    arrastandoVista = null
+    if (arrastando) {
+      const { alvo, de, p } = arrastando
+      arrastando = null
+      if (Math.hypot(p[0] - de[0], p[1] - de[1]) > 0.2) {
+        const tam = alvo.tipo === 'token' ? tokens.find((t) => t.id === alvo.id)?.tamanho ?? 1 : 1
+        aoMover?.(alvo, e.altKey ? p : encaixarToken(g, p, tam))
+      }
+      return
+    }
+    if ((ferramenta === 'retangulo' || ferramenta === 'circulo') && inicio && cursor) {
+      const [a, b] = [inicio, cursor]
+      inicio = null
+      if (ferramenta === 'retangulo' && a[0] !== b[0] && a[1] !== b[1]) aoForma?.({ tipo: 'retangulo', pontos: [...a, ...b] })
+      const raio = Math.hypot(b[0] - a[0], b[1] - a[1])
+      if (ferramenta === 'circulo' && raio > 0.1) aoForma?.({ tipo: 'circulo', pontos: [...a, Math.round(raio * 1000) / 1000] })
+    }
+  }
+
+  function fecharPoligono() {
+    if (poligono.length >= 3) aoForma?.({ tipo: 'poligono', pontos: poligono.flat() })
+    poligono = []
+  }
+  /** Esc: para de desenhar; Enter: fecha o polígono. */
+  export function tecla(e: KeyboardEvent) {
+    if (e.key === 'Escape') { inicio = null; poligono = []; arrastando = null }
+    if (e.key === 'Enter' && poligono.length) fecharPoligono()
+  }
+  $effect(() => { void ferramenta; inicio = null; poligono = [] })
+
+  // ---- desenho ----
+  const ESPESSURA = { 1: 0.07, 2: 0.14, 3: 0.26 } as const
+  const COR_PAREDE = { parede: 'var(--mapa-parede)', porta: 'var(--mapa-porta)', janela: 'var(--mapa-janela)' } as const
+  const iniciais = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase() || '?'
+  const posicaoToken = (t: Token): Ponto => (arrastando?.alvo.tipo === 'token' && arrastando.alvo.id === t.id
+    ? arrastando.p : [t.x, t.y])
+  const posicaoItem = (i: { id: string; x: number; y: number }): Ponto => (arrastando?.alvo.tipo === 'item' && arrastando.alvo.id === i.id
+    ? arrastando.p : [i.x, i.y])
+  const sel = (tipo: Alvo['tipo'], id: string) => selecionado?.tipo === tipo && selecionado.id === id
+  const pontosPoligono = (v: number[]) => v.reduce((s, n, i) => s + (i % 2 ? `,${n} ` : `${n}`), '')
+</script>
+
+<svelte:window onkeydown={tecla} />
+
+<div class="tabuleiro" bind:clientWidth={largura} bind:clientHeight={altura}>
+  <svg bind:this={svg} role="application" aria-label="Mapa: {mapa.nome}"
+       class="f-{ferramenta}" class:editavel
+       onpointerdown={baixo} onpointermove={move} onpointerup={cima} onpointercancel={cima}
+       onpointerleave={() => (cursor = null)} onwheel={roda}
+       ondblclick={() => { if (ferramenta === 'poligono') fecharPoligono(); else if (desenhaParede) inicio = null }}>
+    <g transform="translate({ox} {oy}) scale({k})">
+      <rect class="chao" x="0" y="0" width={tam.largura} height={tam.altura} />
+      {#if fundoUrl && mapa.fundo}
+        <image href={fundoUrl} x={mapa.fundo.x} y={mapa.fundo.y} width={mapa.fundo.largura} height={mapa.fundo.altura}
+               preserveAspectRatio="none" />
+      {/if}
+
+      <!-- formas -->
+      {#each mapa.formas as f (f.id)}
+        {#if f.tipo === 'retangulo'}
+          <rect x={Math.min(f.pontos[0], f.pontos[2])} y={Math.min(f.pontos[1], f.pontos[3])}
+                width={Math.abs(f.pontos[2] - f.pontos[0])} height={Math.abs(f.pontos[3] - f.pontos[1])}
+                fill={f.cor} fill-opacity={f.opacidade} class="forma" class:sel={sel('forma', f.id)} />
+        {:else if f.tipo === 'circulo'}
+          <circle cx={f.pontos[0]} cy={f.pontos[1]} r={f.pontos[2]} fill={f.cor} fill-opacity={f.opacidade}
+                  class="forma" class:sel={sel('forma', f.id)} />
+        {:else}
+          <polygon points={pontosPoligono(f.pontos)} fill={f.cor} fill-opacity={f.opacidade}
+                   class="forma" class:sel={sel('forma', f.id)} />
+        {/if}
+      {/each}
+
+      <!-- grid -->
+      {#if g.tipo === 'quadrado'}
+        <g class="grid">
+          {#each { length: g.colunas + 1 } as _, c}<line x1={c} y1="0" x2={c} y2={g.linhas} />{/each}
+          {#each { length: g.linhas + 1 } as _, l}<line x1="0" y1={l} x2={g.colunas} y2={l} />{/each}
+        </g>
+      {:else}
+        <path class="grid" d={hexagonos} />
+      {/if}
+
+      <!-- paredes, portas e janelas -->
+      {#each mapa.paredes as w (w.id)}
+        {@const aberta = w.estado === 'aberta'}
+        <line x1={w.a[0]} y1={w.a[1]} x2={w.b[0]} y2={w.b[1]}
+              stroke={COR_PAREDE[w.tipo]} stroke-width={ESPESSURA[w.espessura]}
+              stroke-dasharray={w.tipo !== 'parede' && aberta ? '0.15 0.12' : undefined}
+              class="parede t-{w.tipo}" class:sel={sel('parede', w.id)} />
+        {#if w.tipo === 'janela' && !aberta}
+          <line x1={w.a[0]} y1={w.a[1]} x2={w.b[0]} y2={w.b[1]} stroke="var(--papel)" stroke-width={ESPESSURA[w.espessura] / 3} />
+        {/if}
+        {#if w.estado === 'trancada'}
+          <circle cx={(w.a[0] + w.b[0]) / 2} cy={(w.a[1] + w.b[1]) / 2} r="0.12" class="tranca" />
+        {/if}
+      {/each}
+
+      <!-- itens -->
+      {#each mapa.itens as i (i.id)}
+        {@const [x, y] = posicaoItem(i)}
+        <g class="item" class:sel={sel('item', i.id)} transform="translate({x} {y})">
+          <circle r="0.32" fill={i.cor} />
+          <text y="0.02" font-size="0.36">{i.icone || '•'}</text>
+          <title>{i.nome}</title>
+        </g>
+      {/each}
+
+      <!-- tokens -->
+      {#each tokens as t (t.id)}
+        {#if !t.oculto || tokensOcultosVisiveis}
+          {@const [x, y] = posicaoToken(t)}
+          <g class="token" class:sel={sel('token', t.id)} class:oculto={t.oculto} class:npc={t.npc}
+             transform="translate({x} {y})">
+            <circle r={0.42 * t.tamanho} fill={t.cor} />
+            <text y="0.03" font-size={0.32 * t.tamanho}>{iniciais(t.nome)}</text>
+            <text class="nome" y={0.42 * t.tamanho + 0.28} font-size="0.26">{t.nome}</text>
+            <title>{t.nome}</title>
+          </g>
+        {/if}
+      {/each}
+
+      <!-- o que está sendo desenhado -->
+      {#if inicio && cursor && desenhaParede}
+        <line class="previa" x1={inicio[0]} y1={inicio[1]} x2={cursor[0]} y2={cursor[1]} stroke={COR_PAREDE[ferramenta as 'parede']} />
+      {/if}
+      {#if inicio && cursor && ferramenta === 'retangulo'}
+        <rect class="previa-forma" x={Math.min(inicio[0], cursor[0])} y={Math.min(inicio[1], cursor[1])}
+              width={Math.abs(cursor[0] - inicio[0])} height={Math.abs(cursor[1] - inicio[1])} />
+      {/if}
+      {#if inicio && cursor && ferramenta === 'circulo'}
+        <circle class="previa-forma" cx={inicio[0]} cy={inicio[1]} r={Math.hypot(cursor[0] - inicio[0], cursor[1] - inicio[1])} />
+      {/if}
+      {#if poligono.length}
+        <polyline class="previa-forma" points={[...poligono, ...(cursor ? [cursor] : [])].map((p) => p.join(',')).join(' ')} />
+      {/if}
+      {#if cursor && (desenhaParede || ferramenta === 'poligono')}
+        <circle class="mira" cx={cursor[0]} cy={cursor[1]} r="0.08" />
+      {/if}
+    </g>
+  </svg>
+  <div class="zoom">
+    <button type="button" onclick={() => zoom(1.25, largura / 2, altura / 2)} aria-label="Aproximar">+</button>
+    <button type="button" onclick={() => zoom(0.8, largura / 2, altura / 2)} aria-label="Afastar">−</button>
+    <button type="button" onclick={() => centralizar()} aria-label="Ver o mapa inteiro">⤢</button>
+  </div>
+</div>
+
+<style>
+  .tabuleiro {
+    --mapa-chao: #f4f1ea; --mapa-grid: rgba(27, 36, 48, 0.18); --mapa-parede: #1b2430;
+    --mapa-porta: #8a5a2b; --mapa-janela: #3a86b8;
+    position: relative; width: 100%; height: 100%; min-height: 20rem; overflow: hidden;
+    background: #d9dde2; border-radius: var(--raio); user-select: none;
+  }
+  svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  svg.editavel.f-selecionar { cursor: default; }
+  svg.editavel.f-parede, svg.editavel.f-porta, svg.editavel.f-janela, svg.editavel.f-retangulo,
+  svg.editavel.f-circulo, svg.editavel.f-poligono, svg.editavel.f-item, svg.editavel.f-token { cursor: crosshair; }
+  .chao { fill: var(--mapa-chao); }
+  .grid { stroke: var(--mapa-grid); stroke-width: 0.02; fill: none; pointer-events: none; }
+  .grid line { stroke: inherit; stroke-width: inherit; }
+  .parede { stroke-linecap: round; }
+  .sel { filter: drop-shadow(0 0 0.06px #f5b400) drop-shadow(0 0 0.06px #f5b400); }
+  line.sel { stroke: #f5b400 !important; }
+  .forma.sel { stroke: #f5b400; stroke-width: 0.06; }
+  .tranca { fill: #c0392b; stroke: #fff; stroke-width: 0.03; }
+  .item text, .token text { text-anchor: middle; dominant-baseline: middle; fill: #fff; font-weight: 700; pointer-events: none; }
+  .item circle { stroke: #fff; stroke-width: 0.04; }
+  .token circle { stroke: #fff; stroke-width: 0.06; }
+  .token.npc circle { stroke: #1b2430; }
+  .token.oculto { opacity: 0.45; }
+  .token .nome { fill: #1b2430; font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 0.06; }
+  .item.sel circle, .token.sel circle { stroke: #f5b400; stroke-width: 0.1; }
+  .previa { stroke-width: 0.1; stroke-opacity: 0.6; stroke-linecap: round; pointer-events: none; }
+  .previa-forma { fill: rgba(47, 93, 140, 0.15); stroke: #2f5d8c; stroke-width: 0.05; stroke-dasharray: 0.15 0.1; pointer-events: none; }
+  .mira { fill: #2f5d8c; pointer-events: none; }
+  .zoom { position: absolute; right: 0.5rem; bottom: 0.5rem; display: flex; flex-direction: column; gap: 0.25rem; }
+  .zoom button { width: 2.2rem; height: 2.2rem; padding: 0; font-size: 1.1rem; background: var(--papel); }
+</style>

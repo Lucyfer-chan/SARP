@@ -285,6 +285,39 @@ describe('mesas', () => {
 })
 
 // ---------------------------------------------------------------------
+describe('mapas', () => {
+  const mapa = (extra = {}) => ({ nome: 'Taverna', grade: { tipo: 'quadrado', colunas: 20, linhas: 15 },
+    paredes: [{ id: 'p1', a: [0, 0], b: [5, 0], tipo: 'parede', espessura: 2 }], formas: [], itens: [],
+    fundo: null, criado: 1, atualizado: 1, ...extra })
+  test('o Mestre desenha; o jogador só vê; quem não é da mesa, nem isso', async () => {
+    await contas(); await mesa()
+    await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa()))
+    await assertFails(setDoc(doc(db('caio'), 'mesas/m1/mapas', 'mp2'), mapa()))
+    await assertFails(updateDoc(doc(db('caio'), 'mesas/m1/mapas', 'mp1'), { nome: 'Minha' }))
+    await assertSucceeds(getDoc(doc(db('caio'), 'mesas/m1/mapas', 'mp1')))
+    await assertFails(getDoc(doc(db('davi'), 'mesas/m1/mapas', 'mp1')))
+  })
+  test('grade e listas dentro dos limites', async () => {
+    await contas(); await mesa()
+    await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ grade: { tipo: 'triangulo', colunas: 5, linhas: 5 } })))
+    await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ grade: { tipo: 'hex', colunas: 500, linhas: 5 } })))
+    await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ grade: { tipo: 'hex', colunas: 30, linhas: 30 } })))
+  })
+  test('tokens e fundo: o Mestre grava, todos da mesa leem', async () => {
+    await contas(); await mesa()
+    await semRegras((d) => setDoc(doc(d, 'mesas/m1/mapas', 'mp1'), mapa()))
+    const token = { x: 1.5, y: 2.5, nome: 'Mara', cor: '#c33', tamanho: 1, npc: false, ficha: { dono: 'caio', id: 'f1' } }
+    await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/tokens', 't1'), token))
+    await assertFails(setDoc(doc(db('caio'), 'mesas/m1/mapas/mp1/tokens', 't1'), { ...token, x: 9.5 }))
+    await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/tokens', 't2'), { ...token, tamanho: 7 }))
+    await assertSucceeds(getDoc(doc(db('caio'), 'mesas/m1/mapas/mp1/tokens', 't1')))
+    await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/fundo', 'imagem'), { tipo: 'image/webp', dados: 'AAAA' }))
+    await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/fundo', 'outra'), { tipo: 'image/webp', dados: 'AAAA' }))
+    await assertFails(setDoc(doc(db('caio'), 'mesas/m1/mapas/mp1/fundo', 'imagem'), { tipo: 'image/webp', dados: 'AAAA' }))
+    await assertSucceeds(getDoc(doc(db('caio'), 'mesas/m1/mapas/mp1/fundo', 'imagem')))
+  })
+})
+
 describe('Oficina', () => {
   const novoItem = (autor, extra = {}) => ({ autor, tipo: 'personagem', titulo: 'Mara', descricao: '', tags: [], palavras: ['mara'],
     sistema: 'cybervamp-2277', pacoteId: null, versao: 1, rotulo: '1', criado: 1, atualizado: 1, oculto: false,

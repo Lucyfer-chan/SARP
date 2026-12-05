@@ -367,6 +367,18 @@ Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cen�
 
 **Diário:** o botão **Diário** na tela da mesa abre as notas da campanha. Todos da mesa leem e escrevem; quem escreveu ou o mestre editam e apagam. O mestre pode marcar uma nota como **privada** (só ele vê) e **fixar** notas no topo. Se duas pessoas editarem a mesma nota, quem salvar por último é avisado e escolhe se fica com o próprio texto. Sem conexão, o diário mostra a última cópia guardada.
 
+**Mapa:** o botão **Mapa** na tela da mesa abre o mapa. Cada casa vale 1,5 m.
+- **O mestre** cria mapas (grid de quadrados ou hexágonos, até 120 × 120 casas) e desenha com a barra de ferramentas:
+  - **paredes** em três espessuras, ligando cantos de casas (a parede continua do último canto; duplo clique ou Esc para parar; Alt solta do grid);
+  - **portas e janelas**, abertas, fechadas ou trancadas;
+  - **formas** (retângulo, círculo, polígono) com cor e opacidade, que podem marcar terreno que não deixa passar;
+  - **itens**, com ícone, descrição e o que acontece ao interagir;
+  - **tokens** das fichas da mesa, de NPCs ou livres, de 1, 2 ou 3 casas, que podem ficar escondidos dos jogadores;
+  - **imagem de fundo**, reduzida no aparelho até ~700 KB.
+- **Os jogadores** veem o mapa que o mestre mostrar ("Mostrar aos jogadores"), ao vivo.
+- **Desfazer:** Ctrl+Z ou o botão Desfazer. **Apagar:** Delete. Arrastar move tokens e itens; a roda do mouse ou a pinça dá zoom.
+- **Ainda não:** mover o próprio token no turno, névoa de guerra, ataque pelo mapa e interagir com portas e itens. Chegam nas próximas versões.
+
 **Iniciativa:** "Rolar iniciativa" rola a perícia Iniciativa de todos os personagens da mesa, NPCs incluídos, e monta a ordem:
 - quem tira o maior grau vai primeiro;
 - no empate de grau, vence o maior d20;

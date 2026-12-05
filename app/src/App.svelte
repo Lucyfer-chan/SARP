@@ -12,12 +12,14 @@
   //   #/mesas                  mesas da conta
   //   #/mesa/<id>              mesa ao vivo (iniciativa, rolagens; painel para o mestre)
   //   #/mesa/<id>/diario       notas da mesa
+  //   #/mesa/<id>/mapa         mapa da mesa
   import { ehNativo } from './lib/plataforma'
   import { onMount } from 'svelte'
   import Admin from './componentes/Admin.svelte'
   import Avatar from './componentes/Avatar.svelte'
   import Conta from './componentes/Conta.svelte'
   import Diario from './componentes/Diario.svelte'
+  import MapaMesa from './componentes/MapaMesa.svelte'
   import Editor from './componentes/Editor.svelte'
   import Lista from './componentes/Lista.svelte'
   import Mesas from './componentes/Mesas.svelte'
@@ -43,6 +45,8 @@
     {#key partes[1]}
       <Editor id={partes[1]} aba={partes[2] ?? 'personagem'} {irPara} />
     {/key}
+  {:else if partes[0] === 'mesa' && partes[1] && partes[2] === 'mapa'}
+    {#key partes[1]}<MapaMesa id={partes[1]} {irPara} />{/key}
   {:else if partes[0] === 'mesa' && partes[1] && partes[2] === 'diario'}
     {#key partes[1]}<Diario id={partes[1]} {irPara} />{/key}
   {:else if partes[0] === 'mesa' && partes[1]}
