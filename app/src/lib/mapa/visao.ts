@@ -238,6 +238,35 @@ export function caminhoReveladas(g: Grade, bits: Uint8Array): string {
   return partes.join('')
 }
 
+/** Só a borda da área revelada (os lados de casa revelada que dão para casa não revelada), para o Mestre. */
+export function contornoReveladas(g: Grade, bits: Uint8Array): string {
+  const partes: string[] = []
+  const r = (c: number, l: number) => casaRevelada(g, bits, [c, l])
+  for (let l = 0; l < g.linhas; l++)
+    for (let c = 0; c < g.colunas; c++) {
+      if (!r(c, l)) continue
+      if (g.tipo === 'quadrado') {
+        if (!r(c, l - 1)) partes.push(`M${c} ${l}h1`)
+        if (!r(c + 1, l)) partes.push(`M${c + 1} ${l}v1`)
+        if (!r(c, l + 1)) partes.push(`M${c} ${l + 1}h1`)
+        if (!r(c - 1, l)) partes.push(`M${c} ${l}v1`)
+      } else {
+        // lados a partir do canto de cima, no sentido horário: NE, L, SE, SO, O, NO
+        const impar = l & 1
+        const viz: [number, number][] = [
+          [c + impar, l - 1], [c + 1, l], [c + impar, l + 1], [c - 1 + impar, l + 1], [c - 1, l], [c - 1 + impar, l - 1],
+        ]
+        const k = cantosHex(c, l)
+        viz.forEach(([vc, vl], i) => {
+          if (r(vc, vl)) return
+          const [a1, a2] = k[i], [b1, b2] = k[(i + 1) % 6]
+          partes.push(`M${arred(a1)} ${arred(a2)}L${arred(b1)} ${arred(b2)}`)
+        })
+      }
+    }
+  return partes.join('')
+}
+
 // ---------------------------------------------------------------------------
 // O que alguém vê
 // ---------------------------------------------------------------------------

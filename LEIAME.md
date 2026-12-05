@@ -394,7 +394,7 @@ Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cen�
   - cada jogador vê só o que os tokens dele enxergam; paredes e portas fechadas bloqueiam a visão, janelas e portas abertas não. Com "Cada jogador vê também o que os outros personagens enxergam", a visão é do grupo todo;
   - o mestre revela ou cobre áreas com os pincéis ☀ e ☁ (1, 3 ou 7 casas), ou com "Revelar tudo" e "Cobrir tudo"; o revelado fica à vista mesmo longe dos tokens;
   - tokens e itens na névoa não aparecem para os jogadores;
-  - o mestre vê tudo, com a névoa meio transparente sobre o que os jogadores não veem;
+  - o botão **Névoa** no topo do mapa liga e desliga; o mestre vê tudo, com o que os jogadores não veem hachurado e as áreas que ele revelou com contorno amarelo (a legenda fica ao lado), e **Ver como os jogadores** mostra o mapa exatamente como eles veem;
   - a névoa é desenhada no aparelho de cada um: o mapa inteiro chega a todos da mesa, então ela esconde da tela, não dos dados.
 - **Desfazer:** Ctrl+Z ou o botão Desfazer. **Apagar:** Delete. Arrastar move tokens e itens; a roda do mouse ou a pinça dá zoom.
 - **Agir pelo mapa** (o jogador clica no próprio token; o mestre seleciona um NPC com ficha):

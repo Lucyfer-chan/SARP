@@ -2,7 +2,16 @@
   export type Ferramenta = 'mao' | 'selecionar' | 'parede' | 'porta' | 'janela' | 'retangulo' | 'circulo' | 'poligono' | 'item' | 'token'
     | 'revelar' | 'cobrir'
   /** A névoa já calculada pela tela: o que fica à vista (polígonos e casas reveladas) e quão opaca é o resto. */
-  export type DesenhoNevoa = { poligonos: [number, number][][]; reveladas: string; opacidade: number }
+  /**
+   * A névoa já calculada pela tela: o que fica à vista (polígonos e casas reveladas) e quão opaca é o
+   * resto. Para o Mestre: hachura no coberto e o contorno das casas que ele revelou com o pincel.
+   */
+  export type DesenhoNevoa = {
+    poligonos: [number, number][][]; reveladas: string; opacidade: number
+    hachura?: boolean
+    /** só a borda das casas reveladas (o Mestre vê onde passou o pincel) */
+    contorno?: string
+  }
   export type Alvo = { tipo: 'parede' | 'forma' | 'item' | 'token'; id: string }
 </script>
 
@@ -354,6 +363,18 @@
           </mask>
         </defs>
         <rect class="nevoa" x="0" y="0" width={tam.largura} height={tam.altura} mask="url(#{mascara})" fill-opacity={nevoa.opacidade} />
+        {#if nevoa.hachura}
+          <defs>
+            <pattern id="{mascara}-h" patternUnits="userSpaceOnUse" width="0.5" height="0.5" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="0.5" class="hachura" />
+            </pattern>
+          </defs>
+          <rect x="0" y="0" width={tam.largura} height={tam.altura} mask="url(#{mascara})" fill="url(#{mascara}-h)" class="sem-ponteiro" />
+        {/if}
+        {#if nevoa.contorno}
+          <path class="revelado-fundo" d={nevoa.reveladas} />
+          <path class="revelado" d={nevoa.contorno} />
+        {/if}
       {/if}
       {#if pinta && cursor}
         {@const [cx, cy] = centroDaCasa(g, casaDoPonto(g, cursor))}
@@ -425,6 +446,10 @@
   .previa-forma { fill: rgba(47, 93, 140, 0.15); stroke: #2f5d8c; stroke-width: 0.05; stroke-dasharray: 0.15 0.1; pointer-events: none; }
   .mira { fill: #2f5d8c; pointer-events: none; }
   .nevoa { fill: #2a2f36; pointer-events: none; }
+  .hachura { stroke: #fff; stroke-opacity: 0.35; stroke-width: 0.06; }
+  .sem-ponteiro { pointer-events: none; }
+  .revelado-fundo { fill: rgba(245, 180, 0, 0.12); pointer-events: none; }
+  .revelado { fill: none; stroke: #d99a00; stroke-width: 0.07; stroke-dasharray: 0.2 0.12; stroke-linecap: round; pointer-events: none; }
   .pincel { fill: rgba(245, 180, 0, 0.15); stroke: #f5b400; stroke-width: 0.05; pointer-events: none; }
   .pincel.cobrir { fill: rgba(42, 47, 54, 0.25); stroke: #2a2f36; }
   .caminho { fill: none; stroke: #2f5d8c; stroke-width: 0.12; stroke-linecap: round; stroke-linejoin: round;

@@ -21,7 +21,7 @@
   import type { Fundo, ResumoMapa } from '../lib/nuvem/mapa'
   import { planejarMovimento, prepararTerreno, type Plano } from '../lib/mapa/movimento'
   import {
-    calcularVisao, caminhoReveladas, gravarRevelado, lerRevelado, pintarCasas, pontoVisivel, preencherCasas,
+    calcularVisao, caminhoReveladas, contornoReveladas, gravarRevelado, lerRevelado, pintarCasas, pontoVisivel, preencherCasas,
   } from '../lib/mapa/visao'
   import { calcular } from '../lib/motor/ficha'
   import { nomeGrau, rolar } from '../lib/motor/acerto'
@@ -192,13 +192,18 @@
     return souMestre || rascunho.visaoCompartilhada ? dosJogadores : dosJogadores.filter((t) => t.ficha?.dono === meuUsuario)
   })
   const visao = $derived(rascunho?.nevoa ? calcularVisao(rascunho, olhos) : null)
+  /** O Mestre pode ver o mapa exatamente como os jogadores veem (névoa opaca, o coberto some). */
+  let comoJogador = $state(false)
+  const mestreVendo = $derived(souMestre && !comoJogador)
   const desenhoNevoa = $derived<DesenhoNevoa | null>(visao && rascunho
-    ? { poligonos: visao.poligonos, reveladas: caminhoReveladas(rascunho.grade, visao.bits), opacidade: souMestre ? 0.45 : 1 }
+    ? { poligonos: visao.poligonos, reveladas: caminhoReveladas(rascunho.grade, visao.bits),
+        opacidade: mestreVendo ? 0.5 : 1, hachura: mestreVendo,
+        contorno: mestreVendo ? contornoReveladas(rascunho.grade, visao.bits) : undefined }
     : null)
   /** O que o jogador vê: os próprios tokens sempre; o resto, só à vista. O Mestre vê tudo. */
-  const tokensVistos = $derived(souMestre || !visao ? tokens
-    : tokens.filter((t) => t.ficha?.dono === meuUsuario || pontoVisivel(visao, [t.x, t.y], t.tamanho)))
-  const mapaVisto = $derived(souMestre || !visao || !rascunho ? rascunho
+  const tokensVistos = $derived(mestreVendo || !visao ? tokens
+    : tokens.filter((t) => (!souMestre && t.ficha?.dono === meuUsuario) || (!t.oculto && pontoVisivel(visao, [t.x, t.y], t.tamanho))))
+  const mapaVisto = $derived(mestreVendo || !visao || !rascunho ? rascunho
     : { ...rascunho, itens: rascunho.itens.filter((i) => pontoVisivel(visao, [i.x, i.y])) })
 
   let raioPincel = $state(1)
@@ -561,6 +566,14 @@
           </select>
         </label>
       {/if}
+      {#if rascunho}
+        <button class:ligado={!!rascunho.nevoa} aria-pressed={!!rascunho.nevoa}
+          onclick={() => { mudar((m) => { m.nevoa = !m.nevoa }); if (!rascunho?.nevoa) comoJogador = false }}>
+          Névoa: {rascunho.nevoa ? 'ligada' : 'desligada'}</button>
+        {#if rascunho.nevoa}
+          <button class:ligado={comoJogador} aria-pressed={comoJogador} onclick={() => (comoJogador = !comoJogador)}>Ver como os jogadores</button>
+        {/if}
+      {/if}
       <button onclick={() => (criando = !criando)} aria-expanded={criando}>Novo mapa</button>
     {/if}
   </header>
@@ -636,7 +649,7 @@
 
       <div class="quadro">
         <Tabuleiro mapa={mapaVisto!} tokens={tokensVistos} {fundoUrl} {ferramenta} {editavel} {selecionado}
-          tokensOcultosVisiveis={souMestre} tamanhoNovoToken={tamanhoToken} {podeMover} planejar={souMestre ? undefined : planejar}
+          tokensOcultosVisiveis={mestreVendo} tamanhoNovoToken={tamanhoToken} {podeMover} planejar={souMestre ? undefined : planejar}
           nevoa={desenhoNevoa} pincel={raioPincel} aoPintar={pintar}
           aoParede={addParede} aoForma={addForma} aoItem={addItem} aoToken={addToken}
           modoAlvo={!!armaEscolhida} aoClique={clique}
@@ -647,6 +660,17 @@
       {#if souMestre}
         <aside class="lado">
           {#if DICA[ferramenta]}<p class="pequeno mudo dica">{DICA[ferramenta]}</p>{/if}
+          {#if rascunho.nevoa}
+            <div class="legenda pequeno" aria-label="Legenda da névoa">
+              {#if comoJogador}
+                <p class="texto"><strong>Vendo como os jogadores:</strong> o escuro é o que eles não veem, e o que está lá some da tela deles.</p>
+              {:else}
+                <p><span class="amostra coberto"></span> Coberto: os jogadores não veem.</p>
+                <p><span class="amostra revelado"></span> Revelado por você com o pincel.</p>
+                <p><span class="amostra visto"></span> Claro: o que os personagens deles enxergam{olhos.length ? '' : ' (nenhum personagem de jogador no mapa)'}.</p>
+              {/if}
+            </div>
+          {/if}
 
           {#if ferramenta === 'parede' || ferramenta === 'porta' || ferramenta === 'janela'}
             <fieldset class="campo"><legend>Espessura</legend>
@@ -824,6 +848,14 @@
   .aviso { margin: 0; color: var(--tinta-2); }
   .meu-turno p { margin: 0; }
   .aviso-nevoa { margin: 0; }
+  header button.ligado { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+  .legenda { display: grid; gap: 0.2rem; padding: 0.4rem 0.5rem; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); }
+  .legenda p { margin: 0; display: flex; align-items: center; gap: 0.4rem; }
+  .legenda p.texto { display: block; }
+  .amostra { display: inline-block; width: 1rem; height: 1rem; border-radius: 3px; flex: none; border: 1px solid var(--linha); }
+  .amostra.coberto { background: repeating-linear-gradient(45deg, #6b6f75 0 3px, #8f9297 3px 6px); }
+  .amostra.revelado { background: rgba(245, 180, 0, 0.18); border: 1px dashed #d99a00; }
+  .amostra.visto { background: #f4f1ea; }
   .acoes-ator { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.25rem 0; }
   .escolhendo { margin: 0.25rem 0; font-weight: 600; color: var(--acento); }
   .interacao { margin-top: 0.4rem; max-width: 36rem; }
