@@ -39,13 +39,14 @@ describe('planejar o ataque', () => {
     expect(planejarAtaque(cyber, calcMara, machado, 3).motivo).toContain('Longe demais')
   })
   it('à distância: dificuldade do Mestre, um grau a mais além do alcance efetivo, nada além do máximo', () => {
-    expect(planejarAtaque(cyber, calcMara, revolver, 15, 'moderado')).toMatchObject({ ok: true, minimo: 'moderado', custo: 8 })
-    expect(planejarAtaque(cyber, calcMara, revolver, 30, 'moderado')).toMatchObject({ ok: true, minimo: 'sucesso' })
-    expect(planejarAtaque(cyber, calcMara, revolver, 61).motivo).toContain('Fora do alcance')
+    // a regra do Core; o pacote do Cybervamp troca o grau a mais por Desvantagem (teste abaixo)
+    const s = { ...cyber, distancia: { ...cyber.distancia, alem_alcance_efetivo: '+1_grau_dificuldade' } }
+    expect(planejarAtaque(s, calcMara, revolver, 15, 'moderado')).toMatchObject({ ok: true, minimo: 'moderado', custo: 8 })
+    expect(planejarAtaque(s, calcMara, revolver, 30, 'moderado')).toMatchObject({ ok: true, minimo: 'sucesso' })
+    expect(planejarAtaque(s, calcMara, revolver, 61).motivo).toContain('Fora do alcance')
   })
-  it('o sistema pode trocar o grau a mais por Desvantagem', () => {
-    const s = { ...cyber, distancia: { alem_alcance_efetivo: 'desvantagem' } }
-    expect(planejarAtaque(s, calcMara, revolver, 30)).toMatchObject({ ok: true, minimo: 'parcial', modo: 'desvantagem' })
+  it('o sistema pode trocar o grau a mais por Desvantagem (o Cybervamp troca)', () => {
+    expect(planejarAtaque(cyber, calcMara, revolver, 30)).toMatchObject({ ok: true, minimo: 'parcial', modo: 'desvantagem' })
   })
 })
 
