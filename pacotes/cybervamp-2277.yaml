@@ -227,6 +227,10 @@ esquema_itens:
   droga: [duracao, efeito_colateral, risco_vicio, no_sangue]
   municao: []
   equipamento: []
+# Alcance: entre o efetivo e o máximo, o tiro tem Desvantagem (no Core, a dificuldade sobe um grau).
+distancia:
+  alem_alcance_efetivo: desvantagem
+
 regras_especiais:
 - {id: virtude_para_vivos, nome: Virtude para mortais e cyberdroids, texto: 'Mortais e cyberdroids não têm Virtude
     nem Mácula. Quando um Defeito pede um teste de Virtude, eles fazem um teste de Convicção.'}
