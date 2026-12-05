@@ -7,7 +7,11 @@
   // Com a névoa ligada, o jogador só vê o que os tokens dele enxergam (paredes e portas fechadas
   // bloqueiam a visão) e as casas que o Mestre revelou com o pincel; tokens e itens cobertos não
   // aparecem para ele. O Mestre vê tudo, com a névoa meio transparente.
-  // (O ataque e a interação chegam na próxima etapa.)
+  // Ações: com o token selecionado, o jogador escolhe a arma e clica no alvo; o app rola o ataque
+  // (Combate ou Mira) e manda o pedido, e o app do Mestre resolve a reação, o local, a armadura e o
+  // dano (lib/juiz.ts). Junto de uma porta ou janela, um clique abre ou fecha (trancada, não); junto
+  // de um item, um clique mostra o que o Mestre escreveu em "Ao interagir". Em combate, tudo só na
+  // vez da ficha e com a Energia da ação.
   import { onDestroy, untrack } from 'svelte'
   import { estado, type FichaDaMesa } from '../lib/estado.svelte'
   import { escolherImagem, prepararFundo } from '../lib/imagem'
@@ -20,7 +24,13 @@
     calcularVisao, caminhoReveladas, gravarRevelado, lerRevelado, pintarCasas, pontoVisivel, preencherCasas,
   } from '../lib/mapa/visao'
   import { calcular } from '../lib/motor/ficha'
-  import type { CombateNoMapa } from '../lib/nuvem/mapa'
+  import { nomeGrau, rolar } from '../lib/motor/acerto'
+  import { custoDoAtaque, planejarAtaque } from '../lib/motor/ataque'
+  import { casaDoToken } from '../lib/mapa/movimento'
+  import { distanciaAoSegmento, distanciaCasas } from '../lib/mapa/geometria'
+  import { linhaDeVisao } from '../lib/mapa/visao'
+  import { resolverPendentes, type TrocarPorta } from '../lib/juiz'
+  import type { AcaoMapa, CombateNoMapa } from '../lib/nuvem/mapa'
   import Tabuleiro, { type Alvo, type DesenhoNevoa, type Ferramenta } from './mapa/Tabuleiro.svelte'
 
   let { id, irPara }: { id: string; irPara: (rota: string) => void } = $props()
@@ -43,6 +53,7 @@
   nuvem.then((n) => {
     paradas.push(n.ouvirMapaAtivo(id, (a) => (mapaAtivo = a), falhou))
     paradas.push(n.ouvirCombate(id, (c) => (combate = c), falhou))
+    paradas.push(n.ouvirAcoes(id, (l) => (acoes = l), falhou))
   }, falhou)
   $effect(() => {
     if (!souMestre) return
@@ -237,6 +248,144 @@
     }
   }
 
+  // ---- ações: atacar, portas e itens ----
+  let acoes = $state<AcaoMapa[]>([])
+  // o app do Mestre resolve o que os jogadores pedem
+  $effect(() => {
+    if (souMestre && acoes.some((a) => a.estado === 'pendente')) resolverPendentes(id, $state.snapshot(acoes) as AcaoMapa[], portaAqui)
+  })
+  /** Com o mapa aberto, a porta muda pelo rascunho (para não brigar com a gravação dele). */
+  const portaAqui: TrocarPorta = async (mapaId, parede) => {
+    if (mapaId !== aberto || !rascunho) return (await nuvem).trocarPorta(id, mapaId, parede)
+    const w = rascunho.paredes.find((x) => x.id === parede)
+    if (!w || w.tipo === 'parede') return null
+    if (w.estado === 'trancada') return 'trancada'
+    const novo = w.estado === 'aberta' ? 'fechada' as const : 'aberta' as const
+    mudar((m) => { const x = m.paredes.find((y) => y.id === parede); if (x) x.estado = novo })
+    await salvarJa()
+    return novo
+  }
+
+  /** Quem age: o token do jogador selecionado (ou o único dele); para o Mestre, o NPC selecionado. */
+  const ator = $derived.by(() => {
+    if (souMestre) return token && token.ficha?.dono === meuUsuario ? token : null
+    const sel = selecionado?.tipo === 'token' ? meusTokens.find((t) => t.id === selecionado!.id) : undefined
+    return sel ?? (meusTokens.length === 1 ? meusTokens[0] : null)
+  })
+  function fichaCalc(t: Token) {
+    const f = t.ficha ? estado.fichas.find((x) => x.id === t.ficha!.id) : undefined
+    const s = f ? estado.sistema(f.dados.ficha.sistema) : undefined
+    return f && s ? { f, s, calc: calcular(s, f.dados) } : null
+  }
+  const doAtor = $derived(ator ? fichaCalc(ator) : null)
+  let armaEscolhida = $state<string | null>(null)
+  const nomeArma = $derived(doAtor?.calc.armas.find((a) => a.item.id === armaEscolhida)?.item.nome ?? '')
+  let interacaoVista = $state<{ nome: string; texto: string } | null>(null)
+  $effect(() => { if (!ator) armaEscolhida = null })
+
+  /** Em combate: só na vez da ficha e com Energia. Devolve o motivo, se não pode. */
+  function naoPode(t: Token, custo: number): string | null {
+    if (!emCombate) return null
+    if (!vezDe(t)) return `Não é a vez de ${t.nome}: agora é ${daVez?.nome ?? 'outro personagem'}.`
+    const fc = fichaCalc(t)
+    if (!fc) return 'A ficha deste token não está neste aparelho.'
+    if (fc.calc.energia.restante < custo) return `Precisa de ${custo} de Energia; ${t.nome} tem ${fc.calc.energia.restante}.`
+    return null
+  }
+  function gastarEnergia(t: Token, custo: number) {
+    if (!emCombate || !custo) return
+    const fc = fichaCalc(t)
+    if (!fc) return
+    const dados = structuredClone($state.snapshot(fc.f.dados))
+    dados.estado ??= {}
+    dados.estado.energia_gasta = Math.min(fc.calc.energia.maxima, (dados.estado.energia_gasta ?? 0) + custo)
+    estado.atualizarFicha(fc.f.id, dados)
+  }
+
+  async function atacar(alvoT: Token) {
+    const t = ator, fc = ator ? fichaCalc(ator) : null
+    if (!t || !fc || !rascunho || !aberto) return
+    const arma = fc.calc.armas.find((a) => a.item.id === armaEscolhida)
+    if (!arma) return
+    if (alvoT.id === t.id) { aviso = 'Escolha outro token como alvo.'; return }
+    const g = rascunho.grade
+    const metros = distanciaCasas(g, casaDoToken(g, t.x, t.y, t.tamanho), casaDoToken(g, alvoT.x, alvoT.y, alvoT.tamanho)) * 1.5
+    if (!linhaDeVisao(rascunho, [t.x, t.y], [alvoT.x, alvoT.y])) { aviso = `${t.nome} não vê ${alvoT.nome}: há uma parede ou porta fechada no meio.`; return }
+    const plano = planejarAtaque(fc.s, fc.calc, arma, metros, rascunho.dificuldadeTiro ?? 'parcial')
+    if (!plano.ok || !plano.pericia) { aviso = plano.motivo ?? 'Não dá para atacar.'; return }
+    const nao = naoPode(t, plano.custo)
+    if (nao) { aviso = nao; return }
+    const r = rolar(fc.s, plano.pericia.total, plano.modo)
+    gastarEnergia(t, plano.custo)
+    armaEscolhida = null
+    const grauNome = nomeGrau(fc.s, r.grau)
+    estado.publicarRolagem(id, { personagem: t.nome, teste: `${arma.item.nome} contra ${alvoT.nome}`, nivel: plano.pericia.total,
+      dados: r.dados, escolhido: r.escolhido, grau: r.grau, grauNome, modo: plano.modo })
+    try {
+      await (await nuvem).pedirAcao(id, {
+        tipo: 'ataque', quem: meuUsuario, mapa: aberto, ator: { token: t.id, nome: t.nome },
+        alvo: { token: alvoT.id, nome: alvoT.nome, ficha: alvoT.ficha ? { dono: alvoT.ficha.dono, id: alvoT.ficha.id } : null },
+        ataque: { arma: arma.item.nome, tipoDano: arma.item.tipo_dano ?? null, distancia: plano.distancia, porGrau: arma.porGrau,
+                  grau: r.grau, minimo: plano.minimo, pericia: plano.pericia.nome, nivel: plano.pericia.total,
+                  dados: r.dados, escolhido: r.escolhido, modo: plano.modo, emCombate },
+      })
+      const desv = plano.motivos.length ? ` (com Desvantagem: ${plano.motivos.join(', ')})` : ''
+      aviso = `${t.nome} atacou ${alvoT.nome} com ${arma.item.nome}: ${grauNome}${desv}.${souMestre ? '' : ' O app do Mestre resolve a reação e o dano.'}`
+    } catch (e) { falhou(e) }
+  }
+
+  async function interagir(a: Alvo) {
+    const t = ator
+    if (!t || !rascunho || !aberto) {
+      if (meusTokens.length > 1) aviso = 'Clique primeiro no seu token, para escolher quem age.'
+      return
+    }
+    const fc = fichaCalc(t)
+    const usar = fc?.s.acoes?.find((x) => x.id === 'usar_objeto')?.custo
+    const custo = typeof usar === 'number' ? usar : 4
+    if (a.tipo === 'parede') {
+      const w = rascunho.paredes.find((x) => x.id === a.id)
+      if (!w || w.tipo === 'parede') return
+      const nome = w.tipo === 'porta' ? 'a porta' : 'a janela'
+      if (distanciaAoSegmento([t.x, t.y], w.a, w.b) > 1.05 * t.tamanho) { aviso = `${t.nome} precisa estar junto d${nome} (até 1,5 m).`; return }
+      if (w.estado === 'trancada') { aviso = `${nome.charAt(0).toUpperCase() + nome.slice(1)} está trancada.`; return }
+      const nao = naoPode(t, custo)
+      if (nao) { aviso = nao; return }
+      gastarEnergia(t, custo)
+      try {
+        await (await nuvem).pedirAcao(id, { tipo: 'porta', quem: meuUsuario, mapa: aberto, ator: { token: t.id, nome: t.nome },
+          alvo: { nome: w.tipo === 'porta' ? 'A porta' : 'A janela', parede: w.id } })
+        aviso = `${t.nome} vai ${w.estado === 'aberta' ? 'fechar' : 'abrir'} ${nome}; o app do Mestre confirma.`
+      } catch (e) { falhou(e) }
+    } else if (a.tipo === 'item') {
+      const it = rascunho.itens.find((x) => x.id === a.id)
+      if (!it) return
+      if (Math.hypot(it.x - t.x, it.y - t.y) > 1.6 * t.tamanho) { aviso = `${t.nome} precisa estar junto de ${it.nome} (até 1,5 m).`; return }
+      const nao = naoPode(t, custo)
+      if (nao) { aviso = nao; return }
+      gastarEnergia(t, custo)
+      interacaoVista = { nome: it.nome, texto: it.interacao?.trim() || it.descricao?.trim() || 'Nada de especial.' }
+      ;(await nuvem).pedirAcao(id, { tipo: 'item', quem: meuUsuario, mapa: aberto, ator: { token: t.id, nome: t.nome },
+        alvo: { nome: it.nome, item: it.id }, resultado: `${t.nome} examinou ${it.nome}.` }, 'feito').catch(falhou)
+    }
+  }
+
+  function clique(a: Alvo | null) {
+    if (armaEscolhida) {
+      const alvoT = a?.tipo === 'token' ? tokensVistos.find((x) => x.id === a.id) : undefined
+      if (alvoT) atacar(alvoT)
+      else aviso = 'Clique num token para atacar, ou em Cancelar.'
+      return
+    }
+    if (!souMestre && a && (a.tipo === 'parede' || a.tipo === 'item')) interagir(a)
+  }
+  const descreverPedido = (a: AcaoMapa) => a.tipo === 'ataque' ? `${a.ator.nome} atacou ${a.alvo.nome} com ${a.ataque?.arma ?? 'uma arma'}`
+    : a.tipo === 'porta' ? `${a.ator.nome} mexeu n${a.alvo.nome.toLowerCase().replace(/^a /, 'a ')}` : `${a.ator.nome} examinou ${a.alvo.nome}`
+  async function limparRegistro() {
+    if (!confirm('Apagar o registro de ações desta mesa?')) return
+    try { await (await nuvem).limparAcoes(id) } catch (e) { falhou(e) }
+  }
+
   function mover(a: Alvo, p: Ponto) {
     if (!souMestre) {
       const t = a.tipo === 'token' ? tokens.find((x) => x.id === a.id) : undefined
@@ -259,6 +408,7 @@
     })
   }
   function tecla(e: KeyboardEvent) {
+    if (e.key === 'Escape' && armaEscolhida) { armaEscolhida = null; return }
     if (!editavel || (e.target as HTMLElement)?.closest('input, textarea, select')) return
     if ((e.key === 'Delete' || e.key === 'Backspace') && selecionado) { e.preventDefault(); apagarSelecionado() }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); desfazer() }
@@ -357,6 +507,45 @@
 
 <svelte:window onkeydown={tecla} />
 
+{#snippet painelAcoes()}
+  {#if ator && doAtor}
+    {#if armaEscolhida}
+      <p class="escolhendo">Clique no mapa em quem {ator.nome} ataca com {nomeArma}.
+        <button class="sutil" onclick={() => (armaEscolhida = null)}>Cancelar</button></p>
+    {:else}
+      <div class="acoes-ator">
+        {#each doAtor.calc.armas as a (a.item.id)}
+          <button onclick={() => { aviso = ''; armaEscolhida = a.item.id }}>Atacar com {a.item.nome}{emCombate ? ` (${custoDoAtaque(doAtor.s, a.item)} de Energia)` : ''}</button>
+        {:else}
+          <span class="pequeno mudo">{ator.nome} não tem armas no equipamento.</span>
+        {/each}
+      </div>
+      {#if !souMestre}<p class="pequeno mudo">Para abrir uma porta ou examinar um item, chegue junto e clique nele.</p>{/if}
+    {/if}
+  {:else if ator}
+    <p class="pequeno mudo">A ficha de {ator.nome} não está neste aparelho.</p>
+  {/if}
+{/snippet}
+
+{#snippet registro()}
+  {#if acoes.length}
+    <section class="registro" aria-label="Registro do mapa" aria-live="polite">
+      <div class="titulo-registro">
+        <h3>Registro</h3>
+        {#if souMestre}<button class="sutil pequeno" onclick={limparRegistro}>Limpar</button>{/if}
+      </div>
+      <ol>
+        {#each acoes.slice(0, 8) as a (a.id)}
+          <li class="e-{a.estado}">
+            {#if a.estado === 'pendente' || a.estado === 'resolvendo'}{descreverPedido(a)}. <span class="mudo">Esperando o app do Mestre…</span>
+            {:else}{a.resultado ?? descreverPedido(a)}{/if}
+          </li>
+        {/each}
+      </ol>
+    </section>
+  {/if}
+{/snippet}
+
 <div class="tela">
   <header>
     <button class="sutil voltar" onclick={() => irPara(`#/mesa/${id}`)} aria-label="Voltar para a mesa">←</button>
@@ -432,6 +621,15 @@
                 {:else}sua vez, mas a ficha deste token não está neste aparelho.{/if}
               </p>
             {/each}
+            {#if ator}{@render painelAcoes()}
+            {:else}<p class="pequeno mudo">Clique no seu token para agir com ele.</p>{/if}
+          {/if}
+          {#if interacaoVista}
+            <div class="interacao painel" role="dialog" aria-label={interacaoVista.nome}>
+              <h3>{interacaoVista.nome}</h3>
+              <p>{interacaoVista.texto}</p>
+              <button class="sutil" onclick={() => (interacaoVista = null)}>Fechar</button>
+            </div>
           {/if}
         </div>
       {/if}
@@ -441,8 +639,10 @@
           tokensOcultosVisiveis={souMestre} tamanhoNovoToken={tamanhoToken} {podeMover} planejar={souMestre ? undefined : planejar}
           nevoa={desenhoNevoa} pincel={raioPincel} aoPintar={pintar}
           aoParede={addParede} aoForma={addForma} aoItem={addItem} aoToken={addToken}
+          modoAlvo={!!armaEscolhida} aoClique={clique}
           aoSelecionar={(a) => (selecionado = a)} aoMover={mover} />
       </div>
+      {#if !souMestre}{@render registro()}{/if}
 
       {#if souMestre}
         <aside class="lado">
@@ -534,6 +734,7 @@
               </select></label>
             <label class="check"><input type="checkbox" checked={!!token.oculto} onchange={(e) => mudarToken(token!, { oculto: (e.target as HTMLInputElement).checked })} /> Escondido dos jogadores</label>
             {#if token.ficha}<p class="pequeno mudo">Ficha: {token.ficha.dono}</p>{/if}
+            {#if ator}<h3>Agir com {ator.nome}</h3>{@render painelAcoes()}{/if}
             <button class="perigo" onclick={apagarSelecionado}>Tirar do mapa</button>
           {/if}
 
@@ -570,10 +771,19 @@
                 onchange={(e) => mudar((m) => { m.visaoCompartilhada = (e.target as HTMLInputElement).checked })} /> Cada jogador vê também o que os outros personagens enxergam</label>
               <p class="pequeno mudo">Paredes e portas fechadas bloqueiam a visão; janelas, não. Para revelar ou cobrir uma área, use os pincéis ☀ e ☁.</p>
             {/if}
+            <h3>Tiros</h3>
+            <label class="campo"><span>Dificuldade dos ataques à distância</span>
+              <select value={rascunho.dificuldadeTiro ?? 'parcial'}
+                onchange={(e) => mudar((m) => { m.dificuldadeTiro = (e.target as HTMLSelectElement).value as Mapa['dificuldadeTiro'] })}>
+                <option value="parcial">Sucesso Parcial</option><option value="moderado">Sucesso Moderado</option>
+                <option value="sucesso">Sucesso</option><option value="excepcional">Sucesso Excepcional</option>
+              </select></label>
+            <p class="pequeno mudo">O grau que um tiro precisa alcançar. Além do alcance efetivo da arma, sobe um grau.</p>
             <h3>Para os jogadores</h3>
             <button class:primario={aberto !== mapaAtivo} onclick={ativar}>{aberto === mapaAtivo ? 'Esconder dos jogadores' : 'Mostrar aos jogadores'}</button>
             <button class="perigo" onclick={apagarMapa}>Apagar este mapa</button>
           </details>
+          {@render registro()}
         </aside>
       {/if}
     </div>
@@ -614,6 +824,18 @@
   .aviso { margin: 0; color: var(--tinta-2); }
   .meu-turno p { margin: 0; }
   .aviso-nevoa { margin: 0; }
+  .acoes-ator { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.25rem 0; }
+  .escolhendo { margin: 0.25rem 0; font-weight: 600; color: var(--acento); }
+  .interacao { margin-top: 0.4rem; max-width: 36rem; }
+  .interacao h3 { margin: 0 0 0.25rem; font-size: 1rem; }
+  .interacao p { white-space: pre-line; }
+  .registro { display: grid; gap: 0.25rem; }
+  .titulo-registro { display: flex; justify-content: space-between; align-items: center; }
+  .registro h3 { margin: 0; font-size: 0.95rem; }
+  .registro ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; font-size: 0.88rem; max-height: 12rem; overflow-y: auto; }
+  .registro li { padding: 0.3rem 0.5rem; background: var(--papel); border-left: 3px solid var(--linha); border-radius: 3px; }
+  .registro li.e-feito { border-left-color: var(--g-moderado); }
+  .registro li.e-recusado { border-left-color: var(--perigo); }
   .sua-vez { font-weight: 700; color: var(--g-moderado); }
   .visivel-so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   @media (max-width: 52rem) {

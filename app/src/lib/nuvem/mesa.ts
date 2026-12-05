@@ -302,7 +302,7 @@ async function apagar(id: string) {
   await desligarFichas(id)
   // primeiro o que está dentro da mesa (as regras pedem a mesa ainda existindo)…
   await apagarMapasDaMesa(id)
-  const dentro = (await Promise.all(['rolagens', 'notas', 'pacotes', 'combate']
+  const dentro = (await Promise.all(['rolagens', 'notas', 'pacotes', 'combate', 'acoes']
     .map((sub) => getDocs(collection(db, 'mesas', id, sub))))).flatMap((r) => r.docs)
   const membros = await getDocs(collection(db, 'mesas', id, 'membros'))
   const outros = membros.docs.filter((d) => d.id !== meuUid)

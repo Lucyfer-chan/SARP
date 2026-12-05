@@ -45,6 +45,7 @@ service cloud.firestore {
         // névoa: ligada ou não, visão compartilhada e as casas reveladas (1 bit por casa, em base64)
         && m.get('nevoa', false) is bool
         && m.get('visaoCompartilhada', false) is bool
+        && m.get('dificuldadeTiro', 'parcial') in ['parcial', 'moderado', 'sucesso', 'excepcional']
         && (m.get('revelado', null) == null
             || (m.revelado is map && texto(m.revelado.bits, 2400)
                 && m.revelado.colunas is int && m.revelado.linhas is int));
@@ -211,6 +212,26 @@ service cloud.firestore {
       match /combate/{doc} {
         allow read: if ativo() && membro(mid);
         allow write: if ativo() && mestre(mid);
+      }
+
+      // acoes/{id}: ataques e interações pedidos no mapa. Quem é da mesa pede (pendente; um
+      // item, que só entra no registro, já vai feito); só o Mestre muda e apaga (o app dele
+      // resolve: só ele pode mudar a ficha do alvo e o desenho do mapa).
+      match /acoes/{aid} {
+        allow read: if ativo() && membro(mid);
+        allow create: if ativo() && membro(mid) && idValido(aid)
+          && request.resource.data.keys().hasOnly(['tipo', 'autor', 'quem', 'criado', 'mapa', 'ator', 'alvo', 'ataque', 'estado', 'resultado'])
+          && request.resource.data.autor == eu()
+          && request.resource.data.tipo in ['ataque', 'porta', 'item']
+          && (request.resource.data.estado == 'pendente'
+              || (request.resource.data.estado == 'feito' && request.resource.data.tipo == 'item'))
+          && request.resource.data.criado is int
+          && texto(request.resource.data.quem, 40)
+          && texto(request.resource.data.mapa, 64)
+          && request.resource.data.ator is map && texto(request.resource.data.ator.nome, 80)
+          && request.resource.data.alvo is map && texto(request.resource.data.alvo.nome, 80)
+          && texto(request.resource.data.get('resultado', ''), 500);
+        allow update, delete: if ativo() && mestre(mid);
       }
 
       // diário: todos leem e escrevem as notas abertas; as privadas são só do Mestre.

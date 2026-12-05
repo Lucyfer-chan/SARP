@@ -397,7 +397,13 @@ Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cen�
   - o mestre vê tudo, com a névoa meio transparente sobre o que os jogadores não veem;
   - a névoa é desenhada no aparelho de cada um: o mapa inteiro chega a todos da mesa, então ela esconde da tela, não dos dados.
 - **Desfazer:** Ctrl+Z ou o botão Desfazer. **Apagar:** Delete. Arrastar move tokens e itens; a roda do mouse ou a pinça dá zoom.
-- **Ainda não:** ataque pelo mapa e interagir com portas e itens. Chegam na próxima versão.
+- **Agir pelo mapa** (o jogador clica no próprio token; o mestre seleciona um NPC com ficha):
+  - **Atacar:** "Atacar com…" a arma e um clique no alvo. O app confere o alcance (corpo a corpo até o alcance da arma, 1,5 m sem ele; à distância até o alcance máximo) e a linha de visão (paredes e portas fechadas no meio impedem), rola Combate ou Mira (com Desvantagem sem proficiência ou com coice) e gasta a Energia da arma. Os tiros precisam da **dificuldade** do mapa ("Este mapa" → Tiros; Sucesso Parcial se o mestre não escolher), um grau a mais além do alcance efetivo (ou Desvantagem, se o sistema tiver `distancia: {alem_alcance_efetivo: desvantagem}`);
+  - **o app do mestre resolve:** a melhor reação que o alvo pode pagar (aparar, aparar com escudo ou esquivar; contra tiros, esquiva com Desvantagem; no empate, vence quem reage), o local do golpe, a armadura e o dano, gravados na ficha do alvo. O jogador não pode mudar a ficha de outra pessoa, então o pedido fica esperando até o app do mestre estar aberto na mesa ou no mapa;
+  - **portas e janelas:** junto delas (até 1,5 m), um clique abre ou fecha; trancadas, só o mestre abre. O app do mestre confirma;
+  - **itens:** junto deles, um clique mostra o que o mestre escreveu em "Ao interagir";
+  - em combate, tudo só na vez da ficha e com a Energia da ação (portas e itens custam a de "Usar um objeto");
+  - o **Registro**, ao lado do mapa, mostra as últimas ações e os resultados; o mestre pode limpá-lo.
 
 **Iniciativa:** "Rolar iniciativa" rola a perícia Iniciativa de todos os personagens da mesa, NPCs incluídos, e monta a ordem:
 - quem tira o maior grau vai primeiro;

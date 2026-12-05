@@ -20,7 +20,7 @@
 
   let {
     mapa, tokens, fundoUrl = null, ferramenta, editavel, selecionado = null, tokensOcultosVisiveis = false,
-    tamanhoNovoToken = 1, podeMover, planejar, nevoa = null, pincel = 0, aoPintar,
+    tamanhoNovoToken = 1, podeMover, planejar, nevoa = null, pincel = 0, aoPintar, modoAlvo = false, aoClique,
     aoParede, aoForma, aoItem, aoToken, aoSelecionar, aoMover,
   }: {
     mapa: Mapa; tokens: Token[]; fundoUrl?: string | null
@@ -37,6 +37,10 @@
     pincel?: number
     /** pinta (revela ou cobre) as casas em volta de uma casa; inicio: primeira casa da pincelada */
     aoPintar?: (casa: [number, number], revelar: boolean, inicio: boolean) => void
+    /** escolhendo o alvo de um ataque: o clique vai para aoClique, sem selecionar nem arrastar */
+    modoAlvo?: boolean
+    /** um clique (sem arrastar) no que está sob o ponteiro: alvo de ataque, porta, item */
+    aoClique?: (alvo: Alvo | null, p: Ponto) => void
     aoParede?: (a: Ponto, b: Ponto) => void
     aoForma?: (f: Omit<Forma, 'id' | 'cor' | 'opacidade'>) => void
     aoItem?: (p: Ponto) => void
@@ -87,6 +91,7 @@
   let inicio = $state<Ponto | null>(null)          // parede ou forma começada
   let cursor = $state<Ponto | null>(null)
   let poligono = $state<Ponto[]>([])
+  let clique: { alvo: Alvo | null; x: number; y: number; p: Ponto } | null = null   // um toque que pode virar clique
   let pintando: string | null = null              // a última casa pintada nesta pincelada
   const mascara = `nevoa-${Math.random().toString(36).slice(2, 9)}`
   const pinta = $derived(ferramenta === 'revelar' || ferramenta === 'cobrir')
@@ -119,6 +124,7 @@
       return
     }
     const p = paraMundo(e)
+    if (modoAlvo) { clique = { alvo: acharAlvo(p), x: e.clientX, y: e.clientY, p }; arrastandoVista = { x: e.clientX, y: e.clientY }; return }
     if (ferramenta === 'mao' || e.button === 1 || (!editavel && ferramenta !== 'selecionar')) {
       arrastandoVista = { x: e.clientX, y: e.clientY }
       return
@@ -128,7 +134,7 @@
       const alvo = acharAlvo(p)
       const t = alvo?.tipo === 'token' ? tokens.find((x) => x.id === alvo.id) : undefined
       if (t && podeMover?.(t)) { aoSelecionar?.(alvo); arrastando = { alvo: alvo!, de: p, p } }
-      else arrastandoVista = { x: e.clientX, y: e.clientY }
+      else { arrastandoVista = { x: e.clientX, y: e.clientY }; clique = { alvo, x: e.clientX, y: e.clientY, p } }
       return
     }
     if (ferramenta === 'selecionar') {
@@ -167,6 +173,7 @@
   function move(e: PointerEvent) {
     const antes = ponteiros.get(e.pointerId)
     if (antes) ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (ponteiros.size === 2) clique = null
     if (pinca && ponteiros.size === 2) {
       const [a, b] = [...ponteiros.values()]
       const d = Math.hypot(a.x - b.x, a.y - b.y)
@@ -197,6 +204,13 @@
     if (ponteiros.size < 2) pinca = null
     arrastandoVista = null
     pintando = null
+    if (clique) {
+      const c = clique
+      clique = null
+      // um toque que quase não andou é um clique
+      if (e.type === 'pointerup' && Math.hypot(e.clientX - c.x, e.clientY - c.y) < 6) aoClique?.(c.alvo, c.p)
+      return
+    }
     if (arrastando) {
       const { alvo, de, p } = arrastando
       arrastando = null
@@ -253,7 +267,7 @@
 
 <svelte:window onkeydown={tecla} />
 
-<div class="tabuleiro" bind:clientWidth={largura} bind:clientHeight={altura}>
+<div class="tabuleiro" class:modo-alvo={modoAlvo} bind:clientWidth={largura} bind:clientHeight={altura}>
   <svg bind:this={svg} role="application" aria-label="Mapa: {mapa.nome}"
        class="f-{ferramenta}" class:editavel
        onpointerdown={baixo} onpointermove={move} onpointerup={cima} onpointercancel={cima}
@@ -388,6 +402,7 @@
   }
   svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
   svg.editavel.f-selecionar { cursor: default; }
+  .modo-alvo svg { cursor: crosshair !important; }
   svg.editavel.f-parede, svg.editavel.f-porta, svg.editavel.f-janela, svg.editavel.f-retangulo,
   svg.editavel.f-circulo, svg.editavel.f-poligono, svg.editavel.f-item, svg.editavel.f-token,
   svg.editavel.f-revelar, svg.editavel.f-cobrir { cursor: crosshair; }

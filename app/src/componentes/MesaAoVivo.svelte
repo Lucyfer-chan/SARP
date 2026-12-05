@@ -17,6 +17,20 @@
 
   const mesa = $derived(estado.mesas.find((m) => m.id === id))
   const souMestre = $derived(!!mesa?.souMestre)
+  // Com a mesa aberta, o app do Mestre também resolve os ataques e as portas pedidos no mapa
+  // (lib/juiz.ts), mesmo sem a tela do mapa aberta.
+  $effect(() => {
+    if (!souMestre) return
+    let parar = () => {}
+    let parado = false
+    import('../lib/nuvem/mapa').then((n) => {
+      if (parado) return
+      parar = n.ouvirAcoes(id, (l) => {
+        if (l.some((x) => x.estado === 'pendente')) import('../lib/juiz').then((j) => j.resolverPendentes(id, l))
+      })
+    })
+    return () => { parado = true; parar() }
+  })
 
   let fichas = $state<FichaDaMesa[]>([])
   let rolagens = $state<Rolagem[]>([])
