@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mapaNovo, type Mapa, type Parede, type Token } from './geometria'
 import {
-  calcularVisao, caminhoReveladas, casaRevelada, dentroDoPoligono, gravarRevelado, lerRevelado, pintarCasas,
+  calcularVisao, caminhoReveladas, casaRevelada, contornoReveladas, dentroDoPoligono, gravarRevelado, lerRevelado, pintarCasas,
   poligonoDeVisao, pontoVisivel, prepararVisao, preencherCasas,
 } from './visao'
 
@@ -86,5 +86,16 @@ describe('casas reveladas', () => {
     expect(pontoVisivel(v, [8.5, 5.5])).toBe(true)
     expect(pontoVisivel(v, [8.5, 6.5])).toBe(false)
     expect(caminhoReveladas(g, bits)).toBe('M7 5h2v1h-2Z')
+  })
+  it('o contorno pega só a borda da área revelada', () => {
+    const bits = lerRevelado(g, null)
+    pintarCasas(g, bits, [7, 5], 0, true)
+    pintarCasas(g, bits, [8, 5], 0, true)
+    // 2 casas lado a lado: 6 lados de fora (o do meio não entra)
+    expect(contornoReveladas(g, bits).match(/M/g)).toHaveLength(6)
+    const h = { tipo: 'hex' as const, colunas: 6, linhas: 6 }
+    const hb = lerRevelado(h, null)
+    pintarCasas(h, hb, [2, 2], 1, true)   // um hexágono e os 6 vizinhos: 18 lados de fora
+    expect(contornoReveladas(h, hb).match(/M/g)).toHaveLength(18)
   })
 })
