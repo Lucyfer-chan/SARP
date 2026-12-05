@@ -15,6 +15,7 @@ import {
 import { deFirestore, paraFirestore } from './codec'
 import { comPrazo, db, ErroNuvem, ID_VALIDO, traduzirErro, usuarioAtual, type Corpo, type PerfilDoc } from './base'
 import { Vigia } from './vigia'
+import { apagarMapasDaMesa } from './mapa'
 
 const LETRAS_CONVITE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sem 0/O, 1/I/L
 const DIA = 24 * 60 * 60 * 1000
@@ -166,6 +167,7 @@ async function mesaParaCliente(id: string) {
   return {
     id, nome: dados.nome, mestre: membros.get(dados.mestre) ?? (await usuarioDe(dados.mestre)) ?? '?', souMestre,
     convite: souMestre ? dados.convite : undefined,
+    mapaAtivo: (dados as MesaDoc & { mapaAtivo?: string | null }).mapaAtivo ?? null,
     membros: [...membros.values()],
     pessoas: await pessoasDe(id),
   }
@@ -299,6 +301,7 @@ async function apagar(id: string) {
   const m = await pegarMesa(id, true)
   await desligarFichas(id)
   // primeiro o que está dentro da mesa (as regras pedem a mesa ainda existindo)…
+  await apagarMapasDaMesa(id)
   const dentro = (await Promise.all(['rolagens', 'notas', 'pacotes', 'combate']
     .map((sub) => getDocs(collection(db, 'mesas', id, sub))))).flatMap((r) => r.docs)
   const membros = await getDocs(collection(db, 'mesas', id, 'membros'))

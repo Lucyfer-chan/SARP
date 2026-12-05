@@ -195,6 +195,7 @@
     <h1>{mesa?.nome ?? 'Mesa'}</h1>
     <p class="mudo pequeno">{souMestre ? 'Você é o mestre' : `Mestre: ${mesa?.mestre ?? '?'}`}{erro ? '' : ' · ao vivo'}</p>
   </div>
+  <a class="botao" href="#/mesa/{id}/mapa">Mapa</a>
   <a class="botao" href="#/mesa/{id}/diario">Diário{resumoNotas?.quantas ? ` (${resumoNotas.quantas})` : ''}</a>
 </header>
 {#if erro}<p class="erro" role="alert">{erro}</p>{/if}

@@ -34,6 +34,15 @@ service cloud.firestore {
     function mudou() { return request.resource.data.diff(resource.data).affectedKeys(); }
     function so(campos) { return mudou().hasOnly(campos); }
     function texto(v, max) { return v is string && v.size() <= max; }
+    function mapaValido(m) {
+      return texto(m.nome, 80) && m.nome.size() > 0
+        && m.grade.tipo in ['quadrado', 'hex']
+        && m.grade.colunas is int && m.grade.colunas >= 1 && m.grade.colunas <= 120
+        && m.grade.linhas is int && m.grade.linhas >= 1 && m.grade.linhas <= 120
+        && m.paredes is list && m.paredes.size() <= 2000
+        && m.formas is list && m.formas.size() <= 300
+        && m.itens is list && m.itens.size() <= 300;
+    }
     function idValido(id) { return id.matches('^[A-Za-z0-9_-]{1,64}$'); }
 
     function mesa(mid) { return get(/databases/$(db)/documents/mesas/$(mid)).data; }
@@ -210,6 +219,32 @@ service cloud.firestore {
       match /pacotes/{pid} {
         allow read: if ativo() && membro(mid);
         allow write: if ativo() && mestre(mid) && (request.resource == null || idValido(pid));
+      }
+
+      // mapas/{mapa}: {nome, grade {tipo, colunas, linhas}, paredes, formas, itens, fundo, criado, atualizado}.
+      // Todos leem; só o Mestre desenha.
+      match /mapas/{mapa} {
+        allow read: if ativo() && membro(mid);
+        allow create, update: if ativo() && mestre(mid) && idValido(mapa) && mapaValido(request.resource.data);
+        allow delete: if ativo() && mestre(mid);
+
+        // tokens/{token}: {x, y, nome, cor, tamanho, ficha?, npc, oculto?}. Por enquanto só o Mestre move.
+        match /tokens/{token} {
+          allow read: if ativo() && membro(mid);
+          allow create, update: if ativo() && mestre(mid) && idValido(token)
+            && request.resource.data.x is number && request.resource.data.y is number
+            && texto(request.resource.data.nome, 80) && request.resource.data.tamanho in [1, 2, 3];
+          allow delete: if ativo() && mestre(mid);
+        }
+        // fundo/imagem: a imagem de fundo (base64, até ~700 KB). Fica à parte para o mapa não
+        // baixar a imagem de novo a cada parede desenhada.
+        match /fundo/{doc} {
+          allow read: if ativo() && membro(mid);
+          allow write: if ativo() && mestre(mid) && doc == 'imagem'
+            && (request.resource == null
+                || (request.resource.data.tipo in ['image/png', 'image/jpeg', 'image/webp']
+                    && texto(request.resource.data.dados, 1000000)));
+        }
       }
     }
 

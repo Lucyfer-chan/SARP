@@ -26,6 +26,8 @@ export interface Pessoa { nome: string; cor: string | null; avatar: number | nul
 export interface Mesa {
   id: string; nome: string; mestre: string; souMestre: boolean; convite?: string; membros: string[]
   pessoas?: Record<string, Pessoa>
+  /** o mapa que os jogadores veem (na nuvem) */
+  mapaAtivo?: string | null
 }
 export interface Perfil {
   usuario: string; nome: string; cor: string | null; email: string | null; emailConfirmado: boolean
