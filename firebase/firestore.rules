@@ -41,7 +41,13 @@ service cloud.firestore {
         && m.grade.linhas is int && m.grade.linhas >= 1 && m.grade.linhas <= 120
         && m.paredes is list && m.paredes.size() <= 2000
         && m.formas is list && m.formas.size() <= 300
-        && m.itens is list && m.itens.size() <= 300;
+        && m.itens is list && m.itens.size() <= 300
+        // névoa: ligada ou não, visão compartilhada e as casas reveladas (1 bit por casa, em base64)
+        && m.get('nevoa', false) is bool
+        && m.get('visaoCompartilhada', false) is bool
+        && (m.get('revelado', null) == null
+            || (m.revelado is map && texto(m.revelado.bits, 2400)
+                && m.revelado.colunas is int && m.revelado.linhas is int));
     }
     function idValido(id) { return id.matches('^[A-Za-z0-9_-]{1,64}$'); }
 

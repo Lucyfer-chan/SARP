@@ -4,7 +4,10 @@
   // ao vivo, e cada jogador arrasta o token da própria ficha: fora de combate, mover é livre;
   // em combate, só na vez da ficha, e cada casa (1,5 m) custa a Energia da ação "Mover" do
   // sistema (2 no Core). O caminho desvia de paredes, portas fechadas e terreno bloqueado.
-  // (Névoa e ataque chegam nas próximas etapas.)
+  // Com a névoa ligada, o jogador só vê o que os tokens dele enxergam (paredes e portas fechadas
+  // bloqueiam a visão) e as casas que o Mestre revelou com o pincel; tokens e itens cobertos não
+  // aparecem para ele. O Mestre vê tudo, com a névoa meio transparente.
+  // (O ataque e a interação chegam na próxima etapa.)
   import { onDestroy, untrack } from 'svelte'
   import { estado, type FichaDaMesa } from '../lib/estado.svelte'
   import { escolherImagem, prepararFundo } from '../lib/imagem'
@@ -13,9 +16,12 @@
   } from '../lib/mapa/geometria'
   import type { Fundo, ResumoMapa } from '../lib/nuvem/mapa'
   import { planejarMovimento, prepararTerreno, type Plano } from '../lib/mapa/movimento'
+  import {
+    calcularVisao, caminhoReveladas, gravarRevelado, lerRevelado, pintarCasas, pontoVisivel, preencherCasas,
+  } from '../lib/mapa/visao'
   import { calcular } from '../lib/motor/ficha'
   import type { CombateNoMapa } from '../lib/nuvem/mapa'
-  import Tabuleiro, { type Alvo, type Ferramenta } from './mapa/Tabuleiro.svelte'
+  import Tabuleiro, { type Alvo, type DesenhoNevoa, type Ferramenta } from './mapa/Tabuleiro.svelte'
 
   let { id, irPara }: { id: string; irPara: (rota: string) => void } = $props()
 
@@ -167,6 +173,34 @@
   const podeMover = (t: Token) => !souMestre && !!meuUsuario && t.ficha?.dono === meuUsuario && !t.oculto
   const vezDe = (t: Token) => !emCombate || daVez?.chave === `${t.ficha?.dono}/${t.ficha?.id}`
 
+  // ---- névoa ----
+  /** De onde se enxerga: os tokens do jogador (ou de todos os jogadores, com visão compartilhada; para o Mestre, sempre). */
+  const olhos = $derived.by(() => {
+    if (!rascunho?.nevoa) return []
+    const dosJogadores = tokens.filter((t) => !!t.ficha && !t.npc && !t.oculto)
+    return souMestre || rascunho.visaoCompartilhada ? dosJogadores : dosJogadores.filter((t) => t.ficha?.dono === meuUsuario)
+  })
+  const visao = $derived(rascunho?.nevoa ? calcularVisao(rascunho, olhos) : null)
+  const desenhoNevoa = $derived<DesenhoNevoa | null>(visao && rascunho
+    ? { poligonos: visao.poligonos, reveladas: caminhoReveladas(rascunho.grade, visao.bits), opacidade: souMestre ? 0.45 : 1 }
+    : null)
+  /** O que o jogador vê: os próprios tokens sempre; o resto, só à vista. O Mestre vê tudo. */
+  const tokensVistos = $derived(souMestre || !visao ? tokens
+    : tokens.filter((t) => t.ficha?.dono === meuUsuario || pontoVisivel(visao, [t.x, t.y], t.tamanho)))
+  const mapaVisto = $derived(souMestre || !visao || !rascunho ? rascunho
+    : { ...rascunho, itens: rascunho.itens.filter((i) => pontoVisivel(visao, [i.x, i.y])) })
+
+  let raioPincel = $state(1)
+  function pintar(casa: [number, number], revelar: boolean, inicio: boolean) {
+    if (!rascunho) return
+    if (inicio) historico = [...historico.slice(-49), structuredClone($state.snapshot(rascunho) as Mapa)]
+    const bits = lerRevelado(rascunho.grade, rascunho.revelado)
+    pintarCasas(rascunho.grade, bits, casa, raioPincel, revelar)
+    rascunho.revelado = gravarRevelado(rascunho.grade, bits)
+    agendar()
+  }
+  const revelarTudo = (revelar: boolean) => mudar((m) => { m.revelado = preencherCasas(m.grade, revelar) })
+
   /** A ficha do token neste aparelho, com a Energia e o custo de mover 1,5 m no sistema dela. */
   function energiaDo(t: Token): { restante: number; porCasa: number; ficha: (typeof estado.fichas)[number] } | null {
     const f = t.ficha ? estado.fichas.find((x) => x.id === t.ficha!.id) : undefined
@@ -179,7 +213,7 @@
   function planejar(t: Token, destino: Ponto): Plano | null {
     if (!terreno) return null
     const e = emCombate ? energiaDo(t) : null
-    const plano = planejarMovimento(terreno, t, destino, tokens, e, false)
+    const plano = planejarMovimento(terreno, t, destino, tokensVistos, e, false)
     if (emCombate && !vezDe(t)) return { ...plano, ok: false, motivo: `Não é a sua vez: agora é ${daVez?.nome ?? 'outro personagem'}.` }
     if (emCombate && !e) return { ...plano, ok: false, motivo: 'A ficha deste token não está neste aparelho.' }
     return plano
@@ -303,6 +337,8 @@
     { id: 'poligono', nome: 'Polígono', icone: '⬠' },
     { id: 'item', nome: 'Item', icone: '★' },
     { id: 'token', nome: 'Token', icone: '●' },
+    { id: 'revelar', nome: 'Revelar névoa', icone: '☀' },
+    { id: 'cobrir', nome: 'Cobrir névoa', icone: '☁' },
   ]
   const DICA: Partial<Record<Ferramenta, string>> = {
     parede: 'Clique em cada canto; a parede continua do último. Duplo clique ou Esc para parar. Alt solta do grid.',
@@ -313,6 +349,8 @@
     poligono: 'Clique em cada ponta; clique na primeira, Enter ou duplo clique para fechar.',
     item: 'Clique onde o item fica.',
     token: 'Escolha de quem é o token e clique no mapa.',
+    revelar: 'Pinte as casas que os jogadores passam a ver, mesmo longe dos tokens. Ctrl+Z desfaz a pincelada.',
+    cobrir: 'Pinte as casas reveladas para cobri-las de novo. O que os tokens enxergam continua à vista.',
     selecionar: 'Clique para escolher; arraste tokens e itens; Delete apaga; Ctrl+Z desfaz.',
   }
 </script>
@@ -399,8 +437,9 @@
       {/if}
 
       <div class="quadro">
-        <Tabuleiro mapa={rascunho} {tokens} {fundoUrl} {ferramenta} {editavel} {selecionado}
+        <Tabuleiro mapa={mapaVisto!} tokens={tokensVistos} {fundoUrl} {ferramenta} {editavel} {selecionado}
           tokensOcultosVisiveis={souMestre} tamanhoNovoToken={tamanhoToken} {podeMover} planejar={souMestre ? undefined : planejar}
+          nevoa={desenhoNevoa} pincel={raioPincel} aoPintar={pintar}
           aoParede={addParede} aoForma={addForma} aoItem={addItem} aoToken={addToken}
           aoSelecionar={(a) => (selecionado = a)} aoMover={mover} />
       </div>
@@ -418,6 +457,21 @@
           {/if}
           {#if ferramenta === 'retangulo' || ferramenta === 'circulo' || ferramenta === 'poligono'}
             <label class="campo"><span>Cor da forma</span><input type="color" bind:value={corForma} /></label>
+          {/if}
+          {#if ferramenta === 'revelar' || ferramenta === 'cobrir'}
+            {#if !rascunho.nevoa}
+              <p class="pequeno aviso-nevoa">A névoa está desligada neste mapa: os jogadores veem tudo.
+                <button class="sutil" onclick={() => mudar((m) => { m.nevoa = true })}>Ligar a névoa</button></p>
+            {/if}
+            <fieldset class="campo"><legend>Pincel</legend>
+              <label class="check"><input type="radio" bind:group={raioPincel} value={0} /> 1 casa</label>
+              <label class="check"><input type="radio" bind:group={raioPincel} value={1} /> 3 casas</label>
+              <label class="check"><input type="radio" bind:group={raioPincel} value={3} /> 7 casas</label>
+            </fieldset>
+            <div class="botoes">
+              <button onclick={() => revelarTudo(true)}>Revelar tudo</button>
+              <button onclick={() => revelarTudo(false)}>Cobrir tudo</button>
+            </div>
           {/if}
           {#if ferramenta === 'token'}
             <label class="campo"><span>De quem é</span>
@@ -508,6 +562,14 @@
               <p class="pequeno mudo">Em casas. A altura acompanha a proporção da imagem.</p>
               <button class="sutil" onclick={gridNaImagem}>Linhas do grid até o fim da imagem</button>
             {/if}
+            <h3>Névoa de guerra</h3>
+            <label class="check"><input type="checkbox" checked={!!rascunho.nevoa}
+              onchange={(e) => mudar((m) => { m.nevoa = (e.target as HTMLInputElement).checked })} /> Ligada: os jogadores só veem o que os tokens deles enxergam e o que você revelar</label>
+            {#if rascunho.nevoa}
+              <label class="check"><input type="checkbox" checked={!!rascunho.visaoCompartilhada}
+                onchange={(e) => mudar((m) => { m.visaoCompartilhada = (e.target as HTMLInputElement).checked })} /> Cada jogador vê também o que os outros personagens enxergam</label>
+              <p class="pequeno mudo">Paredes e portas fechadas bloqueiam a visão; janelas, não. Para revelar ou cobrir uma área, use os pincéis ☀ e ☁.</p>
+            {/if}
             <h3>Para os jogadores</h3>
             <button class:primario={aberto !== mapaAtivo} onclick={ativar}>{aberto === mapaAtivo ? 'Esconder dos jogadores' : 'Mostrar aos jogadores'}</button>
             <button class="perigo" onclick={apagarMapa}>Apagar este mapa</button>
@@ -551,6 +613,7 @@
   .config > :global(*) + :global(*) { margin-top: 0.4rem; }
   .aviso { margin: 0; color: var(--tinta-2); }
   .meu-turno p { margin: 0; }
+  .aviso-nevoa { margin: 0; }
   .sua-vez { font-weight: 700; color: var(--g-moderado); }
   .visivel-so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   @media (max-width: 52rem) {

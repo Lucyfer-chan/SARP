@@ -42,6 +42,9 @@ export interface ItemMapa {
 
 export interface FundoMapa { x: number; y: number; largura: number; altura: number; versao: number }
 
+/** Casas que o Mestre revelou na névoa: um bit por casa, em base64, no grid em que foram pintadas. */
+export interface Revelado { colunas: number; linhas: number; bits: string }
+
 export interface Mapa {
   nome: string
   grade: Grade
@@ -49,6 +52,11 @@ export interface Mapa {
   formas: Forma[]
   itens: ItemMapa[]
   fundo: FundoMapa | null
+  /** névoa de guerra ligada (os jogadores só veem o que os tokens deles enxergam e o revelado) */
+  nevoa?: boolean
+  /** os jogadores enxergam também pelos tokens dos outros jogadores */
+  visaoCompartilhada?: boolean
+  revelado?: Revelado | null
   criado: number; atualizado: number
 }
 
