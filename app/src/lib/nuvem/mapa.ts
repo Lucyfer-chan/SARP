@@ -7,13 +7,16 @@
 //   mesas/{mesa}/mapas/{mapa}/tokens/{token}
 //   mesas/{mesa}/mapas/{mapa}/fundo/imagem   a imagem de fundo (base64)
 //   mesas/{mesa}/combate/atual      de quem é a vez (para o movimento em combate)
+//   mesas/{mesa}/acoes/{acao}       ataques e interações pedidos no mapa; o app do Mestre resolve
+//                                   (só ele pode mudar a ficha do alvo e o desenho do mapa)
 // As regras (firebase/firestore.rules) deixam só o Mestre desenhar; o jogador move o token da
 // própria ficha (em combate, só na vez dela).
 import {
-  collection, deleteDoc, doc, getDocs, onSnapshot, setDoc, updateDoc, writeBatch,
+  collection, deleteDoc, doc, getDocs, limit, onSnapshot, orderBy, query, runTransaction, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore'
 import { comPrazo, db, iniciar, traduzirErro, usuarioAtual } from './base'
 import { mapaNovo, novoIdMapa, type Grade, type Mapa, type Token } from '../mapa/geometria'
+import type { DadosDoAtaque } from '../motor/ataque'
 
 export interface ResumoMapa { id: string; nome: string; grade: Grade; atualizado: number }
 export interface Fundo { tipo: string; dados: string }
@@ -84,6 +87,89 @@ export function ouvirCombate(mesa: string, aoMudar: (c: CombateNoMapa | null) =>
       (d) => aoMudar(d.exists() ? (d.data() as CombateNoMapa) : null), avisarErro(aoErro))
   }, avisarErro(aoErro))
   return () => { parado = true; parar() }
+}
+
+// ---------------------------------------------------------------------------
+// Ações no mapa: ataques, portas e itens
+// ---------------------------------------------------------------------------
+export type TipoAcao = 'ataque' | 'porta' | 'item'
+export type EstadoAcao = 'pendente' | 'resolvendo' | 'feito' | 'recusado'
+export interface AcaoMapa {
+  id: string
+  tipo: TipoAcao
+  autor: string          // uid de quem pediu
+  quem: string           // usuário de quem pediu
+  criado: number
+  mapa: string
+  ator: { token: string; nome: string }
+  alvo: { nome: string; token?: string; ficha?: { dono: string; id: string } | null; parede?: string; item?: string }
+  /** só nos ataques: o que quem atacou rolou */
+  ataque?: DadosDoAtaque & { pericia: string; nivel: number; dados: number[]; escolhido: number; modo: string; emCombate: boolean }
+  estado: EstadoAcao
+  resultado?: string
+}
+
+/** As últimas ações da mesa, ao vivo (a mais nova primeiro). */
+export function ouvirAcoes(mesa: string, aoMudar: (l: AcaoMapa[]) => void, aoErro?: (m: string) => void) {
+  let parar = () => {}
+  let parado = false
+  pronto().then(() => {
+    if (parado) return
+    parar = onSnapshot(query(collection(db, 'mesas', mesa, 'acoes'), orderBy('criado', 'desc'), limit(20)),
+      (r) => aoMudar(r.docs.map((d) => ({ ...(d.data() as Omit<AcaoMapa, 'id'>), id: d.id }))), avisarErro(aoErro))
+  }, avisarErro(aoErro))
+  return () => { parado = true; parar() }
+}
+
+/** Pede uma ação (o Mestre resolve). Itens já vão feitos: só entram no registro. */
+export async function pedirAcao(mesa: string, a: Omit<AcaoMapa, 'id' | 'autor' | 'criado' | 'estado'>, estado: 'pendente' | 'feito' = 'pendente') {
+  const u = await usuarioAtual()
+  if (!u) throw new Error('Entre na sua conta para agir no mapa.')
+  const id = `${Date.now()}-${novoIdMapa()}`
+  const limpo = JSON.parse(JSON.stringify(a)) as typeof a   // tira os undefined
+  return gravar(() => setDoc(doc(db, 'mesas', mesa, 'acoes', id), { ...limpo, autor: u.uid, criado: Date.now(), estado }))
+}
+
+/** O Mestre pega uma ação pendente para resolver (null se outro aparelho dele já pegou). */
+export function pegarAcao(mesa: string, id: string): Promise<AcaoMapa | null> {
+  return gravar(() => runTransaction(db, async (t) => {
+    const ref = doc(db, 'mesas', mesa, 'acoes', id)
+    const d = await t.get(ref)
+    if (!d.exists() || d.data().estado !== 'pendente') return null
+    t.update(ref, { estado: 'resolvendo' })
+    return { ...(d.data() as Omit<AcaoMapa, 'id'>), id }
+  }))
+}
+
+export function concluirAcao(mesa: string, id: string, estado: 'feito' | 'recusado' | 'pendente', resultado: string) {
+  return gravar(() => updateDoc(doc(db, 'mesas', mesa, 'acoes', id), { estado, resultado: resultado.slice(0, 500) }))
+}
+
+/** Apaga o registro de ações da mesa (o Mestre). */
+export async function limparAcoes(mesa: string) {
+  await gravar(async () => {
+    const r = await getDocs(collection(db, 'mesas', mesa, 'acoes'))
+    for (let i = 0; i < r.docs.length; i += 450) {
+      const lote = writeBatch(db)
+      for (const d of r.docs.slice(i, i + 450)) lote.delete(d.ref)
+      await lote.commit()
+    }
+  })
+}
+
+/** O Mestre abre ou fecha uma porta ou janela direto no mapa (quando a tela do mapa não está aberta). */
+export function trocarPorta(mesa: string, mapa: string, parede: string): Promise<'aberta' | 'fechada' | 'trancada' | null> {
+  return gravar(() => runTransaction(db, async (t) => {
+    const ref = caminhoMapa(mesa, mapa)
+    const d = await t.get(ref)
+    const m = d.data() as Mapa | undefined
+    const w = m?.paredes.find((x) => x.id === parede)
+    if (!m || !w || w.tipo === 'parede') return null
+    if (w.estado === 'trancada') return 'trancada'
+    const novo = w.estado === 'aberta' ? 'fechada' : 'aberta'
+    t.update(ref, { paredes: m.paredes.map((x) => (x.id === parede ? { ...x, estado: novo } : x)), atualizado: Date.now() })
+    return novo
+  }))
 }
 
 // ---------------------------------------------------------------------------

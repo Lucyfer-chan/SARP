@@ -311,6 +311,8 @@ describe('mapas', () => {
     await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ nevoa: 'sim' })))
     await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ revelado: { ...revelado, bits: 'A'.repeat(2401) } })))
     await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ revelado: 'tudo' })))
+    await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ dificuldadeTiro: 'sucesso' })))
+    await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ dificuldadeTiro: 'critico' })))
   })
   test('tokens e fundo: o Mestre grava, todos da mesa leem', async () => {
     await contas(); await mesa()
@@ -362,6 +364,32 @@ describe('mapas: o jogador move o próprio token', () => {
     await assertSucceeds(updateDoc(ref('caio', 't1'), { x: 4.5 }))
     // o Mestre move qualquer um a qualquer hora
     await assertSucceeds(updateDoc(ref('bia', 't2'), { x: 6.5 }))
+  })
+})
+
+describe('ações no mapa', () => {
+  const acao = (extra = {}) => ({ tipo: 'ataque', autor: 'caio', quem: 'caio', criado: 1, mapa: 'mp1',
+    ator: { token: 't1', nome: 'Mara' }, alvo: { token: 't2', nome: 'Lobo', ficha: { dono: 'bia', id: 'n1' } },
+    ataque: { arma: 'Machado', grau: 'sucesso' }, estado: 'pendente', ...extra })
+  const ref = (uid, id = 'a1') => doc(db(uid), 'mesas/m1/acoes', id)
+  test('quem é da mesa pede; só o Mestre resolve e apaga', async () => {
+    await contas(); await mesa()
+    await assertSucceeds(setDoc(ref('caio'), acao()))
+    await assertSucceeds(getDoc(ref('bia')))
+    await assertFails(updateDoc(ref('caio'), { estado: 'feito', resultado: 'Acertei tudo.' }))
+    await assertSucceeds(updateDoc(ref('bia'), { estado: 'feito', resultado: '600 de dano no tronco.' }))
+    await assertFails(deleteDoc(ref('caio')))
+    await assertSucceeds(deleteDoc(ref('bia')))
+    await assertFails(getDoc(ref('davi')))
+  })
+  test('o pedido não vem pronto nem em nome de outro', async () => {
+    await contas(); await mesa()
+    await assertFails(setDoc(ref('caio'), acao({ estado: 'feito', resultado: 'Lobo morreu.' })))
+    await assertSucceeds(setDoc(ref('caio'), acao({ tipo: 'item', estado: 'feito', alvo: { nome: 'Baú', item: 'i1' } })))
+    await assertFails(setDoc(ref('caio', 'a2'), acao({ autor: 'bia' })))
+    await assertFails(setDoc(ref('caio', 'a3'), acao({ tipo: 'feitico' })))
+    await assertFails(setDoc(ref('caio', 'a4'), acao({ extra: 1 })))
+    await assertFails(setDoc(ref('davi', 'a5'), acao({ autor: 'davi', quem: 'davi' })))
   })
 })
 

@@ -57,6 +57,8 @@ export interface Mapa {
   /** os jogadores enxergam também pelos tokens dos outros jogadores */
   visaoCompartilhada?: boolean
   revelado?: Revelado | null
+  /** o grau que um tiro precisa alcançar neste mapa (a Dificuldade do Manuel); sem nada, Sucesso Parcial */
+  dificuldadeTiro?: 'parcial' | 'moderado' | 'sucesso' | 'excepcional'
   criado: number; atualizado: number
 }
 

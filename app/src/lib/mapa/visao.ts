@@ -10,7 +10,7 @@ import {
   distanciaCasas, cantosHex, dentroDoMapa, tamanhoDoMapa, arred,
   type Grade, type Mapa, type Parede, type Ponto, type Revelado, type Token,
 } from './geometria'
-import { casaDoToken, type Casa } from './movimento'
+import { casaDoToken, segmentosSeTocam, type Casa } from './movimento'
 
 // ---------------------------------------------------------------------------
 // Linha de visão
@@ -149,6 +149,11 @@ export function poligonoDeVisao(o: Ponto, p: Paredes): Ponto[] {
     if (Number.isFinite(t)) pontos.push([o[0] + dx * t, o[1] + dy * t])
   }
   return pontos
+}
+
+/** Dá para ver (e atirar) em linha reta de a até b? Paredes e portas fechadas no meio impedem. */
+export function linhaDeVisao(mapa: Mapa, a: Ponto, b: Ponto): boolean {
+  return !paredesQueBloqueiamVisao(mapa.paredes).some((w) => segmentosSeTocam(a, b, w.a, w.b))
 }
 
 /** O ponto está dentro do polígono? (par-ímpar) */
