@@ -1,5 +1,8 @@
 <script lang="ts" module>
   export type Ferramenta = 'mao' | 'selecionar' | 'parede' | 'porta' | 'janela' | 'retangulo' | 'circulo' | 'poligono' | 'item' | 'token'
+    | 'revelar' | 'cobrir'
+  /** A névoa já calculada pela tela: o que fica à vista (polígonos e casas reveladas) e quão opaca é o resto. */
+  export type DesenhoNevoa = { poligonos: [number, number][][]; reveladas: string; opacidade: number }
   export type Alvo = { tipo: 'parede' | 'forma' | 'item' | 'token'; id: string }
 </script>
 
@@ -10,14 +13,14 @@
   // O jogador (sem editar) arrasta só os tokens que pode mover; enquanto arrasta, o tabuleiro
   // desenha o caminho e o custo que a tela calcula (planejar).
   import {
-    caminhoHexagonos, distanciaAoSegmento, encaixarParede, encaixarToken, pontoNaForma, tamanhoDoMapa,
+    caminhoHexagonos, casaDoPonto, centroDaCasa, distanciaAoSegmento, encaixarParede, encaixarToken, pontoNaForma, tamanhoDoMapa,
     type Forma, type Mapa, type Ponto, type Token,
   } from '../../lib/mapa/geometria'
   import type { Plano } from '../../lib/mapa/movimento'
 
   let {
     mapa, tokens, fundoUrl = null, ferramenta, editavel, selecionado = null, tokensOcultosVisiveis = false,
-    tamanhoNovoToken = 1, podeMover, planejar,
+    tamanhoNovoToken = 1, podeMover, planejar, nevoa = null, pincel = 0, aoPintar,
     aoParede, aoForma, aoItem, aoToken, aoSelecionar, aoMover,
   }: {
     mapa: Mapa; tokens: Token[]; fundoUrl?: string | null
@@ -29,6 +32,11 @@
     podeMover?: (t: Token) => boolean
     /** o caminho e o custo de levar o token até o destino (já encaixado no grid) */
     planejar?: (t: Token, destino: Ponto) => Plano | null
+    nevoa?: DesenhoNevoa | null
+    /** raio do pincel da névoa, em casas (0 = uma casa) */
+    pincel?: number
+    /** pinta (revela ou cobre) as casas em volta de uma casa; inicio: primeira casa da pincelada */
+    aoPintar?: (casa: [number, number], revelar: boolean, inicio: boolean) => void
     aoParede?: (a: Ponto, b: Ponto) => void
     aoForma?: (f: Omit<Forma, 'id' | 'cor' | 'opacidade'>) => void
     aoItem?: (p: Ponto) => void
@@ -79,6 +87,9 @@
   let inicio = $state<Ponto | null>(null)          // parede ou forma começada
   let cursor = $state<Ponto | null>(null)
   let poligono = $state<Ponto[]>([])
+  let pintando: string | null = null              // a última casa pintada nesta pincelada
+  const mascara = `nevoa-${Math.random().toString(36).slice(2, 9)}`
+  const pinta = $derived(ferramenta === 'revelar' || ferramenta === 'cobrir')
 
   const desenhaParede = $derived(ferramenta === 'parede' || ferramenta === 'porta' || ferramenta === 'janela')
 
@@ -136,6 +147,12 @@
       }
       return
     }
+    if (pinta) {
+      const casa = casaDoPonto(g, p)
+      pintando = `${casa}`
+      aoPintar?.(casa, ferramenta === 'revelar', true)
+      return
+    }
     if (ferramenta === 'retangulo' || ferramenta === 'circulo') { inicio = e.altKey ? p : encaixarParede(g, p); return }
     if (ferramenta === 'poligono') {
       const q = e.altKey ? p : encaixarParede(g, p)
@@ -166,6 +183,12 @@
     }
     const p = paraMundo(e)
     if (arrastando) { arrastando = { ...arrastando, p }; return }
+    if (pinta) {
+      cursor = p
+      const casa = casaDoPonto(g, p)
+      if (pintando !== null && pintando !== `${casa}`) { pintando = `${casa}`; aoPintar?.(casa, ferramenta === 'revelar', false) }
+      return
+    }
     cursor = desenhaParede || ferramenta === 'poligono' || inicio ? (e.altKey ? p : encaixarParede(g, p)) : p
   }
 
@@ -173,6 +196,7 @@
     ponteiros.delete(e.pointerId)
     if (ponteiros.size < 2) pinca = null
     arrastandoVista = null
+    pintando = null
     if (arrastando) {
       const { alvo, de, p } = arrastando
       arrastando = null
@@ -306,6 +330,22 @@
         {/if}
       {/each}
 
+      <!-- névoa: cobre tudo, menos o que está à vista -->
+      {#if nevoa}
+        <defs>
+          <mask id={mascara} maskUnits="userSpaceOnUse" x="-1" y="-1" width={tam.largura + 2} height={tam.altura + 2}>
+            <rect x="0" y="0" width={tam.largura} height={tam.altura} fill="white" />
+            {#if nevoa.reveladas}<path d={nevoa.reveladas} fill="black" />{/if}
+            {#each nevoa.poligonos as pol, i (i)}<polygon points={pol.map((q) => q.join(',')).join(' ')} fill="black" />{/each}
+          </mask>
+        </defs>
+        <rect class="nevoa" x="0" y="0" width={tam.largura} height={tam.altura} mask="url(#{mascara})" fill-opacity={nevoa.opacidade} />
+      {/if}
+      {#if pinta && cursor}
+        {@const [cx, cy] = centroDaCasa(g, casaDoPonto(g, cursor))}
+        <circle class="pincel" class:cobrir={ferramenta === 'cobrir'} cx={cx} cy={cy} r={pincel + 0.5} />
+      {/if}
+
       <!-- o caminho do token sendo arrastado -->
       {#if plano}
         {@const fim = plano.caminho[plano.caminho.length - 1]}
@@ -349,7 +389,8 @@
   svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
   svg.editavel.f-selecionar { cursor: default; }
   svg.editavel.f-parede, svg.editavel.f-porta, svg.editavel.f-janela, svg.editavel.f-retangulo,
-  svg.editavel.f-circulo, svg.editavel.f-poligono, svg.editavel.f-item, svg.editavel.f-token { cursor: crosshair; }
+  svg.editavel.f-circulo, svg.editavel.f-poligono, svg.editavel.f-item, svg.editavel.f-token,
+  svg.editavel.f-revelar, svg.editavel.f-cobrir { cursor: crosshair; }
   .chao { fill: var(--mapa-chao); }
   .grid { stroke: var(--mapa-grid); stroke-width: 0.02; fill: none; pointer-events: none; }
   .grid line { stroke: inherit; stroke-width: inherit; }
@@ -368,6 +409,9 @@
   .previa { stroke-width: 0.1; stroke-opacity: 0.6; stroke-linecap: round; pointer-events: none; }
   .previa-forma { fill: rgba(47, 93, 140, 0.15); stroke: #2f5d8c; stroke-width: 0.05; stroke-dasharray: 0.15 0.1; pointer-events: none; }
   .mira { fill: #2f5d8c; pointer-events: none; }
+  .nevoa { fill: #2a2f36; pointer-events: none; }
+  .pincel { fill: rgba(245, 180, 0, 0.15); stroke: #f5b400; stroke-width: 0.05; pointer-events: none; }
+  .pincel.cobrir { fill: rgba(42, 47, 54, 0.25); stroke: #2a2f36; }
   .caminho { fill: none; stroke: #2f5d8c; stroke-width: 0.12; stroke-linecap: round; stroke-linejoin: round;
              stroke-dasharray: 0.01 0.22; pointer-events: none; }
   .caminho.bloqueado { stroke: #9b2c2c; stroke-dasharray: 0.2 0.15; stroke-width: 0.06; }

@@ -390,8 +390,14 @@ Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cen�
   - não dá para terminar numa casa com outro token à vista;
   - as regras do Firestore conferem que o jogador só muda a posição do token da própria ficha, e só na vez dela.
 - **O mestre** move qualquer token a qualquer hora, sem custo.
+- **Névoa de guerra** (liga e desliga em "Este mapa"):
+  - cada jogador vê só o que os tokens dele enxergam; paredes e portas fechadas bloqueiam a visão, janelas e portas abertas não. Com "Cada jogador vê também o que os outros personagens enxergam", a visão é do grupo todo;
+  - o mestre revela ou cobre áreas com os pincéis ☀ e ☁ (1, 3 ou 7 casas), ou com "Revelar tudo" e "Cobrir tudo"; o revelado fica à vista mesmo longe dos tokens;
+  - tokens e itens na névoa não aparecem para os jogadores;
+  - o mestre vê tudo, com a névoa meio transparente sobre o que os jogadores não veem;
+  - a névoa é desenhada no aparelho de cada um: o mapa inteiro chega a todos da mesa, então ela esconde da tela, não dos dados.
 - **Desfazer:** Ctrl+Z ou o botão Desfazer. **Apagar:** Delete. Arrastar move tokens e itens; a roda do mouse ou a pinça dá zoom.
-- **Ainda não:** névoa de guerra, ataque pelo mapa e interagir com portas e itens. Chegam nas próximas versões.
+- **Ainda não:** ataque pelo mapa e interagir com portas e itens. Chegam na próxima versão.
 
 **Iniciativa:** "Rolar iniciativa" rola a perícia Iniciativa de todos os personagens da mesa, NPCs incluídos, e monta a ordem:
 - quem tira o maior grau vai primeiro;

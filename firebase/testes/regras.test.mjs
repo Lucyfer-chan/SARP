@@ -303,6 +303,15 @@ describe('mapas', () => {
     await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ grade: { tipo: 'hex', colunas: 500, linhas: 5 } })))
     await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ grade: { tipo: 'hex', colunas: 30, linhas: 30 } })))
   })
+  test('névoa: ligada, compartilhada e as casas reveladas dentro do limite', async () => {
+    await contas(); await mesa()
+    const revelado = { colunas: 20, linhas: 15, bits: 'AAAA' }
+    await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ nevoa: true, visaoCompartilhada: false, revelado })))
+    await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ nevoa: false, revelado: null })))
+    await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ nevoa: 'sim' })))
+    await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ revelado: { ...revelado, bits: 'A'.repeat(2401) } })))
+    await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas', 'mp1'), mapa({ revelado: 'tudo' })))
+  })
   test('tokens e fundo: o Mestre grava, todos da mesa leem', async () => {
     await contas(); await mesa()
     await semRegras((d) => setDoc(doc(d, 'mesas/m1/mapas', 'mp1'), mapa()))
