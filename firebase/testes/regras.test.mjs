@@ -308,13 +308,51 @@ describe('mapas', () => {
     await semRegras((d) => setDoc(doc(d, 'mesas/m1/mapas', 'mp1'), mapa()))
     const token = { x: 1.5, y: 2.5, nome: 'Mara', cor: '#c33', tamanho: 1, npc: false, ficha: { dono: 'caio', id: 'f1' } }
     await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/tokens', 't1'), token))
-    await assertFails(setDoc(doc(db('caio'), 'mesas/m1/mapas/mp1/tokens', 't1'), { ...token, x: 9.5 }))
+    await assertFails(setDoc(doc(db('caio'), 'mesas/m1/mapas/mp1/tokens', 't9'), { ...token, x: 9.5 }))
     await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/tokens', 't2'), { ...token, tamanho: 7 }))
     await assertSucceeds(getDoc(doc(db('caio'), 'mesas/m1/mapas/mp1/tokens', 't1')))
     await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/fundo', 'imagem'), { tipo: 'image/webp', dados: 'AAAA' }))
     await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/fundo', 'outra'), { tipo: 'image/webp', dados: 'AAAA' }))
     await assertFails(setDoc(doc(db('caio'), 'mesas/m1/mapas/mp1/fundo', 'imagem'), { tipo: 'image/webp', dados: 'AAAA' }))
     await assertSucceeds(getDoc(doc(db('caio'), 'mesas/m1/mapas/mp1/fundo', 'imagem')))
+  })
+})
+
+describe('mapas: o jogador move o próprio token', () => {
+  const token = (extra = {}) => ({ x: 1.5, y: 2.5, nome: 'Mara', cor: '#c33', tamanho: 1, npc: false, ficha: { dono: 'caio', id: 'f1' }, ...extra })
+  const preparar = async () => {
+    await contas(); await mesa()
+    await semRegras(async (d) => {
+      await setDoc(doc(d, 'mesas/m1/mapas/mp1/tokens', 't1'), token())
+      await setDoc(doc(d, 'mesas/m1/mapas/mp1/tokens', 't2'), token({ nome: 'Lobo', ficha: { dono: 'bia', id: 'n1' }, npc: true }))
+      await setDoc(doc(d, 'mesas/m1/mapas/mp1/tokens', 't3'), token({ nome: 'Livre', ficha: null }))
+      await setDoc(doc(d, 'mesas/m1/mapas/mp1/tokens', 't4'), token({ oculto: true }))
+    })
+  }
+  const ref = (uid, t) => doc(db(uid), 'mesas/m1/mapas/mp1/tokens', t)
+  test('fora de combate: move o seu, só x e y', async () => {
+    await preparar()
+    await assertSucceeds(updateDoc(ref('caio', 't1'), { x: 4.5, y: 2.5 }))
+    await assertFails(updateDoc(ref('caio', 't1'), { nome: 'Outro' }))
+    await assertFails(updateDoc(ref('caio', 't1'), { x: 4.5, cor: '#000' }))
+    await assertFails(updateDoc(ref('caio', 't1'), { x: -3 }))
+    await assertFails(updateDoc(ref('caio', 't2'), { x: 4.5 }))   // o do Mestre
+    await assertFails(updateDoc(ref('caio', 't3'), { x: 4.5 }))   // token livre
+    await assertFails(updateDoc(ref('caio', 't4'), { x: 4.5 }))   // escondido
+    await assertFails(updateDoc(ref('davi', 't1'), { x: 4.5 }))   // não é da mesa
+  })
+  test('em combate: só na vez da ficha', async () => {
+    await preparar()
+    const ordem = [
+      { chave: 'bia/n1', nome: 'Lobo', dono: 'bia', npc: true, grau: 'sucesso', grauNome: 'Sucesso', d20: 15, nivel: 30 },
+      { chave: 'caio/f1', nome: 'Mara', dono: 'caio', npc: false, grau: 'falha', grauNome: 'Falha', d20: 5, nivel: 20 },
+    ]
+    await semRegras((d) => setDoc(doc(d, 'mesas/m1/combate', 'atual'), { rodada: 1, vez: 0, ordem }))
+    await assertFails(updateDoc(ref('caio', 't1'), { x: 4.5 }))
+    await semRegras((d) => setDoc(doc(d, 'mesas/m1/combate', 'atual'), { rodada: 1, vez: 1, ordem }))
+    await assertSucceeds(updateDoc(ref('caio', 't1'), { x: 4.5 }))
+    // o Mestre move qualquer um a qualquer hora
+    await assertSucceeds(updateDoc(ref('bia', 't2'), { x: 6.5 }))
   })
 })
 

@@ -383,9 +383,15 @@ Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cen�
   - **itens**, com ícone, descrição e o que acontece ao interagir;
   - **tokens** das fichas da mesa, de NPCs ou livres, de 1, 2 ou 3 casas, que podem ficar escondidos dos jogadores;
   - **imagem de fundo**, reduzida no aparelho até ~700 KB.
-- **Os jogadores** veem o mapa que o mestre mostrar ("Mostrar aos jogadores"), ao vivo.
+- **Os jogadores** veem o mapa que o mestre mostrar ("Mostrar aos jogadores"), ao vivo, e **arrastam o token da própria ficha**:
+  - enquanto arrasta, o mapa mostra o caminho, as casas e o custo; o caminho desvia de paredes, portas e janelas fechadas e terreno que não deixa passar, e não corta quinas na diagonal;
+  - fora de combate, mover é livre;
+  - em combate, só na vez da ficha, e cada casa custa a Energia da ação "Mover (1,5 m)" do sistema (2 no Core), descontada da ficha. Sem Energia para o caminho todo, o token não sai do lugar;
+  - não dá para terminar numa casa com outro token à vista;
+  - as regras do Firestore conferem que o jogador só muda a posição do token da própria ficha, e só na vez dela.
+- **O mestre** move qualquer token a qualquer hora, sem custo.
 - **Desfazer:** Ctrl+Z ou o botão Desfazer. **Apagar:** Delete. Arrastar move tokens e itens; a roda do mouse ou a pinça dá zoom.
-- **Ainda não:** mover o próprio token no turno, névoa de guerra, ataque pelo mapa e interagir com portas e itens. Chegam nas próximas versões.
+- **Ainda não:** névoa de guerra, ataque pelo mapa e interagir com portas e itens. Chegam nas próximas versões.
 
 **Iniciativa:** "Rolar iniciativa" rola a perícia Iniciativa de todos os personagens da mesa, NPCs incluídos, e monta a ordem:
 - quem tira o maior grau vai primeiro;

@@ -7,14 +7,17 @@
   // O tabuleiro: desenha o mapa (grid, fundo, formas, paredes, itens, tokens) em SVG e traduz
   // o ponteiro (mouse, toque, caneta) em ações. Quem guarda e grava é a tela (MapaMesa).
   // Arrastar com a mão (ou com dois dedos) move a vista; a roda do mouse ou a pinça dá zoom.
+  // O jogador (sem editar) arrasta só os tokens que pode mover; enquanto arrasta, o tabuleiro
+  // desenha o caminho e o custo que a tela calcula (planejar).
   import {
     caminhoHexagonos, distanciaAoSegmento, encaixarParede, encaixarToken, pontoNaForma, tamanhoDoMapa,
     type Forma, type Mapa, type Ponto, type Token,
   } from '../../lib/mapa/geometria'
+  import type { Plano } from '../../lib/mapa/movimento'
 
   let {
     mapa, tokens, fundoUrl = null, ferramenta, editavel, selecionado = null, tokensOcultosVisiveis = false,
-    tamanhoNovoToken = 1,
+    tamanhoNovoToken = 1, podeMover, planejar,
     aoParede, aoForma, aoItem, aoToken, aoSelecionar, aoMover,
   }: {
     mapa: Mapa; tokens: Token[]; fundoUrl?: string | null
@@ -22,6 +25,10 @@
     /** o Mestre vê os tokens escondidos (meio transparentes) */
     tokensOcultosVisiveis?: boolean
     tamanhoNovoToken?: number
+    /** sem editar: quais tokens quem está vendo pode arrastar */
+    podeMover?: (t: Token) => boolean
+    /** o caminho e o custo de levar o token até o destino (já encaixado no grid) */
+    planejar?: (t: Token, destino: Ponto) => Plano | null
     aoParede?: (a: Ponto, b: Ponto) => void
     aoForma?: (f: Omit<Forma, 'id' | 'cor' | 'opacidade'>) => void
     aoItem?: (p: Ponto) => void
@@ -105,7 +112,14 @@
       arrastandoVista = { x: e.clientX, y: e.clientY }
       return
     }
-    if (!editavel) return
+    if (!editavel) {
+      // jogador: arrasta o próprio token; em qualquer outro lugar, arrasta a vista
+      const alvo = acharAlvo(p)
+      const t = alvo?.tipo === 'token' ? tokens.find((x) => x.id === alvo.id) : undefined
+      if (t && podeMover?.(t)) { aoSelecionar?.(alvo); arrastando = { alvo: alvo!, de: p, p } }
+      else arrastandoVista = { x: e.clientX, y: e.clientY }
+      return
+    }
     if (ferramenta === 'selecionar') {
       const alvo = acharAlvo(p)
       aoSelecionar?.(alvo)
@@ -164,7 +178,7 @@
       arrastando = null
       if (Math.hypot(p[0] - de[0], p[1] - de[1]) > 0.2) {
         const tam = alvo.tipo === 'token' ? tokens.find((t) => t.id === alvo.id)?.tamanho ?? 1 : 1
-        aoMover?.(alvo, e.altKey ? p : encaixarToken(g, p, tam))
+        aoMover?.(alvo, e.altKey && editavel ? p : encaixarToken(g, p, tam))
       }
       return
     }
@@ -196,6 +210,19 @@
     ? arrastando.p : [t.x, t.y])
   const posicaoItem = (i: { id: string; x: number; y: number }): Ponto => (arrastando?.alvo.tipo === 'item' && arrastando.alvo.id === i.id
     ? arrastando.p : [i.x, i.y])
+  /** O caminho do token que está sendo arrastado (calculado de novo só quando muda de casa). */
+  let ultimoPlano: { chave: string; plano: Plano | null } | null = null
+  const plano = $derived.by(() => {
+    if (!planejar || arrastando?.alvo.tipo !== 'token') return null
+    const t = tokens.find((x) => x.id === arrastando!.alvo.id)
+    if (!t) return null
+    const destino = encaixarToken(g, arrastando.p, t.tamanho)
+    const chave = `${t.id}:${t.x},${t.y}:${destino}`
+    if (ultimoPlano?.chave !== chave) ultimoPlano = { chave, plano: planejar(t, destino) }
+    return ultimoPlano.plano
+  })
+  const rotuloPlano = (p: Plano) => !p.ok ? p.motivo ?? 'Não dá.'
+    : `${p.casas} ${p.casas === 1 ? 'casa' : 'casas'} (${(p.casas * 1.5).toLocaleString('pt-BR')} m)${p.custo !== null ? ` · ${p.custo} de Energia` : ''}`
   const sel = (tipo: Alvo['tipo'], id: string) => selecionado?.tipo === tipo && selecionado.id === id
   const pontosPoligono = (v: number[]) => v.reduce((s, n, i) => s + (i % 2 ? `,${n} ` : `${n}`), '')
 </script>
@@ -279,6 +306,13 @@
         {/if}
       {/each}
 
+      <!-- o caminho do token sendo arrastado -->
+      {#if plano}
+        {@const fim = plano.caminho[plano.caminho.length - 1]}
+        <polyline class="caminho" class:bloqueado={!plano.ok} points={plano.caminho.map((q) => q.join(',')).join(' ')} />
+        <text class="custo" class:bloqueado={!plano.ok} x={fim[0]} y={fim[1] - 0.95} font-size={14 / k} stroke-width={4 / k}>{rotuloPlano(plano)}</text>
+      {/if}
+
       <!-- o que está sendo desenhado -->
       {#if inicio && cursor && desenhaParede}
         <line class="previa" x1={inicio[0]} y1={inicio[1]} x2={cursor[0]} y2={cursor[1]} stroke={COR_PAREDE[ferramenta as 'parede']} />
@@ -334,6 +368,12 @@
   .previa { stroke-width: 0.1; stroke-opacity: 0.6; stroke-linecap: round; pointer-events: none; }
   .previa-forma { fill: rgba(47, 93, 140, 0.15); stroke: #2f5d8c; stroke-width: 0.05; stroke-dasharray: 0.15 0.1; pointer-events: none; }
   .mira { fill: #2f5d8c; pointer-events: none; }
+  .caminho { fill: none; stroke: #2f5d8c; stroke-width: 0.12; stroke-linecap: round; stroke-linejoin: round;
+             stroke-dasharray: 0.01 0.22; pointer-events: none; }
+  .caminho.bloqueado { stroke: #9b2c2c; stroke-dasharray: 0.2 0.15; stroke-width: 0.06; }
+  .custo { text-anchor: middle; font-weight: 700; fill: #1b2430; paint-order: stroke; stroke: #fff;
+           stroke-linejoin: round; pointer-events: none; }
+  .custo.bloqueado { fill: #9b2c2c; }
   .zoom { position: absolute; right: 0.5rem; bottom: 0.5rem; display: flex; flex-direction: column; gap: 0.25rem; }
   .zoom button { width: 2.2rem; height: 2.2rem; padding: 0; font-size: 1.1rem; background: var(--papel); }
 </style>
