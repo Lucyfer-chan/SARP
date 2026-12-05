@@ -1398,7 +1398,7 @@ itens:
 - {id: bastao_longo, nome: Bastão longo, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
   mp_minimo: 2, energia: 6, alcance_m: 1.5, peso_kg: 1.8, raridade: Comum, preco: 934, descricao: Duas mãos. Alcance
     de 3 m. Vantagem para Aparar.}
-- {id: bastao_mortal, nome: Bastão mortal, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
+- {id: bastao_mortal, nome: Cassetete de execução, tipo: arma, categoria: Branca, pericia: combate, mod_dano: 2, tipo_dano: impacto,
   mp_minimo: 2, energia: 6, alcance_m: 1.5, peso_kg: 1, raridade: Ilegal, preco: 36417, descricao: 'Versão letal
     do bastão de choque. Com Sucesso ou mais, um alvo vivo sofre +300 de dano e cai inconsciente se falhar num teste
     de VIGOR; com Crítico, tem parada cardíaca e morre em 3 turnos sem Medicina. Os implantes de qualquer alvo falham
@@ -1928,7 +1928,7 @@ itens:
   descricao: Enche de ruído as câmeras a até 10 m. Quem tenta identificar alguém por elas tem Desvantagem., peso_kg: 0.5}
 - {id: traje_uv, nome: Traje UV, tipo: equipamento, raridade: Ilegal, preco: 398364, descricao: 'Protótipo da Ascensão:
     reduz à metade o dano do sol por uma cena. O dano continua agravado.', peso_kg: 4}
-- {id: droga_bastao_da_morte, nome: Bastão da morte, tipo: droga, raridade: Ilegal, preco: 1287, duracao: 1 hora,
+- {id: droga_bastao_da_morte, nome: Bastão Mortal, tipo: droga, raridade: Ilegal, preco: 1287, duracao: 1 hora,
   descricao: 'Euforia intensa e alucinações leves. Ignora a dor: sem Desvantagem por membros inoperantes e Vantagem
     para resistir à dor e ao medo.', efeito_colateral: 'Ao fim, Desvantagem em testes físicos até dormir. Cada uso
     tira 1 de VIGOR até o próximo descanso completo; o uso contínuo encurta a vida.', risco_vicio: Alto, no_sangue: Vantagem
@@ -1941,6 +1941,12 @@ itens:
     droga mais barata da cidade, trazida dos Épsilon. Euforia rápida e Vantagem em Atletismo.', efeito_colateral: 'Radioativa:
     50 de dano agravado no tronco a um vivo por uso.', risco_vicio: Alto, no_sangue: Euforia por meia cena. Vício
     Alto., peso_kg: 0.01}
+- {id: droga_hypnosapo, nome: Hypnosapo, tipo: droga, raridade: Incomum, preco: 180, duracao: 1 hora, descricao: 'Droga
+    natural: um sapo ligeiramente radioativo dos Ermos e de partes do esgoto. Quem o lambe tem alucinações e entra
+    num transe hipnótico: Desvantagem em Percepção, em Iniciativa e para resistir a ordens, Domínio e Fascínio.
+    Quem lhe der uma ordem simples, em voz firme, é obedecido, salvo num teste de VONTADE.', efeito_colateral: 'Radioativo:
+    20 de dano agravado no tronco a um vivo por lambida. Ao fim, Desvantagem em testes de INTELECTO por 1 hora.',
+  risco_vicio: Baixo, no_sangue: Transe por uma cena. Desvantagem em testes de VONTADE e para resistir ao Domínio., peso_kg: 0.3}
 - {id: droga_morfa, nome: Morfa, tipo: droga, raridade: Incomum, preco: 612, duracao: 2 horas, descricao: 'Ignora
     a dor: sem Desvantagem por membros inoperantes.', efeito_colateral: Desvantagem em Percepção e em Iniciativa
     enquanto dura., risco_vicio: Alto, no_sangue: Desvantagem em Iniciativa e Vantagem para resistir à dor por uma
