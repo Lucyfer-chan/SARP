@@ -12,7 +12,7 @@ import {
 import { comPrazo, db, ErroNuvem, pessoaDe, souAdmin, traduzirErro, uidDe, usuarioAtual, type Corpo } from './base'
 import { Vigia } from './vigia'
 
-export const TIPOS_OFICINA = ['personagem', 'npc', 'sistema', 'modulo']
+export const TIPOS_OFICINA = ['personagem', 'npc', 'sistema', 'modulo', 'mapa']
 const CONTEUDO_MAX = 900_000     // bytes: cada versão é um documento, e o Firestore aceita até 1 MiB
 const POR_PAGINA = 24
 const LETRAS = 'abcdefghjkmnpqrstuvwxyz23456789'
@@ -116,10 +116,17 @@ const bytes = (s: string) => new TextEncoder().encode(s).length
 function lerConteudo(d: Corpo, tipo: string, pacoteId: string | null) {
   const conteudo = String(d?.conteudo ?? '')
   if (!conteudo.trim()) throw new ErroNuvem(400, 'O conteúdo está vazio.')
-  if (bytes(conteudo) > CONTEUDO_MAX) throw new ErroNuvem(413, 'O conteúdo passa de 900 KB, o limite da Oficina na nuvem.')
+  if (bytes(conteudo) > CONTEUDO_MAX) throw new ErroNuvem(413, tipo === 'mapa'
+    ? 'O mapa com a imagem de fundo passa de 900 KB, o limite da Oficina. Use uma imagem menor (JPEG ou WebP).'
+    : 'O conteúdo passa de 900 KB, o limite da Oficina na nuvem.')
   if ((tipo === 'sistema' || tipo === 'modulo')
       && !new RegExp(`^\\s+id:\\s*["']?${pacoteId!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']?\\s*$`, 'm').test(conteudo))
     throw new ErroNuvem(400, `O YAML não é o pacote "${pacoteId}".`)
+  if (tipo === 'mapa') {
+    let m: { formato?: string; mapa?: { grade?: unknown; paredes?: unknown } } | null = null
+    try { m = JSON.parse(conteudo) } catch { /* abaixo */ }
+    if (m?.formato !== 'sarp-mapa' || !m.mapa?.grade || !Array.isArray(m.mapa.paredes)) throw new ErroNuvem(400, 'O conteúdo não é um mapa do SARP.')
+  }
   if ((tipo === 'personagem' || tipo === 'npc') && !/^ficha:\s*$/m.test(conteudo))
     throw new ErroNuvem(400, 'O YAML não é uma ficha.')
   return conteudo
@@ -325,6 +332,7 @@ async function apagar(id: string) {
 async function inscricao(id: string, metodo: string) {
   const { uid } = await ligar()
   const i = await pegar(id)
+  if (i.tipo === 'mapa' && metodo === 'POST') throw new ErroNuvem(400, 'Mapas não têm inscrição: use "Copiar para Meus mapas".')
   const ja = (await idsInscritos()).has(id)
   const ref = doc(db, 'oficina', id, 'inscritos', uid)
   let inscritos = i.inscritos ?? 0

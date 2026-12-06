@@ -13,6 +13,8 @@
   //   #/mesa/<id>              mesa ao vivo (iniciativa, rolagens; painel para o mestre)
   //   #/mesa/<id>/diario       notas da mesa
   //   #/mesa/<id>/mapa         mapa da mesa
+  //   #/mapas                  Meus mapas: o editor de mapas livre
+  //   #/mapas/<id>             um dos meus mapas no editor
   import { ehNativo } from './lib/plataforma'
   import { atualizacao, aplicarAtualizacao } from './lib/atualizacao.svelte'
   import { onMount } from 'svelte'
@@ -21,6 +23,7 @@
   import Conta from './componentes/Conta.svelte'
   import Diario from './componentes/Diario.svelte'
   import MapaMesa from './componentes/MapaMesa.svelte'
+  import MeusMapas from './componentes/MeusMapas.svelte'
   import Editor from './componentes/Editor.svelte'
   import Lista from './componentes/Lista.svelte'
   import Mesas from './componentes/Mesas.svelte'
@@ -67,6 +70,8 @@
     {#key partes[2]}<PublicarOficina origem={partes.slice(2).join('/')} {irPara} />{/key}
   {:else if partes[0] === 'oficina'}
     <Oficina aba={partes[1] ?? 'explorar'} {irPara} />
+  {:else if partes[0] === 'mapas'}
+    <MeusMapas aberto={partes[1] || null} {irPara} />
   {:else if partes[0] === 'mesas'}
     <Mesas {irPara} />
   {:else if partes[0] === 'admin'}
@@ -81,7 +86,7 @@
       <span class="links">
         <a href="#/sistemas">Sistemas instalados</a>
         <a href="#/oficina">Oficina</a>
-        {#if estado.conta}<a href="#/mesas">Mesas</a>{/if}
+        {#if estado.conta}<a href="#/mesas">Mesas</a><a href="#/mapas">Meus mapas</a>{/if}
         <!-- os PDFs das regras ficam no site; nos apps instalados, estão na página de Releases -->
         {#if !ehNativo}<a href="/livros/" target="_blank" rel="noopener">Livros de regras</a>{/if}
       </span>

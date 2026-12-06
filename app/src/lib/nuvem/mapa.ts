@@ -12,20 +12,36 @@
 // As regras (firebase/firestore.rules) deixam só o Mestre desenhar; o jogador move o token da
 // própria ficha (em combate, só na vez dela).
 import {
-  collection, deleteDoc, doc, getDocs, limit, onSnapshot, orderBy, query, runTransaction, setDoc, updateDoc, writeBatch,
+  collection, deleteDoc, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, runTransaction, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore'
 import { comPrazo, db, iniciar, traduzirErro, usuarioAtual } from './base'
 import { mapaNovo, novoIdMapa, type Grade, type Mapa, type Token } from '../mapa/geometria'
 import type { DadosDoAtaque } from '../motor/ataque'
+import type { MapaExportado } from '../mapa/exportar'
+export type { MapaExportado } from '../mapa/exportar'
 
-export interface ResumoMapa { id: string; nome: string; grade: Grade; atualizado: number }
+export interface ResumoMapa { id: string; nome: string; grade: Grade; atualizado: number; oficina?: string | null; paredes?: number }
 export interface Fundo { tipo: string; dados: string }
 
 async function pronto() {
   iniciar()
   await usuarioAtual()
 }
-const caminhoMapa = (mesa: string, mapa: string) => doc(db, 'mesas', mesa, 'mapas', mapa)
+/**
+ * Onde ficam os mapas: o id de uma mesa (mesas/{id}) ou um caminho já pronto, como o de
+ * "Meus mapas" (mapasPessoais/{uid}, ver lugarPessoal). As funções abaixo servem aos dois.
+ */
+const raiz = (lugar: string) => (lugar.includes('/') ? lugar : `mesas/${lugar}`)
+
+/** O lugar dos mapas pessoais da conta aberta ("Meus mapas"). */
+export async function lugarPessoal(): Promise<string> {
+  await pronto()
+  const u = await usuarioAtual()
+  if (!u) throw new Error('Entre na sua conta para usar Meus mapas.')
+  return `mapasPessoais/${u.uid}`
+}
+
+const caminhoMapa = (mesa: string, mapa: string) => doc(db, raiz(mesa), 'mapas', mapa)
 const avisarErro = (aoErro?: (m: string) => void) => (e: unknown) => aoErro?.(traduzirErro(e).message)
 
 /** Qual mapa os jogadores estão vendo (o Mestre escolhe). */
@@ -34,7 +50,7 @@ export function ouvirMapaAtivo(mesa: string, aoMudar: (id: string | null) => voi
   let parado = false
   pronto().then(() => {
     if (parado) return
-    parar = onSnapshot(doc(db, 'mesas', mesa), (d) => aoMudar((d.data()?.mapaAtivo as string | undefined) ?? null), avisarErro(aoErro))
+    parar = onSnapshot(doc(db, raiz(mesa)), (d) => aoMudar((d.data()?.mapaAtivo as string | undefined) ?? null), avisarErro(aoErro))
   }, avisarErro(aoErro))
   return () => { parado = true; parar() }
 }
@@ -45,10 +61,10 @@ export function ouvirMapas(mesa: string, aoMudar: (lista: ResumoMapa[]) => void,
   let parado = false
   pronto().then(() => {
     if (parado) return
-    parar = onSnapshot(collection(db, 'mesas', mesa, 'mapas'), (r) => {
+    parar = onSnapshot(collection(db, raiz(mesa), 'mapas'), (r) => {
       aoMudar(r.docs.map((d) => {
-        const m = d.data() as Mapa
-        return { id: d.id, nome: m.nome, grade: m.grade, atualizado: m.atualizado }
+        const m = d.data() as Mapa & { oficina?: string | null }
+        return { id: d.id, nome: m.nome, grade: m.grade, atualizado: m.atualizado, oficina: m.oficina ?? null, paredes: m.paredes?.length ?? 0 }
       }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true })))
     }, avisarErro(aoErro))
   }, avisarErro(aoErro))
@@ -66,9 +82,9 @@ export function ouvirMapa(mesa: string, mapa: string, ao: {
     const erro = avisarErro(ao.erro)
     paradas.push(
       onSnapshot(caminhoMapa(mesa, mapa), (d) => ao.mapa(d.exists() ? (d.data() as Mapa) : null), erro),
-      onSnapshot(collection(db, 'mesas', mesa, 'mapas', mapa, 'tokens'),
+      onSnapshot(collection(db, raiz(mesa), 'mapas', mapa, 'tokens'),
         (r) => ao.tokens(r.docs.map((d) => ({ ...(d.data() as Omit<Token, 'id'>), id: d.id }))), erro),
-      onSnapshot(doc(db, 'mesas', mesa, 'mapas', mapa, 'fundo', 'imagem'),
+      onSnapshot(doc(db, raiz(mesa), 'mapas', mapa, 'fundo', 'imagem'),
         (d) => ao.fundo(d.exists() ? (d.data() as Fundo) : null), erro),
     )
   }, avisarErro(ao.erro))
@@ -83,7 +99,7 @@ export function ouvirCombate(mesa: string, aoMudar: (c: CombateNoMapa | null) =>
   let parado = false
   pronto().then(() => {
     if (parado) return
-    parar = onSnapshot(doc(db, 'mesas', mesa, 'combate', 'atual'),
+    parar = onSnapshot(doc(db, raiz(mesa), 'combate', 'atual'),
       (d) => aoMudar(d.exists() ? (d.data() as CombateNoMapa) : null), avisarErro(aoErro))
   }, avisarErro(aoErro))
   return () => { parado = true; parar() }
@@ -115,7 +131,7 @@ export function ouvirAcoes(mesa: string, aoMudar: (l: AcaoMapa[]) => void, aoErr
   let parado = false
   pronto().then(() => {
     if (parado) return
-    parar = onSnapshot(query(collection(db, 'mesas', mesa, 'acoes'), orderBy('criado', 'desc'), limit(20)),
+    parar = onSnapshot(query(collection(db, raiz(mesa), 'acoes'), orderBy('criado', 'desc'), limit(20)),
       (r) => aoMudar(r.docs.map((d) => ({ ...(d.data() as Omit<AcaoMapa, 'id'>), id: d.id }))), avisarErro(aoErro))
   }, avisarErro(aoErro))
   return () => { parado = true; parar() }
@@ -127,13 +143,13 @@ export async function pedirAcao(mesa: string, a: Omit<AcaoMapa, 'id' | 'autor' |
   if (!u) throw new Error('Entre na sua conta para agir no mapa.')
   const id = `${Date.now()}-${novoIdMapa()}`
   const limpo = JSON.parse(JSON.stringify(a)) as typeof a   // tira os undefined
-  return gravar(() => setDoc(doc(db, 'mesas', mesa, 'acoes', id), { ...limpo, autor: u.uid, criado: Date.now(), estado }))
+  return gravar(() => setDoc(doc(db, raiz(mesa), 'acoes', id), { ...limpo, autor: u.uid, criado: Date.now(), estado }))
 }
 
 /** O Mestre pega uma ação pendente para resolver (null se outro aparelho dele já pegou). */
 export function pegarAcao(mesa: string, id: string): Promise<AcaoMapa | null> {
   return gravar(() => runTransaction(db, async (t) => {
-    const ref = doc(db, 'mesas', mesa, 'acoes', id)
+    const ref = doc(db, raiz(mesa), 'acoes', id)
     const d = await t.get(ref)
     if (!d.exists() || d.data().estado !== 'pendente') return null
     t.update(ref, { estado: 'resolvendo' })
@@ -142,13 +158,13 @@ export function pegarAcao(mesa: string, id: string): Promise<AcaoMapa | null> {
 }
 
 export function concluirAcao(mesa: string, id: string, estado: 'feito' | 'recusado' | 'pendente', resultado: string) {
-  return gravar(() => updateDoc(doc(db, 'mesas', mesa, 'acoes', id), { estado, resultado: resultado.slice(0, 500) }))
+  return gravar(() => updateDoc(doc(db, raiz(mesa), 'acoes', id), { estado, resultado: resultado.slice(0, 500) }))
 }
 
 /** Apaga o registro de ações da mesa (o Mestre). */
 export async function limparAcoes(mesa: string) {
   await gravar(async () => {
-    const r = await getDocs(collection(db, 'mesas', mesa, 'acoes'))
+    const r = await getDocs(collection(db, raiz(mesa), 'acoes'))
     for (let i = 0; i < r.docs.length; i += 450) {
       const lote = writeBatch(db)
       for (const d of r.docs.slice(i, i + 450)) lote.delete(d.ref)
@@ -194,24 +210,24 @@ export function salvarMapa(mesa: string, id: string, m: Mapa) {
 }
 
 export function ativarMapa(mesa: string, id: string | null) {
-  return gravar(() => updateDoc(doc(db, 'mesas', mesa), { mapaAtivo: id }))
+  return gravar(() => updateDoc(doc(db, raiz(mesa)), { mapaAtivo: id }))
 }
 
 export function gravarToken(mesa: string, mapa: string, t: Token) {
   const { id, ...dados } = t
-  return gravar(() => setDoc(doc(db, 'mesas', mesa, 'mapas', mapa, 'tokens', id), dados))
+  return gravar(() => setDoc(doc(db, raiz(mesa), 'mapas', mapa, 'tokens', id), dados))
 }
 /** Move um token (o jogador só pode mover o da própria ficha). */
 export function moverToken(mesa: string, mapa: string, id: string, x: number, y: number) {
-  return gravar(() => updateDoc(doc(db, 'mesas', mesa, 'mapas', mapa, 'tokens', id), { x, y }))
+  return gravar(() => updateDoc(doc(db, raiz(mesa), 'mapas', mapa, 'tokens', id), { x, y }))
 }
 export function apagarToken(mesa: string, mapa: string, id: string) {
-  return gravar(() => deleteDoc(doc(db, 'mesas', mesa, 'mapas', mapa, 'tokens', id)))
+  return gravar(() => deleteDoc(doc(db, raiz(mesa), 'mapas', mapa, 'tokens', id)))
 }
 
 /** Grava (ou tira, com null) a imagem de fundo: "data:image/webp;base64,…". */
 export function gravarFundo(mesa: string, mapa: string, dataUrl: string | null) {
-  const ref = doc(db, 'mesas', mesa, 'mapas', mapa, 'fundo', 'imagem')
+  const ref = doc(db, raiz(mesa), 'mapas', mapa, 'fundo', 'imagem')
   return gravar(async () => {
     if (!dataUrl) return deleteDoc(ref)
     const m = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(dataUrl)
@@ -224,19 +240,19 @@ export function gravarFundo(mesa: string, mapa: string, dataUrl: string | null) 
 /** Apaga o mapa com os tokens e o fundo (e tira dos jogadores, se era o mapa ativo). */
 export async function apagarMapa(mesa: string, id: string, eraAtivo: boolean) {
   await gravar(async () => {
-    const tokens = await getDocs(collection(db, 'mesas', mesa, 'mapas', id, 'tokens'))
+    const tokens = await getDocs(collection(db, raiz(mesa), 'mapas', id, 'tokens'))
     const lote = writeBatch(db)
     for (const t of tokens.docs.slice(0, 450)) lote.delete(t.ref)
-    lote.delete(doc(db, 'mesas', mesa, 'mapas', id, 'fundo', 'imagem'))
+    lote.delete(doc(db, raiz(mesa), 'mapas', id, 'fundo', 'imagem'))
     lote.delete(caminhoMapa(mesa, id))
-    if (eraAtivo) lote.update(doc(db, 'mesas', mesa), { mapaAtivo: null })
+    if (eraAtivo) lote.update(doc(db, raiz(mesa)), { mapaAtivo: null })
     await lote.commit()
   })
 }
 
 /** Ao apagar a mesa: os mapas dela, com tokens e fundo (usado por mesa.ts). */
 export async function apagarMapasDaMesa(mesa: string) {
-  const mapas = await getDocs(collection(db, 'mesas', mesa, 'mapas'))
+  const mapas = await getDocs(collection(db, raiz(mesa), 'mapas'))
   for (const m of mapas.docs) {
     const tokens = await getDocs(collection(m.ref, 'tokens'))
     const lote = writeBatch(db)
@@ -245,4 +261,48 @@ export async function apagarMapasDaMesa(mesa: string) {
     lote.delete(m.ref)
     await comPrazo(lote.commit())
   }
+}
+
+// ---------------------------------------------------------------------------
+// Copiar mapas entre lugares (mesa <-> Meus mapas) e para a Oficina
+// ---------------------------------------------------------------------------
+/** Lê um mapa e a imagem de fundo dele, sem os tokens nem o vínculo com a Oficina. */
+export async function exportarMapa(lugar: string, id: string): Promise<MapaExportado> {
+  await pronto()
+  const [m, f] = await Promise.all([getDoc(caminhoMapa(lugar, id)), getDoc(doc(db, raiz(lugar), 'mapas', id, 'fundo', 'imagem'))])
+  if (!m.exists()) throw new Error('Mapa não encontrado.')
+  const { oficina: _o, ...mapa } = m.data() as Mapa & { oficina?: string }
+  const fd = f.exists() ? (f.data() as { tipo: string; dados: string }) : null
+  return { formato: 'sarp-mapa', versao: 1, mapa: mapa as Mapa, fundo: fd ? { tipo: fd.tipo, dados: fd.dados } : null }
+}
+
+/** Grava um mapa exportado como um mapa novo no lugar; devolve o id. */
+export async function importarMapa(lugar: string, e: MapaExportado, nome?: string, oficina?: string): Promise<string> {
+  await pronto()
+  const id = novoIdMapa()
+  const t = Date.now()
+  const mapa = { ...mapaNovo(nome || e.mapa.nome, e.mapa.grade), ...e.mapa, nome: (nome || e.mapa.nome).slice(0, 80), criado: t, atualizado: t,
+                 ...(oficina ? { oficina } : {}) }
+  const lote = writeBatch(db)
+  lote.set(caminhoMapa(lugar, id), mapa)
+  if (e.fundo) lote.set(doc(db, raiz(lugar), 'mapas', id, 'fundo', 'imagem'), { tipo: e.fundo.tipo, dados: e.fundo.dados })
+  await gravar(() => lote.commit())
+  return id
+}
+
+/** Copia um mapa de um lugar para outro (sem os tokens); devolve o id da cópia. */
+export async function copiarMapa(de: string, id: string, para: string, nome?: string): Promise<string> {
+  return importarMapa(para, await exportarMapa(de, id), nome)
+}
+
+/** O item da Oficina em que o mapa pessoal foi publicado (ou null). */
+export async function oficinaDoMapa(lugar: string, id: string): Promise<string | null> {
+  await pronto()
+  const d = await getDoc(caminhoMapa(lugar, id))
+  return (d.data()?.oficina as string | undefined) ?? null
+}
+
+/** Marca o mapa pessoal com o item da Oficina em que foi publicado. */
+export function vincularOficina(lugar: string, id: string, oficina: string | null) {
+  return gravar(() => updateDoc(caminhoMapa(lugar, id), { oficina }))
 }

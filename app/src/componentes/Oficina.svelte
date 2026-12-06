@@ -169,7 +169,7 @@
             <p class="autor pequeno mudo"><Avatar usuario={it.autor} nome={it.autorNome} tamanho={16} /> {it.autorNome}</p>
             <p class="pequeno mudo">
               {#if it.nota.votos}<span class="estrelas" aria-label="Nota {it.nota.media} de 5">{estrelas(it.nota.media)}</span> ({it.nota.votos}) · {/if}
-              {it.inscritos} inscrito{it.inscritos === 1 ? '' : 's'} · v{it.versao.rotulo}
+              {#if it.tipo !== 'mapa'}{it.inscritos} inscrito{it.inscritos === 1 ? '' : 's'} · {/if}v{it.versao.rotulo}
             </p>
             <p class="pequeno mudo">{it.sistema && it.tipo !== 'sistema' ? `${it.sistema} · ` : ''}atualizado em {quando(it.atualizado)}</p>
             {#if it.oculto}<p class="pequeno erro">Escondido pela moderação</p>{/if}
@@ -208,6 +208,7 @@
   .t-npc { background: var(--g-catastrofica); }
   .t-sistema { background: var(--g-excepcional); }
   .t-modulo { background: var(--g-moderado); }
+  .t-mapa { background: var(--g-parcial); color: var(--g-critico); }
   .selo { position: absolute; top: 0.5rem; right: 0.5rem; font-size: 0.75rem; font-weight: 400; background: rgba(0, 0, 0, 0.35); border-radius: 999px; padding: 0 0.5rem; }
   .corpo { padding: 0.65rem 0.75rem 0.8rem; display: grid; gap: 0.2rem; align-content: start; }
   .corpo > a { color: var(--tinta); text-decoration: none; }

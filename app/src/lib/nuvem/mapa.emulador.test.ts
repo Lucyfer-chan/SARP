@@ -61,3 +61,46 @@ describe('mapas da mesa', () => {
     expect(await nuvem('GET', '/api/mesas')).toEqual({ mesas: [] })
   })
 })
+
+describe('Meus mapas', () => {
+  it('o mapa pessoal é só do dono, vai para a mesa, volta e passa pela Oficina sem os tokens', async () => {
+    const { copiarMapa, exportarMapa, importarMapa, lugarPessoal, oficinaDoMapa, vincularOficina } = await import('./mapa')
+    const { lerMapaExportado } = await import('../mapa/exportar')
+    await criar('Davi', 'davi@exemplo.com')
+    await nuvem('POST', '/api/sair', {})
+    await criar('Eva', 'eva@exemplo.com')
+    const meu = await lugarPessoal()
+    const id = await criarMapa(meu, 'Cripta', { tipo: 'quadrado', colunas: 10, linhas: 8 })
+    const mapa: Mapa = { nome: 'Cripta', grade: { tipo: 'quadrado', colunas: 10, linhas: 8 }, criado: 1, atualizado: 1,
+      paredes: [{ id: 'w1', a: [0, 0], b: [4, 0], tipo: 'parede', espessura: 2 }], formas: [], itens: [], fundo: null, nevoa: true }
+    await salvarMapa(meu, id, mapa)
+    await gravarFundo(meu, id, 'data:image/png;base64,AAAA')
+
+    // para a mesa e de volta, sem tokens
+    const m = await nuvem<{ id: string }>('POST', '/api/mesas', { nome: 'Mesa da Eva' })
+    const naMesa = await copiarMapa(meu, id, m.id)
+    await gravarToken(m.id, naMesa, { id: 't1', x: 0.5, y: 0.5, nome: 'Lobo', cor: '#000', tamanho: 1, npc: true, ficha: null })
+    const deVolta = await copiarMapa(m.id, naMesa, meu, 'Cripta (da mesa)')
+    const e = await exportarMapa(meu, deVolta)
+    expect(e.mapa.nome).toBe('Cripta (da mesa)')
+    expect(e.mapa.paredes).toHaveLength(1)
+    expect(e.mapa.nevoa).toBe(true)
+    expect(e.fundo).toMatchObject({ tipo: 'image/png', dados: 'AAAA' })
+
+    // para a Oficina, como Mapa, e de lá para os mapas de outra pessoa
+    const item = await nuvem<{ item: { id: string } }>('POST', '/api/oficina', {
+      tipo: 'mapa', titulo: 'Cripta', descricao: '', tags: 'cripta', rotulo: '1', notas: '', conteudo: JSON.stringify(await exportarMapa(meu, id)) })
+    await vincularOficina(meu, id, item.item.id)
+    expect(await oficinaDoMapa(meu, id)).toBe(item.item.id)
+    expect((await erro(nuvem('POST', '/api/oficina', { tipo: 'mapa', titulo: 'X', conteudo: '{"formato":"outro"}', rotulo: '1' })))?.status).toBe(400)
+
+    await como('davi@exemplo.com')
+    expect((await erro(exportarMapa(meu, id)))).toBeTruthy()          // o mapa da Eva não é do Davi
+    const texto = await nuvem<{ conteudo: string }>('GET', `/api/oficina/${item.item.id}/conteudo`)
+    const copia = await importarMapa(await lugarPessoal(), lerMapaExportado(texto.conteudo))
+    const doDavi = await exportarMapa(await lugarPessoal(), copia)
+    expect(doDavi.mapa.nome).toBe('Cripta')
+    expect(doDavi.fundo?.dados).toBe('AAAA')
+    expect((await erro(nuvem('POST', `/api/oficina/${item.item.id}/inscricao`, {})))?.status).toBe(400)
+  })
+})
