@@ -343,6 +343,7 @@ A **Oficina** é a página de compartilhar, como a oficina da Steam. O link fica
 - **Versões:** publicar de novo a mesma ficha ou o mesmo pacote lança uma **versão nova**, com número e "o que mudou". Quem está inscrito recebe na próxima sincronização. Cada versão pode ter até 900 KB.
 - **Inscrever:** o item fica no aparelho, funciona sem conexão e se atualiza sozinho. Sistemas e módulos inscritos aparecem em Sistemas como "da Oficina"; NPCs inscritos aparecem no **Novo NPC** da mesa, em "Da Oficina". Se o autor apagar o item, a cópia continua no aparelho, sem atualizações.
 - **Copiar para mim:** vira uma ficha ou um pacote seu, para mudar à vontade, sem atualizações.
+- **Mapas:** um mapa de **Meus mapas** vira um item **Mapa** (botão **Publicar na Oficina** no editor; publicar de novo lança uma versão nova). Vai o desenho (paredes, portas, formas, itens, a névoa revelada) e a imagem de fundo, sem tokens; mapa e imagem juntos têm o limite de 900 KB. Mapas não têm inscrição: a página do item mostra uma prévia e o botão **Copiar para Meus mapas**, e a cópia não recebe as versões novas.
 - **Explorar:** busca por nome, descrição, etiqueta ou autor; filtros por tipo e sistema; ordem por mais inscritos, melhor avaliados, atualizados ou mais novos.
 - **Avaliação** de 1 a 5 estrelas (não dá para avaliar o que você publicou) e **comentários**. Quem publicou pode apagar comentários no próprio item.
 - **Moderação:** qualquer pessoa denuncia um item ou comentário. As denúncias aparecem em **Administração do SARP**, onde dá para esconder o item ou o comentário, ou arquivar. Item escondido some para os outros, e o autor vê o motivo. Quem está inscrito fica com a versão que tem e não recebe as novas.
@@ -374,6 +375,8 @@ O mestre manda só a diferença ("+300 de dano no tronco"), nunca a ficha inteir
 Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cenário acrescenta os itens. Dá para criar os seus no editor de sistemas. "Duplicar" continua fazendo cópias numeradas com a saúde cheia.
 
 **Diário:** o botão **Diário** na tela da mesa abre as notas da campanha. Todos da mesa leem e escrevem; quem escreveu ou o mestre editam e apagam. O mestre pode marcar uma nota como **privada** (só ele vê) e **fixar** notas no topo. Se duas pessoas editarem a mesma nota, quem salvar por último é avisado e escolhe se fica com o próprio texto. Sem conexão, o diário mostra a última cópia guardada.
+
+**Meus mapas:** o editor de mapas livre, fora das mesas (link **Meus mapas** no rodapé da lista de fichas, com conta). Os mapas ficam na conta. Cada um abre no mesmo editor do mapa da mesa (sem tokens e sem jogadores), vai para a Oficina pelo botão **Publicar na Oficina** e serve de começo para o mapa de uma mesa: no mapa da mesa, **Novo mapa** → **Começar de** um dos seus mapas (a mesa recebe uma cópia). O caminho contrário também existe: **Este mapa** → **Salvar uma cópia em Meus mapas**. Os tokens nunca vão junto: eles são de cada mesa.
 
 **Mapa:** o botão **Mapa** na tela da mesa abre o mapa. Cada casa vale 1,5 m.
 - **O mestre** cria mapas (grid de quadrados ou hexágonos, até 120 × 120 casas) e desenha com a barra de ferramentas:

@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Publicar uma ficha ou um pacote na Oficina (ou lançar uma versão nova).
+  // Publicar uma ficha, um pacote ou um mapa de "Meus mapas" na Oficina (ou lançar uma versão nova).
   import { estado } from '../lib/estado.svelte'
+  import type { MapaExportado } from '../lib/nuvem/mapa'
   import { nomeTipo, type ItemOficina, type TipoOficina } from '../lib/oficina'
 
   let { origem, irPara }: { origem: string; irPara: (rota: string) => void } = $props()
@@ -12,6 +13,16 @@
   const pacote = $derived(tipoOrigem === 'pacote' ? estado.sistemas.find((s) => s.pacote.pacote.id === idOrigem && s.importado) : undefined)
   const textoPacote = $derived(pacote ? estado.pacoteEmYaml(idOrigem)?.texto : undefined)
 
+  // um mapa de "Meus mapas": o desenho e a imagem de fundo, sem tokens
+  let mapa = $state<{ e: MapaExportado; oficina: string | null; lugar: string } | null>(null)
+  let mapaFalhou = $state('')
+  async function carregarMapa() {
+    const n = await import('../lib/nuvem/mapa')
+    const lugar = await n.lugarPessoal()
+    const [e, oficina] = await Promise.all([n.exportarMapa(lugar, idOrigem), n.oficinaDoMapa(lugar, idOrigem)])
+    mapa = { e, oficina, lugar }
+  }
+
   // a publicação que já existe (para lançar versão nova)
   let existente = $state<ItemOficina | null>(null)
   let procurando = $state(true)
@@ -20,7 +31,11 @@
     procurando = true
     ;(async () => {
       try {
-        if (ficha?.dados.ficha.publicada) existente = (await estado.oficina.item(ficha.dados.ficha.publicada)).item
+        if (tipoOrigem === 'mapa') {
+          try { await carregarMapa() } catch (e) { mapaFalhou = (e as Error).message }
+        }
+        if (mapa?.oficina) existente = (await estado.oficina.item(mapa.oficina).catch(() => null))?.item ?? null
+        else if (ficha?.dados.ficha.publicada) existente = (await estado.oficina.item(ficha.dados.ficha.publicada)).item
         else if (pacote) existente = (await estado.oficina.listar({ meus: 1, q: '' })).itens.find((i) => i.pacoteId === idOrigem) ?? null
         else existente = null
         if (existente && !existente.meu) existente = null
@@ -48,6 +63,9 @@
     } else if (pacote) {
       tipo = pacote.pacote.pacote.tipo === 'modulo' ? 'modulo' : 'sistema'
       titulo = pacote.pacote.pacote.nome
+    } else if (mapa) {
+      tipo = 'mapa'
+      titulo = mapa.e.mapa.nome
     }
     rotulo = existente ? proximoRotulo(existente.versao.rotulo) : (pacote?.pacote.pacote.versao ?? '1.0')
   })
@@ -76,14 +94,15 @@
     ev.preventDefault()
     erro = ''; enviando = true
     try {
-      const conteudo = ficha ? estado.conteudoDaFicha(ficha.id)! : textoPacote!
-      const sistema = ficha ? ficha.dados.ficha.sistema : idOrigem
+      const conteudo = ficha ? estado.conteudoDaFicha(ficha.id)! : mapa ? JSON.stringify(mapa.e) : textoPacote!
+      const sistema = ficha ? ficha.dados.ficha.sistema : mapa ? undefined : idOrigem
       let item: ItemOficina
       if (existente) item = await estado.oficina.novaVersao(existente.id, { conteudo, rotulo: rotulo.trim(), notas: notas.trim(), sistema })
       else {
         item = await estado.oficina.publicar({ tipo, titulo: titulo.trim(), descricao: descricao.trim(), tags, rotulo: rotulo.trim(),
           notas: notas.trim(), conteudo, sistema, pacoteId: pacote ? idOrigem : undefined })
         if (ficha) estado.vincularFicha(ficha.id, item.id)
+        if (mapa) await (await import('../lib/nuvem/mapa')).vincularOficina(mapa.lugar, idOrigem, item.id)
       }
       irPara(`#/oficina/item/${item.id}`)
     } catch (e) { erro = (e as Error).message }
@@ -95,20 +114,22 @@
   <button class="sutil voltar" onclick={() => history.back()} aria-label="Voltar">←</button>
   <div class="titulo">
     <h1>{existente ? 'Lançar versão nova' : 'Publicar na Oficina'}</h1>
-    <p class="mudo pequeno">{ficha ? `Ficha: ${ficha.dados.ficha.nome}` : pacote ? `Pacote: ${pacote.pacote.pacote.nome} (${idOrigem})` : ''}</p>
+    <p class="mudo pequeno">{ficha ? `Ficha: ${ficha.dados.ficha.nome}` : pacote ? `Pacote: ${pacote.pacote.pacote.nome} (${idOrigem})` : mapa ? `Mapa: ${mapa.e.mapa.nome}` : ''}</p>
   </div>
 </header>
 
 {#if !estado.conta}
   <p>Entre numa conta para publicar. <a href="#/conta">Entrar</a></p>
-{:else if !ficha && !pacote}
-  <p class="erro">Não achei {tipoOrigem === 'pacote' ? 'este pacote entre os seus (os que vêm com o app não podem ser publicados)' : 'esta ficha neste aparelho'}.</p>
 {:else if procurando}
   <p class="mudo">Conferindo se já foi publicado…</p>
+{:else if tipoOrigem === 'mapa' && !mapa}
+  <p class="erro">Não achei este mapa em Meus mapas{mapaFalhou ? `: ${mapaFalhou}` : '.'}</p>
+{:else if !ficha && !pacote && !mapa}
+  <p class="erro">Não achei {tipoOrigem === 'pacote' ? 'este pacote entre os seus (os que vêm com o app não podem ser publicados)' : 'esta ficha neste aparelho'}.</p>
 {:else}
   <form class="painel form" onsubmit={enviar}>
     {#if existente}
-      <p>Versão atual: <strong>{existente.versao.rotulo}</strong> · {existente.inscritos} inscrito{existente.inscritos === 1 ? '' : 's'} vão receber a nova na próxima sincronização.
+      <p>Versão atual: <strong>{existente.versao.rotulo}</strong>{#if existente.tipo !== 'mapa'} · {existente.inscritos} inscrito{existente.inscritos === 1 ? '' : 's'} vão receber a nova na próxima sincronização{/if}.
         <a href="#/oficina/item/{existente.id}">Ver na Oficina</a></p>
     {:else}
       {#if ficha}
@@ -116,6 +137,8 @@
           <label class="check"><input type="radio" bind:group={tipo} value="personagem" /> Personagem</label>
           <label class="check"><input type="radio" bind:group={tipo} value="npc" /> NPC (para mestres usarem nas mesas)</label>
         </fieldset>
+      {:else if mapa}
+        <p class="pequeno mudo">Tipo: Mapa. Vai o desenho (paredes, portas, formas, itens, névoa revelada) e a imagem de fundo, sem tokens. Quem copiar fica com o mapa em Meus mapas.</p>
       {:else}
         <p class="pequeno mudo">Tipo: {nomeTipo(tipo)}. Quem se inscrever recebe o pacote "{idOrigem}"; este id fica reservado para você na Oficina.</p>
       {/if}
@@ -130,6 +153,7 @@
         <input bind:value={notas} maxlength="2000" placeholder={existente ? 'ex.: corrigi os bônus dos elfos' : ''} required={!!existente} /></label>
     </div>
     {#if ficha}<p class="pequeno mudo">Vai sem o que é pessoal: a mesa e o dano. Cada nova versão leva a ficha como ela está agora.</p>{/if}
+    {#if mapa && existente}<p class="pequeno mudo">A versão nova leva o mapa como ele está agora. Quem já copiou continua com a cópia que tem.</p>{/if}
     {#if avisoSistema}<p class="pequeno erro">{avisoSistema}</p>{/if}
     {#if erro}<p class="erro" role="alert">{erro}</p>{/if}
     <div class="botoes">

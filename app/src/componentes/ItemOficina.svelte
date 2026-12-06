@@ -7,6 +7,8 @@
     lerFicha, lerPacote, nomeTipo, quando, type ComentarioOficina, type ItemOficina, type VersaoOficina,
   } from '../lib/oficina'
   import Avatar from './Avatar.svelte'
+  import Tabuleiro from './mapa/Tabuleiro.svelte'
+  import { lerMapaExportado, resumoDoMapa } from '../lib/mapa/exportar'
 
   let { id, irPara }: { id: string; irPara: (rota: string) => void } = $props()
 
@@ -48,6 +50,10 @@
     if (!conteudo || !item && !local) return null
     const tipo = item?.tipo ?? local!.tipo
     try {
+      if (tipo === 'mapa') {
+        const e = lerMapaExportado(conteudo)
+        return { tipo: 'mapa' as const, e, resumo: resumoDoMapa(e) }
+      }
       if (tipo === 'sistema' || tipo === 'modulo') {
         const p = lerPacote(conteudo)
         const conta = (k: string) => (Array.isArray(p[k]) ? (p[k] as unknown[]).length : 0)
@@ -77,8 +83,19 @@
   // ----- inscrição e cópia -----
   const inscrever = () => acao(async () => { item = await estado.inscrever(item!) }, 'Inscrito: já está no aparelho e vai se atualizar sozinho.')
   const desinscrever = () => acao(async () => { item = (await estado.desinscrever(id)) ?? item }, 'Inscrição cancelada.')
-  function copiar() {
+  async function copiar() {
     erro = ''; aviso = ''
+    if ((item?.tipo ?? local?.tipo) === 'mapa') {
+      // mapas vão para "Meus mapas" (na conta), não para o aparelho
+      ocupado = true
+      try {
+        const n = await import('../lib/nuvem/mapa')
+        const novo = await n.importarMapa(await n.lugarPessoal(), lerMapaExportado(conteudo))
+        irPara(`#/mapas/${novo}`)
+      } catch (e) { erro = (e as Error).message }
+      ocupado = false
+      return
+    }
     try {
       const r = estado.copiarDaOficina(item?.tipo ?? local!.tipo, conteudo)
       if (item?.tipo === 'sistema' || item?.tipo === 'modulo') aviso = `"${r}" foi copiado para os seus pacotes em Sistemas.`
@@ -170,6 +187,11 @@
     <div class="principal">
       {#if item}
         <section class="acoes painel">
+          {#if item.tipo === 'mapa'}
+            <button class="primario" onclick={copiar} disabled={!conteudo || ocupado}>Copiar para Meus mapas</button>
+            <p class="pequeno mudo explica">O mapa vira seu, em <a href="#/mapas">Meus mapas</a>: dá para mudar à vontade e levar para as suas mesas.
+              As versões novas do autor não mudam a sua cópia.</p>
+          {:else}
           {#if !item.meu}
             {#if item.inscrito}
               <button onclick={desinscrever} disabled={ocupado}>Cancelar inscrição</button>
@@ -183,6 +205,7 @@
             <strong>Copiar</strong>: vira {item.tipo === 'sistema' || item.tipo === 'modulo' ? 'um pacote seu' : 'uma ficha sua'}, para mudar à vontade, sem atualizações.
           </p>
           {#if local && local.versao < item.versao.numero}<p class="pequeno">Versão nova a caminho: chega na próxima sincronização.</p>{/if}
+          {/if}
           {#if conflito}<p class="pequeno erro">{conflito}</p>{/if}
         </section>
 
@@ -194,6 +217,11 @@
         <section class="painel previa">
           <h2>O que tem dentro</h2>
           {#if previa.tipo === 'erro'}<p class="erro pequeno">{previa.msg}</p>
+          {:else if previa.tipo === 'mapa'}
+            <p class="pequeno">{previa.resumo}</p>
+            <div class="mini-mapa">
+              <Tabuleiro mapa={previa.e.mapa} tokens={[]} fundoUrl={previa.e.fundo ? `data:${previa.e.fundo.tipo};base64,${previa.e.fundo.dados}` : null} ferramenta="mao" editavel={false} />
+            </div>
           {:else if previa.tipo === 'pacote'}
             <p>{previa.p.pacote.nome} <span class="mudo">({previa.p.pacote.id}{previa.p.pacote.herda ? `, herda de ${previa.p.pacote.herda}` : ''}{previa.p.pacote.requer ? `, requer ${previa.p.pacote.requer}` : ''}{previa.p.pacote.modulos?.length ? `, módulos ${previa.p.pacote.modulos.join(', ')}` : ''})</span></p>
             {#if previa.partes.length}<p class="pequeno">{previa.partes.join(' · ')}</p>{/if}
@@ -241,7 +269,7 @@
     {#if item}
       <aside>
         <section class="painel">
-          <p class="grande">{item.inscritos}</p><p class="pequeno mudo">inscrito{item.inscritos === 1 ? '' : 's'}</p>
+          {#if item.tipo !== 'mapa'}<p class="grande">{item.inscritos}</p><p class="pequeno mudo">inscrito{item.inscritos === 1 ? '' : 's'}</p>{/if}
           <div class="nota">
             {#if item.nota.votos}<p><strong>{item.nota.media}</strong> de 5 <span class="mudo pequeno">({item.nota.votos} avaliação{item.nota.votos === 1 ? '' : 'ões'})</span></p>{/if}
             {#if !item.meu}
@@ -316,6 +344,7 @@
 {/if}
 
 <style>
+  .mini-mapa { height: min(26rem, 60vh); border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; }
   header { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 0; }
   .titulo { flex: 1; min-width: 0; }
   .voltar { font-size: 1.3rem; padding: 0.3rem 0.7rem; }

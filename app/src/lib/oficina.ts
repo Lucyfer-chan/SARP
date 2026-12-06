@@ -2,12 +2,13 @@
 import { parse, stringify } from 'yaml'
 import type { Ficha, Pacote } from './motor/tipos'
 
-export type TipoOficina = 'personagem' | 'npc' | 'sistema' | 'modulo'
+export type TipoOficina = 'personagem' | 'npc' | 'sistema' | 'modulo' | 'mapa'
 export const TIPOS: { id: TipoOficina; nome: string; plural: string }[] = [
   { id: 'personagem', nome: 'Personagem', plural: 'Personagens' },
   { id: 'npc', nome: 'NPC', plural: 'NPCs' },
   { id: 'sistema', nome: 'Sistema', plural: 'Sistemas' },
   { id: 'modulo', nome: 'Módulo', plural: 'Módulos' },
+  { id: 'mapa', nome: 'Mapa', plural: 'Mapas' },
 ]
 export const nomeTipo = (t: string) => TIPOS.find((x) => x.id === t)?.nome ?? t
 

@@ -393,6 +393,25 @@ describe('ações no mapa', () => {
   })
 })
 
+describe('Meus mapas', () => {
+  const mapa = (extra = {}) => ({ nome: 'Taverna', grade: { tipo: 'quadrado', colunas: 20, linhas: 15 },
+    paredes: [], formas: [], itens: [], fundo: null, criado: 1, atualizado: 1, ...extra })
+  test('só o dono lê, grava e apaga', async () => {
+    await contas()
+    await assertSucceeds(setDoc(doc(db('caio'), 'mapasPessoais/caio/mapas', 'mp1'), mapa()))
+    await assertSucceeds(getDoc(doc(db('caio'), 'mapasPessoais/caio/mapas', 'mp1')))
+    await assertFails(getDoc(doc(db('bia'), 'mapasPessoais/caio/mapas', 'mp1')))
+    await assertFails(setDoc(doc(db('bia'), 'mapasPessoais/caio/mapas', 'mp2'), mapa()))
+    await assertSucceeds(setDoc(doc(db('caio'), 'mapasPessoais/caio/mapas', 'mp1'), mapa({ oficina: 'abcdefghjk' })))
+    await assertFails(setDoc(doc(db('caio'), 'mapasPessoais/caio/mapas', 'mp1'), mapa({ oficina: 3 })))
+    await assertFails(setDoc(doc(db('caio'), 'mapasPessoais/caio/mapas', 'mp1'), mapa({ grade: { tipo: 'hex', colunas: 500, linhas: 1 } })))
+    await assertSucceeds(setDoc(doc(db('caio'), 'mapasPessoais/caio/mapas/mp1/fundo', 'imagem'), { tipo: 'image/png', dados: 'data:image/png;base64,AAAA' }))
+    await assertFails(getDoc(doc(db('bia'), 'mapasPessoais/caio/mapas/mp1/fundo', 'imagem')))
+    await assertFails(deleteDoc(doc(db('bia'), 'mapasPessoais/caio/mapas', 'mp1')))
+    await assertSucceeds(deleteDoc(doc(db('caio'), 'mapasPessoais/caio/mapas', 'mp1')))
+  })
+})
+
 describe('Oficina', () => {
   const novoItem = (autor, extra = {}) => ({ autor, tipo: 'personagem', titulo: 'Mara', descricao: '', tags: [], palavras: ['mara'],
     sistema: 'cybervamp-2277', pacoteId: null, versao: 1, rotulo: '1', criado: 1, atualizado: 1, oculto: false,

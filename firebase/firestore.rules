@@ -296,6 +296,26 @@ service cloud.firestore {
       }
     }
 
+    // mapasPessoais/{uid}/mapas/{mapa}: "Meus mapas", o editor livre, fora das mesas. Só o dono
+    // lê e grava. Mesmo formato dos mapas das mesas (mapaValido), mais o vínculo com o item da
+    // Oficina em que foi publicado (oficina). A imagem de fundo fica à parte, como na mesa.
+    match /mapasPessoais/{uid}/mapas/{mapa} {
+      allow read, delete: if ativo() && eu() == uid;
+      allow create, update: if ativo() && eu() == uid && idValido(mapa) && mapaValido(request.resource.data)
+        && (request.resource.data.get('oficina', null) == null || request.resource.data.oficina is string);
+      // tokens: os mapas pessoais não têm, mas a tela os procura e apaga junto com o mapa
+      match /tokens/{token} {
+        allow read, delete: if ativo() && eu() == uid;
+      }
+      match /fundo/{doc} {
+        allow read: if ativo() && eu() == uid;
+        allow write: if ativo() && eu() == uid && doc == 'imagem'
+          && (request.resource == null
+              || (request.resource.data.tipo in ['image/png', 'image/jpeg', 'image/webp']
+                  && texto(request.resource.data.dados, 1000000)));
+      }
+    }
+
     // As mesas de alguém: consulta em todos os "membros" com uid == eu.
     match /{caminho=**}/membros/{uid} {
       allow read: if ativo() && resource.data.uid == eu();
@@ -330,7 +350,7 @@ service cloud.firestore {
     match /oficina/{id} {
       allow read: if ativo() && visivel(resource.data);
       allow create: if ativo() && request.resource.data.autor == eu()
-        && request.resource.data.tipo in ['personagem', 'npc', 'sistema', 'modulo']
+        && request.resource.data.tipo in ['personagem', 'npc', 'sistema', 'modulo', 'mapa']
         && texto(request.resource.data.titulo, 100) && request.resource.data.titulo.size() > 0
         && request.resource.data.versao == 1
         && request.resource.data.oculto == false

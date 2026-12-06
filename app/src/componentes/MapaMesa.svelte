@@ -12,6 +12,8 @@
   // dano (lib/juiz.ts). Junto de uma porta ou janela, um clique abre ou fecha (trancada, não); junto
   // de um item, um clique mostra o que o Mestre escreveu em "Ao interagir". Em combate, tudo só na
   // vez da ficha e com a Energia da ação.
+  // Em "Meus mapas" (pessoal), a mesma tela é o editor livre: só o desenho, sem tokens, jogadores,
+  // combate nem ações; o mapa fica na conta e pode ir para a Oficina ou para uma mesa.
   import { onDestroy, untrack } from 'svelte'
   import { estado, type FichaDaMesa } from '../lib/estado.svelte'
   import { escolherImagem, prepararFundo } from '../lib/imagem'
@@ -33,11 +35,17 @@
   import type { AcaoMapa, CombateNoMapa } from '../lib/nuvem/mapa'
   import Tabuleiro, { type Alvo, type DesenhoNevoa, type Ferramenta } from './mapa/Tabuleiro.svelte'
 
-  let { id, irPara }: { id: string; irPara: (rota: string) => void } = $props()
+  let { id, irPara, pessoal = null }: {
+    id: string; irPara: (rota: string) => void
+    /** editor livre de "Meus mapas": o lugar (mapasPessoais/{uid}) e o mapa aberto; `id` é o do mapa */
+    pessoal?: { lugar: string } | null
+  } = $props()
 
   const nuvem = import('../lib/nuvem/mapa')
-  const mesa = $derived(estado.mesas.find((m) => m.id === id))
-  const souMestre = $derived(!!mesa?.souMestre)
+  /** onde os mapas desta tela ficam: a mesa, ou Meus mapas */
+  const lugar = $derived(pessoal ? pessoal.lugar : id)
+  const mesa = $derived(pessoal ? undefined : estado.mesas.find((m) => m.id === id))
+  const souMestre = $derived(!!pessoal || !!mesa?.souMestre)
 
   let erro = $state('')
   let aviso = $state('')
@@ -47,16 +55,16 @@
   let mapaAtivo = $state<string | null>(null)
   let mapas = $state<ResumoMapa[]>([])
   let escolhido = $state<string | null>(null)   // o mapa aberto (o Mestre pode abrir outro que não o ativo)
-  const aberto = $derived(souMestre ? escolhido ?? mapaAtivo ?? mapas[0]?.id ?? null : mapaAtivo)
+  const aberto = $derived(pessoal ? id : souMestre ? escolhido ?? mapaAtivo ?? mapas[0]?.id ?? null : mapaAtivo)
 
   const paradas: (() => void)[] = []
-  nuvem.then((n) => {
+  if (!untrack(() => pessoal)) nuvem.then((n) => {
     paradas.push(n.ouvirMapaAtivo(id, (a) => (mapaAtivo = a), falhou))
     paradas.push(n.ouvirCombate(id, (c) => (combate = c), falhou))
     paradas.push(n.ouvirAcoes(id, (l) => (acoes = l), falhou))
   }, falhou)
   $effect(() => {
-    if (!souMestre) return
+    if (!souMestre || pessoal) return
     let parar = () => {}
     nuvem.then((n) => { parar = n.ouvirMapas(id, (l) => (mapas = l), falhou) })
     return () => parar()
@@ -76,7 +84,7 @@
     if (!mapaId) return
     let parar = () => {}
     nuvem.then((n) => {
-      parar = n.ouvirMapa(id, mapaId, {
+      parar = n.ouvirMapa(lugar, mapaId, {
         mapa: (m) => {
           doServidor = m
           carregando = false
@@ -120,7 +128,7 @@
     const copia = $state.snapshot(rascunho) as Mapa
     pendente = false
     salvando = true
-    try { await (await nuvem).salvarMapa(id, aberto, copia) } catch (e) { pendente = true; falhou(e) } finally { salvando = false }
+    try { await (await nuvem).salvarMapa(lugar, aberto, copia) } catch (e) { pendente = true; falhou(e) } finally { salvando = false }
   }
   function desfazer() {
     const anterior = historico.at(-1)
@@ -151,7 +159,7 @@
   // ---- tokens: das fichas da mesa ou livres ----
   let fichasDaMesa = $state<FichaDaMesa[]>([])
   $effect(() => {
-    if (!souMestre) return
+    if (!souMestre || pessoal) return
     estado.estadoMesa(id, 0).then((r) => (fichasDaMesa = r.fichas ?? []), () => {})
   })
   let origemToken = $state('')        // '' livre, ou "dono/fichaId"
@@ -257,7 +265,7 @@
   let acoes = $state<AcaoMapa[]>([])
   // o app do Mestre resolve o que os jogadores pedem
   $effect(() => {
-    if (souMestre && acoes.some((a) => a.estado === 'pendente')) resolverPendentes(id, $state.snapshot(acoes) as AcaoMapa[], portaAqui)
+    if (souMestre && !pessoal && acoes.some((a) => a.estado === 'pendente')) resolverPendentes(id, $state.snapshot(acoes) as AcaoMapa[], portaAqui)
   })
   /** Com o mapa aberto, a porta muda pelo rascunho (para não brigar com a gravação dele). */
   const portaAqui: TrocarPorta = async (mapaId, parede) => {
@@ -436,8 +444,11 @@
     e.preventDefault()
     try {
       const n = await nuvem
-      const mapaId = await n.criarMapa(id, novoNome.trim() || `Mapa ${mapas.length + 1}`,
-        { tipo: novoTipo, colunas: limitar(novasColunas, 1, LIMITES.colunas), linhas: limitar(novasLinhas, 1, LIMITES.linhas) })
+      const mapaId = modelo && lugarMeu
+        ? await n.copiarMapa(lugarMeu, modelo, id, novoNome.trim() || undefined)
+        : await n.criarMapa(id, novoNome.trim() || `Mapa ${mapas.length + 1}`,
+          { tipo: novoTipo, colunas: limitar(novasColunas, 1, LIMITES.colunas), linhas: limitar(novasLinhas, 1, LIMITES.linhas) })
+      modelo = ''
       if (!mapaAtivo) await n.ativarMapa(id, mapaId)
       escolhido = mapaId
       criando = false; novoNome = ''
@@ -449,9 +460,38 @@
     if (!aberto) return
     try { await (await nuvem).ativarMapa(id, mapaAtivo === aberto ? null : aberto) } catch (e) { falhou(e) }
   }
+  // ---- levar mapas entre a mesa e Meus mapas ----
+  let meusMapas = $state<ResumoMapa[]>([])
+  let lugarMeu = $state<string | null>(null)
+  let modelo = $state('')            // ao criar: '' em branco, ou o id de um dos meus mapas
+  $effect(() => {
+    if (!criando || pessoal || lugarMeu) return
+    nuvem.then(async (n) => {
+      lugarMeu = await n.lugarPessoal()
+      const parar = n.ouvirMapas(lugarMeu, (l) => { meusMapas = l; parar() }, falhou)
+    }).catch(falhou)
+  })
+  async function guardarEmMeusMapas() {
+    if (!aberto) return
+    await salvarJa()
+    try {
+      const n = await nuvem
+      const novo = await n.copiarMapa(id, aberto, await n.lugarPessoal())
+      aviso = 'Cópia salva em Meus mapas (sem os tokens).'
+      void novo
+    } catch (e) { falhou(e) }
+  }
+  async function publicar() {
+    await salvarJa()
+    irPara(`#/oficina/publicar/mapa:${encodeURIComponent(id)}`)
+  }
+
   async function apagarMapa() {
     if (!aberto || !rascunho || !confirm(`Apagar o mapa "${rascunho.nome}", com os tokens? Não dá para desfazer.`)) return
-    try { await (await nuvem).apagarMapa(id, aberto, mapaAtivo === aberto); escolhido = null } catch (e) { falhou(e) }
+    try {
+      if (pessoal) { pendente = false; await (await nuvem).apagarMapa(lugar, id, false); irPara('#/mapas'); return }
+      await (await nuvem).apagarMapa(id, aberto, mapaAtivo === aberto); escolhido = null
+    } catch (e) { falhou(e) }
   }
   async function trocarFundo() {
     if (!aberto || !rascunho) return
@@ -460,7 +500,7 @@
     try {
       aviso = 'Preparando a imagem…'
       const { dataUrl, largura, altura } = await prepararFundo(arq)
-      await (await nuvem).gravarFundo(id, aberto, dataUrl)
+      await (await nuvem).gravarFundo(lugar, aberto, dataUrl)
       // a imagem cobre a largura do mapa, com a proporção dela
       const t = tamanhoDoMapa(rascunho.grade)
       mudar((m) => { m.fundo = { x: 0, y: 0, largura: t.largura, altura: (t.largura * altura) / largura, versao: Date.now() } })
@@ -469,7 +509,7 @@
   }
   async function tirarFundo() {
     if (!aberto) return
-    try { await (await nuvem).gravarFundo(id, aberto, null); mudar((m) => { m.fundo = null }) } catch (e) { falhou(e) }
+    try { await (await nuvem).gravarFundo(lugar, aberto, null); mudar((m) => { m.fundo = null }) } catch (e) { falhou(e) }
   }
   /** Linhas para o grid cobrir a imagem inteira. */
   function gridNaImagem() {
@@ -553,13 +593,13 @@
 
 <div class="tela">
   <header>
-    <button class="sutil voltar" onclick={() => irPara(`#/mesa/${id}`)} aria-label="Voltar para a mesa">←</button>
+    <button class="sutil voltar" onclick={() => irPara(pessoal ? '#/mapas' : `#/mesa/${id}`)} aria-label={pessoal ? 'Voltar para Meus mapas' : 'Voltar para a mesa'}>←</button>
     <div class="titulo">
       <h1>{rascunho?.nome ?? 'Mapa'}</h1>
-      <p class="mudo pequeno">{mesa?.nome ?? ''}{souMestre && aberto ? (aberto === mapaAtivo ? ' · os jogadores veem este mapa' : ' · os jogadores não veem este mapa') : ''}{emCombate ? ` · rodada ${combate!.rodada}, vez de ${daVez?.nome ?? '?'}` : ''}{salvando ? ' · salvando…' : ''}</p>
+      <p class="mudo pequeno">{pessoal ? 'Meus mapas' : mesa?.nome ?? ''}{souMestre && aberto && !pessoal ? (aberto === mapaAtivo ? ' · os jogadores veem este mapa' : ' · os jogadores não veem este mapa') : ''}{emCombate ? ` · rodada ${combate!.rodada}, vez de ${daVez?.nome ?? '?'}` : ''}{salvando ? ' · salvando…' : ''}</p>
     </div>
     {#if souMestre}
-      {#if mapas.length}
+      {#if mapas.length && !pessoal}
         <label class="escolha"><span class="visivel-so-leitor">Mapa aberto</span>
           <select value={aberto ?? ''} onchange={(e) => { salvarJa(); escolhido = (e.target as HTMLSelectElement).value || null }}>
             {#each mapas as m (m.id)}<option value={m.id}>{m.nome}{m.id === mapaAtivo ? ' (ativo)' : ''}</option>{/each}
@@ -570,11 +610,15 @@
         <button class:ligado={!!rascunho.nevoa} aria-pressed={!!rascunho.nevoa}
           onclick={() => { mudar((m) => { m.nevoa = !m.nevoa }); if (!rascunho?.nevoa) comoJogador = false }}>
           Névoa: {rascunho.nevoa ? 'ligada' : 'desligada'}</button>
-        {#if rascunho.nevoa}
+        {#if rascunho.nevoa && !pessoal}
           <button class:ligado={comoJogador} aria-pressed={comoJogador} onclick={() => (comoJogador = !comoJogador)}>Ver como os jogadores</button>
         {/if}
       {/if}
-      <button onclick={() => (criando = !criando)} aria-expanded={criando}>Novo mapa</button>
+      {#if pessoal}
+        <button class="primario" onclick={publicar} disabled={!rascunho}>Publicar na Oficina</button>
+      {:else}
+        <button onclick={() => (criando = !criando)} aria-expanded={criando}>Novo mapa</button>
+      {/if}
     {/if}
   </header>
 
@@ -583,14 +627,22 @@
 
   {#if criando}
     <form class="painel criar" onsubmit={criar}>
-      <label class="campo"><span>Nome</span><input bind:value={novoNome} placeholder="Taverna do Porto" /></label>
+      <label class="campo"><span>Nome</span><input bind:value={novoNome} placeholder={modelo ? meusMapas.find((m) => m.id === modelo)?.nome : 'Taverna do Porto'} /></label>
+      <label class="campo"><span>Começar de</span>
+        <select bind:value={modelo}>
+          <option value="">Um mapa em branco</option>
+          {#each meusMapas as m (m.id)}<option value={m.id}>Meus mapas: {m.nome}</option>{/each}
+        </select></label>
+      {#if !modelo}
       <fieldset class="campo"><legend>Grid</legend>
         <label class="check"><input type="radio" bind:group={novoTipo} value="quadrado" /> Quadrados</label>
         <label class="check"><input type="radio" bind:group={novoTipo} value="hex" /> Hexágonos</label>
       </fieldset>
       <label class="campo num"><span>Colunas</span><input type="number" min="1" max={LIMITES.colunas} bind:value={novasColunas} /></label>
       <label class="campo num"><span>Linhas</span><input type="number" min="1" max={LIMITES.linhas} bind:value={novasLinhas} /></label>
-      <p class="pequeno mudo largo">Cada casa vale 1,5 m. {novasColunas} × {novasLinhas} casas são {(novasColunas * 1.5).toLocaleString('pt-BR')} × {(novasLinhas * 1.5).toLocaleString('pt-BR')} m.</p>
+      {/if}
+      {#if modelo}<p class="pequeno mudo largo">Uma cópia do seu mapa (desenho e imagem de fundo); o original continua em <a href="#/mapas">Meus mapas</a>.</p>
+      {:else}<p class="pequeno mudo largo">Cada casa vale 1,5 m. {novasColunas} × {novasLinhas} casas são {(novasColunas * 1.5).toLocaleString('pt-BR')} × {(novasLinhas * 1.5).toLocaleString('pt-BR')} m.</p>{/if}
       <div class="botoes"><button class="primario">Criar mapa</button><button type="button" class="sutil" onclick={() => (criando = false)}>Cancelar</button></div>
     </form>
   {/if}
@@ -611,7 +663,7 @@
     <div class="area" class:com-painel={souMestre}>
       {#if souMestre}
         <div class="ferramentas" role="toolbar" aria-label="Ferramentas do mapa">
-          {#each FERRAMENTAS as f (f.id)}
+          {#each FERRAMENTAS.filter((x) => !pessoal || x.id !== 'token') as f (f.id)}
             <button class:ativa={ferramenta === f.id} aria-pressed={ferramenta === f.id} title={f.nome}
                     onclick={() => (ferramenta = f.id)}><span aria-hidden="true">{f.icone}</span><span class="rotulo">{f.nome}</span></button>
           {/each}
@@ -803,8 +855,12 @@
                 <option value="sucesso">Sucesso</option><option value="excepcional">Sucesso Excepcional</option>
               </select></label>
             <p class="pequeno mudo">O grau que um tiro precisa alcançar. Além do alcance efetivo da arma, sobe um grau.</p>
-            <h3>Para os jogadores</h3>
-            <button class:primario={aberto !== mapaAtivo} onclick={ativar}>{aberto === mapaAtivo ? 'Esconder dos jogadores' : 'Mostrar aos jogadores'}</button>
+            {#if !pessoal}
+              <h3>Para os jogadores</h3>
+              <button class:primario={aberto !== mapaAtivo} onclick={ativar}>{aberto === mapaAtivo ? 'Esconder dos jogadores' : 'Mostrar aos jogadores'}</button>
+              <h3>Levar para outras mesas</h3>
+              <button onclick={guardarEmMeusMapas}>Salvar uma cópia em Meus mapas</button>
+            {/if}
             <button class="perigo" onclick={apagarMapa}>Apagar este mapa</button>
           </details>
           {@render registro()}
