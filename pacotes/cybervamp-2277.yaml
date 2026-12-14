@@ -231,6 +231,11 @@ esquema_itens:
 distancia:
   alem_alcance_efetivo: desvantagem
 
+# Descanso (botão Descansar, aba Combate). Vampiros: o dia no sepulcro cura todo o dano comum e a Fome sobe 1 ao
+# despertar (o Orlok, 2). Vivos e cyberdroids biológicos: VIGOR por hora. Cyberdroids mecânicos: só recarga.
+descanso: {modo: completo, condicao: Dormiu no sepulcro, contadores: {fome: 1}, descricao: 'Um dia no sepulcro cura
+    todo o dano comum; o dano agravado não sara. Ao despertar, a Fome sobe 1 (com Sede Constante, some mais 1).'}
+
 regras_especiais:
 - {id: virtude_para_vivos, nome: Virtude para mortais e cyberdroids, texto: 'Mortais e cyberdroids não têm Virtude
     nem Mácula. Quando um Defeito pede um teste de Virtude, eles fazem um teste de Convicção.'}
@@ -286,6 +291,8 @@ especies:
   bonus: {FOR: 2, VIG: 2, CAR: -2}
   pericias: {furtividade: 5, sobrevivencia: 5}
   tracos: [perdicao_fome_sem_fundo_e_rosto_da_morte]
+  descanso: {modo: completo, condicao: Dormiu no sepulcro, contadores: {fome: 2}, descricao: 'Um dia no sepulcro
+      cura todo o dano comum; o dano agravado não sara. Ao despertar, a Fome sobe 2 (Fome sem Fundo).'}
   descricao: 'Disciplinas do clã: Praga, Enxame, Ofuscação. Escolha 2 delas e 1 livre (que não seja exclusiva de
     outro clã).'
 - id: os_varcolac
@@ -319,6 +326,8 @@ especies:
 - id: mortal
   nome: Mortal
   geracoes: [7]
+  descanso: {modo: por_hora, formula: VIG, descricao: 'VIGOR pontos de vida por hora em cada parte do corpo; o dano
+      agravado só sara com Medicina, hospital ou cirurgia.'}
   descricao: 'Um vivo que sabe demais: caçador, carniçal, agente da FINH ou alguém puxado para a noite. Sem Disciplinas,
     Fome, Virtude nem Mácula. +2 num atributo e +5 em duas perícias à escolha.'
   tracos: [vivo_de_verdade, carne_fragil]
@@ -342,9 +351,11 @@ especies:
     nem Mácula. Começa com até 2 implantes de raridade Comum ou Incomum, sem custo.'
   tracos: [conexao_nata_a_rede, memoria_perfeita, corpo_modular, hackeavel, choque_e_pem, reparo_em_vez_de_cura, numero_de_serie]
   subespecies:
-  - {id: biologica, nome: Biológica, descricao: 'Cérebro biônico com tecido vivo e órgãos cultivados: as partes orgânicas
+  - {id: biologica, nome: Biológica, descanso: {modo: por_hora, formula: VIG, descricao: 'As partes orgânicas regeneram
+        VIGOR pontos de vida por hora; as sintéticas e o dano agravado só com reparo.'}, descricao: 'Cérebro biônico com tecido vivo e órgãos cultivados: as partes orgânicas
       regeneram VIGOR pontos de vida por hora. Um vampiro pode se alimentar dele (−1 de Fome e um Eco).'}
-  - {id: mecanica, nome: Mecânica, tracos: [corpo_sintetico], descricao: 'Estrutura e núcleo sintéticos: nada regenera,
+  - {id: mecanica, nome: Mecânica, tracos: [corpo_sintetico], descanso: {modo: recarga, descricao: 'As horas contam
+        como recarga (4 horas por dia): nada regenera, tudo é reparo.'}, descricao: 'Estrutura e núcleo sintéticos: nada regenera,
       tudo é reparo. Um vampiro que bebe dele ganha +1 de Fome e náusea.'}
 culturas:
 - id: a_diretoria
@@ -628,7 +639,7 @@ tracos:
   categoria: Defeitos físicos
   custo: [-2, -3]
   descricao: Um defeito físico visível. O efeito é combinado com o Mestre.
-- {id: cura_lenta, nome: Cura Lenta, categoria: Defeitos físicos, custo: -3, descricao: 'Regenera metade do normal,
+- {id: cura_lenta, nome: Cura Lenta, categoria: Defeitos físicos, custo: -3, descanso: {multiplicador: 0.5}, descricao: 'Regenera metade do normal,
     inclusive no sepulcro.'}
 - {id: sono_pesado, nome: Sono Pesado, categoria: Defeitos mentais, custo: -1, descricao: 'Desvantagem para acordar
     durante o dia, mesmo em perigo.'}
@@ -817,7 +828,8 @@ tracos:
   custos_por_nivel: [1, 2, 3, 4, 6]
   descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). O quão seguro, escondido e confortável é o sepulcro. Nível 1: Um buraco seguro. Nível 5: Uma fortaleza
     com segurança própria.'
-- {id: perdicao_terra_natal_e_limiar, nome: Terra Natal e Limiar, categoria: Perdição, descricao: 'Sem terra natal
+- {id: perdicao_terra_natal_e_limiar, nome: Terra Natal e Limiar, categoria: Perdição, descanso: {multiplicador: 0,
+    salvo_se: Terra natal no sepulcro}, descricao: 'Sem terra natal
     no sepulcro, não recupera vida; não entra num lar sem convite. Defeito fixo do clã: não dá pontos e não pode
     ser removido. Texto completo no Livro do Jogador, capítulo Origens.'}
 - {id: perdicao_anagrama_e_obsessao, nome: Anagrama e Obsessão, categoria: Perdição, descricao: 'Só usa nomes feitos

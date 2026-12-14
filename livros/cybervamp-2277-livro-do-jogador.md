@@ -919,7 +919,7 @@ Escolha um destes métodos e, depois, some o bônus da origem:
 - **Valores padrão:** 6, 9, 11, 13, 14 e 16, um em cada atributo.
 - **Rolagem:** 6d4, descartando o menor dado e subtraindo 1, feita seis vezes.
 
-Nenhum atributo passa do máximo da geração: 25 na 7ª, 50 na 1ª.
+Na criação, nenhum atributo passa do máximo da geração (25 na 7ª, 50 na 1ª), contando o valor inicial do método e os pontos, antes do bônus da origem. Na compra, o 5 inicial já entra nesse máximo: um atributo vai de 5 a 25.
 
 ### 4. Classe
 
@@ -937,7 +937,7 @@ A classe é a origem social do personagem, não uma prisão: ela obriga a ter **
 
 ### 5. Perícias
 
-Distribua **120 pontos** entre as perícias. Toda perícia começa em 1. Na criação, nenhuma passa do **máximo de perícia da geração** (25 na 7ª), sem contar os bônus de origem e de coalizão. Depois, a perícia nunca passa do **teto**: o maior atributo ligado a ela × 5.
+Distribua **120 pontos** entre as perícias. Toda perícia começa em 1. Na criação, nenhuma passa do **máximo de perícia da geração** (25 na 7ª), contando o 1 inicial e os pontos, sem os bônus de origem e de coalizão: uma perícia vai de 1 a 25. Depois, a perícia nunca passa do **teto**: o maior atributo ligado a ela × 5.
 
 Some os bônus:
 
