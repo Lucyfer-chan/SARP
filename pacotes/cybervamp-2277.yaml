@@ -2022,3 +2022,327 @@ modelos_npc:
   atributos: [AGI, CAR, VON]
   pericias: [combate, furtividade, caca, intimidacao, percepcao]
   itens: [presas]
+
+# ---------------------------------------------------------------------
+# NPCs prontos para as mesas (assets.npcs). As fichas vêm do Livro do Mestre:
+# os números do livro são os totais, já com o clã, a origem e as Disciplinas.
+# Atenção: as anotações trazem os segredos do Mestre.
+# ---------------------------------------------------------------------
+assets:
+  npcs:
+  - id: virgil_luccorvus
+    grupo: A Diretoria
+    papel: Conselheiro da Diretoria; diz ser Drakul, é Mammon. Quer o trono do Príncipe.
+    ficha:
+      ficha: {nome: Virgil Luccorvus, especie: casa_mammon, cultura: a_diretoria, posicao: elite, geracao: 3, anatomia: humanoide}
+      atributos: {FOR: 10, AGI: 13, VIG: 12, INT: 20, CAR: 20, VON: 21}
+      pericias: {politica: 24, persuasao: 49, malandragem: 22, atuacao: 44, ocultismo: 29, investigacao: 34, intuicao: 39,
+        esquiva: 24, combate: 19}
+      poderes: {pacto: 5, avaliacao: 4, necromancia: 3, resiliencia: 2}
+      tracos_comprados: {status_de_coalizao: 4, identidade_alternativa: 3, livro_de_dividas: 2, influencia: 6, recursos: 6,
+        contatos: 4, segredo_sombrio: -3, avareza_compulsiva: -2}
+      anotacoes: 'Segredos 1 e 2: matou o Príncipe Michel e manipula Katu para os massacres da periferia. Seu informante
+        leva à Ascensão a localização de Enby (segredo 7). Mammon disfarçado de Drakul.'
+  - id: anya
+    grupo: A Diretoria
+    papel: Senescal da Diretoria; governa a cidade enquanto o trono está vazio.
+    ficha:
+      ficha: {nome: Anya, especie: casa_drakul, cultura: a_diretoria, geracao: 2, anatomia: humanoide}
+      atributos: {FOR: 12, AGI: 13, VIG: 14, INT: 17, CAR: 19, VON: 22}
+      pericias: {politica: 49, intimidacao: 19, intuicao: 44, persuasao: 39, investigacao: 34, combate: 29, mira: 24}
+      poderes: {dominio: 5, senhor_das_bestas: 3, metamorfose: 2, resiliencia: 2}
+      tracos_comprados: {status_de_coalizao: 5, olhos_da_finh: 3, temperamento_frio: 3, codigo_de_honra: 2, influencia: 6,
+        lacaios: 4, brasao: -2, exclusao_de_presa: -1}
+      equipamento:
+      - {item: pistola_pesada, equipado: true}
+      anotacoes: A Senescal. Desconfia de Virgil, mas precisa dele para manter a Diretoria de pé (segredo 1).
+  - id: katu
+    grupo: O Oitavo Selo
+    papel: Ex-Flagelo da Ordem; líder do Oitavo Selo e autor dos massacres da periferia.
+    ficha:
+      ficha: {nome: Katu, especie: os_orlok, posicao: operario, geracao: 6, anatomia: humanoide}
+      atributos: {FOR: 16, AGI: 15, VIG: 17, INT: 11, CAR: 9, VON: 18}
+      pericias: {furtividade: 29, combate: 44, conviccao: 44, ocultismo: 39, intimidacao: 39, esquiva: 34, sobrevivencia: 29}
+      poderes: {praga: 4, enxame: 3, ofuscacao: 3, potencia: 2}
+      tracos_comprados: {rato_de_esgoto: 2, mente_blindada: 3, lacaios: 3, cacado: -3, putrefacao: -3, presenca_sinistra: -1}
+      equipamento:
+      - {item: facao, equipado: true}
+      estado:
+        contadores: {fome: 1}
+      anotacoes: 'Segredo 2: acredita que purifica a cidade; é a arma de Virgil sem saber. Lacaios: o Oitavo Selo,
+        uns doze vampiros e outros tantos carniçais.'
+  - id: annika_masur
+    grupo: As Repúblicas
+    papel: Anciã escondida nas Repúblicas; médium e a mãe que Enby escolheu.
+    ficha:
+      ficha: {nome: Annika Masur, especie: os_letargicos, cultura: as_republicas, posicao: operario, geracao: 1,
+        anatomia: humanoide}
+      atributos: {FOR: 9, AGI: 14, VIG: 12, INT: 19, CAR: 17, VON: 24}
+      pericias: {intuicao: 59, ocultismo: 54, conhecimento: 44, persuasao: 39, politica: 44, atuacao: 39, hacking: 4,
+        furtividade: 29}
+      poderes: {auspicio: 5, projecao: 4, laco_de_sangue: 3, resiliencia: 2}
+      tracos_comprados: {linguista_nato: 1, medium: 2, temperamento_frio: 3, aura_enganosa: 1, status_de_coalizao: 2,
+        segredo_sombrio: -3, estatura_baixa: -1, pesadelos: -1, torpor_longo: -2}
+      anotacoes: 'Segredos 3, 5 e 7: bebeu o próprio senhor antes do Holocausto; é a anciã que ninguém conta. Acha
+        que a Baba Yaga é a arma de Virgil e foi aos Ermos buscar Petrovich. Fala polonês.'
+  - id: petrovich_korolenko
+    grupo: Os Avulsos
+    papel: O criador dos cyberdroids; gênio bêbado, sumido nos Ermos há uns três anos.
+    ficha:
+      ficha: {nome: Petrovich Korolenko, especie: os_letargicos, cultura: os_avulsos, posicao: alto_executivo, geracao: 1,
+        anatomia: humanoide}
+      atributos: {FOR: 10, AGI: 13, VIG: 11, INT: 23, CAR: 12, VON: 20}
+      pericias: {cibernetica: 64, tecnologia: 59, hacking: 24, medicina: 54, conhecimento: 39, investigacao: 34,
+        persuasao: 24}
+      poderes: {projecao: 5, laco_de_sangue: 4, auspicio: 3}
+      tracos_comprados: {sono_leve: 2, temperamento_frio: 3, interface_direta: 2, status_de_coalizao: 3, recursos: 4,
+        refugio: 4, lacaios: 3, segredo_sombrio: -3, vicio: -3, torpor_longo: -2}
+      equipamento:
+      - {item: pistola_leve, equipado: true}
+      - {item: granada_uv, quantidade: 2}
+      - {item: granada_incendiaria, quantidade: 2}
+      anotacoes: 'Segredos 6 e 7: cria de Coco DuQuette, que é cria da Baba Yaga. Os protocolos no cérebro de Enby
+        são dele. Vício (álcool): sangue sem álcool recupera só metade da Fome e dá Desvantagem até ele beber. Lacaios:
+        entre eles Igor, que guarda o arsenal (droids de batalha, drones, explosivos).'
+  - id: enby
+    grupo: As Repúblicas
+    papel: O primeiro cyberdroid; fugiu de Petrovich e vive nas Repúblicas.
+    ficha:
+      ficha: {nome: Enby, especie: cyberdroid, subespecie: biologica, cultura: as_republicas, posicao: operario,
+        geracao: 5, anatomia: humanoide}
+      atributos: {FOR: 9, AGI: 13, VIG: 10, INT: 18, CAR: 14, VON: 9}
+      pericias: {hacking: 44, tecnologia: 34, cibernetica: 29, conhecimento: 34, intuicao: 24, persuasao: 14}
+      tracos_comprados: {inofensivo: 1, status_de_coalizao: 1, rastreado: -2, vontade_fraca: -3}
+      anotacoes: 'Segredos 6 e 7: protótipo NBCI; cada "melhoria" de Petrovich a preparava para o Abraço. Quatro
+        implantes experimentais (5ª geração), escolhidos pelo Mestre. Frequenta, às escondidas, um círculo das Abertas.'
+  - id: baba_yaga
+    grupo: Os Ermos
+    papel: A Besta antiga que acordou; segue o sangue do seu senhor.
+    ficha:
+      ficha: {nome: A Baba Yaga, especie: os_letargicos, geracao: 1, anatomia: humanoide}
+      atributos: {FOR: 24, AGI: 20, VIG: 23, INT: 2, CAR: 2, VON: 15}
+      pericias: {caca: 59, intimidacao: 59, combate: 54, furtividade: 49, percepcao: 39, esquiva: 29}
+      poderes: {metamorfose: 4, potencia: 4, resiliencia: 4, auspicio: 2}
+      tracos_comprados: {imunidade_ao_laco: 3, sentido_agucado: 1, deformidade: -3, pele_cadaverica: -2, presas_permanentes: -2,
+        mordida_infecciosa: -2, cheiro_de_tumulo: -1, presenca_sinistra: -1, torpor_longo: -2}
+      equipamento:
+      - {item: presas, equipado: true}
+      estado:
+        contadores: {fome: 3}
+      anotacoes: 'Segredo 3. A Besta é ela: a Fome não desce, ignora o limite do estado Voraz, não faz teste contra
+        a Besta. Nove vidas: na Morte Final, torpor e volta em 1d10 noites (até oito vezes). Instinto: Caça, Percepção
+        e Furtividade sem o teto do atributo. Faro: sente o sangue do senhor em Annika e, mais fraco, o próprio
+        em Petrovich. Lampejo: ao ouvir polonês ou russo, o nome do senhor ou a voz de Annika, teste de VON 20.
+        Asas de couro: voa.'
+  - id: capanga_mammon
+    grupo: Casa Mammon
+    papel: Capanga de terno da Casa Mammon; cobra contratos vencidos.
+    ficha:
+      ficha: {nome: Capanga da Casa Mammon, especie: casa_mammon, cultura: a_diretoria, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 13, AGI: 14, VIG: 13, INT: 10, CAR: 12, VON: 12}
+      pericias: {combate: 29, mira: 29, intimidacao: 29, esquiva: 24}
+      poderes: {avaliacao: 2, potencia: 1}
+      equipamento:
+      - {item: pistola_pesada, equipado: true}
+      - {item: colete_balistico, equipado: true}
+      estado:
+        contadores: {fome: 0}
+      anotacoes: Profissional. Colete balístico por baixo do terno.
+  - id: seguidor_oitavo_selo
+    grupo: O Oitavo Selo
+    papel: Seguidor de Katu; Orlok fanático dos subterrâneos.
+    ficha:
+      ficha: {nome: Seguidor do Oitavo Selo, especie: os_orlok, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 13, AGI: 13, VIG: 14, INT: 9, CAR: 8, VON: 14}
+      pericias: {furtividade: 19, combate: 29, conviccao: 29}
+      poderes: {praga: 2, ofuscacao: 2}
+      equipamento:
+      - {item: taco_ou_cano, equipado: true}
+      estado:
+        contadores: {fome: 1}
+      anotacoes: Profissional. Acredita que Katu limpa a cidade.
+  - id: lirio
+    grupo: Os Avulsos
+    papel: Neófito Sem-Reflexo; hacker assustado, contato da coterie.
+    ficha:
+      ficha: {nome: Lírio, especie: os_sem_reflexo, cultura: os_avulsos, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 8, AGI: 12, VIG: 11, INT: 15, CAR: 10, VON: 10}
+      pericias: {hacking: 29, malandragem: 29, furtividade: 19}
+      poderes: {mimese: 1}
+      estado:
+        contadores: {fome: 2}
+      anotacoes: Com Fome 4 e assustado demais para caçar.
+  - id: igor
+    grupo: Os Avulsos
+    papel: Carniçal assistente de Petrovich; guarda os laboratórios e o arsenal.
+    ficha:
+      ficha: {nome: Igor, especie: mortal, subespecie: carnical, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 14, AGI: 10, VIG: 13, INT: 12, CAR: 8, VON: 13}
+      pericias: {tecnologia: 34, cibernetica: 29, mira: 24, conducao: 24}
+      poderes: {potencia: 1}
+      escolhas:
+        especie/atributo: [INT]
+        especie/pericias: [tecnologia, cibernetica]
+      equipamento:
+      - {item: pistola_leve, equipado: true}
+      anotacoes: Fiel, desconfiado e cansado de cuidar sozinho de um império. Não entrega o arsenal sem a palavra
+        de Petrovich.
+  - id: patrulha_raiz
+    grupo: A Raiz
+    papel: Vârcolac de patrulha nos Ermos; não gosta de gente da cidade.
+    ficha:
+      ficha: {nome: Patrulheiro da Raiz, especie: os_varcolac, cultura: a_raiz, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 13, AGI: 12, VIG: 15, INT: 11, CAR: 8, VON: 13}
+      pericias: {caca: 34, sobrevivencia: 29, combate: 14, furtividade: 24}
+      poderes: {furia: 2, metamorfose: 1}
+      equipamento:
+      - {item: facao, equipado: true}
+      - {item: escopeta_de_cano_serrado, equipado: true}
+      estado:
+        contadores: {fome: 0}
+      anotacoes: Profissional. Andam em três.
+  - id: guardia_filhas
+    grupo: As Filhas de Lilith
+    papel: Guardiã da ala tradicional das Filhas; quer acabar com o círculo das Abertas.
+    ficha:
+      ficha: {nome: Guardiã das Filhas de Lilith, especie: linhagem_karnstein, cultura: as_filhas_de_lilith, posicao: operario,
+        anatomia: humanoide}
+      atributos: {FOR: 11, AGI: 15, VIG: 10, INT: 14, CAR: 16, VON: 18}
+      pericias: {ocultismo: 34, persuasao: 39, intimidacao: 34, combate: 29}
+      poderes: {fascinio: 3, forma_do_gato: 2}
+      anotacoes: Elite. Acredita que defende as Filhas de uma heresia. Admite o fogo, nega o rapto.
+  - id: selene
+    grupo: A Ascensão
+    papel: Sem-Reflexo da Ascensão, infiltrada no círculo das Abertas.
+    ficha:
+      ficha: {nome: Selene, especie: os_sem_reflexo, cultura: a_ascensao, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 9, AGI: 13, VIG: 12, INT: 17, CAR: 13, VON: 14}
+      pericias: {atuacao: 29, malandragem: 39, hacking: 29, furtividade: 19}
+      poderes: {mimese: 3, ofuscacao: 2}
+      anotacoes: Segredo 7. Acredita mesmo que Enby é a resposta, e gosta dela, do seu jeito. Foge com Mimese.
+  - id: matias_hollerith
+    grupo: A Ascensão
+    papel: Cientista da Ascensão; vai dar o Abraço em Enby.
+    ficha:
+      ficha: {nome: Doutor Matias Hollerith, especie: os_letargicos, cultura: a_ascensao, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 8, AGI: 13, VIG: 9, INT: 18, CAR: 13, VON: 17}
+      pericias: {cibernetica: 44, medicina: 49, tecnologia: 44, persuasao: 29}
+      poderes: {projecao: 3, laco_de_sangue: 2}
+      anotacoes: 'Elite. Foi aluno de Petrovich, e ainda o admira. Não luta: protege o tanque e tenta convencer.'
+  - id: operario
+    grupo: Rua
+    papel: Trabalhador de fábrica; a maioria dos 158 milhões.
+    ficha:
+      ficha: {nome: Operário, especie: mortal, subespecie: comum, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 11, AGI: 10, VIG: 10, INT: 9, CAR: 9, VON: 9}
+      pericias: {oficios: 14, atletismo: 9, percepcao: 11}
+      escolhas:
+        especie/atributo: [VIG]
+        especie/pericias: [oficios, atletismo]
+      equipamento:
+      - {item: taco_ou_cano, equipado: true}
+      anotacoes: Figurante comum. Cansado, com medo e com dívidas.
+  - id: seguranca_corporativa
+    grupo: FINH
+    papel: Segurança corporativa; pistola pesada, colete e bastão de choque.
+    ficha:
+      ficha: {nome: Segurança corporativa, especie: mortal, subespecie: comum, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 12, AGI: 13, VIG: 14, INT: 10, CAR: 9, VON: 12}
+      pericias: {combate: 24, mira: 24, esquiva: 24, iniciativa: 24, intimidacao: 24}
+      escolhas:
+        especie/atributo: [FOR]
+        especie/pericias: [mira, combate]
+      equipamento:
+      - {item: pistola_pesada, equipado: true}
+      - {item: colete_balistico, equipado: true}
+      - {item: bastao_de_choque, equipado: true}
+      anotacoes: Profissional. Também serve para a polícia corporativa e os andares de baixo da Ascensão.
+  - id: policial
+    grupo: FINH
+    papel: Policial de rua; pistola leve, taser e jaqueta de fibra.
+    ficha:
+      ficha: {nome: Policial, especie: mortal, subespecie: comum, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 12, AGI: 12, VIG: 13, INT: 12, CAR: 10, VON: 12}
+      pericias: {mira: 24, investigacao: 19, intimidacao: 24, conducao: 24, esquiva: 19}
+      escolhas:
+        especie/atributo: [AGI]
+        especie/pericias: [mira, investigacao]
+      equipamento:
+      - {item: pistola_leve, equipado: true}
+      - {item: taser, equipado: true}
+      - {item: jaqueta_de_fibra, equipado: true}
+      anotacoes: Profissional. Chega em dupla e chama reforço cedo.
+  - id: membro_gangue
+    grupo: Rua
+    papel: Membro de gangue da periferia; faca, pistola leve e jaqueta.
+    ficha:
+      ficha: {nome: Membro de gangue, especie: mortal, subespecie: comum, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 12, AGI: 11, VIG: 11, INT: 8, CAR: 9, VON: 9}
+      pericias: {combate: 14, malandragem: 14, mira: 14, intimidacao: 14, furtividade: 14}
+      escolhas:
+        especie/atributo: [AGI]
+        especie/pericias: [combate, malandragem]
+      equipamento:
+      - {item: faca_ou_canivete, equipado: true}
+      - {item: pistola_leve, equipado: true}
+      - {item: jaqueta_de_couro_sintetico, equipado: true}
+      anotacoes: Figurante comum. Valente em grupo, foge sozinho.
+  - id: netrunner
+    grupo: Rua
+    papel: Netrunner de aluguel; interface neural e terminal.
+    ficha:
+      ficha: {nome: Netrunner, especie: mortal, subespecie: comum, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 8, AGI: 13, VIG: 9, INT: 14, CAR: 10, VON: 12}
+      pericias: {hacking: 29, tecnologia: 24, cibernetica: 24, investigacao: 19, furtividade: 19}
+      escolhas:
+        especie/atributo: [INT]
+        especie/pericias: [hacking, tecnologia]
+      equipamento:
+      - {item: interface_neural, equipado: true}
+      - {item: terminal_pessoal, equipado: true}
+      anotacoes: Profissional. Trabalha de longe e some quando a coisa esquenta.
+  - id: cacador_auditoria
+    grupo: Caçadores
+    papel: Caçador da Auditoria; sabe o que os vampiros são e vem preparado.
+    ficha:
+      ficha: {nome: Caçador da Auditoria, especie: mortal, subespecie: cacador, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 13, AGI: 14, VIG: 13, INT: 12, CAR: 9, VON: 14}
+      pericias: {combate: 29, mira: 29, percepcao: 24, ocultismo: 19, investigacao: 24}
+      escolhas:
+        especie/atributo: [VON]
+        especie/pericias: [ocultismo, percepcao]
+      equipamento:
+      - {item: lamina_termica, equipado: true}
+      - {item: lanterna_uvc_tatica, equipado: true}
+      - {item: besta_de_estacas, equipado: true}
+      - {item: armadura_de_cacador, equipado: true}
+      - {item: municao_estaca_de_besta, quantidade: 2}
+      anotacoes: Profissional. Age numa célula pequena que mal fala com as outras.
+  - id: ghoul
+    grupo: A Família
+    papel: Carniçal de um vampiro; força emprestada pelo sangue do senhor.
+    ficha:
+      ficha: {nome: Ghoul, especie: mortal, subespecie: carnical, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 13, AGI: 11, VIG: 14, INT: 8, CAR: 7, VON: 9}
+      pericias: {combate: 19, intimidacao: 14, furtividade: 14, conducao: 14}
+      poderes: {potencia: 1}
+      escolhas:
+        especie/atributo: [FOR]
+        especie/pericias: [combate, intimidacao]
+      equipamento:
+      - {item: taco_ou_cano, equipado: true}
+      - {item: revolver, equipado: true}
+      anotacoes: Figurante comum. Faz o trabalho de dia que o senhor não pode fazer.
+  - id: vampiro_neofito
+    grupo: A Família
+    papel: Vampiro neófito, Abraçado há poucos anos; ainda aprende a caçar.
+    ficha:
+      ficha: {nome: Vampiro neófito, especie: os_orlok, cultura: os_avulsos, posicao: operario, anatomia: humanoide}
+      atributos: {FOR: 10, AGI: 13, VIG: 10, INT: 10, CAR: 10, VON: 11}
+      pericias: {combate: 19, furtividade: 14, caca: 19, intimidacao: 14, percepcao: 14}
+      poderes: {praga: 1}
+      equipamento:
+      - {item: presas, equipado: true}
+      estado:
+        contadores: {fome: 1}
+      anotacoes: Figurante comum. Também serve para os andares de cima da Ascensão e os seguidores do Oitavo Selo.
