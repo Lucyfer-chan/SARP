@@ -149,6 +149,11 @@ Regras do Core 1.7 (Manual do Jogador beta 1.7):
   - Num traço, `descanso: {multiplicador: 0.5}` corta a cura pela metade, e `{multiplicador: 0, salvo_se: 'Terra natal no sepulcro'}` zera a cura, a não ser que o jogador marque a ressalva.
   - O cenário herda o `descanso` do Core e muda só o que escrever; troque também a `descricao`.
   - Descansar também devolve toda a Energia.
+- **`assets`**: o que o pacote traz pronto para as mesas, numa lista por tipo. Hoje, `npcs`; depois virão `mapas` e outros, cada um na sua lista.
+  - Cada NPC tem `id`, `grupo` (para agrupar e filtrar: facção, lugar, capítulo), `papel` (uma linha dizendo quem ele é) e `ficha`: a ficha inteira, no mesmo formato de `fichas/*.yaml`, sem `sistema`, que vale o da mesa.
+  - **Não passam de pai para filho:** o NPC de exemplo do Core não aparece no Aerthe nem no Cybervamp; cada cenário escreve os seus. Os **módulos** do pacote somam os deles, e o pacote pode mudar um NPC do módulo pelo `id`.
+  - A validação confere espécie, cultura, posição, atributos, perícias, poderes, traços, proficiências e itens da ficha. Para ver as fichas calculadas: `python3 ferramentas/sarp.py npcs <pacote>` (ou `npcs <pacote> <id>`).
+  - Exemplo no fim de `pacotes/sarp-core.yaml`.
 - **`rotulos`** renomeia as camadas de origem na tela (o Cybervamp chama espécie de Clã, cultura de Coalizão e posição de Classe). `rotulos.subespecie` renomeia a subespécie.
 - **Quem pode ter poderes:** `regras_poderes.origens: [espécies ou subespécies]` diz quem pode ter qualquer poder; `poder.origens` acrescenta origens só para aquele poder (ex.: o carniçal com Potência). Fora disso, o poder aparece com aviso e some da lista para escolher. Isso é diferente de `de` + `exclusivo`, que continua valendo para "poder do clã".
 - **`testes`** do pacote (ex.: Teste contra a Besta): `{id, nome, descricao, de, nivel, falha_se, texto_falha}`. O `nivel` é uma fórmula. O app mostra um botão na aba Combate e no cartão da mesa e rola na Tabela de Acerto. Na falha, mostra o `texto_falha` (com `{fórmula}` trocada pelo valor); com `falha_se`, só quando essa fórmula der verdadeiro.
@@ -373,6 +378,8 @@ O mestre manda só a diferença ("+300 de dano no tronco"), nunca a ficha inteir
 - **Em branco:** cria a ficha vazia e abre o editor, como antes.
 
 Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cenário acrescenta os itens. Dá para criar os seus no editor de sistemas. "Duplicar" continua fazendo cópias numeradas com a saúde cheia.
+
+**NPCs do cenário:** o botão **NPCs do cenário**, ao lado de **Novo NPC**, mostra os NPCs prontos que o cenário e os módulos dele trazem (`assets.npcs`), separados por grupo, com busca e filtro. **Trazer à mesa** cria uma cópia da ficha como NPC do mestre, com a saúde cheia. Se já houver um com o mesmo nome, o app pergunta e numera o novo ("Viktor Drakul 2"). A cópia não muda quando o cenário muda. Só o mestre vê a lista.
 
 **Diário:** o botão **Diário** na tela da mesa abre as notas da campanha. Todos da mesa leem e escrevem; quem escreveu ou o mestre editam e apagam. O mestre pode marcar uma nota como **privada** (só ele vê) e **fixar** notas no topo. Se duas pessoas editarem a mesma nota, quem salvar por último é avisado e escolhe se fica com o próprio texto. Sem conexão, o diário mostra a última cópia guardada.
 

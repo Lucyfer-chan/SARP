@@ -273,6 +273,34 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     for (const x of mo.pericias ?? []) if (!pericias.has(x)) avisos.push(`Modelo de NPC ${mo.id}: perícia '${x}' não existe`)
     for (const x of mo.itens ?? []) if (!itens.has(x)) avisos.push(`Modelo de NPC ${mo.id}: item '${x}' não existe`)
   }
+  // Assets: NPCs prontos do cenário (as referências da ficha precisam existir no sistema)
+  const vistosNpc = new Set<string>()
+  const ids = (l?: { id: string }[]) => new Set((l ?? []).map((x) => x.id))
+  const especies = ids(s.especies), culturas = ids(s.culturas), posicoes = ids(s.posicoes)
+  const subespecies = new Set((s.especies ?? []).flatMap((e) => (e.subespecies ?? []).map((x) => x.id)))
+  const poderes = ids(s.poderes), idsTracos = ids(s.tracos)
+  for (const n of s.assets?.npcs ?? []) {
+    const onde = `NPC do cenário ${n.id ?? '(sem id)'}`
+    if (!n.id) { erros.push('NPC do cenário sem id'); continue }
+    if (vistosNpc.has(n.id)) erros.push(`${onde}: id repetido`)
+    vistosNpc.add(n.id)
+    const f = n.ficha
+    if (!f?.ficha?.nome) { erros.push(`${onde}: a ficha precisa de 'ficha: {nome: …}'`); continue }
+    if (f.ficha.sistema) avisos.push(`${onde}: 'sistema' na ficha é ignorado (vale o da mesa)`)
+    const cab = f.ficha
+    if (cab.especie && !especies.has(cab.especie)) erros.push(`${onde}: espécie '${cab.especie}' não existe`)
+    if (cab.subespecie && !subespecies.has(cab.subespecie)) erros.push(`${onde}: subespécie '${cab.subespecie}' não existe`)
+    if (cab.cultura && !culturas.has(cab.cultura)) erros.push(`${onde}: cultura '${cab.cultura}' não existe`)
+    if (cab.posicao && !posicoes.has(cab.posicao)) erros.push(`${onde}: posição '${cab.posicao}' não existe`)
+    for (const x of Object.keys(f.atributos ?? {})) if (!siglas.has(x)) erros.push(`${onde}: atributo '${x}' não existe`)
+    for (const x of Object.keys(f.pericias ?? {})) if (!pericias.has(x)) erros.push(`${onde}: perícia '${x}' não existe`)
+    for (const x of Object.keys(f.poderes ?? {})) if (!poderes.has(x)) erros.push(`${onde}: poder '${x}' não existe`)
+    for (const x of Object.keys(f.tracos_comprados ?? {})) if (!idsTracos.has(x)) erros.push(`${onde}: traço '${x}' não existe`)
+    for (const x of f.proficiencias ?? []) if (!profs.has(x)) erros.push(`${onde}: proficiência '${x}' não existe`)
+    const proprios = ids(f.itens_proprios)
+    for (const eq of f.equipamento ?? [])
+      if (!itens.has(eq.item) && !proprios.has(eq.item)) erros.push(`${onde}: item '${eq.item}' não existe`)
+  }
   // Chave sem valor dentro de { … } quase sempre é uma vírgula num texto sem aspas
   const procurar = (x: unknown, onde: string) => {
     if (Array.isArray(x)) x.forEach((y) => procurar(y, onde))

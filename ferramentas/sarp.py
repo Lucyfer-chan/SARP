@@ -5,6 +5,7 @@ SARP 2 — verificador de pacotes e calculadora de fichas (protótipo de referê
 Uso:
     python3 sarp.py validar aerthe
     python3 sarp.py ficha ../fichas/exemplo-cybervamp.yaml
+    python3 sarp.py npcs cybervamp-2277        (as fichas dos NPCs prontos do pacote; ou: npcs <pacote> <id>)
     python3 sarp.py rolar aerthe 21 14        (nível 21, d20 = 14 -> grau)
 
 Requer PyYAML:  pip install pyyaml
@@ -13,6 +14,7 @@ Este script é a referência das regras para o app: o app em TypeScript deve
 dar exatamente os mesmos resultados.
 """
 import ast
+from collections import defaultdict
 import operator
 import sys
 import re
@@ -71,8 +73,24 @@ def resolver(pid, visto=None):
     for mod in meta.get("modulos", []):
         sistema = mesclar(sistema, {k: v for k, v in ler_pacote(mod).items() if k != "pacote"})
     sistema = mesclar(sistema, {k: v for k, v in p.items() if k != "pacote"})
+    # Os assets (NPCs prontos, depois mapas) são de cada pacote: os do pai não passam para o
+    # filho, os módulos do pacote somam os deles, e cada um leva o id do pacote de onde veio.
+    assets = {}
+    for mod in meta.get("modulos", []):
+        assets = mesclar(assets, assets_proprios(ler_pacote(mod)))
+    sistema["assets"] = mesclar(assets, assets_proprios(p))
     sistema["pacote"] = meta
     return sistema
+
+
+def assets_proprios(p):
+    """Os assets escritos no próprio pacote, cada um marcado com o pacote de origem."""
+    a = p.get("assets") or {}
+    if not isinstance(a, dict):
+        return {}
+    return {tipo: [dict(x, origem=p["pacote"]["id"]) if isinstance(x, dict) else x for x in lista]
+            if isinstance(lista, list) else lista
+            for tipo, lista in a.items()}
 
 
 # ---------------------------------------------------------------------------
@@ -526,6 +544,47 @@ def validar(sistema):
         if it.get("proficiencia") and it["proficiencia"] not in {p["id"] for p in sistema.get("proficiencias", [])}:
             erros.append(f"Item {it['id']}: proficiência '{it['proficiencia']}' não existe")
 
+    # Assets: NPCs prontos do cenário (as referências da ficha precisam existir no sistema)
+    def ids(lista):
+        return {x["id"] for x in lista or []}
+    especies, culturas, posicoes = ids(sistema.get("especies")), ids(sistema.get("culturas")), ids(sistema.get("posicoes"))
+    subespecies = {x["id"] for e in sistema.get("especies", []) for x in e.get("subespecies", [])}
+    poderes, tracos = ids(sistema.get("poderes")), ids(sistema.get("tracos"))
+    profs = ids(sistema.get("proficiencias"))
+    todos_itens = ids(sistema.get("itens"))
+    vistos_npc = set()
+    for n in (sistema.get("assets") or {}).get("npcs", []):
+        onde = f"NPC do cenário {n.get('id', '(sem id)')}"
+        if not n.get("id"):
+            erros.append("NPC do cenário sem id")
+            continue
+        if n["id"] in vistos_npc:
+            erros.append(f"{onde}: id repetido")
+        vistos_npc.add(n["id"])
+        f = n.get("ficha") or {}
+        cab = f.get("ficha") or {}
+        if not cab.get("nome"):
+            erros.append(f"{onde}: a ficha precisa de 'ficha: {{nome: …}}'")
+            continue
+        if cab.get("sistema"):
+            avisos.append(f"{onde}: 'sistema' na ficha é ignorado (vale o da mesa)")
+        for campo, conjunto, nome in (("especie", especies, "espécie"), ("subespecie", subespecies, "subespécie"),
+                                      ("cultura", culturas, "cultura"), ("posicao", posicoes, "posição")):
+            if cab.get(campo) and cab[campo] not in conjunto:
+                erros.append(f"{onde}: {nome} '{cab[campo]}' não existe")
+        for campo, conjunto, nome in (("atributos", siglas, "atributo"), ("pericias", pericias_ids, "perícia"),
+                                      ("poderes", poderes, "poder"), ("tracos_comprados", tracos, "traço")):
+            for x in f.get(campo) or {}:
+                if x not in conjunto:
+                    erros.append(f"{onde}: {nome} '{x}' não existe")
+        for x in f.get("proficiencias") or []:
+            if x not in profs:
+                erros.append(f"{onde}: proficiência '{x}' não existe")
+        proprios = ids(f.get("itens_proprios"))
+        for eq in f.get("equipamento") or []:
+            if eq.get("item") not in todos_itens and eq.get("item") not in proprios:
+                erros.append(f"{onde}: item '{eq.get('item')}' não existe")
+
     # Modelos de NPC: referências a siglas, perícias e itens
     pericias = pericias_ids
     itens = {i["id"] for i in sistema.get("itens", [])}
@@ -718,6 +777,8 @@ def _calcular_origem(sistema, dados, tirados):
 # Ficha
 # ---------------------------------------------------------------------------
 def achar_especie(sistema, ficha):
+    if not ficha.get("especie"):
+        return {}   # ficha sem espécie (um NPC em branco, um sistema sem espécies): como no app
     for esp in sistema.get("especies", []):
         if esp["id"] == ficha.get("especie"):
             if ficha.get("subespecie") and esp.get("subespecies"):
@@ -730,15 +791,37 @@ def achar_especie(sistema, ficha):
 
 
 def calcular_ficha(caminho):
-    dados = yaml.safe_load(Path(caminho).read_text(encoding="utf-8"))
+    calcular_dados(yaml.safe_load(Path(caminho).read_text(encoding="utf-8")))
+
+
+def calcular_npcs(pid, so=None):
+    """Calcula as fichas dos NPCs prontos do pacote (assets.npcs), como se estivessem numa mesa dele."""
+    sistema = resolver(pid)
+    npcs = (sistema.get("assets") or {}).get("npcs", [])
+    if so:
+        npcs = [n for n in npcs if n["id"] == so]
+        if not npcs:
+            raise SystemExit(f"NPC não existe em {pid}: {so}")
+    if not npcs:
+        print(f"{sistema['pacote']['nome']}: nenhum NPC pronto (assets.npcs).")
+    for n in npcs:
+        dados = dict(n["ficha"])
+        dados["ficha"] = dict(dados["ficha"], sistema=pid)
+        dados.setdefault("atributos", {})
+        print("=" * 72)
+        print(f"[{n['id']}] {n.get('grupo') or 'Sem grupo'} — {n.get('papel') or ''} (de {n.get('origem', pid)})")
+        calcular_dados(dados, sistema)
+
+
+def calcular_dados(dados, sistema=None):
     cab = dados["ficha"]
-    sistema = resolver(cab["sistema"])
+    sistema = sistema or resolver(cab["sistema"])
     itens = {i["id"]: i for i in sistema.get("itens", []) + dados.get("itens_proprios", [])}
     especie = achar_especie(sistema, cab)
     origem = calcular_origem(sistema, dados)
 
     # Atributos: base + bônus + origem (espécie, cultura, traços…) + armaduras equipadas
-    totais = {}
+    totais = defaultdict(int)   # sem o atributo (um sistema sem atributos, como o Core sozinho), vale 0, como no app
     inicial_attr = sistema.get("atributo_valor_inicial", 1)
     for a in sistema["atributos"]:
         s = a["sigla"]
@@ -874,7 +957,12 @@ def calcular_ficha(caminho):
         vars_f[c["id"].upper()] = max(mn, min(mx, ini + dados.get("estado", {}).get("contadores", {}).get(c["id"], 0)))
     derivados = {}
     for d in sistema["derivados"]:
-        v = avaliar(d["formula"], vars_f)
+        try:
+            v = avaliar(d["formula"], vars_f)
+        except ValueError as e:   # como no app: o derivado fica sem valor e a ficha segue
+            derivados[d["id"]] = float("nan")
+            print(f"  {d['nome']:<45}{'—':>8}   ({e})")
+            continue
         derivados[d["id"]] = v
         print(f"  {d['nome']:<45}{v:>8.1f}")
     print(f"  {'Fadiga':<45}{fadiga:>8.1f}")
@@ -1022,6 +1110,8 @@ def main():
         sys.exit(1 if erros else 0)
     elif cmd == "ficha":
         calcular_ficha(sys.argv[2])
+    elif cmd == "npcs":
+        calcular_npcs(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
     elif cmd == "rolar":
         sistema = resolver(sys.argv[2])
         g = grau(sistema, int(sys.argv[3]), int(sys.argv[4]))

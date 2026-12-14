@@ -8,7 +8,7 @@
   import { calcular, gastaParaIniciarCombate } from '../lib/motor/ficha'
   import { gerarNpc, modelosNpc, nomesEmGrupo, NIVEIS_NPC } from '../lib/motor/npc'
   import { lerFicha } from '../lib/oficina'
-  import type { Ficha, Sistema } from '../lib/motor/tipos'
+  import type { Ficha, NpcDoCenario, Sistema } from '../lib/motor/tipos'
   import Avatar from './Avatar.svelte'
   import CartaoFicha from './CartaoFicha.svelte'
   import Rolador from './Rolador.svelte'
@@ -186,6 +186,43 @@
     estado.agendarSync(100)
     setTimeout(buscar, 1500)
   }
+  // ---- NPCs do cenário: as fichas prontas que o pacote traz (assets.npcs) ----
+  let doCenario = $state(false)
+  let buscaCenario = $state('')
+  let grupoCenario = $state('')
+  let avisoCenario = $state('')
+  const npcsDoCenario = $derived(sistemaDoNpc?.assets?.npcs ?? [])
+  const gruposCenario = $derived([...new Set(npcsDoCenario.map((n) => n.grupo || 'Sem grupo'))].sort((a, b) => a.localeCompare(b, 'pt-BR')))
+  $effect(() => { void sistemaNpc; grupoCenario = ''; buscaCenario = '' })
+  const sem = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  /** A lista filtrada pela busca e pelo grupo, separada por grupo. */
+  const listaCenario = $derived.by(() => {
+    const q = sem(buscaCenario.trim())
+    const filtrados = npcsDoCenario.filter((n) => (!grupoCenario || (n.grupo || 'Sem grupo') === grupoCenario)
+      && (!q || sem(`${n.ficha.ficha.nome} ${n.papel ?? ''} ${n.grupo ?? ''}`).includes(q)))
+    const porGrupo = new Map<string, NpcDoCenario[]>()
+    for (const n of filtrados) {
+      const g = n.grupo || 'Sem grupo'
+      porGrupo.set(g, [...(porGrupo.get(g) ?? []), n])
+    }
+    return [...porGrupo.entries()].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+  })
+  const naMesa = (n: NpcDoCenario) => fichas.some((f) => f.dados.ficha.nome === n.ficha.ficha.nome)
+  function trazer(n: NpcDoCenario) {
+    if (!sistemaNpc) return
+    const base = n.ficha.ficha.nome
+    if (naMesa(n) && !confirm(`${base} já está na mesa. Trazer outro?`)) return
+    const nome = nomesEmGrupo(base, 1, fichas.map((x) => x.dados.ficha.nome))[0]
+    const f = structuredClone($state.snapshot(n.ficha)) as Ficha
+    f.ficha = { ...f.ficha, sistema: sistemaNpc, nome, mesa: id }
+    f.atributos ??= {}
+    f.estado = { dano: {}, agravado: {}, energia_gasta: 0 }
+    estado.criarFichaCom(f)
+    avisoCenario = `${nome} entrou na mesa.`
+    estado.agendarSync(100)
+    setTimeout(buscar, 1500)
+  }
+
   function duplicar(f: FichaDaMesa) {
     const base = f.dados.ficha.nome.replace(/\s+\d+$/, '')
     const usados = fichas.map((x) => x.dados.ficha.nome)
@@ -251,8 +288,57 @@
     <section>
       <div class="sec-topo">
         <h2>Personagens</h2>
-        <button onclick={() => (gerando = !gerando)} aria-expanded={gerando}>Novo NPC</button>
+        <div class="botoes-topo">
+          <button onclick={() => { doCenario = !doCenario; gerando = false }} aria-expanded={doCenario}>NPCs do cenário</button>
+          <button onclick={() => { gerando = !gerando; doCenario = false }} aria-expanded={gerando}>Novo NPC</button>
+        </div>
       </div>
+      {#if doCenario}
+        <div class="painel cenario">
+          <div class="filtros">
+            {#if jogaveis.length > 1}
+              <label class="campo"><span>Sistema</span>
+                <select bind:value={sistemaNpc} aria-label="Sistema dos NPCs do cenário">
+                  {#each jogaveis as j (j.pacote.pacote.id)}<option value={j.pacote.pacote.id}>{j.pacote.pacote.nome}</option>{/each}
+                </select></label>
+            {/if}
+            {#if npcsDoCenario.length}
+              <label class="campo"><span>Buscar</span>
+                <input type="search" bind:value={buscaCenario} placeholder="Nome, papel ou grupo" aria-label="Buscar NPC do cenário" /></label>
+              {#if gruposCenario.length > 1}
+                <label class="campo"><span>Grupo</span>
+                  <select bind:value={grupoCenario} aria-label="Grupo">
+                    <option value="">Todos ({npcsDoCenario.length})</option>
+                    {#each gruposCenario as g (g)}<option value={g}>{g}</option>{/each}
+                  </select></label>
+              {/if}
+            {/if}
+          </div>
+          {#if !npcsDoCenario.length}
+            <p class="mudo">{sistemaDoNpc?.pacote.nome ?? 'Este sistema'} não traz NPCs prontos. Eles ficam no pacote, em <code>assets: npcs</code>.</p>
+          {:else if !listaCenario.length}
+            <p class="mudo">Nenhum NPC com "{buscaCenario}".</p>
+          {:else}
+            {#each listaCenario as [grupo, lista] (grupo)}
+              <h3 class="grupo">{grupo}</h3>
+              <ul class="npcs-cenario">
+                {#each lista as n (n.id)}
+                  <li>
+                    <div>
+                      <strong>{n.ficha.ficha.nome}</strong>
+                      {#if naMesa(n)}<span class="pequeno ja">na mesa</span>{/if}
+                      {#if n.papel}<br /><span class="pequeno mudo">{n.papel}</span>{/if}
+                    </div>
+                    <button onclick={() => trazer(n)}>Trazer à mesa</button>
+                  </li>
+                {/each}
+              </ul>
+            {/each}
+          {/if}
+          {#if avisoCenario}<p class="pequeno" role="status">{avisoCenario}</p>{/if}
+          <p class="pequeno mudo">A mesa recebe uma cópia da ficha: ajustes e dano ficam nela, e o cenário não muda. Só você vê esta lista.</p>
+        </div>
+      {/if}
       {#if gerando}
         <form class="painel novo-npc" onsubmit={(e) => { e.preventDefault(); novoNpc() }}>
           <label class="campo"><span>Nome</span>
@@ -369,6 +455,14 @@
   .corpo.com-fichas { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
   @media (max-width: 900px) { .corpo.com-fichas { grid-template-columns: minmax(0, 1fr); } }
   .sec-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+  .botoes-topo { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .cenario { margin-bottom: 0.75rem; display: grid; gap: 0.4rem; }
+  .cenario .filtros { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; }
+  .cenario .grupo { margin: 0.4rem 0 0; font-size: 0.95rem; }
+  .npcs-cenario { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+  .npcs-cenario li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+                     padding: 0.35rem 0.5rem; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); }
+  .npcs-cenario .ja { margin-left: 0.4rem; padding: 0 0.35rem; border-radius: 3px; background: var(--g-moderado); color: #fff; }
   .novo-npc { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.6rem; align-items: end; margin-bottom: 0.75rem; }
   .novo-npc .botoes { display: flex; gap: 0.4rem; }
   .novo-npc .largo { grid-column: 1 / -1; }

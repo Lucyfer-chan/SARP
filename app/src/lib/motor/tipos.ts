@@ -256,8 +256,30 @@ export interface RegrasCores {
 }
 
 /** Sistema completo: Core + módulos + cenário, já mesclados. */
+// ---------------------------------------------------------------------------
+// Assets: o que o pacote traz pronto para as mesas, separado por tipo (hoje, NPCs; depois, mapas).
+// Não passam de pai para filho (o NPC do Core não aparece no Aerthe); os módulos do pacote somam
+// os deles. O resolver marca em cada um o pacote de onde veio (origem).
+// ---------------------------------------------------------------------------
+/** Um NPC pronto do cenário: a ficha inteira (como em fichas/*.yaml, sem 'sistema') e como achá-lo. */
+export interface NpcDoCenario {
+  id: string
+  /** como ele aparece na lista do Mestre (ex.: "Líder da Casa Drakul") */
+  papel?: string
+  /** para agrupar e filtrar a lista (ex.: "Casa Drakul") */
+  grupo?: string
+  ficha: Omit<Ficha, 'ficha'> & { ficha: Omit<Ficha['ficha'], 'sistema'> & { sistema?: string } }
+  /** pacote de onde veio (o resolver preenche) */
+  origem?: string
+}
+export interface Assets {
+  npcs?: NpcDoCenario[]
+}
+
 export interface Sistema {
   pacote: MetaPacote
+  /** os assets do pacote e dos módulos dele (não os do pai) */
+  assets?: Assets
   graus: Grau[]
   teste: { dado: string; nivel_minimo: number; nivel_maximo: number }
   tabela_acerto: { faixas: Faixa[] }
