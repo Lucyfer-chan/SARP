@@ -378,6 +378,32 @@ describe('mapas: o jogador move o próprio token', () => {
   })
 })
 
+describe('chat da mesa', () => {
+  const msg = (extra = {}) => ({ id: 1001, autor: 'caio', canal: 'mesa', texto: 'Abro a porta.', quando: 1, ...extra })
+  const ref = (uid, id = '1001') => doc(db(uid), 'mesas/m1/mensagens', id)
+  test('quem é da mesa lê e escreve em nome próprio; apaga a sua, e o Mestre qualquer uma', async () => {
+    await contas(); await mesa()
+    await assertSucceeds(setDoc(ref('caio'), msg()))
+    await assertSucceeds(getDoc(ref('bia')))
+    await assertFails(getDoc(ref('davi')))
+    await assertFails(updateDoc(ref('caio'), { texto: 'Mudei de ideia.' }))
+    await assertSucceeds(setDoc(ref('bia', '1002'), msg({ id: 1002, autor: 'bia', canal: 'off', texto: 'Pizza?' })))
+    await assertFails(deleteDoc(ref('caio', '1002')))
+    await assertSucceeds(deleteDoc(ref('bia', '1001')))
+    await assertSucceeds(deleteDoc(ref('bia', '1002')))
+  })
+  test('a mensagem vem certa', async () => {
+    await contas(); await mesa()
+    await assertFails(setDoc(ref('caio'), msg({ autor: 'bia' })))
+    await assertFails(setDoc(ref('caio'), msg({ canal: 'privado' })))
+    await assertFails(setDoc(ref('caio'), msg({ texto: '' })))
+    await assertFails(setDoc(ref('caio'), msg({ texto: 'a'.repeat(1001) })))
+    await assertFails(setDoc(ref('caio', '9999'), msg()))           // id do documento diferente do campo
+    await assertFails(setDoc(ref('caio'), msg({ extra: 1 })))
+    await assertFails(setDoc(ref('davi'), msg({ autor: 'davi' })))  // não é da mesa
+  })
+})
+
 describe('ações no mapa', () => {
   const acao = (extra = {}) => ({ tipo: 'ataque', autor: 'caio', quem: 'caio', criado: 1, mapa: 'mp1',
     ator: { token: 't1', nome: 'Mara' }, alvo: { token: 't2', nome: 'Lobo', ficha: { dono: 'bia', id: 'n1' } },

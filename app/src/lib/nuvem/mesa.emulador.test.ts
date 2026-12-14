@@ -63,6 +63,28 @@ describe('mesa', () => {
     expect((await erro(nuvem('POST', `/api/mesas/${m.id}/rolagens`, r)))?.status).toBe(403)
   })
 
+  it('chat: dois canais; cada um apaga a sua; o Mestre apaga qualquer uma', async () => {
+    type ComChat = { mensagens: { id: number; canal: string; texto: string; usuario: string; minha: boolean }[] }
+    const m = await mesaPronta()
+    await nuvem('POST', `/api/mesas/${m.id}/mensagens`, { canal: 'mesa', texto: '  Abro a porta devagar.  ' })
+    await nuvem('POST', `/api/mesas/${m.id}/mensagens`, { canal: 'off', texto: 'Alguém pede pizza?' })
+    expect((await erro(nuvem('POST', `/api/mesas/${m.id}/mensagens`, { canal: 'mesa', texto: '   ' })))?.status).toBe(400)
+    expect((await erro(nuvem('POST', `/api/mesas/${m.id}/mensagens`, { canal: 'mesa', texto: 'a'.repeat(1001) })))?.status).toBe(400)
+    await como('bia@exemplo.com')
+    await nuvem('POST', `/api/mesas/${m.id}/mensagens`, { canal: 'mesa', texto: 'A porta range.' })
+    const e = await nuvem<ComChat>('GET', `/api/mesas/${m.id}/estado?desde=0`)
+    expect(e.mensagens.map((x) => [x.canal, x.texto, x.usuario, x.minha]).sort()).toEqual([
+      ['mesa', 'A porta range.', 'Bia', true], ['mesa', 'Abro a porta devagar.', 'Caio', false], ['off', 'Alguém pede pizza?', 'Caio', false]])
+    const pizza = e.mensagens.find((x) => x.canal === 'off')!
+    await como('caio@exemplo.com')
+    const daBia = (await nuvem<ComChat>('GET', `/api/mesas/${m.id}/estado?desde=0`)).mensagens.find((x) => x.usuario === 'Bia')!
+    expect((await erro(nuvem('DELETE', `/api/mesas/${m.id}/mensagens/${daBia.id}`)))?.status).toBe(403)
+    await como('bia@exemplo.com')
+    await nuvem('DELETE', `/api/mesas/${m.id}/mensagens/${pizza.id}`)
+    const depois = await nuvem<ComChat>('GET', `/api/mesas/${m.id}/estado?desde=0`)
+    expect(depois.mensagens.map((x) => x.texto).sort()).toEqual(['A porta range.', 'Abro a porta devagar.'])
+  })
+
   it('o Mestre vê as fichas da mesa e muda o dano', async () => {
     const m = await mesaPronta()
     await nuvem('PUT', '/api/fichas/f1', { atualizada: 100, dados: fichaNa(m.id) })

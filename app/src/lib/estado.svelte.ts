@@ -41,6 +41,10 @@ export interface UsuarioAdmin {
 export interface ConviteCadastro { codigo: string; criado: number; expira: number; nota: string | null; usado_por: string | null }
 export interface PacoteMesa { mesa: string; id: string; nome: string; texto: string; atualizado: number }
 export interface FichaDaMesa { id: string; dono: string; atualizada: number; dados: Ficha }
+/** Uma mensagem do chat da mesa: canal 'mesa' (com as rolagens) ou 'off' (off topic). */
+export interface Mensagem {
+  id: number; canal: 'mesa' | 'off'; texto: string; quando: number; usuario: string; minha: boolean
+}
 export interface Rolagem {
   id?: number; quando?: number; usuario?: string; secreta?: boolean
   personagem: string; teste: string; nivel: number; dados: number[]; escolhido: number
@@ -613,7 +617,7 @@ class Estado {
     return this.api<{ agora: number; fichas: FichaDaMesa[] }>('GET', `/api/mesas/${id}/fichas`)
   }
   estadoMesa(id: string, desde: number) {
-    return this.api<{ agora: number; rolagens: Rolagem[]; combate: Combate | null; fichas?: FichaDaMesa[]; pessoas?: Record<string, Pessoa>
+    return this.api<{ agora: number; rolagens: Rolagem[]; mensagens?: Mensagem[]; combate: Combate | null; fichas?: FichaDaMesa[]; pessoas?: Record<string, Pessoa>
                       notas?: { quantas: number; ultima: number } }>(
       'GET', `/api/mesas/${id}/estado?desde=${desde}`)
   }
@@ -637,6 +641,12 @@ class Estado {
   /** base = "atualizada" da versão que a pessoa abriu; se mudou na nuvem, dá erro 409. */
   async mudarNota(id: string, nid: number, n: Partial<NovaNota>, base?: number) {
     return (await this.api<{ nota: Nota }>('PATCH', `/api/mesas/${id}/notas/${nid}`, { ...n, base })).nota
+  }
+  async enviarMensagem(id: string, canal: 'mesa' | 'off', texto: string) {
+    await this.api('POST', `/api/mesas/${id}/mensagens`, { canal, texto })
+  }
+  async apagarMensagem(id: string, mid: number) {
+    await this.api('DELETE', `/api/mesas/${id}/mensagens/${mid}`)
   }
   async apagarNota(id: string, nid: number) {
     await this.api('DELETE', `/api/mesas/${id}/notas/${nid}`)

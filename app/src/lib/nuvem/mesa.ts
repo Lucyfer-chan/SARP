@@ -5,7 +5,7 @@
 //  - minhas mesas: os documentos "membros" com o meu uid (consulta em todas as mesas);
 //  - cada mesa: o documento da mesa, os membros e os pacotes;
 //  - perfis de quem está nas mesas (nome, cor, foto);
-//  - a "sala" (só enquanto a tela da mesa ou o diário estão abertos): rolagens, combate, notas
+//  - a "sala" (só enquanto a tela da mesa ou o diário estão abertos): rolagens, chat, combate, notas
 //    e, para o Mestre, as fichas da mesa. Desliga sozinha 60 s depois da última pergunta.
 // Gravação: direto no Firestore; as regras (firebase/firestore.rules) dizem quem pode o quê.
 import {
@@ -26,6 +26,7 @@ interface VigiasDaMesa { doc: Vigia<DocumentSnapshot>; membros: Vigia<QuerySnaps
 interface Sala {
   souMestre: boolean
   rolagens: Vigia<QuerySnapshot>; combate: Vigia<DocumentSnapshot>; notas: Vigia<QuerySnapshot>
+  mensagens: Vigia<QuerySnapshot>
   fichas: Vigia<QuerySnapshot> | null
   timer: ReturnType<typeof setTimeout>
 }
@@ -50,7 +51,7 @@ function pararSala(id: string) {
   const s = salas.get(id)
   if (!s) return
   clearTimeout(s.timer)
-  s.rolagens.parar(); s.combate.parar(); s.notas.parar(); s.fichas?.parar()
+  s.rolagens.parar(); s.combate.parar(); s.notas.parar(); s.mensagens.parar(); s.fichas?.parar()
   salas.delete(id)
 }
 /** Desliga tudo (ao sair da conta). */
@@ -193,6 +194,8 @@ async function sala(id: string): Promise<Sala> {
       rolagens: new Vigia(souMestre ? query(rol, orderBy('id', 'desc'), limit(60))
                                     : query(rol, where('secreta', '==', false), orderBy('id', 'desc'), limit(60))),
       combate: new Vigia(doc(db, 'mesas', id, 'combate', 'atual')),
+      // o chat: as últimas mensagens dos dois canais (mesa e off topic)
+      mensagens: new Vigia(query(collection(db, 'mesas', id, 'mensagens'), orderBy('id', 'desc'), limit(MENSAGENS))),
       notas: new Vigia(souMestre ? notas : query(notas, where('privada', '==', false))),
       fichas: souMestre ? new Vigia(query(collectionGroup(db, 'lista'), where('mesa', '==', id))) : null,
       timer: setTimeout(() => {}, 0),
@@ -302,7 +305,7 @@ async function apagar(id: string) {
   await desligarFichas(id)
   // primeiro o que está dentro da mesa (as regras pedem a mesa ainda existindo)…
   await apagarMapasDaMesa(id)
-  const dentro = (await Promise.all(['rolagens', 'notas', 'pacotes', 'combate', 'acoes']
+  const dentro = (await Promise.all(['rolagens', 'notas', 'pacotes', 'combate', 'acoes', 'mensagens']
     .map((sub) => getDocs(collection(db, 'mesas', id, sub))))).flatMap((r) => r.docs)
   const membros = await getDocs(collection(db, 'mesas', id, 'membros'))
   const outros = membros.docs.filter((d) => d.id !== meuUid)
@@ -350,6 +353,11 @@ async function removerMembro(id: string, usuario: string) {
   return mesaOuErro(id)
 }
 
+function mensagemParaCliente(d: DocumentData, membros: Map<string, string>) {
+  return { id: d.id as number, canal: d.canal as 'mesa' | 'off', texto: d.texto as string, quando: d.quando as number,
+           usuario: membros.get(d.autor) ?? usuarioPorUid.get(d.autor) ?? '?', minha: d.autor === meuUid }
+}
+
 function rolagemParaCliente(d: DocumentData, membros: Map<string, string>) {
   const { autor, ...resto } = d
   return { ...resto, usuario: membros.get(autor) ?? usuarioPorUid.get(autor) ?? '?', secreta: d.secreta === true }
@@ -368,7 +376,7 @@ async function fichasDaSala(id: string, s: Sala) {
 
 async function estadoDaMesa(id: string) {
   const s = await sala(id)
-  const [rol, com, notas] = await Promise.all([s.rolagens.pronto(), s.combate.pronto(), s.notas.pronto()])
+  const [rol, com, notas, msgs] = await Promise.all([s.rolagens.pronto(), s.combate.pronto(), s.notas.pronto(), s.mensagens.pronto()])
   const membros = membrosDe(id)
   // Vão todas as últimas 60 (não só as depois de "desde"): uma rolagem feita sem conexão chega
   // depois, com um id mais velho; a tela junta pelo id e não repete.
@@ -377,6 +385,7 @@ async function estadoDaMesa(id: string) {
   for (const n of notas.docs) ultima = Math.max(ultima, (n.data().atualizada as number) ?? 0)
   return {
     agora: Date.now(), rolagens,
+    mensagens: msgs.docs.map((d) => mensagemParaCliente(d.data(), membros)),
     combate: com.exists() ? com.data() : null,
     fichas: s.souMestre ? await fichasDaSala(id, s) : undefined,
     pessoas: await pessoasDe(id),
@@ -406,6 +415,31 @@ async function rolar(id: string, corpo: Corpo) {
   await comPrazo(setDoc(doc(db, 'mesas', id, 'rolagens', String(rid)),
     { ...registro, id: rid, autor: meuUid, quando, secreta }), 10000)
   return { id: rid }
+}
+
+// ---------------------------------------------------------------------------
+// Chat: dois canais, o da mesa (junto com as rolagens, na tela) e o off topic
+// ---------------------------------------------------------------------------
+const MENSAGENS = 120
+export const TEXTO_MENSAGEM = 1000
+
+async function enviarMensagem(id: string, corpo: Corpo) {
+  await pegarMesa(id, false)
+  const d = corpo ?? {}
+  const canal = d.canal === 'off' ? 'off' : 'mesa'
+  const texto = String(d.texto ?? '').replace(/\r\n/g, '\n').trim()
+  if (!texto) throw new ErroNuvem(400, 'Escreva alguma coisa.')
+  if (texto.length > TEXTO_MENSAGEM) throw new ErroNuvem(400, `A mensagem passa de ${TEXTO_MENSAGEM} caracteres.`)
+  const quando = Date.now()
+  const mid = novoIdNumerico(quando)
+  await comPrazo(setDoc(doc(db, 'mesas', id, 'mensagens', String(mid)), { id: mid, autor: meuUid, canal, texto, quando }), 10000)
+  return { id: mid }
+}
+
+async function apagarMensagem(id: string, mid: string) {
+  await pegarMesa(id, false)
+  await comPrazo(deleteDoc(doc(db, 'mesas', id, 'mensagens', mid)), 10000)
+  return { ok: true }
 }
 
 async function mudarEstadoDaFicha(id: string, donoUsuario: string, fichaId: string, corpo: Corpo) {
@@ -547,6 +581,8 @@ export async function rotaMesa(metodo: string, rota: string, corpo: Corpo): Prom
   if (metodo === 'POST' && resto === '/convite') return trocarConvite(id)
   if (metodo === 'GET' && resto === '/estado') return estadoDaMesa(id)
   if (metodo === 'POST' && resto === '/rolagens') return rolar(id, corpo)
+  if (metodo === 'POST' && resto === '/mensagens') return enviarMensagem(id, corpo)
+  if (metodo === 'DELETE' && (r = /^\/mensagens\/(\d+)$/.exec(resto))) return apagarMensagem(id, r[1])
   if (metodo === 'POST' && (r = /^\/fichas\/([^/]+)\/([^/]+)\/estado$/.exec(resto)))
     return mudarEstadoDaFicha(id, decodeURIComponent(r[1]), decodeURIComponent(r[2]), corpo)
   if (resto === '/combate' && (metodo === 'PUT' || metodo === 'DELETE')) return gravarCombate(id, metodo, corpo)
