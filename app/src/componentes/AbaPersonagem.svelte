@@ -1,6 +1,6 @@
 <script lang="ts">
   import Retrato from './Retrato.svelte'
-  import { prepararAvatar } from '../lib/imagem'
+  import EnquadrarImagem from './EnquadrarImagem.svelte'
   import { estado } from '../lib/estado.svelte'
   import { nomeGrau } from '../lib/motor/acerto'
   import { daOrigem as daOrigemFicha, nivelDoTraco, type FichaCalc } from '../lib/motor/ficha'
@@ -208,24 +208,36 @@
     return ''
   }
 
-  // Retrato: recortado em quadrado e reduzido a 256×256 no aparelho, guardado na ficha
+  // Retrato: a pessoa enquadra a imagem num quadrado, que vira 256×256 no aparelho e fica na ficha.
+  // A ficha guarda só o recorte; "Ajustar" reenquadra o retrato atual (aproxima e move; para
+  // afastar mais, escolhe-se a imagem de novo).
   let erroRetrato = $state('')
   let arquivoRetrato = $state<HTMLInputElement>()
-  async function escolherRetrato(e: Event) {
+  let enquadrando = $state<{ src: string; objeto: boolean } | null>(null)
+  function escolherRetrato(e: Event) {
     const input = e.currentTarget as HTMLInputElement
     const arquivo = input.files?.[0]
     input.value = ''
     if (!arquivo) return
     erroRetrato = ''
-    try {
-      const url = await prepararAvatar(arquivo, 256)
-      mudar((f) => { f.ficha.retrato = url })
-    } catch (err) { erroRetrato = (err as Error).message }
+    if (!arquivo.type.startsWith('image/')) { erroRetrato = 'Escolha uma imagem (JPG, PNG ou WebP).'; return }
+    enquadrando = { src: URL.createObjectURL(arquivo), objeto: true }
+  }
+  function fecharEnquadrar(url?: string) {
+    if (url) mudar((f) => { f.ficha.retrato = url })
+    if (enquadrando?.objeto) URL.revokeObjectURL(enquadrando.src)
+    enquadrando = null
   }
 
   const bonusTexto = (m: Record<string, number> | undefined, nome: (x: string) => string) =>
     Object.entries(m ?? {}).filter(([, v]) => v).map(([k, v]) => `${nome(k)} ${v > 0 ? '+' : ''}${v}`).join(', ')
 </script>
+
+{#if enquadrando}
+  <EnquadrarImagem src={enquadrando.src} redondo
+    titulo={enquadrando.objeto ? 'Enquadrar o retrato' : 'Ajustar o retrato'}
+    aoUsar={(url) => fecharEnquadrar(url)} aoCancelar={() => fecharEnquadrar()} />
+{/if}
 
 <div class="identidade">
   <div class="retrato-ficha">
@@ -234,7 +246,10 @@
       <input bind:this={arquivoRetrato} type="file" accept="image/png,image/jpeg,image/webp" class="escondido"
              tabindex="-1" aria-hidden="true" onchange={escolherRetrato} />
       <button class="pequeno" onclick={() => arquivoRetrato?.click()}>{ficha.ficha.retrato ? 'Trocar' : 'Escolher retrato'}</button>
-      {#if ficha.ficha.retrato}<button class="sutil pequeno" onclick={() => mudar((f) => { delete f.ficha.retrato })}>Tirar</button>{/if}
+      {#if ficha.ficha.retrato}
+        <button class="sutil pequeno" onclick={() => (enquadrando = { src: ficha.ficha.retrato!, objeto: false })}>Ajustar</button>
+        <button class="sutil pequeno" onclick={() => mudar((f) => { delete f.ficha.retrato })}>Tirar</button>
+      {/if}
     </div>
     {#if erroRetrato}<p class="erro pequeno" role="alert">{erroRetrato}</p>{/if}
   </div>
