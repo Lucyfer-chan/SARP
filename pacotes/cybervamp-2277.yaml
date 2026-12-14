@@ -234,7 +234,7 @@ distancia:
 # Descanso (botão Descansar, aba Combate). Vampiros: o dia no sepulcro cura todo o dano comum e a Fome sobe 1 ao
 # despertar (o Orlok, 2). Vivos e cyberdroids biológicos: VIGOR por hora. Cyberdroids mecânicos: só recarga.
 descanso: {modo: completo, condicao: Dormiu no sepulcro, contadores: {fome: 1}, descricao: 'Um dia no sepulcro cura
-    todo o dano comum; o dano agravado não sara. Ao despertar, a Fome sobe 1 (com Sede Constante, some mais 1).'}
+    todo o dano comum; o dano agravado não sara. Ao despertar, a Fome sobe 1 (com Sede Constante, 2).'}
 
 regras_especiais:
 - {id: virtude_para_vivos, nome: Virtude para mortais e cyberdroids, texto: 'Mortais e cyberdroids não têm Virtude
@@ -629,6 +629,7 @@ tracos:
   custo: -2
   requisito: Não Os Orlok
   exceto: [os_orlok]
+  descanso: {contadores: {fome: 1}}
   descricao: Desperta com +2 de Fome, não +1. Os Orlok não podem ter, porque já é a Perdição deles.
 - {id: sem_presas, nome: Sem Presas, categoria: Defeitos físicos, custo: -2, descricao: Precisa de uma lâmina ou
     de uma agulha para se alimentar.}
