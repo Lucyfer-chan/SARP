@@ -800,12 +800,15 @@ describe('Descanso', () => {
   const vigor = calcular(cyber, mara).totais.VIG
 
   it('sem regra da origem vale a do Core: VIDA por hora em cada parte; o agravado não sara', () => {
-    expect(regraDescanso(cyber, mara)?.regra.modo).toBe('por_hora')
-    const r = descansar(cyber, comDano(), { horas: 2 })
+    // o Cybervamp tem regra própria para os vampiros (completo, no sepulcro); aqui, uma cópia com a do Core
+    expect(regraDescanso(cyber, mara)?.regra.modo).toBe('completo')
+    const nucleo = { ...structuredClone(cyber), descanso: { modo: 'por_hora' as const, formula: 'VIDA' } }
+    expect(regraDescanso(nucleo, mara)?.regra.modo).toBe('por_hora')
+    const r = descansar(nucleo, comDano(), { horas: 2 })
     expect(r.curado).toEqual({ tronco: Math.min(300, vigor * 2), cabeca: Math.min(40, vigor * 2) })
     expect(r.ficha.estado?.agravado).toEqual({ braco_e: 100 })
     expect(r.ficha.estado?.dano?.tronco ?? 0).toBe(Math.max(0, 300 - vigor * 2))
-    expect(descansar(cyber, { ...comDano(), estado: { ...comDano().estado, energia_gasta: 12 } }, { horas: 1 }).ficha.estado?.energia_gasta).toBe(0)
+    expect(descansar(nucleo, { ...comDano(), estado: { ...comDano().estado, energia_gasta: 12 } }, { horas: 1 }).ficha.estado?.energia_gasta).toBe(0)
   })
 
   it('completo com condição: sem marcar não cura; marcando, cura todo o dano comum e a Fome sobe ao despertar', () => {
