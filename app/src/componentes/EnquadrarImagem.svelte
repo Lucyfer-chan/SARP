@@ -5,13 +5,15 @@
   import { onDestroy, onMount } from 'svelte'
   import { aproximar, centralizar, escalaMinima, limitar, recortar, recorteDe, type Enquadramento } from '../lib/imagem'
 
-  let { src, titulo = 'Enquadrar o retrato', lado = 256, redondo = false, aoUsar, aoCancelar }: {
+  let { src, titulo = 'Enquadrar o retrato', lado = 256, redondo = false, circular = false, aoUsar, aoCancelar }: {
     /** a imagem (data URL ou URL de objeto) */
     src: string
     titulo?: string
     lado?: number
     /** mostra também o círculo do token, para conferir */
     redondo?: boolean
+    /** o quadro é um círculo (a foto da conta aparece redonda) */
+    circular?: boolean
     aoUsar: (dataUrl: string) => void
     aoCancelar: () => void
   } = $props()
@@ -97,7 +99,7 @@
       <p class="erro" role="alert">{erro}</p>
     {:else}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-      <div class="quadro" style:width="{V}px" style:height="{V}px" tabindex="0" role="application"
+      <div class="quadro" class:circular style:width="{V}px" style:height="{V}px" tabindex="0" role="application"
            aria-label="Área do recorte: arraste ou use as setas para mover; + e − para aproximar"
            onpointerdown={baixo} onpointermove={mover} onpointerup={cima} onpointercancel={cima}
            onwheel={roda} onkeydown={tecla}>
@@ -127,6 +129,7 @@
   .janela h2 { margin: 0; font-size: 1.15rem; justify-self: start; }
   .quadro { position: relative; overflow: hidden; border-radius: 22%; background: #222; cursor: grab; touch-action: none;
             box-shadow: 0 0 0 1px var(--linha); max-width: 100%; }
+  .quadro.circular { border-radius: 50%; }
   .quadro:active { cursor: grabbing; }
   .quadro:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
   .quadro img { position: absolute; left: 0; top: 0; max-width: none; user-select: none; pointer-events: none; transform-origin: 0 0; }
