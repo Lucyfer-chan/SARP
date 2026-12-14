@@ -368,7 +368,9 @@ Com a conta conectada, o rodapé da lista ganha o link **Mesas**.
 4. **Todos abrem a mesa** pelo botão em Mesas: o mestre vê o painel completo, e os jogadores veem a iniciativa e o histórico de rolagens. A tela se atualiza a cada 3 segundos.
 5. **Pacotes da mesa:** o mestre envia um pacote YAML (um homebrew, por exemplo) e ele chega nos aparelhos de todos da mesa na próxima sincronização, funcionando também sem conexão depois disso. Em Sistemas, aparece como "da mesa …".
 
-**Rolagens:** toda rolagem feita numa ficha ligada à mesa vai para o histórico, que todos veem ao vivo. O mestre também rola pelo painel, tocando num atributo ou perícia do personagem. Ele pode marcar a rolagem como **secreta**, e aí só ele a vê.
+**Chat:** ao lado do painel, o chat da mesa tem duas abas. **Mesa** é a conversa do jogo, junto com as rolagens; **Off topic** é a conversa de fora do jogo. A aba que não está aberta mostra quantas mensagens novas chegaram. Enter envia, Shift+Enter quebra a linha, e cada mensagem tem até 1.000 caracteres. Cada pessoa apaga as próprias mensagens; o mestre apaga qualquer uma. Ninguém edita. A tela mostra as últimas 120 mensagens dos dois canais.
+
+**Rolagens:** toda rolagem feita numa ficha ligada à mesa aparece na aba Mesa do chat, que todos veem ao vivo. O mestre também rola pelo painel, tocando num atributo ou perícia do personagem. Ele pode marcar a rolagem como **secreta**, e aí só ele a vê.
 
 **Dano e energia pelo mestre:** no cartão de cada personagem, o mestre toca no membro (ou rola o d6 do local do golpe), digita o valor e aplica Dano ou Cura. O dano agravado é calculado pelas regras do sistema. Também dá para gastar energia ou recuperar a de um turno.
 

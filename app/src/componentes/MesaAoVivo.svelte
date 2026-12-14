@@ -3,7 +3,7 @@
   // para o mestre, também os personagens com ações de dano, cura e energia.
   // Atualiza a cada 3 segundos.
   import { onDestroy, onMount } from 'svelte'
-  import { estado, type Combate, type DeltaEstado, type FichaDaMesa, type Pessoa, type Rolagem } from '../lib/estado.svelte'
+  import { estado, type Combate, type DeltaEstado, type FichaDaMesa, type Mensagem, type Pessoa, type Rolagem } from '../lib/estado.svelte'
   import { nomeGrau, rolar as rolarD20, type AlvoRolagem } from '../lib/motor/acerto'
   import { calcular, gastaParaIniciarCombate } from '../lib/motor/ficha'
   import { gerarNpc, modelosNpc, nomesEmGrupo, NIVEIS_NPC } from '../lib/motor/npc'
@@ -34,6 +34,58 @@
 
   let fichas = $state<FichaDaMesa[]>([])
   let rolagens = $state<Rolagem[]>([])
+
+  // ---- chat: a aba Mesa junta mensagens e rolagens; a Off topic, só conversa ----
+  let mensagens = $state<Mensagem[]>([])
+  let aba = $state<'mesa' | 'off'>('mesa')
+  let textoChat = $state('')
+  let enviando = $state(false)
+  let erroChat = $state('')
+  let listaChat = $state<HTMLOListElement>()
+  type ItemChat = { tipo: 'msg'; m: Mensagem; quando: number; chave: string } | { tipo: 'rol'; r: Rolagem; quando: number; chave: string }
+  const itensChat = $derived.by((): ItemChat[] => {
+    const msgs: ItemChat[] = mensagens.filter((m) => m.canal === aba).map((m) => ({ tipo: 'msg', m, quando: m.quando, chave: `m${m.id}` }))
+    const rols: ItemChat[] = aba === 'mesa' ? rolagens.map((r) => ({ tipo: 'rol', r, quando: r.quando ?? 0, chave: `r${r.id}` })) : []
+    return [...msgs, ...rols].sort((a, b) => a.quando - b.quando).slice(-150)
+  })
+  // não lidas: o que chegou na outra aba desde que ela foi vista pela última vez
+  let vistoAte = $state<Record<'mesa' | 'off', number>>({ mesa: Date.now(), off: Date.now() })
+  const ultimoDe = (c: 'mesa' | 'off') => Math.max(0, ...mensagens.filter((m) => m.canal === c && !m.minha).map((m) => m.quando),
+    ...(c === 'mesa' ? rolagens.filter((r) => r.usuario !== estado.conta?.usuario).map((r) => r.quando ?? 0) : []))
+  const naoLidas = (c: 'mesa' | 'off') => mensagens.filter((m) => m.canal === c && !m.minha && m.quando > vistoAte[c]).length
+    + (c === 'mesa' ? rolagens.filter((r) => r.usuario !== estado.conta?.usuario && (r.quando ?? 0) > vistoAte.mesa).length : 0)
+  $effect(() => { const u = ultimoDe(aba); if (u > vistoAte[aba]) vistoAte[aba] = u })
+  // desce para a última mensagem quando chega algo novo (se a pessoa já estava lá embaixo)
+  let estavaNoFim = true
+  $effect.pre(() => {
+    void itensChat.length
+    const l = listaChat
+    if (l) estavaNoFim = l.scrollHeight - l.scrollTop - l.clientHeight < 60
+  })
+  $effect(() => {
+    void itensChat.length; void aba
+    if (listaChat && estavaNoFim) listaChat.scrollTop = listaChat.scrollHeight
+  })
+  async function enviarChat(e?: Event) {
+    e?.preventDefault()
+    const texto = textoChat.trim()
+    if (!texto || enviando) return
+    enviando = true; erroChat = ''
+    try {
+      await estado.enviarMensagem(id, aba, texto)
+      textoChat = ''
+      estavaNoFim = true
+      await buscar()
+    } catch (err) { erroChat = (err as Error).message }
+    enviando = false
+  }
+  function teclaChat(e: KeyboardEvent) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviarChat() }
+  }
+  async function apagarMensagem(m: Mensagem) {
+    try { await estado.apagarMensagem(id, m.id); mensagens = mensagens.filter((x) => x.id !== m.id) }
+    catch (err) { erroChat = (err as Error).message }
+  }
   let pessoas = $state<Record<string, Pessoa>>({})
   const pessoa = (u: string): Pessoa => (u === estado.conta?.usuario ? estado.pessoa(u) : pessoas[u] ?? estado.pessoa(u, id))
   let combate = $state<Combate | null>(null)
@@ -57,6 +109,7 @@
         const vistos = new Set(rolagens.map((x) => x.id))
         rolagens = [...r.rolagens.filter((x) => !vistos.has(x.id)), ...rolagens].slice(0, 100)
       }
+      if (r.mensagens) mensagens = r.mensagens
       combate = r.combate
       if (r.pessoas) pessoas = r.pessoas
       if (r.fichas) fichas = r.fichas
@@ -406,25 +459,55 @@
     </section>
   {/if}
 
-  <section class="historico" aria-label="Histórico de rolagens">
-    <h2>Rolagens</h2>
-    {#if !rolagens.length}
-      <p class="mudo pequeno">Nenhuma rolagem ainda. As rolagens das fichas desta mesa aparecem aqui para todos.</p>
-    {/if}
-    <ol aria-live="polite">
-      {#each rolagens as r (r.id)}
-        {@const pe = pessoa(r.usuario ?? '')}
-        <li style="--cor-pessoa: {pe.cor ?? 'var(--linha)'}">
-          <span class="dado g-{r.grau}">{r.escolhido}</span>
-          <span class="texto">
-            <span><strong>{r.personagem}</strong> · {r.teste}{r.nivel ? ` (${r.nivel})` : ''}</span>
-            <span class="pequeno">{r.grauNome}{r.dados.length > 1 ? ` · ${r.modo}: ${r.dados.join(' e ')}` : r.modo && r.modo !== 'normal' ? ` · com ${r.modo}` : ''}</span>
-            <span class="pequeno mudo quem"><Avatar usuario={r.usuario ?? ''} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={16} />
-              {pe.nome} · {hora(r.quando)}{r.secreta ? ' · secreta' : ''}</span>
-          </span>
-        </li>
+  <section class="chat" aria-label="Chat da mesa">
+    <div class="abas-chat" role="tablist" aria-label="Canais do chat">
+      {#each [['mesa', 'Mesa'], ['off', 'Off topic']] as [c, nome] (c)}
+        {@const n = aba === c ? 0 : naoLidas(c as 'mesa' | 'off')}
+        <button role="tab" aria-selected={aba === c} class:ativa={aba === c} onclick={() => (aba = c as 'mesa' | 'off')}>
+          {nome}{#if n}<span class="badge" aria-label="{n} nova{n === 1 ? '' : 's'}">{n > 99 ? '99+' : n}</span>{/if}
+        </button>
+      {/each}
+    </div>
+    <div role="tabpanel" aria-label={aba === 'mesa' ? 'Mesa: conversa e rolagens' : 'Off topic'}>
+    <ol bind:this={listaChat} aria-live="polite">
+      {#if !itensChat.length}
+        <li class="vazio mudo pequeno">{aba === 'mesa'
+          ? 'Nada ainda. A conversa do jogo e as rolagens das fichas desta mesa aparecem aqui para todos.'
+          : 'Nada ainda. Aqui é a conversa de fora do jogo.'}</li>
+      {/if}
+      {#each itensChat as it (it.chave)}
+        {#if it.tipo === 'rol'}
+          {@const r = it.r}
+          {@const pe = pessoa(r.usuario ?? '')}
+          <li class="rolagem" style="--cor-pessoa: {pe.cor ?? 'var(--linha)'}">
+            <span class="dado g-{r.grau}">{r.escolhido}</span>
+            <span class="texto">
+              <span><strong>{r.personagem}</strong> · {r.teste}{r.nivel ? ` (${r.nivel})` : ''}</span>
+              <span class="pequeno">{r.grauNome}{r.dados.length > 1 ? ` · ${r.modo}: ${r.dados.join(' e ')}` : r.modo && r.modo !== 'normal' ? ` · com ${r.modo}` : ''}</span>
+              <span class="pequeno mudo quem"><Avatar usuario={r.usuario ?? ''} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={16} />
+                {pe.nome} · {hora(r.quando)}{r.secreta ? ' · secreta' : ''}</span>
+            </span>
+          </li>
+        {:else}
+          {@const m = it.m}
+          {@const pe = pessoa(m.usuario)}
+          <li class="mensagem" class:minha={m.minha} style="--cor-pessoa: {pe.cor ?? 'var(--linha)'}">
+            <span class="pequeno mudo quem"><Avatar usuario={m.usuario} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={16} />
+              <strong>{pe.nome}</strong> · {hora(m.quando)}
+              {#if m.minha || souMestre}<button class="sutil apagar" onclick={() => apagarMensagem(m)} aria-label="Apagar a mensagem de {pe.nome}">Apagar</button>{/if}</span>
+            <span class="fala">{m.texto}</span>
+          </li>
+        {/if}
       {/each}
     </ol>
+    </div>
+    <form class="escrever" onsubmit={enviarChat}>
+      <textarea bind:value={textoChat} onkeydown={teclaChat} rows="2" maxlength="1000"
+        placeholder={aba === 'mesa' ? 'Fale na mesa…' : 'Conversa de fora do jogo…'} aria-label="Mensagem para {aba === 'mesa' ? 'a mesa' : 'o off topic'}"></textarea>
+      <button class="primario" disabled={!textoChat.trim() || enviando}>Enviar</button>
+    </form>
+    {#if erroChat}<p class="erro pequeno" role="alert">{erroChat}</p>{/if}
+    <p class="pequeno mudo dica">Enter envia; Shift+Enter quebra a linha.</p>
   </section>
 </div>
 
@@ -449,7 +532,7 @@
   }
   .ordem li.atual { outline: 3px solid var(--tinta); outline-offset: -1px; }
   .ordem .nome { font-weight: 700; display: inline-flex; gap: 0.35rem; align-items: center; }
-  .historico li { border-left: 4px solid var(--cor-pessoa); }
+  .chat li { border-left: 4px solid var(--cor-pessoa); }
   .quem { display: inline-flex; gap: 0.35rem; align-items: center; }
   .corpo { display: grid; gap: 1.5rem; }
   .corpo.com-fichas { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
@@ -467,11 +550,26 @@
   .novo-npc .botoes { display: flex; gap: 0.4rem; }
   .novo-npc .largo { grid-column: 1 / -1; }
   .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 0.75rem; }
-  .historico h2 { margin-bottom: 0.5rem; }
-  .historico ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; max-height: 70vh; overflow-y: auto; }
-  .historico li { display: grid; grid-template-columns: 2.4rem 1fr; gap: 0.6rem; align-items: start;
-                  background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.45rem 0.55rem; }
-  .historico .texto { display: grid; }
+  .chat { display: grid; gap: 0.4rem; position: sticky; top: 0.5rem; }
+  .abas-chat { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--linha); }
+  .abas-chat button { border: none; background: none; border-bottom: 3px solid transparent; border-radius: 0; padding: 0.4rem 0.7rem;
+                      font-weight: 600; color: var(--tinta-2); display: inline-flex; gap: 0.35rem; align-items: center; }
+  .abas-chat button.ativa { color: var(--tinta); border-bottom-color: var(--tinta); }
+  .badge { background: var(--perigo); color: #fff; border-radius: 999px; font-size: 0.72rem; padding: 0 0.4rem; line-height: 1.3rem; min-width: 1.3rem; }
+  .chat ol { list-style: none; margin: 0; padding: 0 0.15rem 0 0; display: grid; gap: 0.35rem; align-content: start;
+             height: min(60vh, 34rem); overflow-y: auto; }
+  .chat li { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.45rem 0.55rem; }
+  .chat li.vazio { border-left-color: var(--linha); }
+  .chat li.rolagem { display: grid; grid-template-columns: 2.4rem 1fr; gap: 0.6rem; align-items: start; }
+  .chat li.mensagem { display: grid; gap: 0.15rem; }
+  .chat li.minha { background: color-mix(in srgb, var(--papel) 85%, var(--cor-pessoa)); }
+  .chat .texto { display: grid; }
+  .fala { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .apagar { margin-left: auto; font-size: 0.75rem; padding: 0 0.3rem; min-height: 0; opacity: 0.6; }
+  .apagar:hover, .apagar:focus-visible { opacity: 1; }
+  .escrever { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem; align-items: end; }
+  .escrever textarea { resize: vertical; min-height: 2.6rem; max-height: 10rem; font: inherit; }
+  .dica { margin: 0; }
   .dado { height: 2.4rem; display: grid; place-items: center; border-radius: var(--raio); font-weight: 700; font-size: 1.1rem; color: #fff; background: var(--tinta-2); }
   .g-catastrofica { --cor: var(--g-catastrofica); } .dado.g-catastrofica { background: var(--g-catastrofica); }
   .g-falha { --cor: var(--g-falha); } .dado.g-falha { background: var(--g-falha); color: var(--tinta); }

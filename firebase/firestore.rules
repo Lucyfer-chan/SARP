@@ -208,6 +208,21 @@ service cloud.firestore {
         allow delete: if ativo() && mestre(mid);
       }
 
+      // mensagens/{id}: o chat da mesa. Canal 'mesa' (aparece junto com as rolagens) ou 'off'
+      // (off topic). Quem é da mesa lê e escreve em nome próprio; apaga a sua, e o Mestre qualquer
+      // uma. Ninguém edita.
+      match /mensagens/{msg} {
+        allow read: if ativo() && membro(mid);
+        allow create: if ativo() && membro(mid)
+          && request.resource.data.keys().hasOnly(['id', 'autor', 'canal', 'texto', 'quando'])
+          && request.resource.data.autor == eu()
+          && request.resource.data.canal in ['mesa', 'off']
+          && texto(request.resource.data.texto, 1000) && request.resource.data.texto.size() > 0
+          && request.resource.data.id is int && msg == string(request.resource.data.id)
+          && request.resource.data.quando is int;
+        allow delete: if ativo() && membro(mid) && (resource.data.autor == eu() || mestre(mid));
+      }
+
       // combate (um documento: rodada, vez, ordem)
       match /combate/{doc} {
         allow read: if ativo() && membro(mid);
