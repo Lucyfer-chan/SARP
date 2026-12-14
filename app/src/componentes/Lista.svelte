@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Retrato from './Retrato.svelte'
   import { estado, lerArquivo, salvarArquivo } from '../lib/estado.svelte'
   import { calcularOrigem, resumoOrigem } from '../lib/motor/origem'
   import { acharEspecie } from '../lib/motor/ficha'
@@ -96,6 +97,7 @@
     {#each estado.fichas as f (f.id)}
       <li>
         <a href="#/ficha/{f.id}/personagem">
+          <Retrato src={f.dados.ficha.retrato ?? null} nome={f.dados.ficha.nome} tamanho={52} />
           <strong>{f.dados.ficha.nome || 'Sem nome'}</strong>
           <span class="mudo">{[nomeSistema(f.dados.ficha.sistema), especieDe(f)].filter(Boolean).join(' · ')}</span>
           <span class="mudo pequeno data">Editada em {data(f.atualizada)}</span>
@@ -113,14 +115,16 @@
   .sistemas button { display: grid; gap: 0.15rem; text-align: left; padding: 0.75rem 0.9rem; }
   ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
   li a {
-    display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; row-gap: 0.1rem;
+    display: grid; grid-template-columns: auto 1fr auto; column-gap: 1rem; row-gap: 0.1rem; align-items: center;
     padding: 0.85rem 1rem; background: var(--papel); border: 1px solid var(--linha);
     border-radius: var(--raio); color: inherit; text-decoration: none;
     border-left: 6px solid var(--tinta);
   }
   li a:hover { border-color: var(--tinta-2); border-left-color: var(--tinta); }
   li a strong { font-size: 1.15rem; }
-  .data { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+  .data { grid-row: 1 / span 2; grid-column: 3; align-self: center; }
+  li a > :global(.retrato) { grid-row: 1 / span 2; grid-column: 1; }
+  li a > strong, li a > .mudo:not(.data) { grid-column: 2; }
   .ok { color: var(--g-moderado); font-weight: 700; margin-bottom: 0.75rem; }
   .backup { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.5rem; }
   .vazio { padding: 3rem 0; display: grid; gap: 0.5rem; justify-items: start; }

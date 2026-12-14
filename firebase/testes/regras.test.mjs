@@ -329,6 +329,17 @@ describe('mapas', () => {
   })
 })
 
+describe('mapas: o retrato no token', () => {
+  test('o Mestre grava o retrato; grande demais não', async () => {
+    await contas(); await mesa()
+    const t = { x: 1.5, y: 2.5, nome: 'Mara', cor: '#c33', tamanho: 1, npc: false, ficha: { dono: 'caio', id: 'f1' } }
+    await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/tokens', 't1'), { ...t, imagem: 'data:image/webp;base64,AAAA' }))
+    await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/tokens', 't1'), { ...t, imagem: null }))
+    await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/tokens', 't1'), { ...t, imagem: 'A'.repeat(120001) }))
+    await assertFails(updateDoc(doc(db('caio'), 'mesas/m1/mapas/mp1/tokens', 't1'), { imagem: 'data:image/webp;base64,BBBB' }))
+  })
+})
+
 describe('mapas: o jogador move o próprio token', () => {
   const token = (extra = {}) => ({ x: 1.5, y: 2.5, nome: 'Mara', cor: '#c33', tamanho: 1, npc: false, ficha: { dono: 'caio', id: 'f1' }, ...extra })
   const preparar = async () => {

@@ -227,6 +227,8 @@ Onde fica cada coisa:
 
 As fichas ficam guardadas no navegador do aparelho. Use **Exportar** para tirar uma cópia em YAML, que também funciona com o `sarp.py`.
 
+**Retrato:** na aba Personagem, **Escolher retrato** põe uma imagem do personagem na ficha (o jogador na dele, o mestre nos NPCs). O app recorta o centro em quadrado e reduz para 256×256 no próprio aparelho, então ela fica com poucos KB. O retrato fica em `ficha.retrato` e vai junto com a ficha: aparece na lista de fichas, no cartão da mesa, na prévia da Oficina e nos tokens do mapa (o app do mestre copia o retrato da ficha para o token, porque os jogadores não leem as fichas dos outros). Uma ficha de `assets.npcs` também pode trazer `retrato`.
+
 ### Itens e carga
 
 Na aba **Itens** da ficha:

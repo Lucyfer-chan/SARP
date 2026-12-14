@@ -346,7 +346,13 @@
           <g class="token" class:sel={sel('token', t.id)} class:oculto={t.oculto} class:npc={t.npc}
              transform="translate({x} {y})">
             <circle r={0.42 * t.tamanho} fill={t.cor} />
-            <text y="0.03" font-size={0.32 * t.tamanho}>{iniciais(t.nome)}</text>
+            {#if t.imagem}
+              <clipPath id="{mascara}-t-{t.id}"><circle r={0.37 * t.tamanho} /></clipPath>
+              <image href={t.imagem} x={-0.37 * t.tamanho} y={-0.37 * t.tamanho} width={0.74 * t.tamanho} height={0.74 * t.tamanho}
+                     clip-path="url(#{mascara}-t-{t.id})" preserveAspectRatio="xMidYMid slice" />
+            {:else}
+              <text y="0.03" font-size={0.32 * t.tamanho}>{iniciais(t.nome)}</text>
+            {/if}
             <text class="nome" y={0.42 * t.tamanho + 0.28} font-size="0.26">{t.nome}</text>
             <title>{t.nome}</title>
           </g>

@@ -174,9 +174,21 @@
       id: novoIdMapa(), x: p[0], y: p[1], nome: f?.dados.ficha.nome ?? `Token ${tokens.length + 1}`,
       cor: npc ? '#7a2e2e' : cor, tamanho: tamanhoToken, npc,
       ficha: f ? { dono: f.dono, id: f.id } : null,
+      imagem: f?.dados.ficha.retrato ?? null,
     }
     try { await (await nuvem).gravarToken(id, aberto, t); selecionado = { tipo: 'token', id: t.id } } catch (e) { falhou(e) }
   }
+  // O retrato do token acompanha o da ficha (só o Mestre lê as fichas dos outros, então o app
+  // dele copia o retrato para o token, que todos da mesa veem).
+  $effect(() => {
+    if (!souMestre || pessoal || !aberto || !fichasDaMesa.length) return
+    for (const t of tokens) {
+      if (!t.ficha) continue
+      const f = fichasDaMesa.find((x) => x.dono === t.ficha!.dono && x.id === t.ficha!.id)
+      const r = f?.dados.ficha.retrato ?? null
+      if (f && r !== (t.imagem ?? null)) mudarToken($state.snapshot(t) as Token, { imagem: r })
+    }
+  })
   async function mudarToken(t: Token, patch: Partial<Token>) {
     if (!aberto) return
     try { await (await nuvem).gravarToken(id, aberto, { ...t, ...patch }) } catch (e) { falhou(e) }

@@ -1,5 +1,5 @@
-// Prepara a foto do avatar no próprio aparelho: recorta o centro em quadrado
-// e reduz para 256×256, para subir leve (alguns KB).
+// Prepara a foto do avatar (e o retrato da ficha) no próprio aparelho: recorta o centro
+// em quadrado e reduz para 256×256, para subir leve (alguns KB).
 export async function prepararAvatar(arquivo: File, lado = 256): Promise<string> {
   if (!arquivo.type.startsWith('image/')) throw new Error('Escolha uma imagem (JPG, PNG ou WebP).')
   const url = URL.createObjectURL(arquivo)
