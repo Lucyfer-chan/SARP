@@ -326,7 +326,7 @@ O modelo de dados e a história da mudança estão no documento **Migração par
 - **Criar conta:** usuário, e-mail e senha (e o código de convite, se o cadastro for por convite). Chega um link para confirmar o e-mail.
 - **Esqueci minha senha:** chega um link no e-mail para criar uma senha nova.
 - **Minha conta** (rodapé da lista → seu nome):
-  - **Perfil:** foto (reduzida no próprio aparelho para 256×256 antes de subir), o nome que aparece para a mesa (livre, com espaço e acento) e sua cor. Os três aparecem no histórico de rolagens, na iniciativa, na lista de membros e no painel do mestre.
+  - **Perfil:** foto (enquadrada num quadro redondo, como aparece, e reduzida no próprio aparelho para 256×256 antes de subir), o nome que aparece para a mesa (livre, com espaço e acento) e sua cor. Os três aparecem no histórico de rolagens, na iniciativa, na lista de membros e no painel do mestre.
   - **E-mail:** trocar o e-mail manda um link para o endereço novo; a troca só vale depois do clique.
   - **Senha:** trocar a senha desconecta os outros aparelhos.
   - **Seus dados:** "Baixar meus dados" gera um arquivo com a conta e as fichas. "Excluir minha conta" pede a senha e apaga a conta, as fichas na nuvem e as mesas em que você é mestre. As fichas continuam no aparelho.

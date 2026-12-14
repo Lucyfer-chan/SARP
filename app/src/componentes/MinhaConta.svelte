@@ -3,8 +3,9 @@
   // dados da conta e sair.
   import { onMount } from 'svelte'
   import { estado, salvarArquivo } from '../lib/estado.svelte'
-  import { escolherImagem, prepararAvatar } from '../lib/imagem'
+  import { escolherImagem } from '../lib/imagem'
   import Avatar from './Avatar.svelte'
+  import EnquadrarImagem from './EnquadrarImagem.svelte'
 
   let { irPara }: { irPara: (rota: string) => void } = $props()
 
@@ -30,9 +31,18 @@
   let cor = $state<string | null>(null)
   $effect(() => { if (perfil) { nome = perfil.nome; cor = perfil.cor } })
   const mudouPerfil = $derived(!!perfil && (nome.trim() !== perfil.nome || cor !== perfil.cor))
+  // A foto passa pela janela de enquadrar (o quadro é redondo, como a foto aparece) e sobe em 256×256.
+  let enquadrando = $state<string | null>(null)
   async function trocarFoto() {
     const arq = await escolherImagem()
-    if (arq) await fazer('foto', async () => estado.enviarAvatar(await prepararAvatar(arq)), 'Foto atualizada.')
+    if (!arq) return
+    if (!arq.type.startsWith('image/')) { msgs.foto = { erro: 'Escolha uma imagem (JPG, PNG ou WebP).' }; return }
+    enquadrando = URL.createObjectURL(arq)
+  }
+  async function usarFoto(url?: string) {
+    if (enquadrando) URL.revokeObjectURL(enquadrando)
+    enquadrando = null
+    if (url) await fazer('foto', () => estado.enviarAvatar(url), 'Foto atualizada.')
   }
 
   // ---- e-mail ----
@@ -53,6 +63,10 @@
   const pendentes = $derived(estado.fichas.filter((f) => f.pendente).length + estado.apagadas.length)
   const hora = (t: number | null) => (t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
 </script>
+
+{#if enquadrando}
+  <EnquadrarImagem src={enquadrando} circular titulo="Enquadrar a foto" aoUsar={(url) => usarFoto(url)} aoCancelar={() => usarFoto()} />
+{/if}
 
 <header>
   <button class="sutil voltar" onclick={() => irPara('#/')} aria-label="Voltar para as fichas">←</button>
