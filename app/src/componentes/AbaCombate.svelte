@@ -166,9 +166,12 @@
           <label class="check"><input type="checkbox" checked={descanso.ressalvas.includes(t.id)}
             onchange={(e) => (descanso!.ressalvas = e.currentTarget.checked ? [...descanso!.ressalvas, t.id] : descanso!.ressalvas.filter((x) => x !== t.id))} />
             {t.salvo_se} <span class="mudo pequeno">({t.nome})</span></label>
-        {:else}
+        {:else if t.multiplicador !== 1}
           <p class="pequeno mudo">{t.nome}: a cura vale × {fmt(t.multiplicador)}.</p>
         {/if}
+        {#each Object.entries(t.contadores ?? {}) as [c, v] (c)}
+          <p class="pequeno mudo">{t.nome}: {nomeContador(c)} {v > 0 ? '+' : ''}{v} a mais ao despertar.</p>
+        {/each}
       {/each}
       {#if previa}
         <p class="pequeno">{previa.explicacao}.

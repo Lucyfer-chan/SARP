@@ -618,10 +618,12 @@ export function regraDescanso(s: Sistema, f: Ficha): { regra: RegraDescanso; de:
 }
 
 /** Os traços da ficha que mudam a cura do descanso. */
-export function tracosDoDescanso(s: Sistema, f: Ficha): { id: string; nome: string; multiplicador: number; salvo_se?: string }[] {
+export function tracosDoDescanso(s: Sistema, f: Ficha): {
+  id: string; nome: string; multiplicador: number; salvo_se?: string; contadores?: Record<string, number>
+}[] {
   const calc = calcular(s, f)
   return calc.origem.tracos.filter((t) => t.traco.descanso)
-    .map((t) => ({ id: t.traco.id, nome: t.traco.nome, ...t.traco.descanso! }))
+    .map((t) => ({ id: t.traco.id, nome: t.traco.nome, ...t.traco.descanso!, multiplicador: t.traco.descanso!.multiplicador ?? 1 }))
 }
 
 export interface ResultadoDescanso {
@@ -683,10 +685,13 @@ export function descansar(s: Sistema, f: Ficha, op: { horas: number; condicao?: 
     if (resto > 0) estado.dano[m] = resto
     else delete estado.dano[m]
   }
-  // contadores ao despertar (ex.: Fome +1), sem passar dos limites
+  // contadores ao despertar (ex.: Fome +1), os da regra da origem mais os dos traços
+  // (ex.: Sede Constante, Fome +1 a mais), sem passar dos limites
   const contadores: Record<string, number> = {}
   const deltas = { ...(f.estado?.contadores ?? {}) }
-  for (const [id, soma] of Object.entries(r?.regra.contadores ?? {})) {
+  const somas: Record<string, number> = { ...(r?.regra.contadores ?? {}) }
+  for (const t of tracos) for (const [id, v] of Object.entries(t.contadores ?? {})) somas[id] = (somas[id] ?? 0) + v
+  for (const [id, soma] of Object.entries(somas)) {
     const c = calc.contadores.find((x) => x.contador.id === id)
     if (!c || !soma) continue
     const novo = Math.max(c.min, Math.min(c.max, c.atual + soma))

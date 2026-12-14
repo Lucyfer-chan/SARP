@@ -134,7 +134,7 @@ Regras do Core 1.7 (Manual do Jogador beta 1.7):
   - Um estado pode ser só o nome (`3: Faminto`) ou `{nome, efeito, nivel_maximo_poderes}`. O efeito aparece ao lado do contador. Com `nivel_maximo_poderes`, os botões dos níveis acima ficam bloqueados enquanto o contador estiver nesse estado.
   - `de: [espécies ou subespécies]`: o contador só existe para essas origens. Fora delas, ele não aparece na ficha nem na mesa e vale 0 nas fórmulas.
 - **Traços compráveis** (Qualidades e Defeitos): um traço com `custo` (número ou `[min, max]`, negativo para Defeito) pode ser comprado na criação, com `de` e `exceto` para limitar por origem. `regras_tracos` dá os `pontos`, o `maximo_negativos` e o nome. Na ficha, ficam em `tracos_comprados`.
-  - `regras_tracos.grupos: [{id, nome, categorias, pontos, maximo_negativos}]`: traços dessas categorias gastam de um total próprio (no Cybervamp, os Antecedentes têm 15 pontos), separado do geral.
+  - `regras_tracos.grupos: [{id, nome, categorias, pontos, maximo_negativos}]`: traços dessas categorias gastam de um total próprio (no Cybervamp, os Antecedentes têm um total próprio: 7 na 7ª geração), separado do geral.
   - `pontos_tracos: N` numa camada de origem (espécie, subespécie, cultura, posição, traço) soma N pontos ao total geral.
   - `custos_por_nivel: [1, 2, 3, 4, 6]` num traço: o custo acumulado de cada nível. A tela mostra Nível 1 a 5 e grava o custo; um custo fora da lista vira aviso.
   - `tracos_minimos: {recursos: 3}` numa camada de origem: o nível mínimo daquele traço (em níveis, não em custo). Sem ele, a ficha recebe um aviso; ao escolher a posição, a tela já preenche o mínimo. O maior mínimo entre as camadas vale.
@@ -147,6 +147,7 @@ Regras do Core 1.7 (Manual do Jogador beta 1.7):
   - `modo: recarga`: as horas não curam;
   - `contadores: {fome: 1}`: soma nos contadores ao despertar; `descricao`: o texto da caixa.
   - Num traço, `descanso: {multiplicador: 0.5}` corta a cura pela metade, e `{multiplicador: 0, salvo_se: 'Terra natal no sepulcro'}` zera a cura, a não ser que o jogador marque a ressalva.
+  - Num traço, `descanso: {contadores: {fome: 1}}` soma aos contadores da regra da origem ao despertar (no Cybervamp, a Sede Constante faz a Fome subir 2 em vez de 1). Dá para juntar com `multiplicador`.
   - O cenário herda o `descanso` do Core e muda só o que escrever; troque também a `descricao`.
   - Descansar também devolve toda a Energia.
 - **`assets`**: o que o pacote traz pronto para as mesas, numa lista por tipo. Hoje, `npcs`; depois virão `mapas` e outros, cada um na sua lista.

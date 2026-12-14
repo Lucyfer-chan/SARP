@@ -325,8 +325,18 @@ def validar(sistema):
             conferir_descanso(f"Espécie {x['id']}", x.get("descanso"))
     for t in sistema.get("tracos", []):
         d = t.get("descanso")
-        if d is not None and not (isinstance(d.get("multiplicador"), (int, float)) and d["multiplicador"] >= 0):
+        if d is None:
+            continue
+        m = d.get("multiplicador")
+        if m is not None and not (isinstance(m, (int, float)) and m >= 0):
             erros.append(f"Traço {t['id']}: descanso.multiplicador precisa ser um número de 0 para cima")
+        if m is None and not d.get("contadores"):
+            erros.append(f"Traço {t['id']}: descanso precisa de multiplicador ou de contadores")
+        for c, v in (d.get("contadores") or {}).items():
+            if c not in contadores_ids:
+                erros.append(f"Traço {t['id']}: descanso.contadores cita '{c}', que não é um contador")
+            if not isinstance(v, (int, float)):
+                erros.append(f"Traço {t['id']}: descanso.contadores.{c} precisa ser um número")
     for t in sistema.get("tracos", []):
         c = t.get("custos_por_nivel")
         if c and any(c[i] <= c[i - 1] for i in range(1, len(c))):
@@ -776,6 +786,31 @@ def _calcular_origem(sistema, dados, tirados):
 # ---------------------------------------------------------------------------
 # Ficha
 # ---------------------------------------------------------------------------
+def regra_descanso(sistema, cab):
+    """A regra de descanso que vale: a da subespécie, senão a da espécie, senão a do sistema."""
+    esp = next((e for e in sistema.get("especies", []) if e["id"] == cab.get("especie")), None)
+    sub = next((x for x in (esp or {}).get("subespecies", []) if x["id"] == cab.get("subespecie")), None)
+    if sub and sub.get("descanso"):
+        return sub["descanso"], sub["nome"]
+    if esp and esp.get("descanso"):
+        return esp["descanso"], esp["nome"]
+    return (sistema["descanso"], sistema["pacote"]["nome"]) if sistema.get("descanso") else (None, None)
+
+
+def contadores_ao_despertar(sistema, cab, tracos_ids):
+    """Quanto cada contador muda ao despertar: os da regra da origem mais os dos traços
+    (ex.: Fome +1 de todo vampiro, +1 da Sede Constante). Igual a descansar() do app."""
+    regra, _ = regra_descanso(sistema, cab)
+    somas = dict((regra or {}).get("contadores") or {})
+    partes = {c: [f"{v:+g} da origem"] for c, v in somas.items()}
+    tracos = {t["id"]: t for t in sistema.get("tracos", [])}
+    for i in tracos_ids:
+        for c, v in ((tracos[i].get("descanso") or {}).get("contadores") or {}).items():
+            somas[c] = somas.get(c, 0) + v
+            partes.setdefault(c, []).append(f"{v:+g} de {tracos[i]['nome']}")
+    return somas, partes
+
+
 def achar_especie(sistema, ficha):
     if not ficha.get("especie"):
         return {}   # ficha sem espécie (um NPC em branco, um sistema sem espécies): como no app
@@ -1041,6 +1076,25 @@ def calcular_dados(dados, sistema=None):
             if txt and t.get("falha_se") and not avaliar(t["falha_se"], vars_t):
                 txt = ""
             print(linha(t["nome"], nv) + (f"  falha: {txt}" if txt else ""))
+
+    # Descanso: a regra da origem, os traços que mudam a cura e os contadores ao despertar
+    regra, de = regra_descanso(sistema, cab)
+    if regra:
+        tracos_por_id = {t["id"]: t for t in sistema.get("tracos", [])}
+        modo = {"por_hora": f"{regra.get('formula')} por hora em cada parte", "completo": "cura todo o dano comum",
+                "recarga": "as horas não curam"}.get(regra.get("modo"), regra.get("modo"))
+        cond = f" (se: {regra['condicao']})" if regra.get("condicao") else ""
+        print(f"\nDESCANSO ({de}): {modo}{cond}")
+        for i in origem["tracos_ids"]:
+            d = tracos_por_id[i].get("descanso") or {}
+            if "multiplicador" in d and d["multiplicador"] != 1:
+                print(f"  {tracos_por_id[i]['nome']}: cura × {d['multiplicador']:g}"
+                      + (f", salvo se {d['salvo_se']}" if d.get("salvo_se") else ""))
+        somas, partes = contadores_ao_despertar(sistema, cab, origem["tracos_ids"])
+        for c, v in somas.items():
+            if v:
+                nome = next((x["nome"] for x in sistema.get("contadores", []) if x["id"] == c), c)
+                print(f"  Ao despertar: {nome} {v:+g}" + (f" ({', '.join(partes[c])})" if len(partes[c]) > 1 else ""))
 
     an = next(a for a in sistema["anatomias"] if a["id"] == cab.get("anatomia", "humanoide"))
     print("\nSAÚDE (PV por membro)")
