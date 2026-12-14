@@ -850,7 +850,9 @@ describe('Assets: NPCs do cenário', () => {
     // o Aerthe tem NPCs próprios: nenhum vem do Core
     expect((aerthe.assets?.npcs ?? []).filter((n) => n.origem !== 'aerthe')).toEqual([])
     expect((aerthe.assets?.npcs ?? []).length).toBeGreaterThan(0)
-    expect(cyber.assets?.npcs ?? []).toEqual([])
+    // o Cybervamp também tem os seus: nenhum vem do Core
+    expect((cyber.assets?.npcs ?? []).filter((n) => n.origem !== 'cybervamp-2277')).toEqual([])
+    expect((cyber.assets?.npcs ?? []).length).toBeGreaterThan(0)
   })
   it('os módulos do pacote somam os NPCs deles; o pacote pode mudar um NPC do módulo pelo id', () => {
     const npc = (id: string, nome: string, extra = {}) => ({ id, grupo: 'Vila', ficha: { ficha: { nome }, atributos: {} }, ...extra })
