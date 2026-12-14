@@ -844,7 +844,9 @@ describe('Assets: NPCs do cenário', () => {
   it('o Core traz o NPC de exemplo, marcado com a origem; os cenários que herdam não', () => {
     const core = resolver('sarp-core', catalogo)
     expect(core.assets?.npcs?.map((n) => [n.id, n.origem])).toEqual([['exemplo_guarda_veterano', 'sarp-core']])
-    expect(aerthe.assets?.npcs ?? []).toEqual([])
+    // o Aerthe tem NPCs próprios: nenhum vem do Core
+    expect((aerthe.assets?.npcs ?? []).filter((n) => n.origem !== 'aerthe')).toEqual([])
+    expect((aerthe.assets?.npcs ?? []).length).toBeGreaterThan(0)
     expect(cyber.assets?.npcs ?? []).toEqual([])
   })
   it('os módulos do pacote somam os NPCs deles; o pacote pode mudar um NPC do módulo pelo id', () => {

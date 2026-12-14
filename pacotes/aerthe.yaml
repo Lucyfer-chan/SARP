@@ -1990,3 +1990,229 @@ modelos_npc:
   - {id: nobre,       nome: Nobre,        atributos: [CAR, INT, SOC], pericias: [politica, persuasao, conhecimento, conviccao], itens: [kit_escriba]}
   - {id: curandeiro,  nome: Curandeiro,   atributos: [INT, EMP, SAB], pericias: [medicina, percepcao, intuicao, persuasao], itens: [kit_de_curandeiro]}
   - {id: fera,        nome: Fera,         atributos: [FOR, AGI, CON], pericias: [combate, esquiva, iniciativa, furtividade, percepcao]}
+
+# ---------------------------------------------------------------------
+# NPCs PRONTOS (assets.npcs) — o mestre traz à mesa pelo botão "NPCs do
+# cenário". Os nomes são de função, não personagens canônicos: renomeie à
+# vontade. São veteranos, acima dos limites da criação. Atributos antes do
+# bônus de espécie; perícias são os pontos distribuídos (o total soma 1).
+# Conferir: python3 ferramentas/sarp.py npcs aerthe
+# ---------------------------------------------------------------------
+assets:
+  npcs:
+    # --- Império do Sol (Taiyo Teikoku) ---
+    - id: guerreiro_imperial
+      grupo: Império do Sol
+      papel: Guerreiro a serviço de um senhor imperial; arco a cavalo e espada curva.
+      ficha:
+        ficha: {nome: Guerreiro imperial, especie: humano, subespecie: homens_oeste, cultura: imperial, cultura_opcao: ocidental, posicao: guerreiro}
+        atributos: {FOR: 15, AGI: 15, CON: 14, INT: 8, SAB: 11, VON: 12, EMP: 7, CAR: 9, SOC: 9}
+        escolhas: {posicao/armadura: [armadura_pesada], posicao/arma: [arcos]}
+        pontos_origem: {cultura: {combate: 20}, posicao: {combate: 10}}
+        pericias: {mira: 25, esquiva: 20, iniciativa: 15, montaria: 15, atletismo: 10, conviccao: 15, percepcao: 10, politica: 5, navegacao: 5}
+        equipamento:
+          - {item: lamelar, equipado: true}
+          - {item: elmo_aberto, equipado: true}
+          - {item: espada_curva_longa, equipado: true}
+          - {item: arco_composto, equipado: true}
+          - {item: flechas_20}
+        anotacoes: Leal ao senhor antes de tudo. Segue o Código de honra e cobra o mesmo dos outros.
+    - id: himori_tomyo
+      grupo: Império do Sol
+      papel: Himori do Tōmyō-shū, clérigo do Sol com o dom do fogo.
+      ficha:
+        ficha: {nome: Himori do Tōmyō-shū, especie: humano, subespecie: homens_oeste, cultura: imperial, cultura_opcao: ocidental, posicao: clero}
+        atributos: {FOR: 9, AGI: 10, CON: 12, INT: 13, SAB: 14, VON: 17, EMP: 11, CAR: 14, SOC: 12}
+        escolhas: {posicao/arcano: [dom_arcano]}
+        pontos_origem: {cultura: {combate: 5, politica: 10, conhecimento: 5}, posicao: {conhecimento: 10}}
+        pericias: {conviccao: 34, persuasao: 20, conhecimento: 5, intuicao: 15, medicina: 10, percepcao_arcana: 15}
+        poderes: {piriurgia: {nivel: 3, caminho: dom}}
+        equipamento:
+          - {item: bastao, equipado: true}
+          - {item: lampiao}
+        anotacoes: Acende as lamparinas do templo sem fogo nenhum, e os fiéis contam isso como milagre do Sol.
+
+    # --- Reinos Livres (Elfos do Norte) ---
+    - id: cavaleiro_casa_real
+      grupo: Reinos Livres
+      papel: Cavaleiro de uma das nove casas reais; disputa a coroa e despreza os anões.
+      ficha:
+        ficha: {nome: Cavaleiro de casa real, especie: elfo, subespecie: elfo_norte, cultura: elfos_norte, cultura_opcao: marca, posicao: nobre}
+        atributos: {FOR: 15, AGI: 13, CON: 14, INT: 10, SAB: 10, VON: 13, EMP: 8, CAR: 12, SOC: 15}
+        pontos_origem: {cultura: {combate: 20}, posicao: {politica: 10}}
+        pericias: {combate: 10, montaria: 25, esquiva: 15, iniciativa: 15, politica: 5, persuasao: 10, conviccao: 15, intimidacao: 10, mira: 5}
+        equipamento:
+          - {item: placas_de_cavalaria, equipado: true}
+          - {item: elmo_fechado, equipado: true}
+          - {item: espada_longa, equipado: true}
+          - {item: lanca_de_cavalaria}
+          - {item: escudo_grande}
+          - {item: sela_e_arreios}
+        anotacoes: Jurou libertar os irmãos da Costa. Mede os outros pelo nome da casa.
+    - id: vidente_santuario
+      grupo: Reinos Livres
+      papel: Vidente de um santuário da realeza sagrada; lê presságios para a casa que a protege.
+      ficha:
+        ficha: {nome: Vidente do santuário, especie: elfo, subespecie: elfo_norte, cultura: elfos_norte, cultura_opcao: neves, posicao: clero}
+        atributos: {FOR: 7, AGI: 10, CON: 10, INT: 14, SAB: 16, VON: 17, EMP: 14, CAR: 11, SOC: 11}
+        escolhas: {posicao/arcano: [dom_arcano]}
+        pontos_origem: {cultura: {politica: 10, montaria: 10}, posicao: {conhecimento: 10}}
+        pericias: {conviccao: 40, percepcao_arcana: 25, intuicao: 20, conhecimento: 10, persuasao: 15, percepcao: 15}
+        poderes: {manteurgia: {nivel: 4, caminho: dom}}
+        equipamento:
+          - {item: faca, equipado: true}
+        anotacoes: Nunca diz tudo o que viu. As casas pagam caro pelo que ela cala.
+
+    # --- Estepes orcs ---
+    - id: batedor_estepes
+      grupo: Estepes orcs
+      papel: Batedor orc das estepes; atira a cavalo e some no capim.
+      ficha:
+        ficha: {nome: Batedor das estepes, especie: orc, subespecie: orc_estepes, cultura: orc_estepes, posicao: nomade_pastor}
+        atributos: {FOR: 13, AGI: 16, CON: 14, INT: 8, SAB: 13, VON: 11, EMP: 9, CAR: 8, SOC: 6}
+        pontos_origem: {cultura: {montaria: 20}, posicao: {montaria: 5, sobrevivencia: 5}}
+        pericias: {mira: 30, sobrevivencia: 15, caca: 20, furtividade: 15, combate: 15, esquiva: 15, percepcao: 15}
+        equipamento:
+          - {item: peles, equipado: true}
+          - {item: arco_composto, equipado: true}
+          - {item: sabre, equipado: true}
+          - {item: flechas_20, quantidade: 2}
+          - {item: sela_e_arreios}
+        anotacoes: Traz presentes, não mercadorias. Quem recusa um presente vira inimigo.
+    - id: xama_xamanista
+      grupo: Estepes orcs
+      papel: Xamã orc xamanista; fala com o Pai e a Mãe e chama o tempo.
+      ficha:
+        ficha: {nome: Xamã xamanista, especie: orc, subespecie: orc_xamanista, cultura: orc_marrom, posicao: xama}
+        atributos: {FOR: 10, AGI: 10, CON: 12, INT: 10, SAB: 15, VON: 16, EMP: 13, CAR: 13, SOC: 8}
+        pontos_origem: {cultura: {intimidacao: 10, sobrevivencia: 10}, posicao: {conhecimento: 10}}
+        pericias: {conviccao: 32, percepcao_arcana: 20, medicina: 20, persuasao: 15, conhecimento: 5, intuicao: 15}
+        poderes: {meteurgia: {nivel: 3, caminho: dom}, timurgia: {nivel: 2, caminho: dom}}
+        equipamento:
+          - {item: peles, equipado: true}
+          - {item: bastao, equipado: true}
+          - {item: ervas_medicinais, quantidade: 3}
+        anotacoes: A cauda é sinal de que o Pai e a Mãe a escolheram. A comunidade obedece mais a ela do que ao chefe.
+
+    # --- Anãs ---
+    - id: senhor_ana
+      grupo: Fortalezas anãs
+      papel: Senhor anão da montanha; guarda a memória dos que dormem e as dívidas da família.
+      ficha:
+        ficha: {nome: Senhor anão, especie: anao, subespecie: anao_montanha, cultura: ana_montanha, posicao: nobre}
+        atributos: {FOR: 15, AGI: 9, CON: 16, INT: 13, SAB: 12, VON: 15, EMP: 8, CAR: 11, SOC: 15}
+        pontos_origem: {cultura: {combate: 20}, posicao: {politica: 10}}
+        pericias: {combate: 5, politica: 15, conhecimento: 20, conviccao: 20, intimidacao: 15, persuasao: 15, engenharia: 10, esquiva: 10}
+        equipamento:
+          - {item: placas_de_infantaria, equipado: true}
+          - {item: elmo_fechado, equipado: true}
+          - {item: machado_de_batalha, equipado: true}
+          - {item: escudo_grande, equipado: true}
+        anotacoes: Pensa em séculos. Uma ofensa de hoje pode ser cobrada dos netos.
+
+    # --- Costa ---
+    - id: servo_costa
+      grupo: Costa sob os anões
+      papel: Servo elfo da Costa; serve aos anões de dia e fala com os ancestrais à noite.
+      ficha:
+        ficha: {nome: Servo da Costa, especie: elfo, subespecie: elfo_costa, cultura: elfos_costa, posicao: servo}
+        atributos: {FOR: 10, AGI: 14, CON: 11, INT: 11, SAB: 13, VON: 15, EMP: 13, CAR: 11, SOC: 6}
+        escolhas: {posicao/arcano: [dom_arcano]}
+        pontos_origem: {cultura: {atuacao: 15, oficios: 5}, posicao: {oficios: 10}}
+        pericias: {conviccao: 22, furtividade: 20, malandragem: 20, percepcao_arcana: 10, intuicao: 15, investigacao: 10}
+        poderes: {necrourgia: {nivel: 2, caminho: dom}}
+        equipamento:
+          - {item: faca, equipado: true}
+          - {item: ferramentas_de_oficio}
+        anotacoes: Ninguém repara nele. É assim que o culto escondido sabe de tudo o que se passa na casa do senhor.
+
+    # --- Ninho draconiano ---
+    - id: ferreiro_draconiano
+      grupo: Ninho draconiano
+      papel: Ferreiro draconiano; as escamas mostram o que ele come da forja.
+      ficha:
+        ficha: {nome: Ferreiro draconiano, especie: draconiano, cultura: draconiana, posicao: artesao}
+        atributos: {FOR: 16, AGI: 9, CON: 15, INT: 12, SAB: 11, VON: 13, EMP: 9, CAR: 9, SOC: 10}
+        pontos_origem: {cultura: {oficios: 20}, posicao: {oficios: 10}}
+        pericias: {oficios: 5, engenharia: 20, combate: 20, comercio: 15, conviccao: 15, atletismo: 10, percepcao: 10}
+        equipamento:
+          - {item: armadura_couro_fervido, equipado: true}
+          - {item: martelo_de_guerra, equipado: true}
+          - {item: ferramentas_de_oficio}
+        anotacoes: Trata cada lâmina como oferenda ao vulcão do ninho.
+
+    # --- Goblins e Kraak ---
+    - id: escriba_goblin
+      grupo: Goblins e Kraak
+      papel: Escriba goblin; guarda os registros do Livro e nunca esquece uma palavra.
+      ficha:
+        ficha: {nome: Escriba goblin, especie: goblin, cultura: goblin, posicao: escriba}
+        atributos: {FOR: 6, AGI: 12, CON: 10, INT: 16, SAB: 13, VON: 14, EMP: 11, CAR: 11, SOC: 12}
+        escolhas: {posicao/arcano: [dom_arcano]}
+        pontos_origem: {cultura: {comercio: 15, conhecimento: 5}, posicao: {conhecimento: 10}}
+        pericias: {conhecimento: 15, investigacao: 25, conviccao: 20, politica: 15, persuasao: 10, percepcao_arcana: 10, furtividade: 10}
+        poderes: {oblivurgia: {nivel: 2, caminho: dom}}
+        equipamento:
+          - {item: kit_escriba}
+          - {item: livro_de_registros}
+          - {item: adaga, equipado: true}
+        anotacoes: Vende cópias de qualquer registro. O preço sobe se for um segredo de alguém.
+    - id: batedor_kraak
+      grupo: Goblins e Kraak
+      papel: Kraak da Cidade dos Corvos; olhos do bando sobre os telhados.
+      ficha:
+        ficha: {nome: Batedor kraak, especie: kraak, cultura: kraak, posicao: paria}
+        atributos: {FOR: 8, AGI: 16, CON: 10, INT: 11, SAB: 14, VON: 11, EMP: 10, CAR: 12, SOC: 7}
+        pontos_origem: {cultura: {malandragem: 15, prestidigitacao: 5}, posicao: {furtividade: 10}}
+        pericias: {furtividade: 20, percepcao: 25, acrobacia: 20, mira: 20, prestidigitacao: 10, atuacao: 10, esquiva: 15}
+        equipamento:
+          - {item: gibao_acolchoado, equipado: true}
+          - {item: besta_leve, equipado: true}
+          - {item: adaga, equipado: true}
+          - {item: virotes_20}
+        anotacoes: Imita qualquer voz que ouviu uma vez. O rancor do bando passa de pai para filho.
+
+    # --- Novândala ---
+    - id: simpatista_novandalo
+      grupo: Novândala
+      papel: Simpatista novândalo; mede, anota e prende o calor em runas.
+      ficha:
+        ficha: {nome: Simpatista novândalo, especie: humano, subespecie: novos_homens, cultura: novandala, posicao: escriba}
+        atributos: {FOR: 8, AGI: 11, CON: 11, INT: 17, SAB: 13, VON: 15, EMP: 10, CAR: 10, SOC: 12}
+        escolhas: {posicao/arcano: [estudo_arcano]}
+        pontos_origem: {cultura: {conhecimento: 20}, posicao: {investigacao: 10}}
+        pericias: {arcanismo: 35, engenharia: 25, conviccao: 30, investigacao: 5, oficios: 10, medicina: 5}
+        poderes: {simpatia: {nivel: 3, caminho: estudo}, siglistica: {nivel: 2, caminho: estudo}}
+        equipamento:
+          - {item: kit_escriba}
+          - {item: lampiao}
+          - {item: faca, equipado: true}
+        anotacoes: Não chama de magia. Diz que é física que os outros ainda não entenderam.
+
+    # --- O Vale e a Ravina ---
+    - id: bandoleiro_vale
+      grupo: O Vale e a Ravina
+      papel: Bandoleiro do Vale; ninguém pergunta de onde veio.
+      ficha:
+        ficha: {nome: Bandoleiro do Vale, especie: humano, subespecie: primeiros_homens, cultura: povos_vale, posicao: paria}
+        atributos: {FOR: 13, AGI: 14, CON: 13, INT: 9, SAB: 11, VON: 10, EMP: 8, CAR: 11, SOC: 6}
+        pontos_origem: {cultura: {sobrevivencia: 10, atletismo: 10}, posicao: {furtividade: 10}}
+        pericias: {combate: 25, mira: 20, furtividade: 10, intimidacao: 15, malandragem: 15, esquiva: 15, montaria: 10}
+        equipamento:
+          - {item: armadura_couro_fervido, equipado: true}
+          - {item: espada_curta, equipado: true}
+          - {item: besta_leve, equipado: true}
+          - {item: virotes_20}
+        anotacoes: Cobra pedágio na estrada da ravina. Paga bem a quem avisa das patrulhas.
+    - id: monge_montanhas
+      grupo: O Vale e a Ravina
+      papel: Monge dos Primeiros Homens; desce das montanhas para cumprir um voto.
+      ficha:
+        ficha: {nome: Monge das montanhas, especie: humano, subespecie: primeiros_homens, cultura: primeiros_homens, posicao: monge}
+        atributos: {FOR: 13, AGI: 15, CON: 15, INT: 11, SAB: 14, VON: 16, EMP: 10, CAR: 9, SOC: 7}
+        pontos_origem: {cultura: {combate: 20}, posicao: {combate: 10}}
+        pericias: {esquiva: 25, conviccao: 25, acrobacia: 15, atletismo: 15, medicina: 10, conhecimento: 10, percepcao: 10}
+        equipamento:
+          - {item: bastao, equipado: true}
+          - {item: gibao_de_algodao, equipado: true}
+        anotacoes: Luta de mãos vazias se puder. O voto que cumpre ele não conta a ninguém.
