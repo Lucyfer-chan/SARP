@@ -73,6 +73,8 @@ export interface Token {
   npc: boolean
   /** escondido dos jogadores pelo Mestre */
   oculto?: boolean
+  /** o retrato da ficha (copiado dela pelo app do Mestre; os jogadores não leem a ficha dos outros) */
+  imagem?: string | null
 }
 
 export type Ponto = [number, number]

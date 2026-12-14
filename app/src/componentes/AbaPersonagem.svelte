@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Retrato from './Retrato.svelte'
+  import { prepararAvatar } from '../lib/imagem'
   import { estado } from '../lib/estado.svelte'
   import { nomeGrau } from '../lib/motor/acerto'
   import { daOrigem as daOrigemFicha, nivelDoTraco, type FichaCalc } from '../lib/motor/ficha'
@@ -206,12 +208,37 @@
     return ''
   }
 
+  // Retrato: recortado em quadrado e reduzido a 256×256 no aparelho, guardado na ficha
+  let erroRetrato = $state('')
+  let arquivoRetrato = $state<HTMLInputElement>()
+  async function escolherRetrato(e: Event) {
+    const input = e.currentTarget as HTMLInputElement
+    const arquivo = input.files?.[0]
+    input.value = ''
+    if (!arquivo) return
+    erroRetrato = ''
+    try {
+      const url = await prepararAvatar(arquivo, 256)
+      mudar((f) => { f.ficha.retrato = url })
+    } catch (err) { erroRetrato = (err as Error).message }
+  }
+
   const bonusTexto = (m: Record<string, number> | undefined, nome: (x: string) => string) =>
     Object.entries(m ?? {}).filter(([, v]) => v).map(([k, v]) => `${nome(k)} ${v > 0 ? '+' : ''}${v}`).join(', ')
 </script>
 
-<div class="grade">
-  <label class="campo largo"><span>Nome do personagem</span>
+<div class="identidade">
+  <div class="retrato-ficha">
+    <Retrato src={ficha.ficha.retrato ?? null} nome={ficha.ficha.nome} tamanho={96} />
+    <div class="botoes-retrato">
+      <input bind:this={arquivoRetrato} type="file" accept="image/png,image/jpeg,image/webp" class="escondido"
+             tabindex="-1" aria-hidden="true" onchange={escolherRetrato} />
+      <button class="pequeno" onclick={() => arquivoRetrato?.click()}>{ficha.ficha.retrato ? 'Trocar' : 'Escolher retrato'}</button>
+      {#if ficha.ficha.retrato}<button class="sutil pequeno" onclick={() => mudar((f) => { delete f.ficha.retrato })}>Tirar</button>{/if}
+    </div>
+    {#if erroRetrato}<p class="erro pequeno" role="alert">{erroRetrato}</p>{/if}
+  </div>
+  <label class="campo nome"><span>Nome do personagem</span>
     <input value={ficha.ficha.nome} oninput={texto('nome')} />
   </label>
 </div>
@@ -715,10 +742,14 @@
 </section>
 
 <style>
+  .identidade { display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap; margin-bottom: 0.75rem; }
+  .identidade .nome { flex: 1; min-width: 14rem; }
+  .retrato-ficha { display: grid; gap: 0.35rem; justify-items: start; }
+  .botoes-retrato { display: flex; gap: 0.3rem; flex-wrap: wrap; align-items: center; }
+  .escondido { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
   .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.9rem; align-items: end; }
-  .largo { grid-column: 1 / -1; }
   .aparencia { margin-top: 1.5rem; }
-  .largo input { font-size: 1.3rem; font-weight: 700; }
+  .nome input { font-size: 1.3rem; font-weight: 700; }
   .check { display: flex; gap: 0.5rem; align-items: center; min-height: 2.25rem; }
   section { margin-top: 1.5rem; display: grid; gap: 0.6rem; }
   h3 { display: flex; gap: 0.6rem; align-items: baseline; }

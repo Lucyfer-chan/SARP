@@ -6,6 +6,7 @@
   import type { DeltaEstado, FichaDaMesa, Pessoa } from '../lib/estado.svelte'
   import type { AlvoRolagem } from '../lib/motor/acerto'
   import Avatar from './Avatar.svelte'
+  import Retrato from './Retrato.svelte'
 
   let { f, s, c, vez = false, npc = false, dono, rolar, mudarEstado, editar, duplicar }: {
     f: FichaDaMesa; s: Sistema; c: FichaCalc; vez?: boolean; npc?: boolean; dono?: Pessoa
@@ -58,9 +59,12 @@
 
 <article class="painel" class:vez>
   <div class="cab">
-    <div>
+    <div class="quem-e">
+      <Retrato src={f.dados.ficha.retrato ?? null} nome={f.dados.ficha.nome} tamanho={44} />
+      <div>
       <h2>{f.dados.ficha.nome || 'Sem nome'}</h2>
       <p class="mudo pequeno quem">{#if !npc}<Avatar usuario={f.dono} nome={dono?.nome ?? f.dono} cor={dono?.cor ?? null} versao={dono?.avatar ?? null} tamanho={18} />{/if}{npc ? 'NPC' : dono?.nome ?? f.dono}{resumoOrigem(c.origem) ? ` · ${resumoOrigem(c.origem)}` : ''}{vez ? ' · é a vez dele' : ''}</p>
+      </div>
     </div>
     {#if npc}
       <div class="npc-acoes">
@@ -144,6 +148,7 @@
 </article>
 
 <style>
+  .quem-e { display: flex; gap: 0.6rem; align-items: center; }
   article { display: grid; gap: 0.7rem; align-content: start; }
   article.vez { border-color: var(--g-parcial); box-shadow: 0 0 0 2px var(--g-parcial); }
   .cab { display: flex; justify-content: space-between; gap: 0.5rem; align-items: start; }

@@ -388,6 +388,8 @@ export interface Ficha {
     cabelo?: string
     mesa?: string       // id da mesa no servidor, se a ficha estiver numa
     publicada?: string  // id do item na Oficina, se a ficha foi publicada
+    /** retrato do personagem: imagem quadrada (data URL, 256×256), escolhida pelo dono da ficha */
+    retrato?: string
   }
   atributos: Record<string, number>
   /** escolhas da criação: chave "fonte/escolha" → opções escolhidas */

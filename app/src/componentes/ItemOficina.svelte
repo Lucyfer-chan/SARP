@@ -8,6 +8,7 @@
   } from '../lib/oficina'
   import Avatar from './Avatar.svelte'
   import Tabuleiro from './mapa/Tabuleiro.svelte'
+  import Retrato from './Retrato.svelte'
   import { lerMapaExportado, resumoDoMapa } from '../lib/mapa/exportar'
 
   let { id, irPara }: { id: string; irPara: (rota: string) => void } = $props()
@@ -231,7 +232,8 @@
             <p>{previa.f.ficha.nome}</p>
             <p class="pequeno erro">Usa o sistema "{previa.falta}", que não está neste aparelho. Procure-o na Oficina para ver os detalhes.</p>
           {:else if previa.c}
-            <p><strong>{previa.f.ficha.nome}</strong> <span class="mudo">· {previa.origem || 'sem origem'}</span></p>
+            <p class="com-retrato">{#if previa.f.ficha.retrato}<Retrato src={previa.f.ficha.retrato} nome={previa.f.ficha.nome} tamanho={64} />{/if}
+              <span><strong>{previa.f.ficha.nome}</strong> <span class="mudo">· {previa.origem || 'sem origem'}</span></span></p>
             <div class="numeros">
               {#each previa.c.atributos as a}<span><small>{a.id}</small> {a.total}</span>{/each}
             </div>
@@ -344,6 +346,7 @@
 {/if}
 
 <style>
+  .com-retrato { display: flex; gap: 0.6rem; align-items: center; }
   .mini-mapa { height: min(26rem, 60vh); border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; }
   header { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 0; }
   .titulo { flex: 1; min-width: 0; }
