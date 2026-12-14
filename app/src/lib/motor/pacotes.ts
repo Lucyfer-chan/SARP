@@ -49,5 +49,20 @@ export function resolver(pid: string, catalogo: Map<string, Pacote>, visto: stri
     sistema = mesclar(sistema, semMeta(m))
   }
   sistema = mesclar(sistema, semMeta(p))
-  return { ...(sistema as Obj), pacote: meta } as Sistema
+  // Os assets (NPCs prontos, depois mapas) são de cada pacote: os do pai não passam para o filho,
+  // os módulos do pacote somam os deles, e cada um leva o id do pacote de onde veio.
+  let assets: unknown = {}
+  for (const mod of meta.modulos ?? []) assets = mesclar(assets, assetsProprios(catalogo.get(mod)!))
+  assets = mesclar(assets, assetsProprios(p))
+  return { ...(sistema as Obj), assets, pacote: meta } as Sistema
+}
+
+/** Os assets escritos no próprio pacote, cada um marcado com o pacote de origem. */
+function assetsProprios(p: Pacote): Obj {
+  const a = p.assets
+  if (!ehObj(a)) return {}
+  const r: Obj = {}
+  for (const [tipo, lista] of Object.entries(a))
+    r[tipo] = Array.isArray(lista) ? lista.map((x) => (ehObj(x) ? { ...x, origem: p.pacote.id } : x)) : lista
+  return r
 }

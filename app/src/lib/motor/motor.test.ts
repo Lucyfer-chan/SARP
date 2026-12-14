@@ -839,3 +839,50 @@ describe('Descanso', () => {
     expect(descansar(cv, comDano(), { horas: 8, ressalvas: [t.id] }).curado).toEqual({ tronco: 300, cabeca: 40 })
   })
 })
+
+describe('Assets: NPCs do cenário', () => {
+  it('o Core traz o NPC de exemplo, marcado com a origem; os cenários que herdam não', () => {
+    const core = resolver('sarp-core', catalogo)
+    expect(core.assets?.npcs?.map((n) => [n.id, n.origem])).toEqual([['exemplo_guarda_veterano', 'sarp-core']])
+    expect(aerthe.assets?.npcs ?? []).toEqual([])
+    expect(cyber.assets?.npcs ?? []).toEqual([])
+  })
+  it('os módulos do pacote somam os NPCs deles; o pacote pode mudar um NPC do módulo pelo id', () => {
+    const npc = (id: string, nome: string, extra = {}) => ({ id, grupo: 'Vila', ficha: { ficha: { nome }, atributos: {} }, ...extra })
+    const cat = new Map(catalogo)
+    cat.set('mod-vila', { pacote: { id: 'mod-vila', nome: 'Vila', tipo: 'modulo', requer: 'sarp-core' },
+      assets: { npcs: [npc('ferreiro', 'Ferreiro'), npc('padre', 'Padre')] } } as unknown as Pacote)
+    cat.set('cen-teste', { pacote: { id: 'cen-teste', nome: 'Teste', tipo: 'cenario', herda: 'sarp-core', modulos: ['mod-vila'] },
+      assets: { npcs: [npc('padre', 'Padre Anselmo', { papel: 'O padre da vila' }), npc('rei', 'Rei')] } } as unknown as Pacote)
+    const s = resolver('cen-teste', cat)
+    expect(s.assets?.npcs?.map((n) => [n.id, n.ficha.ficha.nome, n.origem])).toEqual([
+      ['ferreiro', 'Ferreiro', 'mod-vila'], ['padre', 'Padre Anselmo', 'cen-teste'], ['rei', 'Rei', 'cen-teste'],
+    ])
+  })
+  it('a validação confere as referências da ficha', () => {
+    const core = resolver('sarp-core', catalogo)
+    const ruim = { ...core, assets: { npcs: [
+      { id: 'a', ficha: { ficha: { nome: 'A', sistema: 'outro', especie: 'dragao' }, atributos: { XYZ: 3 }, pericias: { voar: 5 },
+        equipamento: [{ item: 'espada_magica' }] } },
+      { id: 'a', ficha: { ficha: { nome: 'A de novo' }, atributos: {} } },
+      { id: 'b', ficha: { ficha: {}, atributos: {} } },
+    ] } } as unknown as typeof core
+    const { erros, avisos } = validar(ruim)
+    expect(erros).toEqual(expect.arrayContaining([
+      "NPC do cenário a: espécie 'dragao' não existe",
+      "NPC do cenário a: atributo 'XYZ' não existe",
+      "NPC do cenário a: perícia 'voar' não existe",
+      "NPC do cenário a: item 'espada_magica' não existe",
+      'NPC do cenário a: id repetido',
+      "NPC do cenário b: a ficha precisa de 'ficha: {nome: …}'",
+    ]))
+    expect(avisos).toContain("NPC do cenário a: 'sistema' na ficha é ignorado (vale o da mesa)")
+    expect(validar(core).erros).toEqual([])
+  })
+  it('a ficha do NPC calcula como a de qualquer personagem', () => {
+    const core = resolver('sarp-core', catalogo)
+    const n = core.assets!.npcs![0]
+    const c = calcular(core, { ...n.ficha, ficha: { ...n.ficha.ficha, sistema: 'sarp-core' } } as Ficha)
+    expect(c.pericias.find((p) => p.id === 'combate')?.total).toBe(20)
+  })
+})

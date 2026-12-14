@@ -74,7 +74,8 @@ ao site no merge, sem precisar de versão nova.
   pacote inteiro, porque ele apagaria as edições de outras frentes.
 - Depois de editar um pacote, valide:
   `python3 ferramentas/sarp.py validar <pacote>` (0 erros) e
-  `python3 ferramentas/sarp.py ficha <ficha de exemplo>`.
+  `python3 ferramentas/sarp.py ficha <ficha de exemplo>`. Se o pacote tiver
+  NPCs prontos (`assets.npcs`), confira também `python3 ferramentas/sarp.py npcs <pacote>`.
 - Números de balanceamento (custos de Energia, classes de armadura, pesos) se
   testam no simulador antes de mudar:
   `python3 ferramentas/simular_cybervamp.py` (ou um script parecido para o

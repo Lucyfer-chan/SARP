@@ -279,3 +279,30 @@ esquema_itens:
 raridades: [Comum, Incomum, Raro]   # cenário pode acrescentar
 
 # Modelos de NPC ficam nos cenários (dependem dos atributos e perícias deles).
+
+# ---------------------------------------------------------------------
+# ASSETS — o que o pacote traz pronto para as mesas, separado por tipo
+# ---------------------------------------------------------------------
+# npcs: os NPCs principais do cenário, com a ficha inteira. O Mestre traz
+# cada um para a mesa quando quiser ("NPCs do cenário", na tela da mesa).
+#   id:     identificador (único no pacote)
+#   grupo:  para agrupar e filtrar a lista (facção, lugar, capítulo…)
+#   papel:  uma linha dizendo quem ele é
+#   ficha:  a ficha inteira, como em fichas/*.yaml, sem 'sistema'
+#           (vale o da mesa)
+# Os assets não passam para os cenários que herdam este pacote: cada
+# cenário escreve os seus. Os módulos de um cenário somam os deles.
+# Conferir: python3 ferramentas/sarp.py npcs <pacote>
+# (mapas e outros tipos de asset virão depois, cada um na sua lista)
+assets:
+  npcs:
+    - id: exemplo_guarda_veterano
+      grupo: Exemplos do Core
+      papel: NPC de exemplo, para mostrar o formato
+      ficha:
+        ficha:
+          nome: Guarda veterano
+          anatomia: humanoide
+        atributos: {}
+        pericias: {combate: 19, esquiva: 14, iniciativa: 9, mira: 9}
+        anotacoes: Vinte anos guardando o mesmo portão. Conhece todo mundo que passa.
