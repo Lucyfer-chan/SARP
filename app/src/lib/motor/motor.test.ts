@@ -795,6 +795,31 @@ describe('Teto de perícia pelo atributo', () => {
 })
 
 describe('Descanso', () => {
+  it('um traço soma contadores aos da origem ao despertar (Sede Constante: Fome +2)', () => {
+    const cv = structuredClone(cyber)
+    cv.tracos!.find((t) => t.id === 'sede_constante')!.descanso = { contadores: { fome: 1 } }
+    const f = structuredClone(mara)
+    delete f.tracos_comprados!.sede_de_inocencia
+    f.tracos_comprados!.sede_constante = -2
+    expect(validar(cv).erros).toEqual([])
+    const fome = calcular(cv, f).contadores.find((c) => c.contador.id === 'fome')!
+    const r = descansar(cv, f, { horas: 8, condicao: true })
+    expect(r.contadores.fome).toBe(Math.min(fome.max, fome.atual + 2))
+    expect(r.multiplicador).toBe(1)
+    // sem o traço, só o +1 da origem
+    expect(descansar(cv, mara, { horas: 8, condicao: true }).contadores.fome).toBe(Math.min(fome.max, fome.atual + 1))
+  })
+  it('a validação do descanso de um traço: contador que existe, número, e multiplicador ou contadores', () => {
+    const cv = structuredClone(cyber)
+    const t = cv.tracos!.find((x) => x.id === 'sede_constante')!
+    t.descanso = { contadores: { sangue: 1 } }
+    expect(validar(cv).erros).toContain("Traço sede_constante: descanso.contadores cita 'sangue', que não é um contador")
+    t.descanso = {} as never
+    expect(validar(cv).erros).toContain('Traço sede_constante: descanso precisa de multiplicador ou de contadores')
+    t.descanso = { multiplicador: -1 }
+    expect(validar(cv).erros).toContain('Traço sede_constante: descanso.multiplicador precisa ser um número de 0 para cima')
+  })
+
   const comDano = (extra: Partial<Ficha> = {}): Ficha => ({ ...structuredClone(mara), ...extra,
     estado: { dano: { tronco: 300, cabeca: 40 }, agravado: { braco_e: 100 }, energia_gasta: 0 } })
   const vigor = calcular(cyber, mara).totais.VIG

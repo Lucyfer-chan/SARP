@@ -101,8 +101,11 @@ export interface Traco extends Concessao {
   exceto?: string[]
   /** bônus que só vale sob a condição da descrição: o app mostra ao lado da perícia */
   condicional?: Record<string, number>
-  /** muda a cura do descanso: multiplicador 0,5 (metade), 0 (nada); salvo_se: ressalva que o jogador marca */
-  descanso?: { multiplicador: number; salvo_se?: string }
+  /**
+   * muda o descanso: multiplicador da cura (0,5 metade, 0 nada; sem ele, 1); salvo_se: ressalva que
+   * o jogador marca (anula o multiplicador); contadores: somam aos da regra da origem ao despertar
+   */
+  descanso?: { multiplicador?: number; salvo_se?: string; contadores?: Record<string, number> }
 }
 
 /**

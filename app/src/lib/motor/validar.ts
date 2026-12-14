@@ -56,9 +56,18 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     conferirDescanso(`Espécie ${esp.id}`, esp.descanso)
     for (const sub of esp.subespecies ?? []) conferirDescanso(`Espécie ${sub.id}`, sub.descanso)
   }
-  for (const t of s.tracos ?? [])
-    if (t.descanso && !(typeof t.descanso.multiplicador === 'number' && t.descanso.multiplicador >= 0))
+  for (const t of s.tracos ?? []) {
+    if (!t.descanso) continue
+    const m = t.descanso.multiplicador
+    if (m !== undefined && !(typeof m === 'number' && m >= 0))
       erros.push(`Traço ${t.id}: descanso.multiplicador precisa ser um número de 0 para cima`)
+    if (m === undefined && !t.descanso.contadores)
+      erros.push(`Traço ${t.id}: descanso precisa de multiplicador ou de contadores`)
+    for (const [c, v] of Object.entries(t.descanso.contadores ?? {})) {
+      if (!contadoresIds.has(c)) erros.push(`Traço ${t.id}: descanso.contadores cita '${c}', que não é um contador`)
+      if (typeof v !== 'number') erros.push(`Traço ${t.id}: descanso.contadores.${c} precisa ser um número`)
+    }
+  }
 
   for (const an of s.anatomias ?? []) {
     const n = parseInt(an.dado_localizacao.replace(/^d/, ''), 10)
