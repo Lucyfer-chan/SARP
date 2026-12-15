@@ -731,7 +731,7 @@
               {:else}
                 <p><span class="amostra coberto"></span> Coberto: os jogadores não veem.</p>
                 <p><span class="amostra revelado"></span> Revelado por você com o pincel.</p>
-                <p><span class="amostra visto"></span> Claro: o que os personagens deles enxergam{olhos.length ? '' : ' (nenhum personagem de jogador no mapa)'}.</p>
+                <p><span class="amostra visto"></span> Sem névoa: o que os personagens deles enxergam{olhos.length ? '' : ' (nenhum personagem de jogador no mapa)'}.</p>
               {/if}
             </div>
           {/if}
@@ -901,7 +901,7 @@
   .quadro { min-height: 22rem; }
   .ferramentas { display: flex; flex-direction: column; gap: 0.25rem; }
   .ferramentas button { display: flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.55rem; text-align: left; }
-  .ferramentas button.ativa { background: var(--tinta); color: #fff; }
+  .ferramentas button.ativa { background: var(--forte); color: var(--sobre-forte); }
   .rotulo { font-size: 0.85rem; }
   .lado { overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; }
   .lado h2 { font-size: 1.05rem; margin: 0.25rem 0 0; }
@@ -916,7 +916,7 @@
   .aviso { margin: 0; color: var(--tinta-2); }
   .meu-turno p { margin: 0; }
   .aviso-nevoa { margin: 0; }
-  header button.ligado { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+  header button.ligado { background: var(--forte); color: var(--sobre-forte); border-color: var(--forte); }
   .legenda { display: grid; gap: 0.2rem; padding: 0.4rem 0.5rem; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); }
   .legenda p { margin: 0; display: flex; align-items: center; gap: 0.4rem; }
   .legenda p.texto { display: block; }
@@ -924,6 +924,7 @@
   .amostra.coberto { background: repeating-linear-gradient(45deg, #6b6f75 0 3px, #8f9297 3px 6px); }
   .amostra.revelado { background: rgba(245, 180, 0, 0.18); border: 1px dashed #d99a00; }
   .amostra.visto { background: #f4f1ea; }
+  :global(:root[data-tema='escuro']) .amostra.visto { background: #2a2d32; }
   .acoes-ator { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.25rem 0; }
   .escolhendo { margin: 0.25rem 0; font-weight: 600; color: var(--acento); }
   .interacao { margin-top: 0.4rem; max-width: 36rem; }

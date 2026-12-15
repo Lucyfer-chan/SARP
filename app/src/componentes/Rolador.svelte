@@ -137,5 +137,5 @@
   .modo button { border-radius: 0; margin-left: -1px; font-size: 0.9rem; padding: 0.4rem 0.6rem; }
   .modo button:first-child { border-radius: var(--raio) 0 0 var(--raio); }
   .modo button:last-child { border-radius: 0 var(--raio) var(--raio) 0; }
-  .modo .ativo { background: var(--tinta); color: #fff; border-color: var(--tinta); position: relative; }
+  .modo .ativo { background: var(--forte); color: var(--sobre-forte); border-color: var(--forte); position: relative; }
 </style>

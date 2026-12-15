@@ -198,7 +198,7 @@
   .contas li { border-bottom: 1px solid var(--linha); padding: 0.6rem 0; display: grid; gap: 0.6rem; }
   .contas li.bloqueada strong { text-decoration: line-through; }
   .conta-topo { display: flex; justify-content: space-between; gap: 1rem; align-items: start; }
-  .acoes { display: grid; gap: 0.5rem; padding: 0.6rem; background: rgba(27, 36, 48, 0.035); border-radius: var(--raio); }
+  .acoes { display: grid; gap: 0.5rem; padding: 0.6rem; background: var(--zebra); border-radius: var(--raio); }
   .selo { margin-left: 0.35rem; font-size: 0.75rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: rgba(59, 110, 168, 0.15); }
   .perigo-selo { background: rgba(155, 44, 44, 0.15); color: var(--perigo); }
   .ok { color: var(--g-moderado); font-weight: 700; margin-bottom: 0.75rem; }

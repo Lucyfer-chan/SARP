@@ -34,7 +34,7 @@
     user-select: none;
   }
   .g-catastrofica { background: var(--g-catastrofica); }
-  .g-falha { background: var(--g-falha); color: rgba(27, 36, 48, 0.55); }
+  .g-falha { background: var(--g-falha); color: var(--tinta-2); }
   .g-parcial { background: var(--g-parcial); color: rgba(27, 36, 48, 0.7); }
   .g-moderado { background: var(--g-moderado); }
   .g-sucesso { background: var(--g-sucesso); }

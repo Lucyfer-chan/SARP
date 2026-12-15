@@ -199,7 +199,7 @@
   .filtros select { width: auto; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; flex: 1 1 auto; }
   .chips button { border-radius: 999px; padding: 0.3rem 0.8rem; min-height: 2.25rem; }
-  .chips .ativo { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+  .chips .ativo { background: var(--forte); color: var(--sobre-forte); border-color: var(--forte); }
   .grade { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.75rem; }
   .cartao { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
   .cartao.oculto { opacity: 0.65; }

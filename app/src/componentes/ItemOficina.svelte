@@ -382,7 +382,7 @@
   .versoes p { margin: 0.1rem 0 0; }
   .dono, aside .painel:has(> button) { display: grid; gap: 0.5rem; }
   .botao { display: inline-flex; justify-content: center; align-items: center; min-height: 2.5rem; border-radius: var(--raio); text-decoration: none; padding: 0.45rem 0.85rem; }
-  .botao.primario { background: var(--tinta); color: #fff; }
+  .botao.primario { background: var(--forte); color: var(--sobre-forte); }
   .botoes { display: flex; gap: 0.5rem; }
   .fundo { position: fixed; inset: 0; background: rgba(27, 36, 48, 0.4); z-index: 20; }
   .janela { position: fixed; z-index: 21; left: 50%; top: 12vh; transform: translateX(-50%); width: min(520px, 94vw); display: grid; gap: 0.75rem; }
