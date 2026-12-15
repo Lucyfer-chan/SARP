@@ -18,6 +18,13 @@
   --linha: #cfd5dc;
   --acento: #2f5d8c;
   --perigo: #9b2c2c;
+  /* "forte": o fundo dos botões principais, abas e ferramentas ativas (o contrário do papel) */
+  --forte: #1b2430;
+  --sobre-forte: #ffffff;
+  --forte-hover: #2c3a4b;
+  --hover-sutil: rgba(27, 36, 48, 0.06);
+  --zebra: rgba(27, 36, 48, 0.035);
+  color-scheme: light;
 
   --raio: 6px;
   --fonte: 'Atkinson Hyperlegible', system-ui, sans-serif;
@@ -29,6 +36,29 @@
   background: var(--fundo);
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Tema escuro: base cinza bem escuro. Vale quando a pessoa escolhe "Escuro", ou "Automático" com o
+ * sistema escuro (lib/tema.ts põe data-tema na raiz). As cores dos graus ficam as mesmas, menos as
+ * duas que somem num fundo escuro (Falha, que é a cor das barras vazias, e Crítico, quase preto).
+ */
+:root[data-tema='escuro'] {
+  --fundo: #17191c;
+  --papel: #212429;
+  --tinta: #e3e6ea;
+  --tinta-2: #a2aab4;
+  --linha: #383d44;
+  --acento: #7fb2e5;
+  --perigo: #e57373;
+  --forte: #dfe3e8;
+  --sobre-forte: #17191c;
+  --forte-hover: #c3c9d1;
+  --hover-sutil: rgba(255, 255, 255, 0.07);
+  --zebra: rgba(255, 255, 255, 0.03);
+  --g-falha: #474d55;
+  --g-critico: #000000;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -50,12 +80,12 @@ button {
   min-height: 2.5rem;
 }
 button:hover { border-color: var(--tinta-2); }
-button.primario { background: var(--tinta); color: #fff; border-color: var(--tinta); }
-button.primario:hover { background: #2c3a4b; }
+button.primario { background: var(--forte); color: var(--sobre-forte); border-color: var(--forte); }
+button.primario:hover { background: var(--forte-hover); }
 button.perigo { color: var(--perigo); }
 button.perigo:hover { border-color: var(--perigo); }
 button.sutil { border-color: transparent; background: transparent; }
-button.sutil:hover { background: rgba(27, 36, 48, 0.06); }
+button.sutil:hover { background: var(--hover-sutil); }
 
 input, select, textarea {
   border: 1px solid var(--linha);
@@ -67,7 +97,7 @@ input, select, textarea {
 }
 textarea { min-height: 12rem; resize: vertical; line-height: 1.5; }
 input[type='number'] { text-align: right; }
-input[type='checkbox'] { width: 1.25rem; height: 1.25rem; min-height: 0; accent-color: var(--tinta); }
+input[type='checkbox'] { width: 1.25rem; height: 1.25rem; min-height: 0; accent-color: var(--forte); }
 
 a { color: var(--acento); }
 

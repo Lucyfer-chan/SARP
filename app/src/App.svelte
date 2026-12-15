@@ -15,6 +15,7 @@
   //   #/mesa/<id>/mapa         mapa da mesa
   //   #/mapas                  Meus mapas: o editor de mapas livre
   //   #/mapas/<id>             um dos meus mapas no editor
+  import { escolherTema, tema, type Tema } from './lib/tema.svelte'
   import { ehNativo } from './lib/plataforma'
   import { atualizacao, aplicarAtualizacao } from './lib/atualizacao.svelte'
   import { onMount } from 'svelte'
@@ -90,6 +91,14 @@
         <!-- os PDFs das regras ficam no site; nos apps instalados, estão na página de Releases -->
         {#if !ehNativo}<a href="/livros/" target="_blank" rel="noopener">Livros de regras</a>{/if}
       </span>
+      <label class="tema">
+        <span>Tema</span>
+        <select value={tema.escolha} onchange={(e) => escolherTema((e.currentTarget as HTMLSelectElement).value as Tema)}>
+          <option value="auto">Automático</option>
+          <option value="claro">Claro</option>
+          <option value="escuro">Escuro</option>
+        </select>
+      </label>
       <a href="#/conta" class="sync est-{estado.status}">
         {#if estado.conta}
           <Avatar usuario={estado.conta.usuario} nome={estado.perfil?.nome ?? estado.conta.usuario}
@@ -108,6 +117,8 @@
 </div>
 
 <style>
+  .tema { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--tinta-2); }
+  .tema select { width: auto; min-height: 2rem; padding: 0.15rem 0.4rem; }
   .atualizacao {
     position: sticky; top: 0; z-index: 50;
     display: flex; gap: 0.75rem; align-items: center; justify-content: center; flex-wrap: wrap;

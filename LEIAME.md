@@ -228,6 +228,8 @@ Onde fica cada coisa:
 
 As fichas ficam guardadas no navegador do aparelho. Use **Exportar** para tirar uma cópia em YAML, que também funciona com o `sarp.py`.
 
+**Tema:** o rodapé da lista de fichas tem a escolha **Automático** (segue o claro ou escuro do sistema), **Claro** ou **Escuro**, com base num cinza bem escuro. A escolha fica no aparelho. As cores ficam nas variáveis do `app/src/app.css` (`:root` e `:root[data-tema='escuro']`); o mapa tem as suas no `Tabuleiro.svelte`. Uma tela nova usa as variáveis, sem cor escrita direto, e o fundo de botão ativo é `--forte` com o texto `--sobre-forte`.
+
 **Retrato:** na aba Personagem, **Escolher retrato** põe uma imagem do personagem na ficha (o jogador na dele, o mestre nos NPCs). Uma janela mostra o quadro do recorte: arrastar move a imagem; o controle, a roda do mouse ou a pinça aproximam (até 4×); pelo teclado, as setas movem e + e − aproximam. O círculo tracejado mostra o que aparece no token do mapa. O recorte vira 256×256 no próprio aparelho, então fica com poucos KB. **Ajustar** reenquadra o retrato atual; como a ficha guarda só o recorte, dá para aproximar e mover, mas não afastar além dele: para isso, escolha a imagem de novo. O retrato fica em `ficha.retrato` e vai junto com a ficha: aparece na lista de fichas, no cartão da mesa, na prévia da Oficina e nos tokens do mapa (o app do mestre copia o retrato da ficha para o token, porque os jogadores não leem as fichas dos outros). Uma ficha de `assets.npcs` também pode trazer `retrato`.
 
 ### Itens e carga

@@ -60,16 +60,16 @@
   .cab > :not(:first-child) { text-align: right; }
   .cab .cab-regua { text-align: left; }
   .linha { padding: 0.35rem 0.5rem; border-radius: var(--raio); }
-  .linha:nth-child(odd) { background: rgba(27, 36, 48, 0.035); }
+  .linha:nth-child(odd) { background: var(--zebra); }
   .nome { font-weight: 700; }
   .cond { display: block; font-weight: 400; line-height: 1.2; cursor: help; }
   .extra { text-align: right; }
   input { min-height: 2.25rem; padding: 0.3rem 0.45rem; }
   .total {
     font-weight: 700; font-size: 1.15rem; min-height: 2.25rem; padding: 0.2rem 0.4rem;
-    background: var(--tinta); color: #fff; border-color: var(--tinta); text-align: center;
+    background: var(--forte); color: var(--sobre-forte); border-color: var(--forte); text-align: center;
   }
-  .total:hover { background: #2c3a4b; }
+  .total:hover { background: var(--forte-hover); }
 
   .total-cab { text-align: center !important; }
   @media (max-width: 760px) {

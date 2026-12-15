@@ -423,9 +423,16 @@
 <style>
   .tabuleiro {
     --mapa-chao: #f4f1ea; --mapa-grid: rgba(27, 36, 48, 0.18); --mapa-parede: #1b2430;
-    --mapa-porta: #8a5a2b; --mapa-janela: #3a86b8;
+    --mapa-porta: #8a5a2b; --mapa-janela: #3a86b8; --mapa-fora: #d9dde2;
+    --mapa-rotulo: #1b2430; --mapa-contorno: #fff; --mapa-npc: #1b2430; --mapa-guia: #2f5d8c; --mapa-nevoa: #2a2f36;
     position: relative; width: 100%; height: 100%; min-height: 20rem; overflow: hidden;
-    background: #d9dde2; border-radius: var(--raio); user-select: none;
+    background: var(--mapa-fora); border-radius: var(--raio); user-select: none;
+  }
+  /* no tema escuro: chão grafite, paredes claras, névoa mais escura que o chão */
+  :global(:root[data-tema='escuro']) .tabuleiro {
+    --mapa-chao: #2a2d32; --mapa-grid: rgba(255, 255, 255, 0.12); --mapa-parede: #dde1e6;
+    --mapa-porta: #c08a52; --mapa-janela: #63aee0; --mapa-fora: #111316;
+    --mapa-rotulo: #e3e6ea; --mapa-contorno: #111316; --mapa-npc: #e3e6ea; --mapa-guia: #7fb2e5; --mapa-nevoa: #0b0c0e;
   }
   svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
   svg.editavel.f-selecionar { cursor: default; }
@@ -444,24 +451,24 @@
   .item text, .token text { text-anchor: middle; dominant-baseline: middle; fill: #fff; font-weight: 700; pointer-events: none; }
   .item circle { stroke: #fff; stroke-width: 0.04; }
   .token circle { stroke: #fff; stroke-width: 0.06; }
-  .token.npc circle { stroke: #1b2430; }
+  .token.npc circle { stroke: var(--mapa-npc); }
   .token.oculto { opacity: 0.45; }
-  .token .nome { fill: #1b2430; font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 0.06; }
+  .token .nome { fill: var(--mapa-rotulo); font-weight: 600; paint-order: stroke; stroke: var(--mapa-contorno); stroke-width: 0.06; }
   .item.sel circle, .token.sel circle { stroke: #f5b400; stroke-width: 0.1; }
   .previa { stroke-width: 0.1; stroke-opacity: 0.6; stroke-linecap: round; pointer-events: none; }
-  .previa-forma { fill: rgba(47, 93, 140, 0.15); stroke: #2f5d8c; stroke-width: 0.05; stroke-dasharray: 0.15 0.1; pointer-events: none; }
-  .mira { fill: #2f5d8c; pointer-events: none; }
-  .nevoa { fill: #2a2f36; pointer-events: none; }
+  .previa-forma { fill: rgba(47, 93, 140, 0.15); stroke: var(--mapa-guia); stroke-width: 0.05; stroke-dasharray: 0.15 0.1; pointer-events: none; }
+  .mira { fill: var(--mapa-guia); pointer-events: none; }
+  .nevoa { fill: var(--mapa-nevoa); pointer-events: none; }
   .hachura { stroke: #fff; stroke-opacity: 0.35; stroke-width: 0.06; }
   .sem-ponteiro { pointer-events: none; }
   .revelado-fundo { fill: rgba(245, 180, 0, 0.12); pointer-events: none; }
   .revelado { fill: none; stroke: #d99a00; stroke-width: 0.07; stroke-dasharray: 0.2 0.12; stroke-linecap: round; pointer-events: none; }
   .pincel { fill: rgba(245, 180, 0, 0.15); stroke: #f5b400; stroke-width: 0.05; pointer-events: none; }
   .pincel.cobrir { fill: rgba(42, 47, 54, 0.25); stroke: #2a2f36; }
-  .caminho { fill: none; stroke: #2f5d8c; stroke-width: 0.12; stroke-linecap: round; stroke-linejoin: round;
+  .caminho { fill: none; stroke: var(--mapa-guia); stroke-width: 0.12; stroke-linecap: round; stroke-linejoin: round;
              stroke-dasharray: 0.01 0.22; pointer-events: none; }
   .caminho.bloqueado { stroke: #9b2c2c; stroke-dasharray: 0.2 0.15; stroke-width: 0.06; }
-  .custo { text-anchor: middle; font-weight: 700; fill: #1b2430; paint-order: stroke; stroke: #fff;
+  .custo { text-anchor: middle; font-weight: 700; fill: var(--mapa-rotulo); paint-order: stroke; stroke: var(--mapa-contorno);
            stroke-linejoin: round; pointer-events: none; }
   .custo.bloqueado { fill: #9b2c2c; }
   .zoom { position: absolute; right: 0.5rem; bottom: 0.5rem; display: flex; flex-direction: column; gap: 0.25rem; }

@@ -1,9 +1,11 @@
+import { aplicarTema } from './lib/tema.svelte'
 import { mount } from 'svelte'
 import './app.css'
 import App from './App.svelte'
 import { plataforma } from './lib/plataforma'
 import { vigiarAtualizacoes } from './lib/atualizacao.svelte'
 
+aplicarTema()
 const app = mount(App, { target: document.getElementById('app')! })
 
 // Funcionar sem internet: registra o service worker quando o navegador permite.

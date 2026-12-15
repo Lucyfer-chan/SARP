@@ -6,6 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1b2430" />
     <title>SARP</title>
+    <script>
+      // o tema antes de o app carregar (o mesmo de src/lib/tema.svelte.ts), para não piscar branco
+      try {
+        var t = localStorage.getItem('sarp-tema')
+        if (t !== 'claro' && t !== 'escuro') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'
+        document.documentElement.dataset.tema = t
+        if (t === 'escuro') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#17191c')
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>
