@@ -17,8 +17,12 @@ done
 cat > "$SAIDA/index.html" <<HTML
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Livros do SARP</title>
-<style>body{font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;color:#1b2430;line-height:1.5}
-a{color:#2f5d8c;font-weight:700}li{margin:.5rem 0}</style></head><body>
+<script>/* O mesmo tema do app (rodapé da lista de fichas): a escolha fica em localStorage 'sarp-tema'. */
+try{var t=localStorage.getItem('sarp-tema');if(t!=='claro'&&t!=='escuro')t=matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'claro';document.documentElement.dataset.tema=t}catch(e){}</script>
+<style>:root{--fundo:#e9ecef;--tinta:#1b2430;--acento:#2f5d8c;color-scheme:light}
+:root[data-tema='escuro']{--fundo:#17191c;--tinta:#e3e6ea;--acento:#7fb2e5;color-scheme:dark}
+body{font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;background:var(--fundo);color:var(--tinta);line-height:1.5}
+a{color:var(--acento);font-weight:700}li{margin:.5rem 0}</style></head><body>
 <h1>Livros do SARP</h1><p>As regras em PDF. A versão oficial de cada livro é o texto no repositório; estes PDFs são gerados dele a cada atualização.</p>
 <ul>$itens</ul><p><a href="/">Voltar para o app</a></p></body></html>
 HTML
