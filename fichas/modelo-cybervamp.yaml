@@ -1,0 +1,37 @@
+# Ficha modelo do Cybervamp 2277: o ponto de partida de um personagem novo.
+# No app, ela aparece em "Abrir a ficha de exemplo" e vira uma ficha sua,
+# que você completa seguindo o passo a passo das Anotações.
+# Regras: Livro do Jogador, capítulo Criação de personagem.
+ficha:
+  nome: Modelo de personagem
+  sistema: cybervamp-2277
+  geracao: 7               # 7ª geração (neófito): o padrão; outra só com o Mestre
+  posicao: operario        # Classe: troque se quiser (ela pede um mínimo de Recursos)
+
+# Compra: 5 em cada atributo e 40 pontos para distribuir (máximo 25 na criação,
+# contando o 5 inicial, antes do bônus da origem).
+atributos: {FOR: 5, AGI: 5, VIG: 5, INT: 5, CAR: 5, VON: 5}
+
+# 120 pontos de perícia (cada uma começa em 1 e vai até 25 na criação).
+pericias: {}
+
+# Um kit simples de quem mora na periferia. Troque à vontade, com o Mestre.
+equipamento:
+- {item: roupa_reforcada, equipado: true}
+- {item: faca_ou_canivete, equipado: true}
+- {item: terminal_pessoal}
+
+anotacoes: |-
+  PASSO A PASSO (Livro do Jogador, Criação de personagem)
+  1. Conceito: troque o nome. Quem você era em vida? Como chegou aqui?
+  2. Origem: vampiro (escolha o clã), Mortal (Comum, Caçador ou Carniçal) ou Cyberdroid (Biológico ou Mecânico).
+  2b. Geração: a 7ª já está marcada. Outra, só com o Mestre.
+  3. Atributos: distribua os 40 pontos.
+  4. Classe: Operário já está marcada. As outras pedem Recursos (Classe média 1, Executivo júnior 2, Alto executivo 3, Elite 4).
+  5. Perícias: distribua os 120 pontos. O teto de cada uma é o maior atributo ligado a ela × 5.
+  6. Disciplinas (vampiros e carniçais): veja o livro.
+  7. Qualidades, Defeitos e Antecedentes: 7 pontos de Qualidade, mais até 7 vindos de Defeitos, e 7 só para Antecedentes (o nível 5 custa 2).
+  8. Coalizão: escolha uma, ou nenhuma (os Avulsos), e anote o Juramento.
+  9. Equipamento: o kit acima é só um começo.
+  10. Os contadores: o app calcula sozinho.
+  11. Toques finais: aparência, história e o que você quer. Depois, apague este passo a passo.
