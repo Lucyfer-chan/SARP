@@ -201,7 +201,7 @@ Os livros são escritos em Markdown, e essa é a versão oficial de cada um:
 - `manuel-do-jogador.md`: o **Manuel do Jogador**, as regras do core.
 - `cybervamp-2277-livro-do-jogador.md`: o **Livro do Jogador do Cybervamp 2277**.
 
-O PDF de cada livro sai com capa e índice com as páginas: `python3 livros/gerar_pdf.py livros/<livro>.md saida.pdf` (precisa de pandoc, poppler-utils, Python com playwright e um Chrome; `CHROME=/caminho` aponta o Chrome). Ninguém precisa gerar à mão para o grupo: a cada merge que mexe em `livros/`, os PDFs vão para o site (https://sarp-openproject.web.app/livros/, também no link **Livros de regras** do rodapé do app no navegador), e cada Release leva os PDFs junto com os instaladores.
+O PDF de cada livro sai com capa e índice com as páginas: `python3 livros/gerar_pdf.py livros/<livro>.md saida.pdf` (precisa de pandoc, poppler-utils, Python com playwright e um Chrome; `CHROME=/caminho` aponta o Chrome). Ninguém precisa gerar à mão para o grupo: a cada merge que mexe em `livros/`, os PDFs vão para o site (https://sarp-openproject.web.app/livros/, também no item **Livros de regras** do menu do topo do app no navegador), e cada Release leva os PDFs junto com os instaladores.
 
 ## App (pasta `app/`)
 
@@ -228,7 +228,9 @@ Onde fica cada coisa:
 
 As fichas ficam guardadas no navegador do aparelho. Use **Exportar** para tirar uma cópia em YAML, que também funciona com o `sarp.py`.
 
-**Tema:** o rodapé da lista de fichas tem a escolha **Automático** (segue o claro ou escuro do sistema), **Claro** ou **Escuro**, com base num cinza bem escuro. A escolha fica no aparelho. As cores ficam nas variáveis do `app/src/app.css` (`:root` e `:root[data-tema='escuro']`); o mapa tem as suas no `Tabuleiro.svelte`. Uma tela nova usa as variáveis, sem cor escrita direto, e o fundo de botão ativo é `--forte` com o texto `--sobre-forte`.
+**Menu do topo:** todas as telas têm, no topo, o menu **Fichas**, **Mesas** e **Meus mapas** (com conta), **Oficina**, **Sistemas** e **Livros de regras** (só no navegador), com o item da tela atual aceso, mais o tema e a conta (foto, nome e um ponto com a cor da sincronização). Em telas estreitas, até 1000 px, os itens ficam no botão **Menu**. Os editores de mapa ocupam a tela toda e ficam sem o menu. Fica tudo em `app/src/App.svelte`.
+
+**Tema:** o menu do topo tem a escolha **Automático** (segue o claro ou escuro do sistema), **Claro** ou **Escuro**, com base num cinza bem escuro. A escolha fica no aparelho. As cores ficam nas variáveis do `app/src/app.css` (`:root` e `:root[data-tema='escuro']`); o mapa tem as suas no `Tabuleiro.svelte`. Uma tela nova usa as variáveis, sem cor escrita direto, e o fundo de botão ativo é `--forte` com o texto `--sobre-forte`.
 
 **Retrato:** na aba Personagem, **Escolher retrato** põe uma imagem do personagem na ficha (o jogador na dele, o mestre nos NPCs). Uma janela mostra o quadro do recorte: arrastar move a imagem; o controle, a roda do mouse ou a pinça aproximam (até 4×); pelo teclado, as setas movem e + e − aproximam. O círculo tracejado mostra o que aparece no token do mapa. O recorte vira 256×256 no próprio aparelho, então fica com poucos KB. **Ajustar** reenquadra o retrato atual; como a ficha guarda só o recorte, dá para aproximar e mover, mas não afastar além dele: para isso, escolha a imagem de novo. O retrato fica em `ficha.retrato` e vai junto com a ficha: aparece na lista de fichas, no cartão da mesa, na prévia da Oficina e nos tokens do mapa (o app do mestre copia o retrato da ficha para o token, porque os jogadores não leem as fichas dos outros). Uma ficha de `assets.npcs` também pode trazer `retrato`.
 
@@ -327,7 +329,7 @@ O modelo de dados e a história da mudança estão no documento **Migração par
 - **Entrar:** com o **e-mail** e a senha. O nome de usuário é como a mesa encontra você (aparece nas mesas e na Oficina) e não muda.
 - **Criar conta:** usuário, e-mail e senha (e o código de convite, se o cadastro for por convite). Chega um link para confirmar o e-mail.
 - **Esqueci minha senha:** chega um link no e-mail para criar uma senha nova.
-- **Minha conta** (rodapé da lista → seu nome):
+- **Minha conta** (menu do topo → sua foto):
   - **Perfil:** foto (enquadrada num quadro redondo, como aparece, e reduzida no próprio aparelho para 256×256 antes de subir), o nome que aparece para a mesa (livre, com espaço e acento) e sua cor. Os três aparecem no histórico de rolagens, na iniciativa, na lista de membros e no painel do mestre.
   - **E-mail:** trocar o e-mail manda um link para o endereço novo; a troca só vale depois do clique.
   - **Senha:** trocar a senha desconecta os outros aparelhos.
@@ -347,7 +349,7 @@ Como funciona a sincronização:
 
 ### Oficina
 
-A **Oficina** é a página de compartilhar, como a oficina da Steam. O link fica no rodapé da lista de fichas. Ela fica na nuvem: quem tem conta vê o que as outras pessoas publicaram.
+A **Oficina** é a página de compartilhar, como a oficina da Steam. Ela fica no menu do topo. Ela fica na nuvem: quem tem conta vê o que as outras pessoas publicaram.
 
 - **Publicar:** uma ficha vira **Personagem** ou **NPC** (botão **Publicar** no topo da ficha), e um pacote seu vira **Sistema** ou **Módulo** (botão **Publicar** em Sistemas). Os pacotes que vêm com o app não podem ser publicados. Vai sem o que é pessoal: a mesa e o dano. O id de um pacote fica reservado para quem o publicou primeiro.
 - **Versões:** publicar de novo a mesma ficha ou o mesmo pacote lança uma **versão nova**, com número e "o que mudou". Quem está inscrito recebe na próxima sincronização. Cada versão pode ter até 900 KB.
@@ -362,7 +364,7 @@ A **Oficina** é a página de compartilhar, como a oficina da Steam. O link fica
 
 ### Mesas
 
-Com a conta conectada, o rodapé da lista ganha o link **Mesas**.
+Com a conta conectada, o menu do topo ganha o item **Mesas**.
 
 1. **O mestre cria a mesa** e recebe um código de 6 letras (ex.: `P8KPPU`). O botão "Trocar código" invalida o anterior.
 2. **Os jogadores entram** com o código, cada um na própria conta.
@@ -390,7 +392,7 @@ Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cen�
 
 **Diário:** o botão **Diário** na tela da mesa abre as notas da campanha. Todos da mesa leem e escrevem; quem escreveu ou o mestre editam e apagam. O mestre pode marcar uma nota como **privada** (só ele vê) e **fixar** notas no topo. Se duas pessoas editarem a mesma nota, quem salvar por último é avisado e escolhe se fica com o próprio texto. Sem conexão, o diário mostra a última cópia guardada.
 
-**Meus mapas:** o editor de mapas livre, fora das mesas (link **Meus mapas** no rodapé da lista de fichas, com conta). Os mapas ficam na conta. Cada um abre no mesmo editor do mapa da mesa (sem tokens e sem jogadores), vai para a Oficina pelo botão **Publicar na Oficina** e serve de começo para o mapa de uma mesa: no mapa da mesa, **Novo mapa** → **Começar de** um dos seus mapas (a mesa recebe uma cópia). O caminho contrário também existe: **Este mapa** → **Salvar uma cópia em Meus mapas**. Os tokens nunca vão junto: eles são de cada mesa.
+**Meus mapas:** o editor de mapas livre, fora das mesas (item **Meus mapas** do menu do topo, com conta). Os mapas ficam na conta. Cada um abre no mesmo editor do mapa da mesa (sem tokens e sem jogadores), vai para a Oficina pelo botão **Publicar na Oficina** e serve de começo para o mapa de uma mesa: no mapa da mesa, **Novo mapa** → **Começar de** um dos seus mapas (a mesa recebe uma cópia). O caminho contrário também existe: **Este mapa** → **Salvar uma cópia em Meus mapas**. Os tokens nunca vão junto: eles são de cada mesa.
 
 **Mapa:** o botão **Mapa** na tela da mesa abre o mapa. Cada casa vale 1,5 m.
 - **O mestre** cria mapas (grid de quadrados ou hexágonos, até 120 × 120 casas) e desenha com a barra de ferramentas:
