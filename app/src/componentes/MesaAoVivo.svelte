@@ -202,8 +202,31 @@
 
   // ---- NPCs ----
   const jogaveis = $derived(estado.sistemas.filter((x) => x.pacote.pacote.tipo !== 'modulo' && x.sistema && !x.erros.length))
+  /** O sistema da mesa: o das fichas dos jogadores (o mais comum primeiro); sem jogadores, o das fichas do Mestre;
+   *  sem fichas, o dos pacotes enviados à mesa. Só entram sistemas instalados e jogáveis. */
+  const sistemasDaMesa = $derived.by(() => {
+    const instalados = new Set(jogaveis.map((j) => j.pacote.pacote.id))
+    const contar = (ids: string[]) => {
+      const n = new Map<string, number>()
+      for (const x of ids) if (instalados.has(x)) n.set(x, (n.get(x) ?? 0) + 1)
+      return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([x]) => x)
+    }
+    const dosJogadores = contar(fichas.filter((f) => f.dono !== mesa?.mestre).map((f) => f.dados.ficha.sistema))
+    if (dosJogadores.length) return dosJogadores
+    const deTodas = contar(fichas.map((f) => f.dados.ficha.sistema))
+    if (deTodas.length) return deTodas
+    return contar(estado.pacotesMesa.filter((p) => p.mesa === id).map((p) => p.id))
+  })
+  /** Sistemas que se pode escolher para NPCs: os da mesa; se a mesa ainda não tem nenhum, todos os instalados. */
+  const opcoesNpc = $derived(sistemasDaMesa.length
+    ? jogaveis.filter((j) => sistemasDaMesa.includes(j.pacote.pacote.id)).sort((a, b) => sistemasDaMesa.indexOf(a.pacote.pacote.id) - sistemasDaMesa.indexOf(b.pacote.pacote.id))
+    : jogaveis)
   let sistemaNpc = $state('')
-  $effect(() => { if (!sistemaNpc && jogaveis.length) sistemaNpc = (jogaveis.find((j) => j.pacote.pacote.tipo === 'cenario') ?? jogaveis[0]).pacote.pacote.id })
+  $effect(() => {
+    if (sistemaNpc && opcoesNpc.some((j) => j.pacote.pacote.id === sistemaNpc)) return
+    const j = sistemasDaMesa.length ? opcoesNpc[0] : (opcoesNpc.find((x) => x.pacote.pacote.tipo === 'cenario') ?? opcoesNpc[0])
+    if (j) sistemaNpc = j.pacote.pacote.id
+  })
   let nomeNpc = $state('')
   let modeloNpc = $state('')
   let nivelNpc = $state('comum')
@@ -217,7 +240,7 @@
   const daOficina = $derived(modeloNpc.startsWith('oficina:') ? npcsOficina.find((i) => i.id === modeloNpc.slice(8)) : undefined)
   $effect(() => { void sistemaNpc; modeloNpc = ''; especieNpc = '' })
   function novoNpc() {
-    const sid = sistemaNpc || jogaveis[0]?.pacote.pacote.id
+    const sid = sistemaNpc || opcoesNpc[0]?.pacote.pacote.id
     const s = sid ? estado.sistema(sid) : undefined
     if (!s) return
     const qtd = Math.max(1, Math.min(20, Math.floor(qtdNpc) || 1))
@@ -349,10 +372,10 @@
       {#if doCenario}
         <div class="painel cenario">
           <div class="filtros">
-            {#if jogaveis.length > 1}
+            {#if opcoesNpc.length > 1}
               <label class="campo"><span>Sistema</span>
                 <select bind:value={sistemaNpc} aria-label="Sistema dos NPCs do cenário">
-                  {#each jogaveis as j (j.pacote.pacote.id)}<option value={j.pacote.pacote.id}>{j.pacote.pacote.nome}</option>{/each}
+                  {#each opcoesNpc as j (j.pacote.pacote.id)}<option value={j.pacote.pacote.id}>{j.pacote.pacote.nome}</option>{/each}
                 </select></label>
             {/if}
             {#if npcsDoCenario.length}
@@ -396,10 +419,10 @@
         <form class="painel novo-npc" onsubmit={(e) => { e.preventDefault(); novoNpc() }}>
           <label class="campo"><span>Nome</span>
             <input bind:value={nomeNpc} placeholder={modelos.find((m) => m.id === modeloNpc)?.nome ?? 'NPC'} aria-label="Nome do NPC" /></label>
-          {#if jogaveis.length > 1}
+          {#if opcoesNpc.length > 1}
             <label class="campo"><span>Sistema</span>
               <select bind:value={sistemaNpc} aria-label="Sistema do NPC">
-                {#each jogaveis as j (j.pacote.pacote.id)}<option value={j.pacote.pacote.id}>{j.pacote.pacote.nome}</option>{/each}
+                {#each opcoesNpc as j (j.pacote.pacote.id)}<option value={j.pacote.pacote.id}>{j.pacote.pacote.nome}</option>{/each}
               </select></label>
           {/if}
           <label class="campo"><span>Modelo</span>
