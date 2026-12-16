@@ -32,6 +32,12 @@ CAPAS = {
         'licenca': '“Cybervamp 2277” de Lucifer está licenciado com uma Licença Creative Commons - '
                    'Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional.',
     },
+    'aerthe-livro-do-jogador': {
+        'estilo': 'estilo-aerthe.css',
+        'titulo': 'Aerthe', 'sub': 'Livro do Jogador (provisório)',
+        'apoio': 'Um cenário de baixa fantasia para o SARP', 'autor': 'Lucifer',
+        'licenca': '',
+    },
 }
 
 
