@@ -1,0 +1,67 @@
+/* Estilo do PDF do Livro do Jogador do Aerthe: papel envelhecido, texto sépia, títulos em verde-musgo,
+   fonte serifada. Usado por livros/gerar_pdf.py. */
+@page {
+  size: A4;
+  margin: 20mm 18mm 18mm 18mm;
+  background: #F6F0E2;
+  @bottom-center { content: counter(page); color: #8a7a62; font: 8.5pt 'Liberation Serif', 'DejaVu Serif', serif; }
+  @top-right { content: "Aerthe — Livro do Jogador"; color: #2E5E3A; font: 7.5pt 'Liberation Serif', 'DejaVu Serif', serif; }
+}
+@page :first { @bottom-center { content: none; } @top-right { content: none; } }
+
+html, body {
+  background: #F6F0E2; color: #2B2118;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+body { font-family: 'Liberation Serif', 'DejaVu Serif', serif; font-size: 10pt; line-height: 1.45; margin: 0; }
+
+/* capa */
+.capa { height: 257mm; position: relative; break-after: page; }
+.capa .titulo { color: #2E5E3A; font-size: 66pt; font-weight: 400; font-variant: small-caps; letter-spacing: -1px; padding-top: 32mm; line-height: 1; }
+.capa .sub { color: #2B2118; font-size: 22pt; margin-top: 8mm; }
+.capa .sist { color: #6B5B45; font-size: 11pt; margin-top: 3mm; }
+.capa .autor { position: absolute; bottom: 30mm; left: 0; right: 0; text-align: center; color: #2E5E3A; font-size: 10pt; }
+.capa .lic { position: absolute; bottom: 0; left: 10mm; right: 10mm; text-align: center; color: #2B2118; font-size: 7.5pt; }
+
+/* índice */
+.indice { break-after: page; }
+.indice h1 { color: #2E5E3A; font-size: 22pt; font-weight: 700; margin: 0 0 6mm; }
+.indice a { display: flex; color: #2B2118; text-decoration: none; font-size: 9pt; line-height: 1.55; }
+.indice a span { flex: 1; overflow: hidden; white-space: nowrap; }
+.indice a span::after { content: " ..................................................................................................................................................................................................................."; color: #b8a888; }
+.indice a b { font-weight: 400; padding-left: 4px; }
+.indice a.n2 { font-weight: 700; color: #2E5E3A; margin-top: 2.2mm; }
+.indice a.n2 b { font-weight: 700; color: #2B2118; }
+.indice a.n3 { padding-left: 6mm; }
+
+/* texto */
+h2 { color: #2E5E3A; font-size: 20pt; font-weight: 700; margin: 0 0 4mm; break-before: page; break-after: avoid; }
+h3 { color: #2E5E3A; font-size: 13pt; font-weight: 700; margin: 6mm 0 2mm; break-after: avoid; }
+h4 { color: #2B2118; font-size: 11pt; font-weight: 700; margin: 4.5mm 0 1.5mm; padding-left: 2.5mm;
+     border-left: 3px solid #2E5E3A; break-after: avoid; }
+p { margin: 0 0 2.4mm; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 2.4mm; padding-left: 5mm; }
+li { margin: 0 0 1mm; }
+li > p { margin: 0; }
+li::marker { color: #2E5E3A; }
+strong { color: #2B2118; font-weight: 700; }
+em { color: #3a2e22; }
+a { color: #7A3B1F; }
+code { font-family: 'Liberation Mono', monospace; color: #7A3B1F; }
+
+/* tabelas */
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 8.3pt; line-height: 1.3; }
+thead { display: table-header-group; }
+th { background: #2E5E3A; color: #F6F0E2; font-weight: 700; text-align: left; padding: 1.6mm 1.8mm; border: 0.6pt solid #2E5E3A; }
+td { padding: 1.3mm 1.8mm; border: 0.6pt solid #d4c6a8; vertical-align: top; }
+tbody tr:nth-child(even) td { background: #EDE4CF; }
+tr { break-inside: avoid; }
+td p, th p { margin: 0; }
+
+figure.grafico { margin: 3mm 0 5mm; padding: 3mm; background: #1f1f1f; border: 0.6pt solid #d4c6a8; break-inside: avoid; }
+figure.grafico svg { width: 100%; height: auto; display: block; }
+hr { border: 0; border-top: 0.6pt solid #2E5E3A; margin: 4mm 0; }
+blockquote { margin: 2mm 0 3mm; padding: 1mm 0 1mm 4mm; border-left: 3px solid #2E5E3A; color: #3a2e22; }
+
+blockquote { margin: 3mm 0; padding: 2mm 4mm; border-left: 3px solid #A07A2C; background: #EDE4CF; }
+blockquote p { margin: 0; }
