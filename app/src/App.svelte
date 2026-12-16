@@ -41,15 +41,91 @@
   const irPara = (rota: string) => { location.hash = rota }
   onMount(() => estado.iniciarSync())
   const hora = (t: number | null) => (t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
+  /** Os editores de mapa ocupam a tela toda: lá o menu fica de fora (eles têm o seu botão de voltar). */
+  const telaCheia = $derived((partes[0] === 'mesa' && partes[2] === 'mapa') || (partes[0] === 'mapas' && !!partes[1]))
+  /** Qual item do menu acende em cada rota. */
+  const secao = $derived.by(() => {
+    const p = partes[0]
+    if (p === '' || p === 'ficha') return 'fichas'
+    if (p === 'mesa' || p === 'mesas') return 'mesas'
+    if (p === 'pacote' || p === 'sistemas') return 'sistemas'
+    if (p === 'admin') return 'conta'
+    return p
+  })
+  let menuAberto = $state(false)
+  const nomeConta = $derived(estado.perfil?.nome ?? estado.conta?.usuario ?? '')
+  const statusSync = $derived(!estado.conta ? 'Entre para sincronizar as fichas entre aparelhos'
+    : estado.status === 'sincronizando' ? 'Sincronizando…'
+    : estado.status === 'ok' ? `Sincronizado às ${hora(estado.ultimaSync)}`
+    : estado.status === 'offline' ? 'Sem conexão: as mudanças ficam guardadas aqui'
+    : estado.mensagemSync || 'Conectando…')
 </script>
 
-<svelte:window onhashchange={() => { hash = location.hash || '#/'; scrollTo(0, 0) }} />
+<svelte:window onhashchange={() => { hash = location.hash || '#/'; menuAberto = false; scrollTo(0, 0) }}
+               onkeydown={(e) => { if (e.key === 'Escape') menuAberto = false }} />
 
 {#if atualizacao.disponivel}
   <div class="atualizacao" role="status">
     <span>Há uma versão nova do SARP. Ela entra na próxima troca de tela.</span>
     <button class="primario" onclick={aplicarAtualizacao}>Atualizar agora</button>
   </div>
+{/if}
+
+{#snippet itens()}
+  <a href="#/" class:ativo={secao === 'fichas'} aria-current={secao === 'fichas' ? 'page' : undefined}>Fichas</a>
+  {#if estado.conta}
+    <a href="#/mesas" class:ativo={secao === 'mesas'} aria-current={secao === 'mesas' ? 'page' : undefined}>Mesas</a>
+    <a href="#/mapas" class:ativo={secao === 'mapas'} aria-current={secao === 'mapas' ? 'page' : undefined}>Meus mapas</a>
+  {/if}
+  <a href="#/oficina" class:ativo={secao === 'oficina'} aria-current={secao === 'oficina' ? 'page' : undefined}>Oficina</a>
+  <a href="#/sistemas" class:ativo={secao === 'sistemas'} aria-current={secao === 'sistemas' ? 'page' : undefined}>Sistemas</a>
+  <!-- os PDFs das regras ficam no site; nos apps instalados, estão na página de Releases -->
+  {#if !ehNativo}<a href="/livros/" target="_blank" rel="noopener">Livros de regras <span aria-hidden="true">↗</span></a>{/if}
+{/snippet}
+
+{#snippet seletorTema()}
+  <label class="tema">
+    <span>Tema</span>
+    <select value={tema.escolha} onchange={(e) => escolherTema((e.currentTarget as HTMLSelectElement).value as Tema)}>
+      <option value="auto">Automático</option>
+      <option value="claro">Claro</option>
+      <option value="escuro">Escuro</option>
+    </select>
+  </label>
+{/snippet}
+
+{#if !telaCheia}
+  <header class="menu">
+    <nav class="barra" aria-label="Menu principal">
+      <a href="#/" class="marca">SARP</a>
+      <div class="itens largo">{@render itens()}</div>
+      <div class="direita">
+        <span class="largo">{@render seletorTema()}</span>
+        <a href="#/conta" class="conta est-{estado.conta ? estado.status : 'fora'}" class:ativo={secao === 'conta'} title={statusSync}>
+          {#if estado.conta}
+            <span class="foto">
+              <Avatar usuario={estado.conta.usuario} nome={nomeConta} cor={estado.perfil?.cor ?? null} versao={estado.perfil?.avatar ?? null} tamanho={26} />
+              <span class="ponto" aria-hidden="true"></span>
+            </span>
+            <span class="largo nome">{nomeConta}</span>
+            <span class="sr">{statusSync}</span>
+          {:else}
+            Entrar
+          {/if}
+        </a>
+        <button class="sutil abrir estreito" onclick={() => (menuAberto = !menuAberto)} aria-expanded={menuAberto} aria-controls="menu-gaveta">
+          <span aria-hidden="true">☰</span> Menu
+        </button>
+      </div>
+    </nav>
+    {#if menuAberto}
+      <div class="gaveta estreito" id="menu-gaveta">
+        <div class="itens">{@render itens()}</div>
+        {@render seletorTema()}
+        <p class="status est-{estado.conta ? estado.status : 'fora'}">{statusSync}</p>
+      </div>
+    {/if}
+  </header>
 {/if}
 
 <div class="pagina">
@@ -83,42 +159,10 @@
     <Sistemas {irPara} />
   {:else}
     <Lista {irPara} />
-    <footer>
-      <span class="links">
-        <a href="#/sistemas">Sistemas instalados</a>
-        <a href="#/oficina">Oficina</a>
-        {#if estado.conta}<a href="#/mesas">Mesas</a><a href="#/mapas">Meus mapas</a>{/if}
-        <!-- os PDFs das regras ficam no site; nos apps instalados, estão na página de Releases -->
-        {#if !ehNativo}<a href="/livros/" target="_blank" rel="noopener">Livros de regras</a>{/if}
-      </span>
-      <label class="tema">
-        <span>Tema</span>
-        <select value={tema.escolha} onchange={(e) => escolherTema((e.currentTarget as HTMLSelectElement).value as Tema)}>
-          <option value="auto">Automático</option>
-          <option value="claro">Claro</option>
-          <option value="escuro">Escuro</option>
-        </select>
-      </label>
-      <a href="#/conta" class="sync est-{estado.status}">
-        {#if estado.conta}
-          <Avatar usuario={estado.conta.usuario} nome={estado.perfil?.nome ?? estado.conta.usuario}
-                  cor={estado.perfil?.cor ?? null} versao={estado.perfil?.avatar ?? null} tamanho={22} />
-        {/if}
-        <span>
-        {#if !estado.conta}Entrar para sincronizar entre aparelhos
-        {:else if estado.status === 'sincronizando'}Sincronizando…
-        {:else if estado.status === 'ok'}{estado.perfil?.nome ?? estado.conta.usuario} · sincronizado às {hora(estado.ultimaSync)}
-        {:else if estado.status === 'offline'}{estado.perfil?.nome ?? estado.conta.usuario} · sem conexão, mudanças guardadas aqui
-        {:else}{estado.perfil?.nome ?? estado.conta.usuario} · {estado.mensagemSync || 'conectando…'}{/if}
-        </span>
-      </a>
-    </footer>
   {/if}
 </div>
 
 <style>
-  .tema { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--tinta-2); }
-  .tema select { width: auto; min-height: 2rem; padding: 0.15rem 0.4rem; }
   .atualizacao {
     position: sticky; top: 0; z-index: 50;
     display: flex; gap: 0.75rem; align-items: center; justify-content: center; flex-wrap: wrap;
@@ -131,11 +175,43 @@
     margin: 0 auto;
     padding: 0 max(1rem, env(safe-area-inset-left)) 2rem max(1rem, env(safe-area-inset-right));
   }
-  footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--linha); display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-  footer a { color: var(--tinta); }
-  .links { display: flex; gap: 1.25rem; }
-  .sync { display: inline-flex; gap: 0.5rem; align-items: center; }
-  .sync.est-ok { color: var(--g-moderado); }
-  .sync.est-erro { color: var(--perigo); }
-  .sync.est-offline, .sync.est-desligado { color: var(--tinta-2); }
+  /* ---- menu do topo ---- */
+  .menu { background: var(--papel); border-bottom: 1px solid var(--linha); margin-bottom: 1rem; padding-top: env(safe-area-inset-top); }
+  .barra {
+    max-width: 1040px; margin: 0 auto; min-height: 3.25rem;
+    padding: 0.35rem max(1rem, env(safe-area-inset-right)) 0.35rem max(1rem, env(safe-area-inset-left));
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .marca { font-weight: 700; font-size: 1.15rem; letter-spacing: 0.04em; color: var(--tinta); text-decoration: none; }
+  .itens { display: flex; gap: 0.25rem; flex-wrap: wrap; align-items: center; }
+  .itens a, .conta {
+    display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.25rem; padding: 0.3rem 0.75rem;
+    border-radius: var(--raio); color: var(--tinta); text-decoration: none; white-space: nowrap;
+  }
+  .itens a:hover, .conta:hover { background: var(--hover-sutil); }
+  .itens a:focus-visible, .conta:focus-visible, .marca:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .itens a.ativo, .conta.ativo { background: var(--forte); color: var(--sobre-forte); }
+  .direita { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+  .tema { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--tinta-2); }
+  .tema select { width: auto; min-height: 2rem; padding: 0.15rem 0.4rem; }
+  .foto { position: relative; display: inline-flex; }
+  .ponto { position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--papel); background: var(--tinta-2); }
+  .est-ok .ponto { background: var(--g-moderado); }
+  .est-sincronizando .ponto { background: var(--g-parcial); }
+  .est-erro .ponto { background: var(--perigo); }
+  .nome { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .abrir { gap: 0.4rem; }
+  .gaveta { border-top: 1px solid var(--linha); padding: 0.75rem max(1rem, env(safe-area-inset-left)); display: grid; gap: 0.75rem; }
+  .gaveta .itens { flex-direction: column; align-items: stretch; }
+  .gaveta .itens a { padding: 0.55rem 0.75rem; }
+  .status { margin: 0; font-size: 0.85rem; color: var(--tinta-2); }
+  .status.est-erro { color: var(--perigo); }
+  .estreito { display: none; }
+  @media (max-width: 1000px) {
+    .largo { display: none; }
+    .estreito { display: inline-flex; }
+    .gaveta.estreito { display: grid; }
+    .barra { gap: 0.5rem; }
+  }
 </style>
