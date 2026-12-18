@@ -103,7 +103,7 @@ mudar esses números: atualize o teste no mesmo Pull Request e explique.
   Git. Os documentos no Claude (projeto SARP, Claude Docs) são só cópias para
   leitura: quem muda uma regra muda o livro no Git.
   - Cybervamp 2277: `livros/cybervamp-2277-livro-do-jogador.md`.
-  - Core: `livros/manuel-do-jogador.md` (o **Manuel do Jogador 1.8**).
+  - Core: `livros/manuel-do-jogador.md` (o **Manuel do Jogador 1.9**).
 - Cada frente edita só o livro do seu assunto. `livros/gerar_pdf.py` é de todos:
   cada frente só acrescenta ou muda a capa do seu livro (em `CAPAS`) e o seu
   arquivo de estilo.

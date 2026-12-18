@@ -21,7 +21,7 @@ LIVROS = Path(__file__).resolve().parent
 CAPAS = {
     'manuel-do-jogador': {
         'estilo': 'estilo-sarp.css',
-        'titulo': 'O Manuel do Jogador', 'sub': 'SARP beta 1.8',
+        'titulo': 'O Manuel do Jogador', 'sub': 'SARP beta 1.9',
         'apoio': 'Sistema Aberto de Role-Play: as regras do core', 'autor': 'Lucifer',
         'licenca': '',
     },

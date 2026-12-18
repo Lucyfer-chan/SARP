@@ -3,15 +3,15 @@
 # Sistema Aberto de Role-Play. Só as mecânicas básicas, das quais todo
 # cenário herda. Atributos, perícias de cenário, espécies, magia e itens
 # ficam nos cenários e módulos.
-# Fonte: "O Manuel do Jogador — SARP beta 1.8" (2026-12-02). A 1.8 não muda
-# regras da 1.7: só traz para o manual o que este pacote já tinha (local do
-# golpe no d6, tronco em 0 = morrendo, alcance efetivo, níveis 1 a 100).
+# Fonte: "O Manuel do Jogador — SARP beta 1.9" (2026-12-18). A 1.9 não muda
+# regras da 1.8 (que também não mudou as da 1.7): ela explica as peças que os
+# cenários já usam (teto pelo atributo, gerações, coice, descanso…).
 # =====================================================================
 
 pacote:
   id: sarp-core
   nome: SARP Core
-  versao: 1.8.0
+  versao: 1.9.0
   tipo: core            # core | modulo | cenario
 
 # ---------------------------------------------------------------------

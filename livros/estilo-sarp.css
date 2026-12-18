@@ -4,7 +4,7 @@
   size: A4;
   margin: 20mm 18mm 18mm 18mm;
   @bottom-center { content: counter(page); color: #56616e; font: 8.5pt 'Liberation Sans', Arial, sans-serif; }
-  @top-right { content: "O Manuel do Jogador — SARP beta 1.8"; color: #2f5d8c; font: 7.5pt 'Liberation Sans', Arial, sans-serif; }
+  @top-right { content: "O Manuel do Jogador — SARP beta 1.9"; color: #2f5d8c; font: 7.5pt 'Liberation Sans', Arial, sans-serif; }
 }
 @page :first { @bottom-center { content: none; } @top-right { content: none; } }
 

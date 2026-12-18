@@ -230,7 +230,7 @@ export interface TestePacote {
 export interface NivelGeracao {
   valor: number; nome: string; descricao?: string
   pontos_atributos?: number     // pontos do método de compra
-  maximo_atributo?: number      // máximo de atributo (com bônus de origem), na criação e depois
+  maximo_atributo?: number      // máximo de atributo (base + pontos, antes dos bônus da origem), na criação e depois
   pontos_pericias?: number
   maximo_pericia?: number       // máximo de pontos numa perícia na criação
   pontos_tracos?: number        // troca regras_tracos.pontos

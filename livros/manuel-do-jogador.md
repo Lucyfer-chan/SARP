@@ -8,6 +8,10 @@ Para obter o resultado de sua ação, o jogador deverá consultar a Tabela de Ac
 
 O nível de uma habilidade vai de **1 a 100**. Um total acima de 100 usa a coluna 100.
 
+- **Teste de perícia:** o nível é o total da perícia. O atributo não entra na rolagem.
+- **Teste de atributo:** o nível é o total do atributo, com os bônus. Como os atributos ficam bem abaixo das perícias (perto de 10, num personagem comum), um teste de atributo tende a dar graus mais baixos. Ele serve para o que nenhuma perícia cobre: resistir a um veneno, a um sedativo, ao medo. Os módulos dizem quando pedir um, como o teste de VONTADE contra o Pavor no Cybervamp 2277.
+- **Outros testes:** um módulo pode ter valores testados como uma perícia, de 1 a 100, como a Virtude no Cybervamp 2277 (ver *Testes do módulo*).
+
 Há sete resultados possíveis para um teste de habilidade:
 
 - **Falha Catastrófica:** independente do nível de habilidade do personagem, uma falha catastrófica é uma falha catastrófica. Além de não obter êxito em sua ação, a falha terá graves consequências, potencialmente danosas.
@@ -29,9 +33,11 @@ O d20 é o único dado *realmente* necessário no SARP, porém algumas mecânica
 
 ## O core e os módulos
 
-Este manual é o **core** do SARP: só as mecânicas básicas, que valem para qualquer cenário. Tudo o que é de um cenário (a lista de atributos, as perícias, espécies, magia, poderes, equipamento) fica num **módulo**. O Aerthe é o módulo de fantasia do SARP; o Cybervamp 2277 é o módulo de horror cyberpunk. Um módulo pode trocar ou acrescentar regras do core, desde que diga quais.
+Este manual é o **core** do SARP: só as mecânicas básicas, que valem para qualquer cenário. Tudo o que é de um cenário (a lista de atributos, as perícias, espécies, magia, poderes, equipamento) fica num **módulo**. O Aerthe é o módulo de fantasia do SARP; o Cybervamp 2277 é o módulo de horror cyberpunk. Cada um tem o seu Livro do Jogador, que traz só o que o cenário muda ou acrescenta e remete a este manual para o resto.
 
-O capítulo *Como os módulos montam o personagem* explica as peças que todo módulo usa para isso: a origem, os traços, os poderes, os contadores e os testes próprios.
+Um módulo pode trocar ou acrescentar regras do core, desde que o seu livro diga quais. Os exemplos deste manual mostram as trocas que os dois módulos já fazem.
+
+O capítulo *Como os módulos montam o personagem* explica as peças que todo módulo usa para isso: a origem, os traços, os poderes, os contadores, os testes próprios e as escalas de poder.
 
 ## Atributos
 
@@ -50,11 +56,19 @@ Cada módulo define a própria lista de atributos. O core só exige que alguns d
 
 Os números entre colchetes remetem às Mecânicas específicas de atributos, no fim do manual.
 
+Os atributos sem papel também importam: o módulo os usa nos testes de atributo, no teto das perícias (ver *Perícias*) e nas suas próprias regras. No Cybervamp 2277, a VONTADE define a reserva de Vontade e a Virtude inicial; no Aerthe, a Vontade resiste à dor, ao cansaço e a algumas magias.
+
 ## Perícias
 
 As Perícias, diferente dos Atributos, são habilidades que devem ser aprendidas e podem ser aprimoradas com mais facilidade através de estudo, treino e dedicação. O Mestre deve definir as condições para que um jogador aprimore os seus pontos de Perícias. Assim como os Atributos, sempre que o jogador obtiver um Crítico Natural num teste de perícia, o valor base dessa perícia aumenta em +1 ponto.
 
 Cada módulo define a própria lista de perícias, os atributos ligados a cada uma e quantos pontos o personagem recebe na criação. Três perícias são usadas pelas regras de combate do core e devem existir em todo módulo, com estes ou outros nomes: **Combate** (ataque corpo a corpo e aparar), **Mira** (ataque à distância) e **Esquiva**. **Iniciativa** e **Furtividade** contra **Percepção** também aparecem no combate; um módulo pode usá-las ou dizer o que as substitui.
+
+**Aprimorar uma perícia.** Além do Crítico Natural, o personagem aprende treinando: +1 ponto leva 50 dias ÷ APRENDIZADO [6]. O Mestre decide se o treino é possível (um mestre, livros, prática). Um módulo pode acrescentar a Experiência (ver *Outras mecânicas*), que soma a esses caminhos e não os substitui.
+
+**Teto pelo atributo.** Um módulo pode limitar cada perícia pelo atributo ligado a ela: o valor não passa do maior atributo ligado × um número que o módulo escolhe, e nunca de 100. Contam para o teto os pontos e os bônus da origem; os bônus de poderes e de equipamento podem passar dele, até 100. Se o atributo sobe, o teto sobe junto. Os dois módulos usam × 5 (o Aerthe, só depois da criação): no Cybervamp 2277, com Intelecto 12, Hacking para em 60. Como o teto acompanha o atributo, quem tem um atributo baixo tem menos perícias altas com que se preocupar.
+
+**Especializações.** Uma perícia ampla, como Conhecimento ou Ofícios, pode ser dividida em especializações: Conhecimento (História), Ofícios (Ferraria). Cada especialização é testada como uma perícia, mas não conta como perícia nova. O módulo diz quais perícias têm especializações, quantas o personagem pode ter e como se pagam. No Aerthe, são até três por perícia, pagas com os mesmos pontos; no Cybervamp 2277, a soma dos pontos das especializações de uma perícia não passa do limite dela.
 
 ## Combate
 
@@ -95,6 +109,7 @@ O custo de atacar corpo a corpo pode vir na ficha da arma: armas leves custam me
 - **Energia zerada:** o personagem só faz ações de custo 0 e uma ação básica por turno, com Desvantagem.
 - **Reações:** aparar e esquivar gastam a Energia de quem reage. Quem é atacado por muitos inimigos se cansa rápido.
 - **Conversar** durante o combate é uma ação livre, mas o Mestre pode limitá-la para preservar a imersão.
+- **O módulo pode mexer na Energia:** um contador pode cortar a recuperação (no Cybervamp 2277, com Fome 4 ou 5 ela cai pela metade, e só depois vale o mínimo de 2), um poder pode devolver Energia na hora (Queimar sangue: +25) e um esforço pode somar Fadiga até o personagem dormir (no Aerthe, a magia inexplicável dá +2 de Fadiga).
 
 O combate do SARP é mortal: nas simulações, um duelo entre iguais com armas médias dura cerca de 2 turnos, e só 4 em cada 10 se decidem no primeiro. Com armadura, um duelo dura de 8 a 15 turnos. Agilidade e perícia pesam, sem decidir tudo sozinhas. Fugir, se esconder, emboscar e escolher bem as brigas faz parte do jogo.
 
@@ -116,7 +131,7 @@ O combate corpo a corpo segue a ordem Ataque, Reação do alvo e Resultado. O at
 
 O combate à distância é Ataque contra Dificuldade. O atacante faz um teste de Mira e precisa igualar ou superar a Dificuldade, que o Mestre define com base nas gradações da Tabela de Acerto.
 
-**Alcance.** Cada arma de distância tem um **alcance efetivo** e um **alcance máximo**. Até o alcance efetivo, vale a Dificuldade que o Mestre definiu. Entre o alcance efetivo e o máximo, a Dificuldade sobe **um grau** (por exemplo, de Sucesso Moderado para Sucesso). Além do alcance máximo, o tiro não chega ao alvo. Um módulo pode trocar essa regra pela sua (no Cybervamp 2277, o tiro entre o alcance efetivo e o máximo tem Desvantagem).
+**Alcance.** Cada arma de distância tem um **alcance efetivo** e um **alcance máximo**. Até o alcance efetivo, vale a Dificuldade que o Mestre definiu. Entre o alcance efetivo e o máximo, a Dificuldade sobe **um grau** (por exemplo, de Sucesso Moderado para Sucesso). Além do alcance máximo, o tiro não chega ao alvo. Um módulo pode trocar essa regra pela sua (no Cybervamp 2277, o tiro entre o alcance efetivo e o máximo tem Desvantagem). As armas de arremesso também usam Mira e seguem o alcance.
 
 **Esquiva contra tiro.** O alvo de um ataque à distância pode reagir com Esquiva (8 de Energia), jogando-se atrás de uma cobertura. O teste tem Desvantagem. Se o resultado for igual ou superior ao do ataque, não sofre dano; caso contrário, sofre dano igual à diferença entre os testes: Dano = Ataque − Esquiva.
 
@@ -147,13 +162,26 @@ Partes que um módulo acrescenta ao corpo, como uma cauda, só entram nessa rola
 
 **Ataque surpresa.** Um ataque contra um alvo que não sabe que vai ser atacado (numa emboscada, pelas costas, enquanto ele dorme ou está distraído) causa o dobro do dano. O alvo não pode reagir a ele. O Mestre decide quando o alvo está desprevenido; em geral, o atacante precisa vencer um teste de Furtividade contra a Percepção do alvo antes do golpe.
 
-O Modificador de Porte (MP) [5] é o maior Mod que o personagem aproveita. Com uma arma de Mod acima do MP, o dano é calculado como se o Mod da arma fosse igual ao MP: força de menos não maneja uma arma pesada. Armas de mecanismo, como bestas e armas de fogo, podem ignorar o MP; o módulo diz quais. Cada arma e cada item tem a sua própria ficha, com dano, tipo de dano, munição, Energia para atacar e para recarregar e outras características. As armas e os itens ficam nos módulos.
+O Modificador de Porte (MP) [5] é o maior Mod que o personagem aproveita. Com uma arma de Mod acima do MP, o dano é calculado como se o Mod da arma fosse igual ao MP: força de menos não maneja uma arma pesada. Cada arma e cada item tem a sua própria ficha, com dano, tipo de dano, munição, Energia para atacar e para recarregar e outras características. As armas e os itens ficam nos módulos.
 
 *Exemplo:* com FORÇA 12, o MP é 3,4. Um machado de Mod 4 causa dano como se tivesse Mod 3,4: 680 com um Sucesso Excepcional, em vez de 800.
 
+- **Armas de mecanismo**, como bestas, armas de fogo e granadas, não dependem do MP: a força é do mecanismo. O módulo diz quais são. No Aerthe, o arco longo, ao contrário, exige força.
+- **Coice:** uma arma de mecanismo pode ter um **MP mínimo**. Num módulo que usa o coice, quem tem MP abaixo dele ataca com Desvantagem (no Cybervamp 2277, o fuzil de batalha pede MP 4).
+- **O MP muda:** itens e traços do módulo somam ou tiram do MP. No Cybervamp 2277, o exoesqueleto soma 2; no Aerthe, o goblin, pequeno, aproveita no máximo MP − 1.
+
+**Tipos de dano.** Cada arma causa um tipo de dano, e cada armadura resiste a cada tipo de um jeito. O core tem três tipos: **Corte**, **Perfuração** e **Impacto**. Os módulos acrescentam os seus: o Aerthe, **Fogo**; o Cybervamp 2277, **Balístico**, **Fogo** e **UV**.
+
+**Resistências e fraquezas da origem.** Uma origem pode sofrer o dano de um tipo de um jeito próprio: pela metade, em dobro ou todo como dano agravado. O módulo diz quais. No Cybervamp 2277, o vampiro sofre metade do dano de balas e perfuração, e todo o dano de fogo, sol e UV é agravado.
+
 **Armadura.** A armadura reduz cada golpe do tipo contra o qual protege pela sua Resistência, mas nunca absorve mais que o teto da sua **classe**: armadura leve absorve no máximo 25% do golpe, média no máximo 50% e pesada no máximo 60%. Sempre passa alguma coisa. O que ela absorve sai da sua Durabilidade, e ela nunca absorve mais do que a Durabilidade que lhe resta; com Durabilidade 0, não protege mais. Ela só protege as partes do corpo que cobre, e peças no mesmo membro não se somam: vale a que mais protege. O escudo não protege como armadura: ele só entra pela reação de aparar com escudo.
 
-Cada armadura é um **conjunto completo**, com o que vai por baixo (gibão, gambeson, malha nas juntas), e o módulo dá para cada uma a classe, a cobertura, o peso total e a **Mobilidade**. A Mobilidade é uma penalidade de −5 por ponto em Esquiva, Acrobacia, Furtividade e Atletismo; ela não mexe na Energia. O peso entra na **Fadiga** [1]: uma armadura bem feita não prende os movimentos, mas cansa. Vestir uma armadura de classe sem ter a proficiência nela faz o peso dela contar em dobro na Fadiga e dá Desvantagem na Esquiva.
+O módulo dá para cada armadura a classe, a cobertura, a Resistência a cada tipo de dano, a Durabilidade, o peso e a **Mobilidade**. Ele também diz como as armaduras se vestem. No Aerthe, cada armadura é um **conjunto completo**, com o que vai por baixo (gibão, gambeson, malha nas juntas). No Cybervamp 2277, as peças são avulsas (uma jaqueta, um colete, um capacete).
+
+- **Mobilidade:** uma penalidade de −5 por ponto em Esquiva, Acrobacia, Furtividade e Atletismo. Ela não mexe na Energia.
+- **Peso:** entra na **Fadiga** [1]. Uma armadura bem feita não prende os movimentos, mas cansa.
+- **Proficiência:** vestir uma armadura de classe sem ter a proficiência nela faz o peso dela contar em dobro na Fadiga e dá Desvantagem na Esquiva. Um módulo pode dispensar a proficiência: no Cybervamp 2277, nenhuma arma ou armadura a exige, porque a perícia já mede o treino.
+- **Armadura natural:** escamas, couraça ou um corpo blindado protegem como armadura. Sem uma classe, ela absorve no máximo **metade** de cada golpe. O módulo diz se ela tem Durabilidade (as escamas do draconiano, no Aerthe, não têm).
 
 ### Outras ações
 
@@ -196,14 +224,18 @@ A origem do personagem se divide em **camadas**, e cada módulo usa as que quise
 
 Cada camada pode dar bônus de atributo, bônus de perícia, **pontos de perícia** para distribuir entre as perícias que ela lista, traços, línguas, proficiências, partes do corpo a mais (uma cauda) e **escolhas**.
 
-**Escolhas.** Uma escolha é algo que o jogador decide na criação: +2 num atributo físico, +5 em uma de duas perícias, uma língua a mais, um traço de uma lista. Uma escolha marcada como **opcional** pode ficar em branco. Algumas escolhas **substituem** um traço da mesma camada: no Aerthe, o jogador pode pegar Dom arcano ou Estudo arcano **no lugar** do traço que o seu antecedente dá.
+**Escolhas.** Uma escolha é algo que o jogador decide na criação: +2 num atributo físico, +5 em uma de duas perícias, uma língua a mais, um traço de uma lista. No Cybervamp 2277, o Mortal escolhe as duas perícias que recebem +5. Uma escolha marcada como **opcional** pode ficar em branco. Algumas escolhas **substituem** um traço da mesma camada: o jogador pega o traço escolhido **no lugar** do que aquela camada daria.
+
+**Fora do comum.** Uma camada também pode marcar o personagem de um jeito que muda as regras para ele: no Cybervamp 2277, o Mortal não tem Fome, e o cyberdroid mecânico não se cura descansando; no Aerthe, o caudato ganha uma cauda e uma predisposição à magia.
 
 ### Traços
 
 Os traços são características especiais do personagem: talentos, marcas do corpo, manias, vínculos. Há dois tipos:
 
-- **Traços de origem:** vêm da espécie, da cultura, da posição ou de uma escolha, e não custam nada.
+- **Traços de origem:** vêm da espécie, da cultura, da posição ou de uma escolha, e não custam nada. Um traço de origem também pode ser ruim, como a **Perdição** de cada clã no Cybervamp 2277: ele não devolve pontos, porque a origem já o compensa.
 - **Traços comprados:** as **Qualidades** custam pontos e os **Defeitos** dão pontos. O módulo diz quantos pontos o personagem tem para Qualidades e quantos pontos de Defeito, no máximo, voltam para ele. Algumas origens dão pontos a mais.
+
+Um traço pode ter **níveis**, cada um com o seu custo: no Cybervamp 2277, cada nível de um Antecedente custa 1 ponto, e o nível 5 custa 2. Um traço também pode ser só de algumas origens (as Qualidades que falam da Fome são só de vampiros) ou proibido para outras.
 
 Um módulo pode separar uma categoria de traços num **grupo com total próprio**. No Cybervamp 2277, na 7ª geração, as Qualidades têm 7 pontos, e os Defeitos devolvem até mais 7; os **Antecedentes** (Aliados, Contatos, Recursos…) têm 7 pontos só para eles. As gerações mais antigas têm mais pontos. O Mortal Comum ganha +7 pontos de Qualidades e Defeitos, e o Caçador, +4.
 
@@ -215,24 +247,42 @@ As proficiências (ver *Proficiência*, em Outras mecânicas) vêm de três luga
 
 ### Poderes
 
-Os poderes são as habilidades sobrenaturais do módulo: as **Disciplinas** do Cybervamp 2277, os **Campos arcanos** do Aerthe. Todos funcionam assim:
+Os poderes são as habilidades sobrenaturais do módulo: as **Disciplinas** do Cybervamp 2277, a **magia** do Aerthe. Usar um poder é sempre um teste de perícia na Tabela de Acerto, com um custo em Energia, e o grau de sucesso define o resultado. O resto, cada módulo monta com as peças abaixo.
 
-- **Níveis:** cada poder vai do nível 1 até o máximo do módulo (5, nos dois módulos), e cada nível dá um efeito novo. O personagem pode usar o efeito de qualquer nível que já alcançou.
-- **Energia:** cada nível tem o seu custo em Energia, gasto quando o poder é usado. No Aerthe, os níveis 1 a 5 custam 4, 6, 8, 10 e 12. Um nível também pode mexer num contador (no Cybervamp, os níveis 4 e 5 das Disciplinas aumentam a Fome em 1).
-- **Perícia do poder:** usar o poder é um teste da perícia ligada a ele. Em alguns módulos, cada nível também soma um bônus nessa perícia (no Cybervamp, +5 por nível).
-- **Grau mínimo:** um nível pode exigir um grau mínimo no teste. Abaixo dele, a Energia é gasta e o efeito não acontece. Nos Campos arcanos, os níveis 1 a 5 exigem Sucesso Parcial, Moderado, Moderado, Sucesso e Sucesso Excepcional.
-- **Teste extra:** um nível pode pedir um segundo teste depois do primeiro, com uma consequência na falha. No Aerthe, o nível 5 cobra o *preço do prodígio*: um teste de Convicção e, na falha, dano agravado à cabeça igual a VIDA × 5.
-- **Caminhos:** num módulo com caminhos, o mesmo poder pode ser usado por mais de uma via, cada uma com a sua perícia. No Aerthe, quem tem o **Dom** lança com Convicção, e quem tem o **Estudo**, com Arcanismo. Um caminho pode exigir um traço (o Dom arcano ou o Estudo arcano) e pode aceitar só os poderes que a origem dá (o Dom só aceita os campos que a crença da cultura molda).
-- **Nível máximo:** um módulo pode limitar o nível dos poderes por uma conta. No Aerthe, nenhum campo passa de Convicção ÷ 10.
+**Poderes com níveis.** É o caso das Disciplinas.
+
+- **Níveis:** cada poder vai do nível 1 até o máximo do módulo (5, no Cybervamp 2277), e cada nível dá um efeito novo. O personagem pode usar o efeito de qualquer nível que já alcançou.
+- **Energia:** cada nível tem o seu custo em Energia, gasto quando o poder é usado. Um nível também pode mexer num contador (no Cybervamp 2277, os níveis 4 e 5 das Disciplinas aumentam a Fome em 1).
+- **Perícia do poder:** usar o poder é um teste da perícia ligada a ele. Em alguns módulos, cada nível também soma um bônus nessa perícia (no Cybervamp 2277, +5 por nível). Esse bônus pode passar do teto pelo atributo, até 100.
+- **Grau mínimo:** um nível pode exigir um grau mínimo no teste. Abaixo dele, a Energia é gasta e o efeito não acontece.
+- **Teste extra:** um nível pode pedir um segundo teste depois do primeiro, com uma consequência na falha (por exemplo, dano agravado à cabeça igual a VIDA × 5).
+- **Caminhos:** o mesmo poder pode ser usado por mais de uma via, cada uma com a sua perícia: pela fé, com Convicção, ou pelo estudo, com Arcanismo. Um caminho pode exigir um traço e aceitar só os poderes que a origem dá.
+- **Nível máximo:** um módulo pode limitar o nível dos poderes por uma conta (por exemplo, a perícia do poder ÷ 10).
+- **Aprender:** na criação, o módulo diz quantos poderes e níveis o personagem tem, e quanto custa um nível a mais (no Cybervamp 2277, 3 pontos de Qualidade). Depois, os níveis sobem por treino, que o módulo mede em dias (no Cybervamp 2277, 250 dias × o nível ÷ INTELECTO, com um mentor), ou por Experiência.
 - **Quem pode ter:** um poder pode ser exclusivo de uma origem (as Disciplinas de cada clã), e um módulo pode dizer quais origens têm poderes. No Cybervamp 2277, só os vampiros têm Disciplinas; o Carniçal pode ter Potência, Resiliência ou Celeridade.
+
+**Poderes sem níveis.** Um módulo pode deixar o jogador descrever o efeito que quer, e o Mestre diz o quanto ele é difícil. É o caminho da magia do Aerthe, cujo livro, ainda provisório, a mede em **degraus de improbabilidade** (Plausível, Improvável, Inexplicável). Cada degrau tem um grau mínimo, um custo em Energia e, no mais alto, um teste extra que cobra um preço. As mesmas peças dos poderes com níveis (Energia, grau mínimo, teste extra) valem por degrau, em vez de por nível.
+
+**O que está à volta pesa.** Um módulo pode dar Vantagem ou Desvantagem ao poder conforme a cena: no Aerthe, céticos por perto atrapalham a magia, e um lugar sagrado ajuda.
 
 ### Contadores
 
-Os contadores são valores que mudam durante o jogo, com um mínimo, um máximo e um valor inicial: a **Fome**, a **Virtude**, a **Mácula** e a **Vontade** no Cybervamp 2277, por exemplo. Um contador pode ter **estados** com nome e efeito: com Fome 3, o vampiro está Faminto e tem Desvantagem em testes sociais com mortais; com Fome 5, está Voraz e não usa Disciplinas acima do nível 2. Um contador pode existir só para algumas origens: um mortal não tem Fome.
+Os contadores são valores que mudam durante o jogo, com um mínimo, um máximo e um valor inicial: a **Fome**, a **Virtude**, a **Mácula** e a **Vontade** no Cybervamp 2277, por exemplo. Um contador pode ter **estados** com nome e efeito: com Fome 3, o vampiro está Faminto e tem Desvantagem em testes sociais com mortais; com Fome 5, está Voraz e não usa Disciplinas acima do nível 2. Um contador pode existir só para algumas origens: um mortal não tem Fome. O valor inicial pode vir de uma conta (a Virtude começa em VONTADE × 2), e um estado pode mexer nas regras do core (com Fome 4 ou 5, a recuperação de Energia cai pela metade). Um contador também serve para guardar um saldo, como o XP disponível.
 
 ### Testes do módulo
 
-Um módulo pode ter testes próprios, com o nível calculado a partir da ficha. No Cybervamp 2277, o **Teste contra a Besta** usa o nível Virtude − 5 × Mácula; se ele falhar com Fome 4 ou 5, o vampiro entra em frenesi de fome.
+Um módulo pode ter testes próprios, com o nível calculado a partir da ficha. No Cybervamp 2277, o **Teste contra a Besta** usa o nível Virtude − 5 × Mácula; se ele falhar com Fome 4 ou 5, o vampiro entra em frenesi de fome. Um módulo também pode dar a um teste a sua própria tabela, que diz o que cada grau significa ali: no Cybervamp 2277, o teste de VONTADE contra o Pavor e o teste de Caça para achar uma presa.
+
+### Escalas de poder
+
+Um módulo pode ter uma **escala de poder**: níveis que trocam os limites da criação, para personagens mais velhos ou mais fortes. No Cybervamp 2277, é a **Geração**. A 7ª geração, a dos neófitos, é o padrão; as mais antigas têm mais pontos de atributo, de perícia e de traços, máximos mais altos e níveis de poder de graça. Cada nível da escala pode trocar:
+
+- os pontos do método de compra dos atributos e o máximo de atributo;
+- os pontos de perícia e o máximo de perícia na criação;
+- os pontos de traços e os de cada grupo com total próprio;
+- os níveis de poder a mais, de graça.
+
+O módulo diz se o máximo de atributo também vale depois da criação (no Cybervamp 2277, vale: é o teto que nem a Experiência passa) e quais origens podem estar em cada nível (o Mortal é sempre da 7ª geração).
 
 ### Descanso
 
@@ -242,17 +292,27 @@ O módulo diz como cada origem recupera a vida ao descansar (a regra do core é 
 - **Descanso completo:** um descanso cura todo o dano comum. Ele pode exigir uma condição (no Cybervamp 2277, o vampiro precisa dormir no sepulcro).
 - **Recarga:** as horas de descanso não curam nada (um corpo mecânico, por exemplo).
 
-Em todos os modos, o dano agravado não sara com o descanso. Um traço pode mudar a cura: cortá-la pela metade (Cura Lenta, no Cybervamp) ou zerá-la, às vezes com uma ressalva. Um módulo também pode fazer um contador mudar ao despertar, como a Fome do vampiro.
+Pela regra do core, o dano agravado não sara com o descanso (a regra opcional de [3] permite curá-lo com recursos especiais, como cirurgia ou poderes de cura). Um módulo pode dar a uma origem uma cura própria do agravado: no Cybervamp 2277, cada dia no sepulcro reduz o dano agravado do vampiro em VIGOR pontos por membro.
+
+Um traço pode mudar a cura: cortá-la pela metade (Cura Lenta, no Cybervamp 2277) ou zerá-la, às vezes com uma ressalva. Um módulo também pode fazer um contador mudar ao despertar, como a Fome do vampiro, que sobe 1 a cada noite (2 com a Sede Constante).
 
 ### Avisos, não proibições
 
-Quando uma ficha passa de um limite do módulo (pontos demais, um poder acima do nível máximo, um poder de uma origem que não o permite), o app do SARP mostra um aviso, mas não impede. O Mestre pode abrir exceções e criar regras da casa.
+Quando uma ficha passa de um limite do módulo (pontos demais, uma perícia acima do teto, um poder acima do nível máximo, um poder de uma origem que não o permite), o app do SARP mostra um aviso, mas não impede. O Mestre pode abrir exceções e criar regras da casa.
+
+### Fichas de NPC
+
+Os NPCs usam a mesma ficha e as mesmas regras dos personagens dos jogadores. O Mestre pode preencher só o que a cena pede: um guarda de portão precisa de Combate, Esquiva e Percepção, não de uma história. Um módulo pode trazer NPCs prontos, como os do Aerthe e do Cybervamp 2277, que o Mestre copia para a sua mesa e muda à vontade.
 
 ## Outras mecânicas
 
-**Proficiência.** Alguns itens, como armas, kits de ferramentas, kits de jogos e acessórios, podem dar bônus nas rolagens. Alguns exigem treinamento prévio para que o bônus valha. Uma arma que exige proficiência, usada por quem não a tem, ataca com Desvantagem. As armaduras exigem proficiência na sua classe (leve, média ou pesada); sem ela, o peso da armadura conta em dobro na Fadiga e a Esquiva tem Desvantagem. O módulo diz quais armas, armaduras e itens exigem proficiência e de onde ela vem.
+**Proficiência.** Alguns itens, como armas, kits de ferramentas, kits de jogos e acessórios, podem dar bônus nas rolagens. Alguns exigem treinamento prévio para que o bônus valha. Uma arma que exige proficiência, usada por quem não a tem, ataca com Desvantagem. As armaduras exigem proficiência na sua classe (leve, média ou pesada); sem ela, o peso da armadura conta em dobro na Fadiga e a Esquiva tem Desvantagem. O módulo diz quais armas, armaduras e itens exigem proficiência e de onde ela vem, e pode dispensá-la (o Cybervamp 2277 dispensa: a perícia já mede o treino).
 
 **Vantagem e Desvantagem.** Ver *Mecânicas básicas*: role o d20 duas vezes e fique com o maior (Vantagem) ou com o menor (Desvantagem); as duas se anulam.
+
+**Experiência (regra opcional).** No core, o personagem melhora pelo Crítico Natural e pelo treino, nas condições que o Mestre define. Um módulo pode acrescentar a **Experiência (XP)**: o Mestre dá pontos no fim de cada sessão, e o jogador os gasta em melhorias da ficha, com os custos que o módulo define. O XP premia a dedicação do jogador à mesa, e o treino, a do personagem dentro do jogo; os dois se somam. Toda compra precisa de uma explicação na história, e os limites continuam valendo: o teto das perícias, o máximo de atributo e o nível máximo dos poderes. No Cybervamp 2277, uma sessão rende de 2 a 5 XP, e +1 ponto numa perícia custa 1 XP.
+
+**Dinheiro e raridade.** O módulo define a moeda, os preços e as raridades dos itens. O core tem três raridades, **Comum**, **Incomum** e **Raro**, e um módulo pode acrescentar as suas (Restrito, no Aerthe; Ilegal, no Cybervamp 2277).
 
 ## Mecânicas específicas de atributos
 
@@ -261,7 +321,7 @@ Quando uma ficha passa de um limite do módulo (pontos demais, um poder acima do
 - Energia inicial (no começo do combate) = 20 + AGILIDADE, sem recuperação no primeiro turno
 - Energia máxima = 20 + AGILIDADE × 2
 - Recuperação de Energia por turno = 5 + (AGILIDADE + FÔLEGO) ÷ 4 − Fadiga, nunca menos que 2
-- Fadiga = peso de tudo o que o personagem carrega (kg) ÷ FORÇA, com uma casa decimal: armadura, escudo, armas, mochila. O que fica guardado (num baú, na carroça, na montaria) não conta. A armadura sem a proficiência na sua classe conta em dobro.
+- Fadiga = peso de tudo o que o personagem carrega (kg) ÷ FORÇA, com uma casa decimal: armadura, escudo, armas, mochila. O que fica guardado (num baú, na carroça, na montaria) não conta, nem o que o módulo marca como parte do corpo (os implantes e o exoesqueleto, no Cybervamp 2277). A armadura sem a proficiência na sua classe conta em dobro.
 
 *Exemplo:* com AGILIDADE 12, FÔLEGO 12 e FORÇA 12, a recuperação é 11 por turno. Com placas de campanha e elmo fechado (29,5 kg), a Fadiga é 2,5 e a recuperação cai para 8,5. Com FORÇA 18, a Fadiga é 1,6. Sem armadura, uma mochila com 18 kg de tesouro dá a mesma Fadiga 1,5 para quem tem FORÇA 12.
 
@@ -355,7 +415,25 @@ Cada linha é um nível de habilidade (ou uma faixa de níveis com os mesmos nú
 | 99 | 1 | 2 | 3 | 4 | 5 | 6–8 | 9–20 |
 | 100 | 1 | 2 | 3 | 4 | 5 | 6 | 7–20 |
 
-## O que mudou da versão 1.7
+## O que mudou da versão 1.8
+
+A versão 1.9 não muda nenhuma regra da 1.8. Ela relê os Livros do Jogador do Aerthe e do Cybervamp 2277 e traz para o manual as peças que os dois cenários já usam, para que um módulo novo encontre aqui tudo o que pode usar.
+
+- **Testes de perícia e de atributo:** o nível é o total da perícia, ou o total do atributo; o atributo não entra no teste de perícia.
+- **Perícias:** como aprimorar pelo treino; o **teto pelo atributo** (o maior atributo ligado × um número do módulo, até 100), que os dois módulos usam com × 5; e as **especializações**.
+- **Energia:** um módulo pode mexer na recuperação por um contador, devolver Energia por um poder e somar Fadiga por esforço.
+- **Dano:** armas de mecanismo, **coice** (MP mínimo), itens e traços que mudam o MP, os **tipos de dano** e as **resistências e fraquezas da origem**.
+- **Armaduras:** conjunto completo ou peças avulsas, conforme o módulo; a proficiência que o módulo pode dispensar; a **armadura natural**, que sem classe absorve no máximo metade do golpe.
+- **Origem e traços:** camadas que mudam as regras para o personagem; traços de origem ruins (a Perdição); traços com níveis; traços só de algumas origens.
+- **Poderes:** separados em poderes com níveis (as Disciplinas) e **poderes sem níveis** (a magia do Aerthe, por degraus de improbabilidade); o custo de aprender. Os exemplos deixam de usar os números dos Campos arcanos, que o livro do Aerthe está revendo.
+- **Contadores e testes do módulo:** valores iniciais por conta, estados que mexem nas regras do core, contadores de saldo (o XP) e tabelas próprias de resultado.
+- **Escalas de poder:** novo, com as Gerações do Cybervamp 2277 como exemplo.
+- **Descanso:** um módulo pode dar a uma origem uma cura própria do dano agravado (o sepulcro do vampiro).
+- **Fichas de NPC:** as mesmas regras dos personagens, e os NPCs prontos dos módulos.
+- **Outras mecânicas:** a **Experiência**, como regra opcional que um módulo acrescenta, e dinheiro e raridade.
+- **Fadiga:** o que o módulo marca como parte do corpo (implantes) não pesa.
+
+## Histórico: o que mudou da versão 1.7 para a 1.8
 
 A versão 1.8 não muda nenhuma regra da 1.7. Ela traz para o manual regras que o app do SARP e o pacote do core já usavam, esclarece contas que o manual deixava em aberto e explica as peças que os módulos usam para montar o personagem.
 
