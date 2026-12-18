@@ -506,7 +506,11 @@
             <span class="dado g-{r.grau}">{r.escolhido}</span>
             <span class="texto">
               <span><strong>{r.personagem}</strong> · {r.teste}{r.nivel ? ` (${r.nivel})` : ''}</span>
+              {#if r.modo === 'livre'}
+              <span class="pequeno detalhe">{r.detalhe || r.grauNome}</span>
+              {:else}
               <span class="pequeno">{r.grauNome}{r.dados.length > 1 ? ` · ${r.modo}: ${r.dados.join(' e ')}` : r.modo && r.modo !== 'normal' ? ` · com ${r.modo}` : ''}</span>
+              {/if}
               <span class="pequeno mudo quem"><Avatar usuario={r.usuario ?? ''} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={16} />
                 {pe.nome} · {hora(r.quando)}{r.secreta ? ' · secreta' : ''}</span>
             </span>
@@ -593,6 +597,8 @@
   .escrever { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem; align-items: end; }
   .escrever textarea { resize: vertical; min-height: 2.6rem; max-height: 10rem; font: inherit; }
   .dica { margin: 0; }
+  .detalhe { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .dado.g-livre { background: var(--forte); color: var(--sobre-forte); }
   .dado { height: 2.4rem; display: grid; place-items: center; border-radius: var(--raio); font-weight: 700; font-size: 1.1rem; color: #fff; background: var(--tinta-2); }
   .g-catastrofica { --cor: var(--g-catastrofica); } .dado.g-catastrofica { background: var(--g-catastrofica); }
   .g-falha { --cor: var(--g-falha); } .dado.g-falha { background: var(--g-falha); color: var(--tinta); }

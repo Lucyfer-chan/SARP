@@ -44,6 +44,16 @@ describe('mesa', () => {
     expect((await erro(nuvem('POST', '/api/mesas/entrar', { convite: 'ZZZZZZ' })))?.status).toBe(404)
   })
 
+  it('rolagem livre do rolador de dados: fórmula, total e detalhe', async () => {
+    const m = await mesaPronta()
+    await nuvem('POST', `/api/mesas/${m.id}/rolagens`, { personagem: 'Caio', teste: '2d6 + 3', escolhido: 12,
+      grauNome: 'Total 12', modo: 'livre', detalhe: '2d6 [4, 5] + 3', dados: [99, 99], nivel: 50, grau: 'critico' })
+    const e = await nuvem<{ rolagens: Record<string, unknown>[] }>('GET', `/api/mesas/${m.id}/estado?desde=0`)
+    expect(e.rolagens[0]).toMatchObject({ teste: '2d6 + 3', escolhido: 12, modo: 'livre', grau: 'livre',
+      dados: [], nivel: 0, detalhe: '2d6 [4, 5] + 3', usuario: 'Caio' })
+    expect((await erro(nuvem('POST', `/api/mesas/${m.id}/rolagens`, { teste: 'x', modo: 'livre', escolhido: 1.5 })))?.status).toBe(400)
+  })
+
   it('rolagens: as secretas do Mestre não aparecem para o jogador', async () => {
     const m = await mesaPronta()
     await nuvem('POST', `/api/mesas/${m.id}/rolagens`, rolagem('Furtividade'))
