@@ -1047,7 +1047,10 @@ Qualidades e Defeitos dão ao personagem traços que atributos e perícias não 
 - **Antecedentes:** têm um total próprio de 7 pontos, separado das Qualidades. Cada nível custa 1 ponto, e o nível 5 custa 2: um Antecedente no nível 5 sai por 6 pontos.
 - **Pontos extras da origem:** o mortal Comum ganha +7 pontos e o Caçador +4, que vão para Qualidades e Defeitos. O total de Antecedentes não muda.
 - **Perdição do clã:** é um Defeito fixo que todo membro do clã tem e que não dá pontos, porque já é compensado pelo clã.
-- **Só para vampiros:** as Qualidades e os Defeitos que falam do Abraço, do sepulcro, da Fome ou da Virtude só podem ser comprados por vampiros. São eles: Rubor da Vida, Digestão Eficiente, Temperamento Frio, Senhor de Prestígio, Velho Companheiro, Aura Enganosa, Afinidade com o Sepulcro, Amor Verdadeiro, Disciplina Extra, Implante Reativado, Cromado Antes do Abraço, Registro de Vivo, Cyberdroid Abraçado, Ferida do Abraço, Sede Constante, Exclusão de Presa, Sede de Inocência, Vício, Culpa, Negação, Aura Marcada, Implante Morto, Rejeição Violenta e o Antecedente Rebanho, além das Qualidades e dos Defeitos de clã.
+- **Cada origem tem os seus:** a maioria das Qualidades e dos Defeitos serve a qualquer personagem, mas alguns são de uma origem só. O app só oferece os que a origem do personagem pode comprar.
+- **Só para vampiros:** as Qualidades e os Defeitos que falam do Abraço, do sepulcro, da Fome, das presas, do corpo morto, da corte ou da Virtude. São eles: Comer de Fachada, Rubor da Vida, Digestão Eficiente, Sono Leve, Temperamento Frio, Rosto Conhecido na Corte, Senhor de Prestígio, Velho Companheiro, Domínio, Aura Enganosa, Afinidade com o Sepulcro, Amor Verdadeiro, Disciplina Extra, Implante Reativado, Cromado Antes do Abraço, Registro de Vivo, Cyberdroid Abraçado, Cheiro de Túmulo, Toque Frio, Ferida do Abraço, Mordida Infecciosa, Pele Cadavérica, Presas Permanentes, Sede Constante, Sem Presas, Vulnerabilidade, Sono Pesado, Exclusão de Presa, Sede de Inocência, Vício, Culpa, Negação, Presença Sinistra, Aura Marcada, Implante Morto, Rejeição Violenta e o Antecedente Rebanho, além das Qualidades e dos Defeitos de clã.
+- **Só para mortais:** Saúde de Ferro, Ninguém Repara, Fé Verdadeira, Sangue Forte (só carniçais), Doença Crônica, Frágil, Medo do Sobrenatural e Turno Fixo.
+- **Só para cyberdroids:** Alforria, Bateria Estendida, Emulação Humana, Blindagem Interna, Processamento Paralelo, Bateria Fraca, Peças Obsoletas, Vale da Estranheza, Superaquecimento e Bug Recorrente.
 - **Virtude para os vivos:** quando um Defeito pede um teste de Virtude, mortais e cyberdroids fazem um teste de Convicção.
 - **Depois da criação:** Qualidades e Defeitos só mudam pela história, a critério do Mestre, ou com XP (ver Experiência). Ganhar Status numa coalizão ou conquistar um Domínio são exemplos.
 - **Bom senso:** toda Qualidade e todo Defeito precisa fazer sentido na história do personagem.
@@ -1065,6 +1068,7 @@ Qualidades e Defeitos dão ao personagem traços que atributos e perícias não 
 | Rubor da Vida | 2 | Pele com cor e temperatura quase vivas. Passa por scanners térmicos simples e por um olhar atento, e fingir vida não custa Fome. |
 | Tolerância à Dor | 2 | Ignora as penalidades de membros feridos que ainda não estão inoperantes. |
 | Digestão Eficiente | 2 | Toda alimentação reduz 1 de Fome a mais. |
+| Saúde de Ferro | 2 | Só mortais. Vantagem contra doenças, venenos e drogas. O efeito colateral de uma droga cai pela metade. |
 | Corpo Grande | 3 | Cada membro tem 20% mais pontos de vida. Desvantagem em Furtividade em meio a gente comum. |
 
 #### Mentais
@@ -1090,6 +1094,7 @@ Qualidades e Defeitos dão ao personagem traços que atributos e perícias não 
 | Rosto Conhecido na Corte | 1 | Os vampiros influentes da cidade sabem quem ele é e o recebem. |
 | Senhor de Prestígio | 1 | Quem o Abraçou tem grande prestígio, e isso abre portas e desperta inveja. |
 | Favor | 1 a 5 | Alguém lhe deve um favor. O custo define quem: de um neófito (1) ao Príncipe (5). |
+| Ninguém Repara | 1 | Só mortais. Um rosto comum que some na multidão: quem tenta lembrar dele, descrevê-lo ou segui-lo no meio de gente tem Desvantagem. |
 | Velho Companheiro | 2 | Um amigo dos tempos de vivo foi Abraçado com ele e é um aliado muito fiel. |
 | Domínio | 2 a 4 | Território de caça exclusivo concedido pelo Príncipe: alguns quarteirões (2) até parte de um distrito (4). |
 | Alforria | 2 | Só cyberdroids. Documentos de pessoa livre, verdadeiros ou falsos: o cyberdroid deixa de ter o Defeito Rastreado que vem com o Número de Série. |
@@ -1103,8 +1108,10 @@ Qualidades e Defeitos dão ao personagem traços que atributos e perícias não 
 | Afinidade com o Sepulcro | 2 | Vantagem em todos os testes dentro do sepulcro, e sempre sabe o caminho até ele. |
 | Médium | 2 | Sente e conversa com fantasmas, mesmo sem Necromancia. Eles sempre cobram um preço. |
 | Reconhecer a Família | 2 | Percebe se alguém a até 10 m é vampiro. |
+| Sangue Forte | 2 | Só carniçais. O sangue do regente rende mais: sem beber, aguenta dois meses, não um, antes de perder a Disciplina e envelhecer. |
 | Imunidade ao Laço | 3 | Nunca fica preso a um laço de sangue. |
 | Sorte | 3 | Pode refazer 3 testes por história, cada um uma vez só. |
+| Fé Verdadeira | 3 | Só mortais. Uma fé que os vampiros sentem: Vantagem em Convicção contra Domínio e Fascínio. Um símbolo da fé erguido com convicção obriga um vampiro a vencer um teste de VONTADE para se aproximar ou atacar quem o segura. |
 | Amor Verdadeiro | 4 | Uma vez por noite, passa automaticamente num teste de Virtude, salvo em Falha Catastrófica. O amado é mortal e pode virar alvo. |
 | Disciplina Extra | 5 | Uma quarta Disciplina, que não pode ser exclusiva de outro clã. |
 
@@ -1114,8 +1121,12 @@ Qualidades e Defeitos dão ao personagem traços que atributos e perícias não 
 | --- | --- | --- |
 | Implante Reativado | 1 | Um implante que parou no Abraço foi hackeado e voltou a funcionar. |
 | Cromado Antes do Abraço | 1 a 3 | Começa com implantes instalados em vida. Eles fazem parte da forma do Abraço e não prendem Vontade. O custo depende do porte dos implantes. |
+| Bateria Estendida | 1 | Só cyberdroids. Recarrega 2 horas por dia, não 4. |
 | Registro de Vivo | 2 | Os sistemas ainda o reconhecem como vivo: documentos, contas e biometria antiga continuam valendo. |
 | Interface Direta | 2 | Vantagem em Hacking quando conectado à Rede por um implante ou cabo. |
+| Emulação Humana | 2 | Só cyberdroids. Respira, transpira, cora e pisca no ritmo certo: passa por humano sem um scanner. Vantagem para esconder que é um cyberdroid. |
+| Blindagem Interna | 2 | Só cyberdroids. Chassi reforçado: cada golpe no tronco perde 50 de dano antes da armadura. |
+| Processamento Paralelo | 3 | Só cyberdroids. Não sofre Desvantagem por distração e, uma vez por cena, faz um teste mental (Hacking, Investigação, Tecnologia) sem gastar tempo nem Energia. |
 | Cyberdroid Abraçado | 5 | Exige aprovação do Mestre. O personagem foi um cyberdroid antes do Abraço e pertence ao clã de quem o Abraçou. Regras completas em Origens. |
 
 ### Antecedentes
@@ -1153,6 +1164,8 @@ Status de coalizão e Domínio continuam sendo Qualidades sociais, porque depend
 | Sem Presas | 2 | Precisa de uma lâmina ou de uma agulha para se alimentar. |
 | Vulnerabilidade | 2 | Um material escolhido (prata, ferro, cobre ou outro) causa dano agravado. |
 | Deformidade | 2 ou 3 | Um defeito físico visível. O efeito é combinado com o Mestre. |
+| Doença Crônica | 2 | Só mortais. Uma doença controlada por remédios caros: sem a dose do mês, Desvantagem em testes físicos até tomá-la. |
+| Frágil | 2 | Só mortais. Cada membro tem 20% menos pontos de vida. Não combina com Corpo Grande. |
 | Cura Lenta | 3 | Regenera metade do normal, inclusive no sepulcro. |
 
 #### Mentais
@@ -1169,6 +1182,7 @@ Status de coalizão e Domínio continuam sendo Qualidades sociais, porque depend
 | Sede de Inocência | 2 | A inocência desperta a fome: teste contra a Besta diante de alguém puro. |
 | Vingança | 2 | Obcecado por vingar-se de alguém. Abrir mão de uma chance exige um teste de Virtude. |
 | Vício | 2 ou 3 | Só se satisfaz com sangue misturado a uma substância (álcool, uma droga). Sangue sem ela recupera só metade da Fome, e o vampiro fica com Desvantagem até se alimentar com ela. |
+| Medo do Sobrenatural | 2 | Só mortais. Diante de algo claramente sobrenatural (uma Disciplina, um vampiro na forma da Besta), teste de Convicção para não fugir. |
 | Culpa | 3 | Alimentar-se de humanos exige um teste de Virtude. Na falha, Desvantagem até o fim da noite. |
 | Vontade Fraca | 3 | A reserva de Vontade é metade da VONTADE, e Domínio e Fascínio têm Vantagem contra ele. |
 
@@ -1181,7 +1195,9 @@ Status de coalizão e Domínio continuam sendo Qualidades sociais, porque depend
 | Segredo Sombrio | 1 a 3 | Um segredo que, se vier à tona, pode destruí-lo. |
 | Dívida | 1 a 3 | Deve um favor, de um neófito (1) a um ancião poderoso (3). |
 | Inimigo | 1 a 5 | Alguém quer destruí-lo, de um rival (1) a um ancião ou uma coalizão (5). |
+| Turno Fixo | 1 | Só mortais. Trabalha num turno fixo da FINH, de 8 horas por dia. Faltar sem justificativa custa o emprego e chama a atenção da empresa. |
 | Exilado | 2 | Proibido de entrar numa região da cidade. |
+| Vale da Estranheza | 2 | Só cyberdroids. Algo nele não parece humano: Desvantagem em testes sociais com mortais que não sabem o que ele é. |
 | Caçado | 3 | A Auditoria, um caçador ou uma corporação está no seu rastro. |
 
 #### Sobrenaturais
@@ -1198,8 +1214,12 @@ Status de coalizão e Domínio continuam sendo Qualidades sociais, porque depend
 | Defeito | Valor | Efeito |
 | --- | --- | --- |
 | Implante Morto | 1 | Um implante parou no Abraço e não pode ser reativado. É visível e inútil. |
+| Bateria Fraca | 1 | Só cyberdroids. Recarrega 6 horas por dia, não 4. Sem a recarga completa, Desvantagem em testes físicos até recarregar. |
+| Peças Obsoletas | 1 | Só cyberdroids. Um modelo antigo: o reparo leva o dobro do tempo, e as peças só se acham na Feira ou no mercado negro. |
 | Rastreado | 2 | Um implante corporativo antigo ainda transmite a sua localização. Comum entre ex-profissionais de carreira e cyberdroids sem Alforria. |
 | Rejeição Violenta | 2 | Manter um implante depois do Abraço custa 2 pontos de Vontade, não 1. |
+| Superaquecimento | 2 | Só cyberdroids. Depois de 3 turnos seguidos de combate, Desvantagem em testes físicos até passar um turno inteiro sem agir. |
+| Bug Recorrente | 2 | Só cyberdroids. Numa Falha Catastrófica, o núcleo trava e o cyberdroid perde o próximo turno. |
 
 ### Perdições dos clãs
 
@@ -1945,35 +1965,6 @@ Depois, o que cada peça cobra e oferece:
 | Escudo balístico | −1 | 8 | Incomum | 20.438 |  |
 | Escudo de caçador | −1 | 9 | Ilegal | 75.902 | Painel de UVC na face: um vampiro que ataca corpo a corpo fica exposto a UVC Média e testa Pavor. |
 
-#### Implantes
-
-- **Antes do Abraço:** o implante faz parte da forma do Abraço e fica para sempre (Qualidade Cromado Antes do Abraço).
-- **Depois do Abraço:** a carne o expulsa no descanso seguinte, a menos que o vampiro prenda 1 ponto de Vontade nele. A Qualidade Implante Ancorado, da Ascensão, dispensa esse ponto.
-- **Implantes que dependem de corpo vivo** param no Abraço. Voltam a funcionar com um teste de Cibernética, com Hacking para burlar a trava, ou com a Qualidade Implante Reativado.
-- **Mortais e cyberdroids** instalam implantes sem gastar Vontade.
-- **Instalar** pede um teste de Cibernética de quem opera. A instalação custa +25% do preço numa clínica registrada, ou +50% com um cirurgião do mercado negro, sem registro.
-- **Peso:** implantes fazem parte do corpo e não contam na Fadiga.
-
-| Implante | Onde | Para no Abraço? | Raridade | Preço | Efeito |
-| --- | --- | --- | --- | --- | --- |
-| Interface neural | Cabeça | Não | Comum | 24.503 | Liga o cérebro à Rede, sem aparelho. Requisito do Chip de perícia, do Smartlink e da Qualidade Interface Direta. |
-| Olhos cibernéticos | Cabeça | Não | Incomum | 66.332 | Visão noturna, zoom de 10 vezes e gravação. Vantagem em Percepção visual. |
-| Ouvido cibernético | Cabeça | Não | Incomum | 49.039 | Filtra e amplifica sons. Vantagem em Percepção auditiva. |
-| Rádio subvocal | Cabeça | Não | Comum | 10.413 | Comunicação silenciosa com quem tem o mesmo implante. |
-| Chip de perícia | Cabeça | Não | Raro | 217.599 | Enquanto conectado, uma perícia escolhida vale no mínimo 25. Um chip por perícia. |
-| ID biométrico | Cabeça | Sim | Comum | Grátis | Identidade digital oficial, lida por scanners. Checa sinais vitais. A empresa paga. |
-| Simulador vital | Tronco | Não | Raro | 328.570 | Imita batimento, calor e respiração: fingir vida não custa Fome. |
-| Derme blindada | Tronco | Não | Raro | 245.380 | Resistência 300 a Corte, Perfuração e Balístico em todos os membros, somada à da armadura. |
-| Filtro de toxinas | Tronco | Sim | Incomum | 74.039 | Imunidade a venenos e drogas. |
-| Bomba de adrenalina | Tronco | Sim | Raro | 161.521 | Uma ação extra por cena. |
-| Monitor corporativo | Tronco | Não | Comum | Grátis | Transmite saúde e localização à empresa, que paga por ele. Origem do Defeito Rastreado. |
-| Braço cibernético | Braço | Não | Incomum | 98.339 | Durabilidade 3.000 no lugar de pontos de vida e +1 de MP para armas usadas com ele. |
-| Lâminas retráteis | Braço | Não | Ilegal | 135.311 | Arma embutida: Mod 2, Corte, invisível quando recolhida. |
-| Smartlink | Braço | Não | Raro | 168.030 | Vantagem em Mira com armas inteligentes. |
-| Mãos de ferramenta | Braço | Não | Incomum | 84.082 | Vantagem em Tecnologia e Arrombamento. |
-| Pernas cibernéticas | Pernas | Não | Incomum | 114.702 | Saltos 3 vezes maiores; mover 1,5 m custa 1 de Energia, não 2. |
-| Amortecedores | Pernas | Não | Comum | 33.353 | Nenhum dano por quedas de até 15 m. |
-
 #### Equipamento geral
 
 | Item | Peso (kg) | Raridade | Preço | Efeito |
@@ -2023,6 +2014,79 @@ Depois, o que cada peça cobra e oferece:
 | Glitch | Ilegal | 3.870 | 1 hora | Programa injetado pela Interface neural: euforia digital e Vantagem em Hacking. Afeta cyberdroids, inclusive os Abraçados. | Desvantagem em Percepção. Na Falha Catastrófica de Hacking, trava por 1 turno. | Alto | Não passa pelo sangue; o cyberdroid Abraçado sente o efeito direto. |
 | Coagulante | Comum | 1.150 | Instantâneo | Estanca o sangramento e recupera 300 pontos de vida num membro. | Nenhum. | Nenhum | Nenhum efeito. |
 | Nano-reparo | Raro | 38.700 | 1 hora | Recupera 1.000 pontos de vida, divididos entre os membros. | Desvantagem em testes físicos enquanto age. | Nenhum | Nenhum efeito. |
+
+### Implantes
+
+Em 2277, quase todo vivo tem um implante, nem que seja o ID biométrico que a empresa instala. Para um vampiro, cada implante é uma briga com o corpo morto.
+
+#### Regras
+
+- **Instalar:** pede um teste de Cibernética de quem opera, com um Kit de cirurgia cibernética, e leva uma noite. A instalação custa +25% do preço numa clínica registrada, ou +50% com um cirurgião do mercado negro, sem registro. Uma falha estraga a peça; uma Falha Catastrófica também causa dano agravado no lugar do implante.
+- **Mortais e cyberdroids** instalam implantes sem gastar Vontade. O cyberdroid começa com até 2 implantes Comuns ou Incomuns de graça (mais nas gerações mais velhas: ver Origens).
+- **Antes do Abraço:** o implante faz parte da forma do Abraço e fica para sempre (Qualidade Cromado Antes do Abraço).
+- **Depois do Abraço:** a carne o expulsa no descanso seguinte, a menos que o vampiro prenda 1 ponto de Vontade nele enquanto o mantiver. A Qualidade Implante Ancorado, da Ascensão, dispensa esse ponto; o Defeito Rejeição Violenta cobra 2.
+- **Para no Abraço:** um implante que depende de corpo vivo (nervos, sangue, pulmões) para quando o personagem é Abraçado. Volta a funcionar com um teste de Cibernética, com Hacking para burlar a trava, ou com a Qualidade Implante Reativado.
+- **PEM e choque:** um PEM desliga todos os implantes por 1 turno.
+- **Requisitos:** alguns implantes pedem outro antes (a Interface neural, os Olhos cibernéticos). O cyberdroid já tem a Interface neural de nascença.
+- **Peso:** implantes fazem parte do corpo e não contam na Fadiga.
+- **Na ficha do app:** os implantes ficam no equipamento, com o lugar do corpo.
+
+#### Cabeça, olhos e ouvidos
+
+| Implante | Para no Abraço? | Raridade | Preço | Efeito |
+| --- | --- | --- | --- | --- |
+| Interface neural | Não | Comum | 24.503 | Liga o cérebro à Rede, sem aparelho. Requisito do Chip de perícia, do Smartlink e da Qualidade Interface Direta. |
+| Olhos cibernéticos | Não | Incomum | 66.332 | Visão noturna, zoom de 10 vezes e gravação. Vantagem em Percepção visual. |
+| Ouvido cibernético | Não | Incomum | 49.039 | Filtra e amplifica sons. Vantagem em Percepção auditiva. |
+| Rádio subvocal | Não | Comum | 10.413 | Comunicação silenciosa com quem tem o mesmo implante. |
+| Chip de perícia | Não | Raro | 217.599 | Enquanto conectado, uma perícia escolhida vale no mínimo 25. Um chip por perícia. |
+| ID biométrico | Sim | Comum | Grátis | Identidade digital oficial, lida por scanners. Checa sinais vitais. A empresa paga. |
+| Memória auxiliar | Não | Comum | 18.920 | Grava o que o usuário vê e ouve, até 1.000 horas. Vantagem para lembrar de algo que gravou; a gravação pode ser copiada. |
+| Tradutor neural | Não | Incomum | 57.410 | Traduz em tempo real as línguas faladas na cidade: entende e fala qualquer uma delas, mas sem nuance (Desvantagem em Persuasão e Sedução numa língua que não aprendeu). |
+| Coprocessador tático | Não | Raro | 196.300 | Vantagem em Iniciativa. Requer Interface neural. |
+| Bloqueador de dor | Sim | Incomum | 61.870 | Uma vez por cena, ignora as penalidades de membros feridos até o fim da cena. Depende de nervos vivos. |
+| Visão térmica | Não | Incomum | 52.640 | Vê o calor no escuro e através de fumaça e paredes finas. Um vampiro aparece frio, salvo com Rubor da Vida ou Simulador vital. Requer Olhos cibernéticos. |
+| Lentes de identificação | Não | Incomum | 44.980 | Reconhecem rostos e consultam registros públicos: Vantagem em Investigação para identificar alguém. Requer Olhos cibernéticos e Interface neural. |
+
+#### Tronco
+
+| Implante | Para no Abraço? | Raridade | Preço | Efeito |
+| --- | --- | --- | --- | --- |
+| Simulador vital | Não | Raro | 328.570 | Imita batimento, calor e respiração: fingir vida não custa Fome. |
+| Derme blindada | Não | Raro | 245.380 | Resistência 300 a Corte, Perfuração e Balístico em todos os membros, somada à da armadura. |
+| Filtro de toxinas | Sim | Incomum | 74.039 | Imunidade a venenos e drogas. |
+| Bomba de adrenalina | Sim | Raro | 161.521 | Uma ação extra por cena. |
+| Monitor corporativo | Não | Comum | Grátis | Transmite saúde e localização à empresa. Origem do Defeito Rastreado. A empresa paga. |
+| Pulmão sintético | Sim | Incomum | 69.150 | Prende a respiração por 30 minutos e filtra gases e fumaça. |
+| Coração reforçado | Sim | Raro | 187.640 | +1 na recuperação de Energia por turno. |
+| Compartimento oculto | Não | Comum | 12.860 | Guarda um objeto do tamanho de uma pistola leve. Scanners comuns não acham; uma revista física acha com um Sucesso em Percepção. |
+| Bateria subdérmica | Não | Comum | 9.740 | Alimenta os implantes sem rede elétrica. Para um cyberdroid, a recarga diária cai de 4 para 2 horas (não soma com Bateria Estendida). |
+
+#### Braços e mãos
+
+| Implante | Para no Abraço? | Raridade | Preço | Efeito |
+| --- | --- | --- | --- | --- |
+| Braço cibernético | Não | Incomum | 98.339 | Durabilidade 3.000 no lugar de pontos de vida e +1 de MP para armas usadas com ele. |
+| Lâminas retráteis | Não | Ilegal | 135.311 | Arma embutida: Mod 2, Corte, invisível quando recolhida. |
+| Smartlink | Não | Raro | 168.030 | Vantagem em Mira com armas inteligentes. |
+| Mãos de ferramenta | Não | Incomum | 84.082 | Vantagem em Tecnologia e Arrombamento. |
+| Dedos de gazua | Não | Incomum | 47.260 | Gazuas e chaves nas pontas dos dedos: Vantagem em Arrombamento de fechaduras físicas. Não soma com Mãos de ferramenta. |
+| Palmas magnéticas | Não | Incomum | 58.330 | Prendem-se a superfícies de metal: Vantagem em Atletismo para escalar, e uma arma de metal na mão não pode ser tirada à força. |
+
+#### Pernas
+
+| Implante | Para no Abraço? | Raridade | Preço | Efeito |
+| --- | --- | --- | --- | --- |
+| Pernas cibernéticas | Não | Incomum | 114.702 | Saltos 3 vezes maiores; mover 1,5 m custa 1 de Energia, não 2. |
+| Amortecedores | Não | Comum | 33.353 | Nenhum dano por quedas de até 15 m. |
+| Pés silenciosos | Não | Incomum | 41.570 | Amortecem o som dos passos: Vantagem em Furtividade em superfícies duras. |
+
+#### Pele
+
+| Implante | Para no Abraço? | Raridade | Preço | Efeito |
+| --- | --- | --- | --- | --- |
+| Camuflagem dérmica | Sim | Raro | 233.910 | Muda a cor e o padrão da pele: Vantagem em Furtividade parado ou andando devagar. Depende de células vivas. |
+| Tatuagem viva | Sim | Comum | 6.420 | Tatuagens que se movem e brilham sob comando. Moda nas Feiras e nos Elísios. |
 
 ### Dinheiro
 

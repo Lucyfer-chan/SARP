@@ -402,7 +402,7 @@ tracos:
 - {id: ambidestro, nome: Ambidestro, categoria: Qualidades físicas, custo: 1, descricao: Usa as duas mãos sem Desvantagem.}
 - {id: sentido_agucado, nome: Sentido Aguçado, categoria: Qualidades físicas, custo: 1, descricao: Vantagem em Percepção
     com um sentido escolhido.}
-- {id: comer_de_fachada, nome: Comer de Fachada, categoria: Qualidades físicas, custo: 1, descricao: 'Consegue comer
+- {id: comer_de_fachada, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], nome: Comer de Fachada, categoria: Qualidades físicas, custo: 1, descricao: 'Consegue comer
     e beber em público, mas precisa pôr tudo para fora antes do amanhecer.'}
 - {id: voz_de_veludo, nome: Voz de Veludo, categoria: Qualidades físicas, custo: 2, descricao: 'Vantagem em Persuasão,
     Sedução ou Intimidação quando a voz é o centro da ação.'}
@@ -422,7 +422,7 @@ tracos:
     na metade do tempo.}
 - {id: memoria_eidetica, nome: Memória Eidética, categoria: Qualidades mentais, custo: 2, descricao: 'Lembra com
     perfeição tudo o que viu e ouviu. Sob pressão, precisa de um teste de Percepção.'}
-- {id: sono_leve, nome: Sono Leve, categoria: Qualidades mentais, custo: 2, descricao: 'Acorda na hora ao menor
+- {id: sono_leve, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], nome: Sono Leve, categoria: Qualidades mentais, custo: 2, descricao: 'Acorda na hora ao menor
     sinal de perigo durante o dia. Para os Letárgicos, só tira a Desvantagem do teste.'}
 - {id: codigo_de_honra, nome: Código de Honra, categoria: Qualidades mentais, custo: 2, descricao: 'Vantagem em
     testes de Virtude quando agir segundo um código pessoal, escrito na ficha.'}
@@ -455,7 +455,7 @@ tracos:
     O líder máximo de cada coalizão fica fora da escala. A Qualidade exclusiva da coalizão exige Status 2.
 - {id: inofensivo, nome: Inofensivo, categoria: Qualidades sociais, custo: 1, descricao: 'Ninguém na Família o vê
     como ameaça, o que o protege, até ele provar o contrário.'}
-- {id: rosto_conhecido_na_corte, nome: Rosto Conhecido na Corte, categoria: Qualidades sociais, custo: 1, descricao: Os
+- {id: rosto_conhecido_na_corte, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], nome: Rosto Conhecido na Corte, categoria: Qualidades sociais, custo: 1, descricao: Os
     vampiros influentes da cidade sabem quem ele é e o recebem.}
 - {id: senhor_de_prestigio, nome: Senhor de Prestígio, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Qualidades sociais, custo: 1, descricao: 'Quem
     o Abraçou tem grande prestígio, e isso abre portas e desperta inveja.'}
@@ -467,6 +467,7 @@ tracos:
 - {id: velho_companheiro, nome: Velho Companheiro, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Qualidades sociais, custo: 2, descricao: Um amigo
     dos tempos de vivo foi Abraçado com ele e é um aliado muito fiel.}
 - id: dominio
+  de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]
   nome: Domínio
   categoria: Qualidades sociais
   custo: [2, 4]
@@ -608,19 +609,19 @@ tracos:
   requisito: 'Coalizão: Os Avulsos, Status 2+'
   de: [os_avulsos]
   descricao: Vantagem em Malandragem para conseguir informação ou mercadoria na Feira e no submundo.
-- {id: cheiro_de_tumulo, nome: Cheiro de Túmulo, categoria: Defeitos físicos, custo: -1, descricao: Desvantagem
+- {id: cheiro_de_tumulo, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], nome: Cheiro de Túmulo, categoria: Defeitos físicos, custo: -1, descricao: Desvantagem
     em testes sociais com mortais que cheguem perto.}
 - {id: estatura_baixa, nome: Estatura Baixa, categoria: Defeitos físicos, custo: -1, descricao: 'Menos de 1,50 m:
     alcance e deslocamento menores.'}
-- {id: toque_frio, nome: Toque Frio, categoria: Defeitos físicos, custo: -1, descricao: 'A pele é gelada ao toque,
+- {id: toque_frio, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], nome: Toque Frio, categoria: Defeitos físicos, custo: -1, descricao: 'A pele é gelada ao toque,
     e qualquer contato denuncia que há algo errado.'}
 - {id: ferida_do_abraco, nome: Ferida do Abraço, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Defeitos físicos, custo: -2, descricao: A ferida que
     o matou faz parte da forma do Abraço e reabre toda noite. Sangra e precisa ser escondida.}
-- {id: mordida_infecciosa, nome: Mordida Infecciosa, categoria: Defeitos físicos, custo: -2, descricao: 'A mordida
+- {id: mordida_infecciosa, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], nome: Mordida Infecciosa, categoria: Defeitos físicos, custo: -2, descricao: 'A mordida
     pode infectar a vítima, a critério do Mestre.'}
-- {id: pele_cadaverica, nome: Pele Cadavérica, categoria: Defeitos físicos, custo: -2, descricao: 'Cor de morto
+- {id: pele_cadaverica, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], nome: Pele Cadavérica, categoria: Defeitos físicos, custo: -2, descricao: 'Cor de morto
     e nenhum calor: não passa por vivo sem maquiagem e dispara sensores térmicos.'}
-- {id: presas_permanentes, nome: Presas Permanentes, categoria: Defeitos físicos, custo: -2, descricao: 'As presas
+- {id: presas_permanentes, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], nome: Presas Permanentes, categoria: Defeitos físicos, custo: -2, descricao: 'As presas
     não recolhem. Desvantagem em testes sociais com mortais, salvo Intimidação.'}
 - id: sede_constante
   de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]
@@ -631,9 +632,9 @@ tracos:
   exceto: [os_orlok]
   descanso: {contadores: {fome: 1}}
   descricao: Desperta com +2 de Fome, não +1. Os Orlok não podem ter, porque já é a Perdição deles.
-- {id: sem_presas, nome: Sem Presas, categoria: Defeitos físicos, custo: -2, descricao: Precisa de uma lâmina ou
+- {id: sem_presas, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], nome: Sem Presas, categoria: Defeitos físicos, custo: -2, descricao: Precisa de uma lâmina ou
     de uma agulha para se alimentar.}
-- {id: vulnerabilidade, nome: Vulnerabilidade, categoria: Defeitos físicos, custo: -2, descricao: 'Um material escolhido
+- {id: vulnerabilidade, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], nome: Vulnerabilidade, categoria: Defeitos físicos, custo: -2, descricao: 'Um material escolhido
     (prata, ferro, cobre ou outro) causa dano agravado.'}
 - id: deformidade
   nome: Deformidade
@@ -642,7 +643,7 @@ tracos:
   descricao: Um defeito físico visível. O efeito é combinado com o Mestre.
 - {id: cura_lenta, nome: Cura Lenta, categoria: Defeitos físicos, custo: -3, descanso: {multiplicador: 0.5}, descricao: 'Regenera metade do normal,
     inclusive no sepulcro.'}
-- {id: sono_pesado, nome: Sono Pesado, categoria: Defeitos mentais, custo: -1, descricao: 'Desvantagem para acordar
+- {id: sono_pesado, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], nome: Sono Pesado, categoria: Defeitos mentais, custo: -1, descricao: 'Desvantagem para acordar
     durante o dia, mesmo em perigo.'}
 - {id: pesadelos, nome: Pesadelos, categoria: Defeitos mentais, custo: -1, descricao: 'Depois de uma noite ruim,
     Desvantagem no primeiro teste da noite seguinte.'}
@@ -701,7 +702,7 @@ tracos:
     da cidade.}
 - {id: cacado, nome: Caçado, categoria: Defeitos sociais, custo: -3, descricao: 'A Auditoria, um caçador ou uma
     corporação está no seu rastro.'}
-- {id: presenca_sinistra, nome: Presença Sinistra, categoria: Defeitos sobrenaturais, custo: -1, descricao: Animais
+- {id: presenca_sinistra, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], nome: Presença Sinistra, categoria: Defeitos sobrenaturais, custo: -1, descricao: Animais
     e crianças fogem dele.}
 - {id: assombrado, nome: Assombrado, categoria: Defeitos sobrenaturais, custo: -2, descricao: Um fantasma o persegue
     e atrapalha nas piores horas.}
@@ -877,6 +878,43 @@ tracos:
 - {id: corpo_sintetico, nome: Corpo Sintético, categoria: Origem, descricao: 'Imune a venenos, gases, drogas e doenças.'}
 - {id: alforria, nome: Alforria, categoria: Qualidades sociais, custo: 2, de: [cyberdroid], descricao: 'Documentos
     de pessoa livre, verdadeiros ou falsos. Tira o Número de Série: o cyberdroid não é mais propriedade de ninguém.'}
+# Qualidades e Defeitos só de mortais (de: [mortal]) e só de cyberdroids (de: [cyberdroid]).
+- {id: fe_verdadeira, de: [mortal], nome: Fé Verdadeira, categoria: Qualidades sobrenaturais, custo: 3, descricao: 'Uma
+    fé que os vampiros sentem. Vantagem em Convicção contra Domínio e Fascínio. Um símbolo da fé erguido com
+    convicção obriga um vampiro a vencer um teste de VONTADE para se aproximar ou atacar quem o segura.'}
+- {id: saude_de_ferro, de: [mortal], nome: Saúde de Ferro, categoria: Qualidades físicas, custo: 2, descricao: 'Vantagem
+    contra doenças, venenos e drogas. O efeito colateral de uma droga cai pela metade.'}
+- {id: ninguem_repara, de: [mortal], nome: Ninguém Repara, categoria: Qualidades sociais, custo: 1, descricao: 'Um rosto
+    comum que some na multidão. Quem tenta lembrar dele, descrevê-lo ou segui-lo no meio de gente tem Desvantagem.'}
+- {id: sangue_forte, de: [mortal], nome: Sangue Forte, categoria: Qualidades sobrenaturais, custo: 2, requisito: Carniçal,
+  descricao: 'O sangue do regente rende mais: sem beber, aguenta dois meses, não um, antes de perder a Disciplina e envelhecer.'}
+- {id: doenca_cronica, de: [mortal], nome: Doença Crônica, categoria: Defeitos físicos, custo: -2, descricao: 'Uma doença
+    controlada por remédios caros. Sem a dose do mês, Desvantagem em testes físicos até tomá-la.'}
+- {id: fragil, de: [mortal], nome: Frágil, categoria: Defeitos físicos, custo: -2, descricao: 'Cada membro
+    tem 20% menos pontos de vida. Não pode ser comprado com Corpo Grande.'}
+- {id: medo_do_sobrenatural, de: [mortal], nome: Medo do Sobrenatural, categoria: Defeitos mentais, custo: -2, descricao: 'Diante
+    de algo claramente sobrenatural (uma Disciplina, um vampiro na forma da Besta), teste de Convicção para não fugir.'}
+- {id: turno_fixo, de: [mortal], nome: Turno Fixo, categoria: Defeitos sociais, custo: -1, descricao: 'Trabalha num turno
+    fixo da FINH, de 8 horas por dia. Faltar sem justificativa custa o emprego e chama a atenção da empresa.'}
+- {id: bateria_estendida, de: [cyberdroid], nome: Bateria Estendida, categoria: Qualidades cibernéticas, custo: 1, descricao: 'Recarrega
+    2 horas por dia, não 4.'}
+- {id: emulacao_humana, de: [cyberdroid], nome: Emulação Humana, categoria: Qualidades cibernéticas, custo: 2, descricao: 'Respira,
+    transpira, cora e pisca no ritmo certo: passa por humano sem um scanner. Vantagem para esconder que é um cyberdroid.'}
+- {id: blindagem_interna, de: [cyberdroid], nome: Blindagem Interna, categoria: Qualidades cibernéticas, custo: 2, descricao: 'Chassi
+    reforçado: cada golpe no tronco perde 50 de dano antes da armadura.'}
+- {id: processamento_paralelo, de: [cyberdroid], nome: Processamento Paralelo, categoria: Qualidades cibernéticas, custo: 3,
+  descricao: 'Acompanha várias tarefas ao mesmo tempo: não sofre Desvantagem por distração e, uma vez por cena, faz um
+    teste mental (Hacking, Investigação, Tecnologia) sem gastar tempo nem Energia.'}
+- {id: bateria_fraca, de: [cyberdroid], nome: Bateria Fraca, categoria: Defeitos cibernéticos, custo: -1, descricao: 'Recarrega
+    6 horas por dia, não 4. Sem a recarga completa, Desvantagem em testes físicos até recarregar.'}
+- {id: pecas_obsoletas, de: [cyberdroid], nome: Peças Obsoletas, categoria: Defeitos cibernéticos, custo: -1, descricao: 'Um
+    modelo antigo: o reparo leva o dobro do tempo, e as peças só se acham na Feira ou no mercado negro.'}
+- {id: vale_da_estranheza, de: [cyberdroid], nome: Vale da Estranheza, categoria: Defeitos sociais, custo: -2, descricao: 'Algo
+    nele não parece humano. Desvantagem em testes sociais com mortais que não sabem o que ele é.'}
+- {id: superaquecimento, de: [cyberdroid], nome: Superaquecimento, categoria: Defeitos cibernéticos, custo: -2, descricao: 'Depois
+    de 3 turnos seguidos de combate, Desvantagem em testes físicos até passar um turno inteiro sem agir.'}
+- {id: bug_recorrente, de: [cyberdroid], nome: Bug Recorrente, categoria: Defeitos cibernéticos, custo: -2, descricao: 'Numa
+    Falha Catastrófica, o núcleo trava e o cyberdroid perde o próximo turno.'}
 poderes:
 - id: dominio
   nome: Domínio
@@ -1911,6 +1949,36 @@ itens:
   preco: 114702, descricao: 'Saltos 3 vezes maiores; mover 1,5 m custa 1 de Energia, não 2.', peso_kg: 12, sem_fadiga: true}
 - {id: amortecedores, nome: Amortecedores, tipo: implante, onde: Pernas, para_no_abraco: false, raridade: Comum,
   preco: 33353, descricao: Nenhum dano por quedas de até 15 m., peso_kg: 2, sem_fadiga: true}
+- {id: memoria_auxiliar, nome: Memória auxiliar, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Comum,
+  preco: 18920, descricao: 'Grava o que o usuário vê e ouve, até 1.000 horas. Vantagem para lembrar de algo que gravou; a gravação pode ser copiada.', peso_kg: 0.01, sem_fadiga: true}
+- {id: tradutor_neural, nome: Tradutor neural, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Incomum,
+  preco: 57410, descricao: 'Traduz em tempo real as línguas faladas na cidade: entende e fala qualquer uma delas, mas sem nuance (Desvantagem em Persuasão e Sedução numa língua que não aprendeu).', peso_kg: 0.01, sem_fadiga: true}
+- {id: coprocessador_tatico, nome: Coprocessador tático, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Raro,
+  preco: 196300, descricao: 'Vantagem em Iniciativa. Requer Interface neural.', peso_kg: 0.02, sem_fadiga: true}
+- {id: bloqueador_de_dor, nome: Bloqueador de dor, tipo: implante, onde: Cabeça, para_no_abraco: true, raridade: Incomum,
+  preco: 61870, descricao: 'Uma vez por cena, ignora as penalidades de membros feridos até o fim da cena. Depende de nervos vivos.', peso_kg: 0.01, sem_fadiga: true}
+- {id: visao_termica, nome: Visão térmica, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Incomum,
+  preco: 52640, descricao: 'Vê o calor no escuro e através de fumaça e paredes finas. Um vampiro aparece frio, salvo com Rubor da Vida ou Simulador vital. Requer Olhos cibernéticos.', peso_kg: 0.01, sem_fadiga: true}
+- {id: lentes_de_identificacao, nome: Lentes de identificação, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Incomum,
+  preco: 44980, descricao: 'Reconhecem rostos e consultam registros públicos: Vantagem em Investigação para identificar alguém. Requer Olhos cibernéticos e Interface neural.', peso_kg: 0.01, sem_fadiga: true}
+- {id: pulmao_sintetico, nome: Pulmão sintético, tipo: implante, onde: Tronco, para_no_abraco: true, raridade: Incomum,
+  preco: 69150, descricao: 'Prende a respiração por 30 minutos e filtra gases e fumaça.', peso_kg: 0.4, sem_fadiga: true}
+- {id: coracao_reforcado, nome: Coração reforçado, tipo: implante, onde: Tronco, para_no_abraco: true, raridade: Raro,
+  preco: 187640, descricao: '+1 na recuperação de Energia por turno.', peso_kg: 0.5, sem_fadiga: true}
+- {id: compartimento_oculto, nome: Compartimento oculto, tipo: implante, onde: Tronco, para_no_abraco: false, raridade: Comum,
+  preco: 12860, descricao: 'Guarda um objeto do tamanho de uma pistola leve. Scanners comuns não acham; uma revista física acha com um Sucesso em Percepção.', peso_kg: 0.3, sem_fadiga: true}
+- {id: bateria_subdermica, nome: Bateria subdérmica, tipo: implante, onde: Tronco, para_no_abraco: false, raridade: Comum,
+  preco: 9740, descricao: 'Alimenta os implantes sem rede elétrica. Para um cyberdroid, a recarga diária cai de 4 para 2 horas (não soma com Bateria Estendida).', peso_kg: 0.3, sem_fadiga: true}
+- {id: dedos_de_gazua, nome: Dedos de gazua, tipo: implante, onde: Braço, para_no_abraco: false, raridade: Incomum,
+  preco: 47260, descricao: 'Gazuas e chaves nas pontas dos dedos: Vantagem em Arrombamento de fechaduras físicas. Não soma com Mãos de ferramenta.', peso_kg: 0.05, sem_fadiga: true}
+- {id: palmas_magneticas, nome: Palmas magnéticas, tipo: implante, onde: Braço, para_no_abraco: false, raridade: Incomum,
+  preco: 58330, descricao: 'Prendem-se a superfícies de metal: Vantagem em Atletismo para escalar, e uma arma de metal na mão não pode ser tirada à força.', peso_kg: 0.2, sem_fadiga: true}
+- {id: pes_silenciosos, nome: Pés silenciosos, tipo: implante, onde: Pernas, para_no_abraco: false, raridade: Incomum,
+  preco: 41570, descricao: 'Amortecem o som dos passos: Vantagem em Furtividade em superfícies duras.', peso_kg: 0.3, sem_fadiga: true}
+- {id: camuflagem_dermica, nome: Camuflagem dérmica, tipo: implante, onde: Pele, para_no_abraco: true, raridade: Raro,
+  preco: 233910, descricao: 'Muda a cor e o padrão da pele: Vantagem em Furtividade parado ou andando devagar. Depende de células vivas.', peso_kg: 0.1, sem_fadiga: true}
+- {id: tatuagem_viva, nome: Tatuagem viva, tipo: implante, onde: Pele, para_no_abraco: true, raridade: Comum,
+  preco: 6420, descricao: 'Tatuagens que se movem e brilham sob comando. Moda nas Feiras e nos Elísios.', peso_kg: 0.01, sem_fadiga: true}
 - {id: terminal_pessoal, nome: Terminal pessoal, tipo: equipamento, raridade: Comum, preco: 1774, descricao: Comunicação
     e acesso básico à Rede., peso_kg: 0.2}
 - {id: oculos_de_realidade_aumentada, nome: Óculos de realidade aumentada, tipo: equipamento, raridade: Comum, preco: 4193,
