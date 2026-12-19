@@ -623,9 +623,11 @@ describe('Implantes: seção própria, marcas e contador preso', () => {
     const c = calcular(cv, f)
     expect(c.implantes).toMatchObject({ marcas: true, presos: 1, custo: 1 })
     expect(vontade(f)).toMatchObject({ max: maxBase - 1, preso: 1 })
-    // sem a regra no pacote, nada fica preso
-    expect(calcular(cyber, f).implantes).toMatchObject({ marcas: false, presos: 0 })
-    expect(vontade(f, cyber).max).toBe(maxBase)
+    // o pacote real do Cybervamp já tem a regra; sem ela (numa cópia), nada fica preso
+    expect(calcular(cyber, f).implantes).toMatchObject({ marcas: true, presos: 1 })
+    const semRegra = { ...structuredClone(cyber), implantes: undefined }
+    expect(calcular(semRegra, f).implantes).toMatchObject({ marcas: false, presos: 0 })
+    expect(vontade(f, semRegra).max).toBe(maxBase)
   })
   it('mortais e cyberdroids não prendem Vontade nem têm as marcas', () => {
     const m: Ficha = { ...com([{ item: 'olhos_ciberneticos', equipado: true, antes: true }]), poderes: {},

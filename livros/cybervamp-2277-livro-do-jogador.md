@@ -2029,7 +2029,7 @@ Em 2277, quase todo vivo tem um implante, nem que seja o ID biométrico que a em
 - **PEM e choque:** um PEM desliga todos os implantes por 1 turno.
 - **Requisitos:** alguns implantes pedem outro antes (a Interface neural, os Olhos cibernéticos). O cyberdroid já tem a Interface neural de nascença.
 - **Peso:** implantes fazem parte do corpo e não contam na Fadiga.
-- **Na ficha do app:** os implantes ficam no equipamento, com o lugar do corpo.
+- **Na ficha do app:** os implantes têm uma seção própria na aba Itens, pelo lugar do corpo. Num vampiro, marque **Antes do Abraço** nos implantes que vieram com a forma do Abraço (Cromado Antes do Abraço ou Cyberdroid Abraçado) e **Funcionando** num implante que parou e foi reativado. O app desconta da Vontade o que os implantes prendem, com Rejeição Violenta e Implante Ancorado.
 
 #### Cabeça, olhos e ouvidos
 
