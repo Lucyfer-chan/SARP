@@ -296,6 +296,7 @@
       <div class="membro">
         <div class="linha1"><strong>{c.contador.nome}</strong><span><strong>{c.atual}</strong>{Number.isFinite(c.max) ? ` / ${c.max}` : ''}</span></div>
         {#if c.estado}<p class="pequeno"><strong>{c.estado}</strong>{c.efeito ? `: ${c.efeito}` : ''}</p>{/if}
+        {#if c.preso}<p class="pequeno mudo">{c.preso} {c.preso === 1 ? 'ponto preso' : 'pontos presos'} nos implantes (aba Itens)</p>{/if}
         <div class="botoes">
           <button onclick={() => mudarContador(c.contador.id, -1)} disabled={c.atual <= c.min} aria-label="Diminuir {c.contador.nome}">−1</button>
           <button onclick={() => mudarContador(c.contador.id, 1)} disabled={c.atual >= c.max} aria-label="Aumentar {c.contador.nome}">+1</button>

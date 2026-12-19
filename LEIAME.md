@@ -230,6 +230,19 @@ As fichas ficam guardadas no navegador do aparelho. Use **Exportar** para tirar 
 
 **Menu do topo:** todas as telas têm, no topo, o menu **Fichas**, **Mesas** e **Meus mapas** (com conta), **Oficina**, **Sistemas** e **Livros de regras** (só no navegador), com o item da tela atual aceso, mais o tema e a conta (foto, nome e um ponto com a cor da sincronização). Em telas estreitas, até 1000 px, os itens ficam no botão **Menu**. Os editores de mapa ocupam a tela toda e ficam sem o menu. Fica tudo em `app/src/App.svelte`.
 
+**Implantes:** a aba Itens da ficha tem uma seção **Implantes**, separada do equipamento. Ela lista os itens do tipo `implante` (ou o `tipo` de `implantes` no pacote) pelo lugar do corpo (o campo `onde` do item), com o efeito (`descricao`), e instala um implante novo por uma lista agrupada pelo lugar do corpo. Um implante está sempre no corpo: não pesa (`sem_fadiga`) e o `mp_bonus` vale sem marcar "equipado". Um pacote pode prender um contador com os implantes:
+
+```yaml
+implantes:
+  de: [casa_drakul, …]          # origens em que valem as marcas e o custo
+  contador: vontade             # o máximo dele cai
+  custo: 1                      # por implante (padrão 1)
+  marca_antes: Antes do Abraço  # a marca que dispensa o custo
+  para: para_no_abraco          # campo do item: verdadeiro = para nessas origens
+```
+
+Nessas origens, cada implante tem a marca de `marca_antes` (não prende) e, se o item tem o campo `para` verdadeiro, **Funcionando**: sem ela, o implante está parado e não dá nada (o MP, por exemplo). Um traço muda o custo com `implantes: {custo: 2}` (vale o maior) ou ancora implantes com `implantes: {ancorados: 1}`, por compra (custo pago ÷ custo do traço). Cada implante ancorado também ganha a marca **Ancorado** e não prende. O que os implantes prendem sai do máximo do contador (até o mínimo), e o Combate mostra quantos pontos estão presos. O `sarp.py` calcula o mesmo e mostra a seção IMPLANTES.
+
 **Rolador de dados:** o botão **Dados**, fixo no canto de baixo de todas as telas, abre uma janela que não cobre a página:
 - **Dados:** os botões d4 a d100 montam a fórmula (dois toques no d6 dão `2d6`; toque duplo rola só aquele dado), ou o jogador digita: `2d6+3`, `d%`, `4d6dl1` (tira o menor), `2d20kh1` (fica com o maior); também `kl` e `dh`.
 - **d20 na Tabela de Acerto:** um nível de 1 a 100, com Vantagem ou Desvantagem, e o grau.

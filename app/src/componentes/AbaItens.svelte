@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { itensDaFicha, type FichaCalc } from '../lib/motor/ficha'
+  import { itensDaFicha, tipoImplante, type FichaCalc } from '../lib/motor/ficha'
   import type { Ficha, Item, ItemEquipado, Sistema } from '../lib/motor/tipos'
 
   let { sistema, ficha, calc, mudar }: {
@@ -10,10 +10,13 @@
   const equipavel = (it?: Item) => !!it && ['arma', 'armadura', 'escudo'].includes(it.tipo ?? '')
   const NOMES_TIPO: Record<string, string> = { comum: 'Diversos', arma: 'Armas', armadura: 'Armaduras', escudo: 'Escudos' }
   const tipos = $derived(Object.keys(sistema.esquema_itens ?? {}).filter((t) => t !== 'condicoes_uso'))
+  const tipoImp = $derived(tipoImplante(sistema))
+  const ehImplante = (e: ItemEquipado) => itens.get(e.item)?.tipo === tipoImp
   const porTipo = $derived.by(() => {
     const g = new Map<string, Item[]>()
     for (const it of sistema.itens ?? []) {
       const t = it.tipo ?? 'comum'
+      if (t === tipoImp) continue   // os implantes se instalam na seção deles
       if (!g.has(t)) g.set(t, [])
       g.get(t)!.push(it)
     }
@@ -49,9 +52,42 @@
   const localDe = (e: ItemEquipado): Local => (e.guardado ? 'guardado' : e.equipado ? 'equipado' : 'carregando')
   const grupos = $derived.by(() => {
     const g: Record<Local, { e: ItemEquipado; i: number }[]> = { equipado: [], carregando: [], guardado: [] }
-    ;(ficha.equipamento ?? []).forEach((e, i) => g[localDe(e)].push({ e, i }))
+    ;(ficha.equipamento ?? []).forEach((e, i) => { if (!ehImplante(e)) g[localDe(e)].push({ e, i }) })
     return g
   })
+  const temEquipamento = $derived((ficha.equipamento ?? []).some((e) => !ehImplante(e)))
+
+  // ---------- implantes ----------
+  const imp = $derived(calc.implantes)
+  const ordemOnde = (lista: Item[]) => [...new Set(lista.map((it) => (typeof it.onde === 'string' && it.onde) || 'Outros'))]
+  const implantesDoSistema = $derived((sistema.itens ?? []).filter((it) => it.tipo === tipoImp))
+  /** implantes do sistema agrupados pelo lugar do corpo, na ordem do pacote */
+  const catalogoImplantes = $derived.by(() => {
+    const ordem = ordemOnde(implantesDoSistema)
+    return ordem.map((onde) => [onde, implantesDoSistema.filter((it) => ((typeof it.onde === 'string' && it.onde) || 'Outros') === onde)
+      .sort((a, b) => a.nome.localeCompare(b.nome))] as const)
+  })
+  /** implantes instalados, agrupados pelo lugar do corpo */
+  const instalados = $derived.by(() => {
+    const ordem = [...new Set([...ordemOnde(implantesDoSistema), ...imp.lista.map((i) => i.onde)])]
+    return ordem.map((onde) => [onde, imp.lista.filter((i) => i.onde === onde)] as const).filter(([, l]) => l.length)
+  })
+  const nomeContador = $derived(sistema.contadores?.find((c) => c.id === imp.contador)?.nome ?? imp.contador ?? '')
+  const mostrarImplantes = $derived(implantesDoSistema.length > 0 || imp.lista.length > 0)
+  let novoImplante = $state('')
+  function instalar() {
+    if (!novoImplante) return
+    const item = novoImplante
+    mudar((f) => { (f.equipamento ??= []).push({ item, equipado: true }) })
+    novoImplante = ''
+  }
+  function marcar(i: number, campo: 'antes' | 'ancorado' | 'funcionando', v: boolean) {
+    mudar((f) => {
+      const e = f.equipamento![i]
+      e[campo] = v || undefined
+      if (campo === 'antes' && v) e.ancorado = undefined   // antes do Abraço já não prende
+    })
+  }
   const TITULOS: Record<Local, string> = { equipado: 'Equipado', carregando: 'Carregando', guardado: 'Guardado' }
 
   function mudarLocal(i: number, l: Local) {
@@ -164,7 +200,81 @@
   </section>
 {/if}
 
+{#if mostrarImplantes}
+  <section class="implantes" aria-labelledby="titulo-implantes">
+    <div class="cabeca">
+      <h2 id="titulo-implantes">Implantes</h2>
+      {#if imp.marcas && imp.contador}
+        <p class="presa" class:tem={imp.presos > 0}>{nomeContador} presa: <strong>{imp.presos}</strong></p>
+      {/if}
+    </div>
+    {#if imp.marcas && imp.contador}
+      <p class="pequeno mudo">
+        Cada implante prende {imp.custo} de {nomeContador}{imp.custo > (sistema.implantes?.custo ?? 1) ? ' (por um traço da ficha)' : ''},
+        salvo o marcado “{imp.marcaAntes}”{imp.ancorados ? ` e ${imp.ancorados === 1 ? 'um implante ancorado' : `até ${imp.ancorados} implantes ancorados`}` : ''}.
+      </p>
+    {/if}
+    <div class="adicionar">
+      <select bind:value={novoImplante} aria-label="Implante para instalar">
+        <option value="">Instalar implante…</option>
+        {#each catalogoImplantes as [onde, lista] (onde)}
+          <optgroup label={onde}>
+            {#each lista as it (it.id)}<option value={it.id}>{it.nome}</option>{/each}
+          </optgroup>
+        {/each}
+      </select>
+      <button class="primario" disabled={!novoImplante} onclick={instalar}>Instalar</button>
+    </div>
+
+    {#if !imp.lista.length}
+      <p class="mudo pequeno">Nenhum implante instalado.</p>
+    {/if}
+    {#each instalados as [onde, lista] (onde)}
+      <h3>{onde}</h3>
+      <ul>
+        {#each lista as x (x.indice)}
+          {@const e = ficha.equipamento![x.indice]}
+          <li class:parado={!x.funciona}>
+            <div class="info">
+              <div>
+                <strong>{x.item.nome}</strong>
+                {#if !x.funciona}<span class="etiqueta alerta">parado</span>{/if}
+                {#if imp.marcas && imp.contador}
+                  <span class="etiqueta" class:prende={x.preso > 0}>{x.preso ? `prende ${x.preso} de ${nomeContador}` : `não prende ${nomeContador}`}</span>
+                {/if}
+              </div>
+              {#if x.item.descricao}<p class="pequeno">{x.item.descricao}</p>{/if}
+              {#if x.para && !x.funciona}
+                <p class="pequeno mudo">Este implante para na sua origem. Se ele foi reativado, marque “Funcionando”.</p>
+              {/if}
+              {#if imp.marcas}
+                <div class="marcas">
+                  <label><input type="checkbox" checked={!!e.antes} onchange={(ev) => marcar(x.indice, 'antes', ev.currentTarget.checked)} /> {imp.marcaAntes}</label>
+                  {#if !x.antes && (imp.ancorados > 0 || e.ancorado)}
+                    <label><input type="checkbox" checked={!!e.ancorado} onchange={(ev) => marcar(x.indice, 'ancorado', ev.currentTarget.checked)} /> Ancorado</label>
+                  {/if}
+                  {#if x.para}
+                    <label><input type="checkbox" checked={!!e.funcionando} onchange={(ev) => marcar(x.indice, 'funcionando', ev.currentTarget.checked)} /> Funcionando (reativado)</label>
+                  {/if}
+                </div>
+              {/if}
+              <input class="nota" placeholder="Nota (ex.: chip de Hacking, instalado no mercado negro)" value={e.nota ?? ''}
+                aria-label="Nota sobre {x.item.nome}"
+                onchange={(ev) => mudar((f) => { f.equipamento![x.indice].nota = ev.currentTarget.value.trim() || undefined })} />
+            </div>
+            <div class="acoes">
+              <button class="sutil perigo" aria-label="Remover {x.item.nome}" onclick={() => remover(x.indice)}>Remover</button>
+            </div>
+          </li>
+        {/each}
+      </ul>
+    {/each}
+    {#each imp.avisos as a, i (i)}<p class="pequeno aviso">{a}</p>{/each}
+  </section>
+{/if}
+
 <section>
+  {#if mostrarImplantes}<h2>Equipamento</h2>{/if}
   <div class="adicionar">
     <select bind:value={novo} aria-label="Item do sistema para adicionar">
       <option value="">Adicionar item do sistema…</option>
@@ -223,7 +333,7 @@
   {/if}
 </section>
 
-{#if !(ficha.equipamento ?? []).length}
+{#if !temEquipamento}
   <p class="mudo vazio">Nenhum item ainda. Escolha um item do sistema ou crie um.</p>
 {:else}
   {#each ['equipado', 'carregando', 'guardado'] as const as l}
@@ -298,4 +408,17 @@
   .qtd button { min-height: 2.25rem; padding: 0.2rem 0.65rem; }
   .qtd span { min-width: 1.75rem; text-align: center; }
   .vazio { padding: 2rem 0; }
+  .implantes { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.75rem 0.9rem; }
+  .implantes .cabeca { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+  .implantes h2 { margin: 0; }
+  .implantes h3 { margin: 0.4rem 0 0; font-size: 0.9rem; color: var(--tinta-2); }
+  .implantes li { background: var(--fundo); }
+  .implantes li.parado { border-style: dashed; }
+  .presa { margin: 0; }
+  .presa.tem strong { color: var(--perigo); }
+  .marcas { display: flex; gap: 0.35rem 1rem; flex-wrap: wrap; font-size: 0.9rem; }
+  .marcas label { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .implantes .etiqueta { display: inline-block; white-space: nowrap; margin-top: 0.15rem; }
+  .etiqueta.prende { color: var(--perigo); border-color: var(--perigo); }
+  .etiqueta.alerta { color: var(--perigo); border-color: var(--perigo); }
 </style>
