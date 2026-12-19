@@ -2184,12 +2184,14 @@ assets:
       tracos_comprados: {sono_leve: 2, temperamento_frio: 3, interface_direta: 2, status_de_coalizao: 3, recursos: 4,
         refugio: 4, lacaios: 3, segredo_sombrio: -3, vicio: -3, torpor_longo: -2}
       equipamento:
+      - {item: interface_neural}
       - {item: pistola_leve, equipado: true}
       - {item: granada_uv, quantidade: 2}
       - {item: granada_incendiaria, quantidade: 2}
       anotacoes: 'Segredos 6 e 7: cria de Coco DuQuette, que é cria da Baba Yaga. Os protocolos no cérebro de Enby
         são dele. Vício (álcool): sangue sem álcool recupera só metade da Fome e dá Desvantagem até ele beber. Lacaios:
-        entre eles Igor, que guarda o arsenal (droids de batalha, drones, explosivos).'
+        entre eles Igor, que guarda o arsenal (droids de batalha, drones, explosivos). A Interface neural foi instalada
+        depois do Abraço e prende 1 de Vontade.'
   - id: enby
     grupo: As Repúblicas
     papel: O primeiro cyberdroid; fugiu de Petrovich e vive nas Repúblicas.
@@ -2198,9 +2200,17 @@ assets:
         geracao: 5, anatomia: humanoide}
       atributos: {FOR: 9, AGI: 13, VIG: 10, INT: 18, CAR: 14, VON: 9}
       pericias: {hacking: 44, tecnologia: 34, cibernetica: 29, conhecimento: 34, intuicao: 24, persuasao: 14}
-      tracos_comprados: {inofensivo: 1, status_de_coalizao: 1, rastreado: -2, vontade_fraca: -3}
+      tracos_comprados: {inofensivo: 1, status_de_coalizao: 1, emulacao_humana: 2, processamento_paralelo: 3, rastreado: -2,
+        vontade_fraca: -3}
+      equipamento:
+      - {item: olhos_ciberneticos}
+      - {item: visao_termica}
+      - {item: coprocessador_tatico}
+      - {item: tradutor_neural}
       anotacoes: 'Segredos 6 e 7: protótipo NBCI; cada "melhoria" de Petrovich a preparava para o Abraço. Quatro
-        implantes experimentais (5ª geração), escolhidos pelo Mestre. Frequenta, às escondidas, um círculo das Abertas.'
+        implantes experimentais (os da 5ª geração): Olhos cibernéticos, Visão térmica, Coprocessador tático e Tradutor
+        neural. Pelo menos um faz algo que nem ela sabe; o Mestre decide o quê. Frequenta, às escondidas, um círculo
+        das Abertas.'
   - id: baba_yaga
     grupo: Os Ermos
     papel: A Besta antiga que acordou; segue o sangue do seu senhor.
@@ -2269,8 +2279,10 @@ assets:
       escolhas:
         especie/atributo: [INT]
         especie/pericias: [tecnologia, cibernetica]
+      tracos_comprados: {sangue_forte: 2, saude_de_ferro: 2}
       equipamento:
       - {item: pistola_leve, equipado: true}
+      - {item: maos_de_ferramenta}
       anotacoes: Fiel, desconfiado e cansado de cuidar sozinho de um império. Não entrega o arsenal sem a palavra
         de Petrovich.
   - id: patrulha_raiz
@@ -2305,7 +2317,10 @@ assets:
       atributos: {FOR: 9, AGI: 13, VIG: 12, INT: 17, CAR: 13, VON: 14}
       pericias: {atuacao: 29, malandragem: 39, hacking: 29, furtividade: 19}
       poderes: {mimese: 3, ofuscacao: 2}
-      anotacoes: Segredo 7. Acredita mesmo que Enby é a resposta, e gosta dela, do seu jeito. Foge com Mimese.
+      equipamento:
+      - {item: interface_neural}
+      anotacoes: Segredo 7. A Interface neural prende 1 de Vontade. Acredita mesmo que Enby é a resposta, e gosta
+        dela, do seu jeito. Foge com Mimese.
   - id: matias_hollerith
     grupo: A Ascensão
     papel: Cientista da Ascensão; vai dar o Abraço em Enby.
@@ -2314,7 +2329,12 @@ assets:
       atributos: {FOR: 8, AGI: 13, VIG: 9, INT: 18, CAR: 13, VON: 17}
       pericias: {cibernetica: 44, medicina: 49, tecnologia: 44, persuasao: 29}
       poderes: {projecao: 3, laco_de_sangue: 2}
-      anotacoes: 'Elite. Foi aluno de Petrovich, e ainda o admira. Não luta: protege o tanque e tenta convencer.'
+      tracos_comprados: {implante_ancorado: 3, interface_direta: 2}
+      equipamento:
+      - {item: interface_neural, ancorado: true}
+      - {item: olhos_ciberneticos}
+      anotacoes: 'Elite. Implante Ancorado na Interface neural; os Olhos cibernéticos prendem 1 de Vontade. Foi
+        aluno de Petrovich, e ainda o admira. Não luta: protege o tanque e tenta convencer.'
   - id: operario
     grupo: Rua
     papel: Trabalhador de fábrica; a maioria dos 158 milhões.
@@ -2325,8 +2345,10 @@ assets:
       escolhas:
         especie/atributo: [VIG]
         especie/pericias: [oficios, atletismo]
+      tracos_comprados: {tolerancia_a_dor: 2, ninguem_repara: 1, turno_fixo: -1, doenca_cronica: -2}
       equipamento:
       - {item: taco_ou_cano, equipado: true}
+      - {item: id_biometrico}
       anotacoes: Figurante comum. Cansado, com medo e com dívidas.
   - id: seguranca_corporativa
     grupo: FINH
@@ -2338,7 +2360,10 @@ assets:
       escolhas:
         especie/atributo: [FOR]
         especie/pericias: [mira, combate]
+      tracos_comprados: {tolerancia_a_dor: 2, corpo_grande: 3, turno_fixo: -1, rastreado: -2}
       equipamento:
+      - {item: monitor_corporativo}
+      - {item: id_biometrico}
       - {item: pistola_pesada, equipado: true}
       - {item: colete_balistico, equipado: true}
       - {item: bastao_de_choque, equipado: true}
@@ -2353,7 +2378,10 @@ assets:
       escolhas:
         especie/atributo: [AGI]
         especie/pericias: [mira, investigacao]
+      tracos_comprados: {concentracao: 1, bom_senso: 1, turno_fixo: -1}
       equipamento:
+      - {item: id_biometrico}
+      - {item: radio_subvocal}
       - {item: pistola_leve, equipado: true}
       - {item: taser, equipado: true}
       - {item: jaqueta_de_fibra, equipado: true}
@@ -2368,7 +2396,9 @@ assets:
       escolhas:
         especie/atributo: [AGI]
         especie/pericias: [combate, malandragem]
+      tracos_comprados: {ninguem_repara: 1, reputacao_ruim: -1}
       equipamento:
+      - {item: laminas_retrateis, equipado: true}
       - {item: faca_ou_canivete, equipado: true}
       - {item: pistola_leve, equipado: true}
       - {item: jaqueta_de_couro_sintetico, equipado: true}
@@ -2383,8 +2413,10 @@ assets:
       escolhas:
         especie/atributo: [INT]
         especie/pericias: [hacking, tecnologia]
+      tracos_comprados: {interface_direta: 2, concentracao: 1, sem_registro: -1}
       equipamento:
-      - {item: interface_neural, equipado: true}
+      - {item: interface_neural}
+      - {item: memoria_auxiliar}
       - {item: terminal_pessoal, equipado: true}
       anotacoes: Profissional. Trabalha de longe e some quando a coisa esquenta.
   - id: cacador_auditoria
@@ -2397,7 +2429,9 @@ assets:
       escolhas:
         especie/atributo: [VON]
         especie/pericias: [ocultismo, percepcao]
+      tracos_comprados: {saude_de_ferro: 2, ninguem_repara: 1, cacado: -3}
       equipamento:
+      - {item: olhos_ciberneticos}
       - {item: lamina_termica, equipado: true}
       - {item: lanterna_uvc_tatica, equipado: true}
       - {item: besta_de_estacas, equipado: true}
@@ -2415,6 +2449,7 @@ assets:
       escolhas:
         especie/atributo: [FOR]
         especie/pericias: [combate, intimidacao]
+      tracos_comprados: {sangue_forte: 2}
       equipamento:
       - {item: taco_ou_cano, equipado: true}
       - {item: revolver, equipado: true}
