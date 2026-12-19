@@ -236,6 +236,10 @@ distancia:
 descanso: {modo: completo, condicao: Dormiu no sepulcro, contadores: {fome: 1}, descricao: 'Um dia no sepulcro cura
     todo o dano comum; o dano agravado não sara. Ao despertar, a Fome sobe 1 (com Sede Constante, 2).'}
 
+# Implantes nos vampiros: cada um prende 1 de Vontade, salvo os de antes do Abraço e os ancorados; os que
+# dependem de corpo vivo (para_no_abraco) param, salvo reativados (marca Funcionando).
+implantes: {de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], contador: vontade, custo: 1, marca_antes: Antes do Abraço, para: para_no_abraco}
+
 regras_especiais:
 - {id: virtude_para_vivos, nome: Virtude para mortais e cyberdroids, texto: 'Mortais e cyberdroids não têm Virtude
     nem Mácula. Quando um Defeito pede um teste de Virtude, eles fazem um teste de Convicção.'}
@@ -573,6 +577,7 @@ tracos:
   de: [ordem_do_setimo_selo]
   descricao: Ao cumprir uma penitência dada por um Confessor, com custo real para o personagem, remove 1 Mácula.
 - id: implante_ancorado
+  implantes: {ancorados: 1}
   nome: Implante Ancorado
   categoria: Qualidade de coalizão
   custo: 3
@@ -714,7 +719,7 @@ tracos:
     parou no Abraço e não pode ser reativado. É visível e inútil.}
 - {id: rastreado, nome: Rastreado, categoria: Defeitos cibernéticos, custo: -2, descricao: Um implante corporativo
     antigo ainda transmite a sua localização. Comum entre ex-profissionais de carreira.}
-- {id: rejeicao_violenta, nome: Rejeição Violenta, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Defeitos cibernéticos, custo: -2, descricao: 'Manter
+- {id: rejeicao_violenta, nome: Rejeição Violenta, implantes: {custo: 2}, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Defeitos cibernéticos, custo: -2, descricao: 'Manter
     um implante depois do Abraço custa 2 pontos de Vontade, não 1.'}
 - id: brasao
   nome: Brasão
