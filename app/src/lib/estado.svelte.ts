@@ -49,6 +49,8 @@ export interface Rolagem {
   id?: number; quando?: number; usuario?: string; secreta?: boolean
   personagem: string; teste: string; nivel: number; dados: number[]; escolhido: number
   grau: string; grauNome: string; modo: string
+  /** Só na rolagem livre (modo 'livre'): os dados de cada parte da fórmula. */
+  detalhe?: string
 }
 export interface ParticipanteCombate {
   chave: string; nome: string; dono: string; npc: boolean; grau: string; grauNome: string; d20: number; nivel: number

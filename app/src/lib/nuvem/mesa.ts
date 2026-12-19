@@ -396,13 +396,18 @@ async function estadoDaMesa(id: string) {
 async function rolar(id: string, corpo: Corpo) {
   const m = await pegarMesa(id, false)
   const d = corpo ?? {}
-  const nums = (x: unknown) => Array.isArray(x) && x.length <= 2 && x.every((n) => Number.isInteger(n) && n >= 1 && n <= 100)
-  if (!nums(d.dados) || !Number.isInteger(d.escolhido)) throw new ErroNuvem(400, 'Rolagem inválida.')
+  // A rolagem livre (do rolador de dados) vem com modo 'livre': a fórmula em teste, o total em
+  // escolhido e o detalhe dos dados à parte. Vai no mesmo formato para os apps antigos mostrarem.
+  const livre = d.modo === 'livre'
+  const nums = (x: unknown) => Array.isArray(x) && x.length >= 1 && x.length <= 2 && x.every((n) => Number.isInteger(n) && n >= 1 && n <= 100)
+  const totalOk = Number.isInteger(d.escolhido) && Math.abs(d.escolhido as number) <= 1_000_000
+  if (livre ? !totalOk : !nums(d.dados) || !Number.isInteger(d.escolhido)) throw new ErroNuvem(400, 'Rolagem inválida.')
   const registro = {
     personagem: String(d.personagem ?? '').slice(0, 80), teste: String(d.teste ?? '').slice(0, 80),
-    nivel: Number(d.nivel) || 0, dados: d.dados as number[], escolhido: d.escolhido as number,
-    grau: String(d.grau ?? '').slice(0, 40), grauNome: String(d.grauNome ?? '').slice(0, 40),
-    modo: ['normal', 'vantagem', 'desvantagem', 'local'].includes(d.modo as string) ? d.modo as string : 'normal',
+    nivel: livre ? 0 : Number(d.nivel) || 0, dados: livre ? [] : d.dados as number[], escolhido: d.escolhido as number,
+    grau: livre ? 'livre' : String(d.grau ?? '').slice(0, 40), grauNome: String(d.grauNome ?? '').slice(0, 40),
+    modo: ['normal', 'vantagem', 'desvantagem', 'local', 'livre'].includes(d.modo as string) ? d.modo as string : 'normal',
+    ...(livre ? { detalhe: String(d.detalhe ?? '').slice(0, 400) } : {}),
   }
   const secreta = d.secreta === true && m.mestre === meuUid
   // rolagem feita sem conexão chega depois: guarda a hora em que foi rolada (até 7 dias atrás)

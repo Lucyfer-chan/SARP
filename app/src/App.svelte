@@ -20,6 +20,7 @@
   import { atualizacao, aplicarAtualizacao } from './lib/atualizacao.svelte'
   import { onMount } from 'svelte'
   import Admin from './componentes/Admin.svelte'
+  import JanelaDados from './componentes/JanelaDados.svelte'
   import Avatar from './componentes/Avatar.svelte'
   import Conta from './componentes/Conta.svelte'
   import Diario from './componentes/Diario.svelte'
@@ -128,7 +129,7 @@
   </header>
 {/if}
 
-<div class="pagina">
+<div class="pagina" class:cheia={telaCheia}>
   {#if partes[0] === 'ficha' && partes[1]}
     {#key partes[1]}
       <Editor id={partes[1]} aba={partes[2] ?? 'personagem'} {irPara} />
@@ -162,6 +163,8 @@
   {/if}
 </div>
 
+<JanelaDados rota={partes} />
+
 <style>
   .atualizacao {
     position: sticky; top: 0; z-index: 50;
@@ -173,8 +176,10 @@
   .pagina {
     max-width: 1040px;
     margin: 0 auto;
-    padding: 0 max(1rem, env(safe-area-inset-left)) 2rem max(1rem, env(safe-area-inset-right));
+    /* embaixo, espaço para o botão Dados, fixo no canto */
+    padding: 0 max(1rem, env(safe-area-inset-left)) 4.5rem max(1rem, env(safe-area-inset-right));
   }
+  .pagina.cheia { padding-bottom: 2rem; }
   /* ---- menu do topo ---- */
   .menu { background: var(--papel); border-bottom: 1px solid var(--linha); margin-bottom: 1rem; padding-top: env(safe-area-inset-top); }
   .barra {
