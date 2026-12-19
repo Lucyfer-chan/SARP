@@ -106,6 +106,12 @@ export interface Traco extends Concessao {
    * o jogador marca (anula o multiplicador); contadores: somam aos da regra da origem ao despertar
    */
   descanso?: { multiplicador?: number; salvo_se?: string; contadores?: Record<string, number> }
+  /**
+   * muda o custo dos implantes (ver Sistema.implantes): custo = quanto cada implante prende (Rejeição
+   * Violenta: 2; vale o maior entre os traços); ancorados = quantos implantes deixam de prender (Implante
+   * Ancorado: 1, por compra)
+   */
+  implantes?: { custo?: number; ancorados?: number }
 }
 
 /**
@@ -294,6 +300,8 @@ export interface Sistema {
   pericia_valor_inicial?: number
   /** a cura do descanso que vale quando a origem não define outra */
   descanso?: RegraDescanso
+  /** implantes: seção própria na ficha e, para algumas origens, um contador preso */
+  implantes?: RegrasImplantes
   derivados: Derivado[]
   anatomias: Anatomia[]
   acoes: Acao[]
@@ -365,6 +373,27 @@ export interface ItemEquipado {
   quantidade?: number
   guardado?: boolean   // fora do corpo (baú, carroça, casa): não pesa na carga
   nota?: string
+  /** implante (Sistema.implantes): instalado antes da marca (ex.: Antes do Abraço): não prende o contador */
+  antes?: boolean
+  /** implante ancorado por um traço (ex.: Implante Ancorado): não prende o contador */
+  ancorado?: boolean
+  /** implante que para nessas origens (campo "para" do item) e foi reativado */
+  funcionando?: boolean
+}
+
+/**
+ * Implantes: itens de um tipo (padrão "implante") que a ficha mostra à parte, pelo lugar do corpo (campo
+ * "onde" do item). Para as origens de "de" (ex.: os vampiros), cada implante instalado depois da marca
+ * prende "custo" pontos do máximo do "contador" (ex.: Vontade), salvo os marcados "antes" ou "ancorado";
+ * e o item com o campo "para" verdadeiro (ex.: para_no_abraco) não funciona, salvo se for reativado.
+ */
+export interface RegrasImplantes {
+  tipo?: string            // tipo de item que é implante (padrão: implante)
+  de?: string[]            // origens em que valem as marcas e o custo
+  contador?: string        // contador cujo máximo cai
+  custo?: number           // quanto cada implante prende (padrão 1)
+  marca_antes?: string     // nome da marca (ex.: Antes do Abraço)
+  para?: string            // campo do item: verdadeiro = para nessas origens (ex.: para_no_abraco)
 }
 
 /** Ficha de personagem — mesmo formato do arquivo fichas/*.yaml. */

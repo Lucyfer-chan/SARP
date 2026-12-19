@@ -74,6 +74,29 @@ export interface ContadorCalc {
   estado?: string                 // nome do estado atual (ex.: Faminto)
   efeito?: string                 // o que o estado atual faz
   nivelMaximoPoderes?: number     // neste estado, poderes só até este nível
+  preso?: number                  // quanto do máximo os implantes prendem (já descontado de max)
+}
+/** Um implante instalado (ver Sistema.implantes). */
+export interface ImplanteCalc {
+  indice: number            // posição em f.equipamento
+  item: Item
+  onde: string              // lugar do corpo (campo "onde" do item), ou "Outros"
+  antes: boolean            // marcado como instalado antes da marca
+  ancorado: boolean         // ancorado por um traço (dentro do limite)
+  para: boolean             // o item para nessas origens (ex.: para_no_abraco)
+  funciona: boolean         // para = false, ou reativado
+  preso: number             // quanto prende do contador
+}
+export interface ImplantesCalc {
+  lista: ImplanteCalc[]
+  /** as marcas (antes, ancorado, funcionando) e o custo valem para esta ficha */
+  marcas: boolean
+  marcaAntes: string
+  contador?: string         // id do contador preso
+  custo: number             // por implante, já com os traços (ex.: Rejeição Violenta)
+  ancorados: number         // quantos implantes os traços podem ancorar
+  presos: number            // total preso
+  avisos: string[]
 }
 /** Um teste do pacote já com o nível desta ficha. */
 export interface TesteCalc {
@@ -110,6 +133,8 @@ export interface FichaCalc {
   testes: TesteCalc[]
   /** limite de nível de poder imposto pelo estado de um contador (ex.: Fome 5 → até o nível 2) */
   limitePoderes?: { nivel: number; motivo: string }
+  /** implantes instalados e quanto prendem (ex.: Vontade de um vampiro) */
+  implantes: ImplantesCalc
   pesoTotal: number      // o que o personagem carrega (sem os itens guardados)
   pesoGuardado: number
   carga: { limite: number; carregado: number; sobrecarregado: boolean }
@@ -198,7 +223,12 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   const especie = acharEspecie(s, f)
   const origem = calcularOrigem(s, f)
   erros.push(...origem.erros)
-  const equipados = (f.equipamento ?? []).filter((e) => e.equipado && !e.guardado).map((e) => itens.get(e.item))
+  const implantes = calcularImplantes(s, f, origem, itens)
+  const parados = new Set(implantes.lista.filter((i) => !i.funciona).map((i) => i.indice))
+  // um implante parado não dá nada (ex.: o MP de um braço que parou no Abraço)
+  // um implante está sempre no corpo, marcado como equipado ou não
+  const noCorpo = (e: { item: string; equipado?: boolean }) => e.equipado || itens.get(e.item)?.tipo === tipoImplante(s)
+  const equipados = (f.equipamento ?? []).filter((e, i) => noCorpo(e) && !e.guardado && !parados.has(i)).map((e) => itens.get(e.item))
 
   // Geração: troca os limites da criação (Cybervamp: 7ª = neófito … 1ª)
   const geracao = geracaoDaFicha(s, f)
@@ -339,14 +369,16 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
   for (const c of s.contadores ?? []) if (!daOrigem(f, c.de)) vars[c.id.toUpperCase()] = 0
   const contadores: ContadorCalc[] = (s.contadores ?? []).filter((c) => daOrigem(f, c.de)).map((c) => {
     const min = num(c.min, 0)
-    const max = num(c.max, Infinity)
+    // implantes presos (ex.: Vontade de um vampiro) descontam do máximo, até o mínimo
+    const preso = implantes.marcas && implantes.contador === c.id ? implantes.presos : 0
+    const max = Math.max(min, num(c.max, Infinity) - preso)
     const inicial = Math.max(min, Math.min(max, num(c.inicial, min)))
     const atual = Math.max(min, Math.min(max, inicial + (f.estado?.contadores?.[c.id] ?? 0)))
     let est: EstadoContador | undefined
     for (const [k, v] of Object.entries(c.estados ?? {}).sort((a, b) => Number(a[0]) - Number(b[0])))
       if (atual >= Number(k)) est = typeof v === 'string' ? { nome: v } : v
     return { contador: c, min, max, inicial, atual, estado: est?.nome, efeito: est?.efeito,
-             nivelMaximoPoderes: est?.nivel_maximo_poderes }
+             nivelMaximoPoderes: est?.nivel_maximo_poderes, ...(preso ? { preso } : {}) }
   })
   for (const c of contadores) vars[c.contador.id.toUpperCase()] = c.atual
   const derivados = (s.derivados ?? []).map((d) => {
@@ -512,7 +544,56 @@ export function calcular(s: Sistema, f: Ficha): FichaCalc {
 
   return { especie, origem, atributos, pericias, totais, derivados, anatomia, saude, energia, armas,
            poderes, contadores, armaduras, tracosComprados, criacao, testes, limitePoderes, pesoTotal, pesoGuardado, carga,
-           fadiga, mp, mobilidade, proficiencias: profs, esquivaComDesvantagem, cores, erros }
+           fadiga, mp, mobilidade, proficiencias: profs, esquivaComDesvantagem, cores, implantes, erros }
+}
+
+/** O tipo de item que é implante neste sistema. */
+export const tipoImplante = (s: Sistema) => s.implantes?.tipo ?? 'implante'
+
+/**
+ * Implantes da ficha: os itens do tipo implante no equipamento, com o lugar do corpo e, para as origens
+ * da regra (ex.: os vampiros), as marcas e quanto cada um prende do contador. Ancorados além do que os
+ * traços permitem não contam como ancorados (e dão aviso).
+ */
+export function calcularImplantes(s: Sistema, f: Ficha, origem: OrigemCalc, itens = itensDaFicha(s, f)): ImplantesCalc {
+  const r = s.implantes
+  const tipo = tipoImplante(s)
+  const marcas = !!r && !!r.de?.length && daOrigem(f, r.de)
+  let custo = r?.custo ?? 1
+  let ancorados = 0
+  for (const t of origem.tracos) {
+    const im = t.traco.implantes
+    if (!im) continue
+    if (im.custo !== undefined) custo = Math.max(custo, im.custo)
+    if (im.ancorados) {
+      // comprado mais de uma vez: o custo pago é um múltiplo do custo do traço
+      const pago = f.tracos_comprados?.[t.traco.id]
+      const vezes = typeof pago === 'number' && typeof t.traco.custo === 'number' && t.traco.custo > 0
+        ? Math.max(1, Math.floor(pago / t.traco.custo)) : 1
+      ancorados += im.ancorados * vezes
+    }
+  }
+  const campoPara = r?.para
+  const lista: ImplanteCalc[] = []
+  let usados = 0
+  const avisos: string[] = []
+  ;(f.equipamento ?? []).forEach((e, indice) => {
+    const item = itens.get(e.item)
+    if (!item || item.tipo !== tipo || e.guardado) return
+    const antes = marcas && !!e.antes
+    let ancorado = false
+    if (marcas && !antes && e.ancorado) {
+      if (usados < ancorados) { ancorado = true; usados++ }
+      else avisos.push(`${item.nome}: marcado como ancorado, mas os traços só ancoram ${ancorados}`)
+    }
+    const para = marcas && !!campoPara && item[campoPara] === true
+    const funciona = !para || !!e.funcionando
+    const preso = marcas && r?.contador && !antes && !ancorado ? custo : 0
+    lista.push({ indice, item, onde: typeof item.onde === 'string' && item.onde ? item.onde : 'Outros',
+                 antes, ancorado, para, funciona, preso })
+  })
+  const presos = lista.reduce((t, i) => t + i.preso, 0)
+  return { lista, marcas, marcaAntes: r?.marca_antes ?? 'Antes', contador: r?.contador, custo, ancorados, presos, avisos }
 }
 
 /** A regra de cor das escamas vale para esta ficha? */

@@ -337,6 +337,23 @@ def validar(sistema):
                 erros.append(f"Traço {t['id']}: descanso.contadores cita '{c}', que não é um contador")
             if not isinstance(v, (int, float)):
                 erros.append(f"Traço {t['id']}: descanso.contadores.{c} precisa ser um número")
+    regra_imp = sistema.get("implantes")
+    if regra_imp is not None:
+        if regra_imp.get("contador") and regra_imp["contador"] not in contadores_ids:
+            erros.append(f"implantes.contador cita '{regra_imp['contador']}', que não é um contador")
+        if "custo" in regra_imp and not (isinstance(regra_imp["custo"], (int, float)) and regra_imp["custo"] >= 0):
+            erros.append("implantes.custo precisa ser um número de 0 para cima")
+        if regra_imp.get("contador") and not regra_imp.get("de"):
+            erros.append("implantes: com contador, diga em 'de' as origens em que ele fica preso")
+    for t in sistema.get("tracos", []):
+        im = t.get("implantes")
+        if im is None:
+            continue
+        for k, v in im.items():
+            if k not in ("custo", "ancorados"):
+                erros.append(f"Traço {t['id']}: implantes.{k} não existe (use custo ou ancorados)")
+            elif not (isinstance(v, (int, float)) and v >= 0):
+                erros.append(f"Traço {t['id']}: implantes.{k} precisa ser um número de 0 para cima")
     for t in sistema.get("tracos", []):
         c = t.get("custos_por_nivel")
         if c and any(c[i] <= c[i - 1] for i in range(1, len(c))):
@@ -848,12 +865,55 @@ def calcular_npcs(pid, so=None):
         calcular_dados(dados, sistema)
 
 
+def calcular_implantes(sistema, dados, cab, origem, itens):
+    """Implantes da ficha (como calcularImplantes do app): os itens do tipo implante no equipamento e,
+    para as origens da regra (ex.: os vampiros), quanto cada um prende do contador (ex.: Vontade)."""
+    r = sistema.get("implantes") or {}
+    tipo = r.get("tipo", "implante")
+    marcas = bool(r.get("de")) and da_origem(cab, r["de"])
+    tracos = {t["id"]: t for t in sistema.get("tracos", [])}
+    custo, ancorados = r.get("custo", 1), 0
+    for i in origem["tracos_ids"]:
+        im = tracos[i].get("implantes")
+        if not im:
+            continue
+        if im.get("custo") is not None:
+            custo = max(custo, im["custo"])
+        if im.get("ancorados"):
+            pago, base = (dados.get("tracos_comprados") or {}).get(i), tracos[i].get("custo")
+            vezes = max(1, int(pago // base)) if isinstance(pago, (int, float)) and isinstance(base, (int, float)) and base > 0 else 1
+            ancorados += im["ancorados"] * vezes
+    lista, usados, avisos = [], 0, []
+    for indice, e in enumerate(dados.get("equipamento", [])):
+        it = itens.get(e["item"])
+        if not it or it.get("tipo") != tipo or e.get("guardado"):
+            continue
+        antes = marcas and bool(e.get("antes"))
+        ancorado = False
+        if marcas and not antes and e.get("ancorado"):
+            if usados < ancorados:
+                ancorado, usados = True, usados + 1
+            else:
+                avisos.append(f"{it['nome']}: marcado como ancorado, mas os traços só ancoram {ancorados}")
+        para = marcas and bool(r.get("para")) and it.get(r["para"]) is True
+        funciona = not para or bool(e.get("funcionando"))
+        preso = custo if marcas and r.get("contador") and not antes and not ancorado else 0
+        lista.append({"indice": indice, "item": it, "onde": it.get("onde") or "Outros", "antes": antes,
+                      "ancorado": ancorado, "para": para, "funciona": funciona, "preso": preso})
+    return {"lista": lista, "marcas": marcas, "contador": r.get("contador"), "custo": custo,
+            "ancorados": ancorados, "presos": sum(x["preso"] for x in lista), "avisos": avisos,
+            "marca_antes": r.get("marca_antes", "Antes")}
+
+
 def calcular_dados(dados, sistema=None):
     cab = dados["ficha"]
     sistema = sistema or resolver(cab["sistema"])
     itens = {i["id"]: i for i in sistema.get("itens", []) + dados.get("itens_proprios", [])}
     especie = achar_especie(sistema, cab)
     origem = calcular_origem(sistema, dados)
+    implantes = calcular_implantes(sistema, dados, cab, origem, itens)
+    parados = {x["indice"] for x in implantes["lista"] if not x["funciona"]}
+    tipo_imp = (sistema.get("implantes") or {}).get("tipo", "implante")
 
     # Atributos: base + bônus + origem (espécie, cultura, traços…) + armaduras equipadas
     totais = defaultdict(int)   # sem o atributo (um sistema sem atributos, como o Core sozinho), vale 0, como no app
@@ -988,6 +1048,8 @@ def calcular_dados(dados, sistema=None):
         def num(x, padrao):
             return padrao if x is None else (x if isinstance(x, (int, float)) else avaliar(x, vars_f))
         mn, mx = num(c.get("min"), 0), num(c.get("max"), float("inf"))
+        if implantes["marcas"] and implantes["contador"] == c["id"]:   # implantes presos descontam do máximo
+            mx = max(mn, mx - implantes["presos"])
         ini = max(mn, min(mx, num(c.get("inicial"), mn)))
         vars_f[c["id"].upper()] = max(mn, min(mx, ini + dados.get("estado", {}).get("contadores", {}).get(c["id"], 0)))
     derivados = {}
@@ -1001,6 +1063,19 @@ def calcular_dados(dados, sistema=None):
         derivados[d["id"]] = v
         print(f"  {d['nome']:<45}{v:>8.1f}")
     print(f"  {'Fadiga':<45}{fadiga:>8.1f}")
+
+    if implantes["lista"]:
+        print("\nIMPLANTES")
+        for x in sorted(implantes["lista"], key=lambda x: x["onde"]):
+            marcas = [m for m, v in ((implantes["marca_antes"], x["antes"]), ("ancorado", x["ancorado"]),
+                                     ("parado" if not x["funciona"] else "reativado", x["para"])) if v]
+            presa = f"prende {x['preso']}" if x["preso"] else ""
+            print(f"  {x['onde'] + ': ' + x['item']['nome']:<45}{presa:>12}" + (f"  ({', '.join(marcas)})" if marcas else ""))
+        if implantes["marcas"] and implantes["contador"]:
+            nome = next((c["nome"] for c in sistema.get("contadores", []) if c["id"] == implantes["contador"]), implantes["contador"])
+            print(f"  {nome + ' presa':<45}{implantes['presos']:>12}")
+        for a in implantes["avisos"]:
+            print(f"  ⚠ {a}")
 
     if lista_poderes:
         vars_p = {**vars_f, **totais_per}
@@ -1114,8 +1189,9 @@ def calcular_dados(dados, sistema=None):
             nota = ""
             mp = derivados.get("modificador_porte")
             if mp is not None:
-                mp += sum(itens[e["item"]].get("mp_bonus", 0) for e in dados.get("equipamento", [])
-                          if e.get("equipado") and not e.get("guardado"))
+                mp += sum(itens[e["item"]].get("mp_bonus", 0) for i, e in enumerate(dados.get("equipamento", []))
+                          if (e.get("equipado") or itens[e["item"]].get("tipo") == tipo_imp)   # implante: sempre no corpo
+                          and not e.get("guardado") and i not in parados)
             if mp is not None and not it.get("ignora_mp") and mod > mp:
                 mod, nota = mp, f"  (limitada pelo MP {mp:g})"
             if (mp is not None and (sistema.get("mp") or {}).get("coice") and it.get("ignora_mp")

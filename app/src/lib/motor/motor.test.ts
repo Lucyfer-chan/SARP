@@ -591,6 +591,82 @@ describe('Caminhos que exigem traço e Dom restrito à origem', () => {
   })
 })
 
+describe('Implantes: seção própria, marcas e contador preso', () => {
+  // O pacote ainda não traz a regra: o teste a acrescenta como a frente do Cybervamp vai acrescentar.
+  const vampiros = ['casa_drakul', 'linhagem_karnstein', 'os_orlok', 'os_varcolac', 'casa_mammon', 'os_sem_reflexo', 'os_letargicos']
+  const cv: typeof cyber = {
+    ...cyber,
+    implantes: { de: vampiros, contador: 'vontade', custo: 1, marca_antes: 'Antes do Abraço', para: 'para_no_abraco' },
+    tracos: (cyber.tracos ?? []).map((t) =>
+      t.id === 'implante_ancorado' ? { ...t, implantes: { ancorados: 1 } }
+      : t.id === 'rejeicao_violenta' ? { ...t, implantes: { custo: 2 } } : t),
+  }
+  const com = (equip: Ficha['equipamento'], extra: Partial<Ficha> = {}, base: Ficha = mara): Ficha =>
+    ({ ...structuredClone(base), equipamento: [...(base.equipamento ?? []), ...(equip ?? [])], ...extra })
+  const vontade = (f: Ficha, s = cv) => calcular(s, f).contadores.find((c) => c.contador.id === 'vontade')!
+  const maxBase = vontade(mara).max
+
+  it('o pacote com a regra valida, e o validar acusa a regra errada', () => {
+    expect(validar(cv).erros).toEqual([])
+    const ruim: typeof cyber = { ...cv, implantes: { contador: 'nada', custo: -1 },
+      tracos: [{ id: 'x', nome: 'X', implantes: { custo: 'dois' as never, outro: 1 } as never }] }
+    const e = validar(ruim).erros.join('\n')
+    for (const trecho of ["implantes.contador cita 'nada'", 'implantes.custo precisa', "diga em 'de'", 'implantes.custo precisa ser', 'implantes.outro não existe'])
+      expect(e).toContain(trecho)
+  })
+  it('lista os implantes à parte, com o lugar do corpo', () => {
+    const c = calcular(cv, com([{ item: 'olhos_ciberneticos', equipado: true }, { item: 'pernas_ciberneticas', equipado: true }]))
+    expect(c.implantes.lista.map((i) => [i.item.id, i.onde])).toEqual([['olhos_ciberneticos', 'Cabeça'], ['pernas_ciberneticas', 'Pernas']])
+  })
+  it('num vampiro, cada implante depois do Abraço prende 1 de Vontade; antes do Abraço, não', () => {
+    const f = com([{ item: 'olhos_ciberneticos', equipado: true }, { item: 'interface_neural', equipado: true, antes: true }])
+    const c = calcular(cv, f)
+    expect(c.implantes).toMatchObject({ marcas: true, presos: 1, custo: 1 })
+    expect(vontade(f)).toMatchObject({ max: maxBase - 1, preso: 1 })
+    // sem a regra no pacote, nada fica preso
+    expect(calcular(cyber, f).implantes).toMatchObject({ marcas: false, presos: 0 })
+    expect(vontade(f, cyber).max).toBe(maxBase)
+  })
+  it('mortais e cyberdroids não prendem Vontade nem têm as marcas', () => {
+    const m: Ficha = { ...com([{ item: 'olhos_ciberneticos', equipado: true, antes: true }]), poderes: {},
+      ficha: { ...mara.ficha, especie: 'mortal', subespecie: 'comum' } }
+    const c = calcular(cv, m)
+    expect(c.implantes).toMatchObject({ marcas: false, presos: 0 })
+    expect(c.implantes.lista[0]).toMatchObject({ antes: false, funciona: true })
+  })
+  it('Implante Ancorado zera um implante; o segundo ancorado dá aviso e prende', () => {
+    const dois = [{ item: 'olhos_ciberneticos', equipado: true, ancorado: true }, { item: 'smartlink', equipado: true, ancorado: true }]
+    const sem = calcular(cv, com(dois))
+    expect(sem.implantes).toMatchObject({ ancorados: 0, presos: 2 })
+    expect(sem.implantes.avisos).toHaveLength(2)
+    const f = com(dois, { tracos_comprados: { ...mara.tracos_comprados, implante_ancorado: 3 } })
+    const c = calcular(cv, f)
+    expect(c.implantes).toMatchObject({ ancorados: 1, presos: 1 })
+    expect(c.implantes.avisos).toEqual(['Smartlink: marcado como ancorado, mas os traços só ancoram 1'])
+    // comprado duas vezes (custo 6): ancora os dois
+    expect(calcular(cv, com(dois, { tracos_comprados: { ...mara.tracos_comprados, implante_ancorado: 6 } })).implantes.presos).toBe(0)
+  })
+  it('Rejeição Violenta dobra o custo', () => {
+    const f = com([{ item: 'olhos_ciberneticos', equipado: true }, { item: 'smartlink', equipado: true }],
+      { tracos_comprados: { ...mara.tracos_comprados, rejeicao_violenta: -2 } })
+    expect(calcular(cv, f).implantes).toMatchObject({ custo: 2, presos: 4 })
+    expect(vontade(f).max).toBe(Math.max(0, maxBase - 4))
+  })
+  it('para_no_abraco: parado num vampiro, salvo reativado; parado não soma o MP', () => {
+    const braco = { id: 'proprio-braco', nome: 'Braço vivo', tipo: 'implante', onde: 'Braço', para_no_abraco: true, mp_bonus: 1, sem_fadiga: true }
+    const f = com([{ item: 'bomba_de_adrenalina', equipado: true }, { item: 'proprio-braco', equipado: true }], { itens_proprios: [braco] })
+    const c = calcular(cv, f)
+    expect(c.implantes.lista.map((i) => [i.item.id, i.para, i.funciona])).toEqual([['bomba_de_adrenalina', true, false], ['proprio-braco', true, false]])
+    const ligado = structuredClone(f)
+    ligado.equipamento!.at(-1)!.funcionando = true
+    expect(calcular(cv, ligado).mp).toBeCloseTo(c.mp + 1)
+  })
+  it('a Vontade presa não passa do mínimo', () => {
+    const muitos = Array.from({ length: 40 }, () => ({ item: 'radio_subvocal', equipado: true }))
+    expect(vontade(com(muitos))).toMatchObject({ max: 0, atual: 0 })
+  })
+})
+
 describe('Recursos do Cybervamp: origens, grupos de traços, testes e estados', () => {
   // O pacote do Cybervamp já traz a origem Mortal (Comum, Caçador, Carniçal), os contadores e as
   // Disciplinas só para vampiros, o grupo de Antecedentes e o Teste contra a Besta.

@@ -69,6 +69,20 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     }
   }
 
+  // Implantes: o contador preso existe, o custo é um número, e o contador vem com as origens
+  const ri = s.implantes
+  if (ri) {
+    if (ri.contador && !contadoresIds.has(ri.contador)) erros.push(`implantes.contador cita '${ri.contador}', que não é um contador`)
+    if (ri.custo !== undefined && !(typeof ri.custo === 'number' && ri.custo >= 0)) erros.push('implantes.custo precisa ser um número de 0 para cima')
+    if (ri.contador && !ri.de?.length) erros.push("implantes: com contador, diga em 'de' as origens em que ele fica preso")
+  }
+  for (const t of s.tracos ?? []) {
+    for (const [k, v] of Object.entries(t.implantes ?? {})) {
+      if (k !== 'custo' && k !== 'ancorados') erros.push(`Traço ${t.id}: implantes.${k} não existe (use custo ou ancorados)`)
+      else if (!(typeof v === 'number' && v >= 0)) erros.push(`Traço ${t.id}: implantes.${k} precisa ser um número de 0 para cima`)
+    }
+  }
+
   for (const an of s.anatomias ?? []) {
     const n = parseInt(an.dado_localizacao.replace(/^d/, ''), 10)
     const faces = an.membros.flatMap((m) => m.localizacao).sort((a, b) => a - b)
