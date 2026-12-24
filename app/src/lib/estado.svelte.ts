@@ -42,10 +42,10 @@ export interface UsuarioAdmin {
 export interface ConviteCadastro { codigo: string; criado: number; expira: number; nota: string | null; usado_por: string | null }
 export interface PacoteMesa { mesa: string; id: string; nome: string; texto: string; atualizado: number }
 export interface FichaDaMesa { id: string; dono: string; atualizada: number; dados: Ficha }
-/** Uma mensagem do chat da mesa: canal 'mesa' (com as rolagens) ou 'off' (off topic). */
 /** imagens do chat já baixadas (mesa/anexo → endereço do blob) */
 const imagensChat = new Map<string, Promise<string>>()
 
+/** Uma mensagem do chat da mesa: canal 'mesa' (com as rolagens) ou 'off' (off topic). */
 export interface Mensagem {
   id: number; canal: 'mesa' | 'off'; texto: string; quando: number; usuario: string; minha: boolean
   /** imagens anexadas (até 4); o arquivo vem à parte, por imagemDoChat */
@@ -366,6 +366,19 @@ class Estado {
     this.salvarFichas(false)
   }
 
+  private ouvindoFichas = false
+  /** O dono viu o aviso de que o Mestre mudou a ficha. */
+  verAvisoDoMestre(id: string) {
+    const f = this.fichas.find((x) => x.id === id)
+    if (!f?.mestreEm) return
+    f.mestreVisto = f.mestreEm
+    this.salvarFichas(false)
+  }
+  /** A ficha mudou pelo Mestre da mesa e o dono ainda não viu: quando foi. */
+  avisoDoMestre(id: string): number | null {
+    const f = this.fichas.find((x) => x.id === id)
+    return f?.mestreEm && f.mestreEm > (f.mestreVisto ?? 0) ? f.mestreEm : null
+  }
   agendarSync(espera = 1500) {
     if (!this.conta) return
     clearTimeout(this.timer)
@@ -393,8 +406,13 @@ class Estado {
         const r = await chamar<{ aceita: boolean; ficha: FichaRemota }>(
           c.servidor, 'PUT', `/api/fichas/${encodeURIComponent(f.id)}`, { atualizada: f.atualizada, dados: f.dados }, c.token)
         if (r.ficha.apagada || !r.ficha.dados) resultado.delete(f.id)
-        else resultado.set(f.id, { id: f.id, atualizada: r.ficha.atualizada, dados: r.ficha.dados,
-                                   base: { atualizada: r.ficha.atualizada, estado: r.ficha.dados.estado } })
+        else {
+          const antes = resultado.get(f.id)
+          resultado.set(f.id, { id: f.id, atualizada: r.ficha.atualizada, dados: r.ficha.dados,
+                                base: { atualizada: r.ficha.atualizada, estado: r.ficha.dados.estado },
+                                ...(antes?.mestreEm ? { mestreEm: antes.mestreEm } : {}),
+                                ...(antes?.mestreVisto ? { mestreVisto: antes.mestreVisto } : {}) })
+        }
       }
       for (const a of plano.apagar)
         await chamar(c.servidor, 'DELETE', `/api/fichas/${encodeURIComponent(a.id)}`, { atualizada: a.atualizada }, c.token)
@@ -416,6 +434,11 @@ class Estado {
       this.status = 'ok'
       this.mensagemSync = ''
       this.ultimaSync = Date.now()
+      // daqui em diante, uma mudança na nuvem (o Mestre mudou a ficha, outro aparelho) sincroniza logo
+      if (!this.ouvindoFichas && c.servidor === NUVEM) {
+        this.ouvindoFichas = true
+        import('./nuvem').then((m) => m.quandoFichasMudarem(() => this.agendarSync(800))).catch(() => { this.ouvindoFichas = false })
+      }
     } catch (e) {
       const err = e as ErroServidor
       if (err.status === 401) {
@@ -664,6 +687,16 @@ class Estado {
       imagensChat.set(chave, p)
     }
     return p
+  }
+  /** Uma ficha de jogador, vista pelo Mestre da mesa (vem do vigia da sala: não gasta leitura a cada pergunta). */
+  async fichaDaMesa(mesa: string, dono: string, id: string): Promise<FichaDaMesa | null> {
+    const r = await this.api<{ fichas: FichaDaMesa[] }>('GET', `/api/mesas/${mesa}/fichas`)
+    return r.fichas.find((f) => f.dono === dono && f.id === id) ?? null
+  }
+  /** O Mestre grava a ficha inteira de um jogador (o estado junta os dois lados desde "base"). */
+  gravarFichaDaMesa(mesa: string, dono: string, id: string, dados: Ficha, base: Ficha) {
+    return this.api<{ atualizada: number; dados: Ficha }>('PUT',
+      `/api/mesas/${mesa}/fichas/${encodeURIComponent(dono)}/${encodeURIComponent(id)}`, { dados, base })
   }
   async apagarMensagem(id: string, mid: number) {
     await this.api('DELETE', `/api/mesas/${id}/mensagens/${mid}`)

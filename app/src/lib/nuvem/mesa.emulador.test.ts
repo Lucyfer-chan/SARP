@@ -125,6 +125,29 @@ describe('mesa', () => {
     expect(await minhasMesas()).toEqual([])
   })
 
+  it('o Mestre muda a ficha inteira do jogador; o dano dos dois lados soma; o jogador vê a marca', async () => {
+    type Ficha = { ficha: { nome: string; mesa?: string; sistema: string }; atributos: Record<string, number>; estado?: { dano?: Record<string, number> } }
+    const m = await mesaPronta()
+    await nuvem('PUT', '/api/fichas/f1', { atualizada: 100, dados: { ...fichaNa(m.id), estado: { dano: { tronco: 100 } } } })
+    await como('bia@exemplo.com')
+    const aberta = (await nuvem<{ fichas: { id: string; dono: string; dados: Ficha }[] }>('GET', `/api/mesas/${m.id}/fichas`)).fichas[0]
+    // enquanto a Mestre edita, o jogador leva mais 50 de dano
+    await como('caio@exemplo.com')
+    await nuvem('PUT', '/api/fichas/f1', { atualizada: 200, dados: { ...fichaNa(m.id), estado: { dano: { tronco: 150 } } } })
+    await como('bia@exemplo.com')
+    const nova = { ...aberta.dados, ficha: { ...aberta.dados.ficha, nome: 'Mara Lobo', mesa: 'outra' }, atributos: { FOR: 12 },
+                   estado: { dano: { tronco: 400 } } }   // a Mestre deu +300 desde que abriu
+    const r = await nuvem<{ atualizada: number; dados: Ficha }>('PUT', `/api/mesas/${m.id}/fichas/Caio/f1`, { dados: nova, base: aberta.dados })
+    expect(r.dados.ficha).toMatchObject({ nome: 'Mara Lobo', mesa: m.id })          // continua na mesa
+    expect(r.dados.estado?.dano?.tronco).toBe(450)                                  // 100 + 50 do jogador + 300 da Mestre
+    await como('caio@exemplo.com')
+    const minha = (await nuvem<{ fichas: { id: string; atualizada: number; mestreEm?: number; dados: Ficha }[] }>('GET', '/api/fichas')).fichas[0]
+    expect(minha).toMatchObject({ atualizada: r.atualizada, mestreEm: r.atualizada })
+    expect(minha.dados.atributos.FOR).toBe(12)
+    // o jogador não grava a ficha de outro pela rota do Mestre
+    expect((await erro(nuvem('PUT', `/api/mesas/${m.id}/fichas/Caio/f1`, { dados: nova, base: aberta.dados })))?.status).toBe(403)
+  })
+
   it('o Mestre vê as fichas da mesa e muda o dano', async () => {
     const m = await mesaPronta()
     await nuvem('PUT', '/api/fichas/f1', { atualizada: 100, dados: fichaNa(m.id) })

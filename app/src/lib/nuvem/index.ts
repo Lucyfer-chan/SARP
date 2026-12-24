@@ -155,12 +155,16 @@ async function esqueci(corpo: Corpo) {
 }
 
 // ---------------- fichas ----------------
-interface FichaDoc { dados: unknown; atualizada: number; apagada: boolean; mesa: string | null }
+interface FichaDoc { dados: unknown; atualizada: number; apagada: boolean; mesa: string | null; mestre_em?: number }
 const formatarFicha = (id: string, d: FichaDoc) =>
-  ({ id, atualizada: d.atualizada, apagada: d.apagada === true, dados: d.apagada ? null : deFirestore(d.dados) })
+  ({ id, atualizada: d.atualizada, apagada: d.apagada === true, dados: d.apagada ? null : deFirestore(d.dados),
+     ...(typeof d.mestre_em === 'number' ? { mestreEm: d.mestre_em } : {}) })
 
 // As minhas fichas ficam num vigia: a sincronização a cada 30 s não lê tudo de novo.
 let vigiaFichas: { uid: string; v: Vigia<QuerySnapshot> } | null = null
+let aoMudarFichas: (() => void) | null = null
+/** O app avisa aqui o que fazer quando as fichas mudam na nuvem (sincronizar logo). */
+export function quandoFichasMudarem(f: (() => void) | null) { aoMudarFichas = f }
 // O que este aparelho acabou de gravar: a transação termina antes de o vigia receber a mudança,
 // e uma leitura logo depois veria a versão velha. Some quando o vigia alcança.
 const gravadas = new Map<string, ReturnType<typeof formatarFicha>>()
@@ -179,6 +183,8 @@ async function listarFichas() {
   if (vigiaFichas?.uid !== u.uid) {
     vigiaFichas?.v.parar()
     vigiaFichas = { uid: u.uid, v: new Vigia(collection(db, 'fichas', u.uid, 'lista')) }
+    // uma mudança vinda de outro lugar (outro aparelho, o Mestre da mesa) chama a sincronização
+    vigiaFichas.v.aoMudar = () => aoMudarFichas?.()
   }
   const r = await vigiaFichas.v.pronto()
   const fichas = new Map(r.docs.map((d) => [d.id, formatarFicha(d.id, d.data() as FichaDoc)]))

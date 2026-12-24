@@ -2,7 +2,7 @@
 // Roda com: cd firebase && npm run test:app
 import { describe, expect, it } from 'vitest'
 import { criar, erro, nuvem, usarEmuladores } from './emulador'
-import { ativarMapa, criarMapa, gravarFundo, gravarToken, ouvirMapa, ouvirMapaAtivo, salvarMapa } from './mapa'
+import { apagarMapa, apagarToken, ativarMapa, criarMapa, gravarFundo, gravarOriginal, gravarToken, lerOriginal, ouvirMapa, ouvirMapaAtivo, salvarMapa } from './mapa'
 import type { Mapa, Token } from '../mapa/geometria'
 
 usarEmuladores()
@@ -63,6 +63,29 @@ describe('mapas da mesa', () => {
 })
 
 describe('Meus mapas', () => {
+  it('a imagem original do retrato fica à parte: o jogador lê ao tocar; some com o token e com o mapa', async () => {
+    await criar('Caio', 'caio@exemplo.com')
+    await nuvem('POST', '/api/sair', {})
+    await criar('Bia', 'bia@exemplo.com')
+    const m = await nuvem<{ id: string; convite: string }>('POST', '/api/mesas', { nome: 'Mesa' })
+    const mp = await criarMapa(m.id, 'Rua', { tipo: 'quadrado', colunas: 10, linhas: 10 })
+    const original = 'data:image/webp;base64,' + 'A'.repeat(300000)
+    await gravarOriginal(m.id, mp, 't1', original)
+    await gravarToken(m.id, mp, { id: 't1', x: 1.5, y: 1.5, nome: 'Mara', cor: '#2f5d8c', tamanho: 1, npc: false,
+      ficha: { dono: 'Caio', id: 'f1' }, imagem: 'data:image/webp;base64,BBBB', original: `${original.length}:x` })
+    await gravarOriginal(m.id, mp, 't2', 'data:image/webp;base64,CCCC')
+    await gravarToken(m.id, mp, { id: 't2', x: 3.5, y: 1.5, nome: 'Guarda', cor: '#7a2e2e', tamanho: 1, npc: true, ficha: null, original: '4:x' })
+    await como('caio@exemplo.com')
+    await nuvem('POST', '/api/mesas/entrar', { convite: m.convite })
+    expect(await lerOriginal(m.id, mp, 't1')).toBe(original)
+    await expect(gravarOriginal(m.id, mp, 't1', 'data:image/webp;base64,DDDD')).rejects.toBeTruthy()   // só o Mestre
+    await como('bia@exemplo.com')
+    await apagarToken(m.id, mp, 't1')
+    expect(await lerOriginal(m.id, mp, 't1')).toBeNull()
+    await apagarMapa(m.id, mp, false)
+    expect(await lerOriginal(m.id, mp, 't2')).toBeNull()
+  })
+
   it('o mapa pessoal é só do dono, vai para a mesa, volta e passa pela Oficina sem os tokens', async () => {
     const { copiarMapa, exportarMapa, importarMapa, lugarPessoal, oficinaDoMapa, vincularOficina } = await import('./mapa')
     const { lerMapaExportado } = await import('../mapa/exportar')

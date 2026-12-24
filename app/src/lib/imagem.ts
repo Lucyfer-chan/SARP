@@ -14,7 +14,10 @@ export function escolherImagem(): Promise<File | null> {
  * Prepara a imagem de fundo de um mapa: reduz até caber em ~700 KB (o limite de um documento
  * da nuvem é 1 MB, e o base64 cresce um terço). Devolve a imagem e o tamanho dela, em pixels.
  */
-export async function prepararFundo(arquivo: File, maximo = 950_000): Promise<{ dataUrl: string; largura: number; altura: number }> {
+/** A imagem original do retrato (sem recorte): lado maior até 1200 px, até ~300 KB. */
+export const prepararOriginal = (arquivo: File) => prepararFundo(arquivo, 300_000, [1200, 1024, 800, 640])
+
+export async function prepararFundo(arquivo: File, maximo = 950_000, lados = [2400, 2000, 1600, 1280, 1024, 800]): Promise<{ dataUrl: string; largura: number; altura: number }> {
   if (!arquivo.type.startsWith('image/')) throw new Error('Escolha uma imagem (JPG, PNG ou WebP).')
   const url = URL.createObjectURL(arquivo)
   try {
@@ -25,7 +28,7 @@ export async function prepararFundo(arquivo: File, maximo = 950_000): Promise<{ 
       i.src = url
     })
     // tenta tamanhos e qualidades cada vez menores até caber
-    for (const lado of [2400, 2000, 1600, 1280, 1024, 800]) {
+    for (const lado of lados) {
       const escala = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight))
       const largura = Math.round(img.naturalWidth * escala), altura = Math.round(img.naturalHeight * escala)
       const canvas = document.createElement('canvas')

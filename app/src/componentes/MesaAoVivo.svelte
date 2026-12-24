@@ -4,6 +4,9 @@
   // Atualiza a cada 3 segundos.
   import { onDestroy, onMount } from 'svelte'
   import ImagemChat from './ImagemChat.svelte'
+  import Retrato from './Retrato.svelte'
+  import { calcularVisao, pontoVisivel } from '../lib/mapa/visao'
+  import type { Mapa, Token } from '../lib/mapa/geometria'
   import { imagensDe, MAX_IMAGENS, prepararAnexo, type AnexoPronto } from '../lib/anexos'
   import { estado, type Combate, type DeltaEstado, type FichaDaMesa, type Mensagem, type Pessoa, type Rolagem } from '../lib/estado.svelte'
   import { nomeGrau, rolar as rolarD20, type AlvoRolagem } from '../lib/motor/acerto'
@@ -132,6 +135,38 @@
     catch (err) { erroChat = (err as Error).message }
   }
   let pessoas = $state<Record<string, Pessoa>>({})
+
+  // ---- "Na mesa": os personagens e NPCs do mapa ativo que eu vejo, com os retratos ----
+  // (os jogadores não leem as fichas dos outros: o retrato vem do token, copiado pelo app do Mestre)
+  let mapaAtivo = $state<string | null>(null)
+  let mapaDoc = $state<Mapa | null>(null)
+  let tokensMapa = $state<Token[]>([])
+  $effect(() => {
+    if (!estado.conta) return
+    let pararMapa = () => {}
+    let parar = () => {}
+    let vivo = true
+    import('../lib/nuvem/mapa').then((n) => {
+      if (!vivo) return
+      parar = n.ouvirMapaAtivo(id, (m) => {
+        pararMapa(); mapaAtivo = m; mapaDoc = null; tokensMapa = []
+        if (m) pararMapa = n.ouvirMapa(id, m, { mapa: (x) => (mapaDoc = x), tokens: (t) => (tokensMapa = t) })
+      })
+    })
+    return () => { vivo = false; parar(); pararMapa() }
+  })
+  const tokensNaMesa = $derived.by(() => {
+    const eu = estado.conta?.usuario ?? ''
+    const visiveis = tokensMapa.filter((t) => !t.oculto)
+    if (!mapaDoc?.nevoa) return visiveis
+    const olhos = visiveis.filter((t) => !!t.ficha && !t.npc)
+    const v = calcularVisao(mapaDoc, mapaDoc.visaoCompartilhada ? olhos : olhos.filter((t) => t.ficha?.dono === eu))
+    return visiveis.filter((t) => t.ficha?.dono === eu || pontoVisivel(v, [t.x, t.y], t.tamanho))
+  })
+  async function originalDoToken(t: Token): Promise<string | null> {
+    if (!t.original || !mapaAtivo) return t.imagem ?? null
+    return (await (await import('../lib/nuvem/mapa')).lerOriginal(id, mapaAtivo, t.id)) ?? t.imagem ?? null
+  }
   const pessoa = (u: string): Pessoa => (u === estado.conta?.usuario ? estado.pessoa(u) : pessoas[u] ?? estado.pessoa(u, id))
   let combate = $state<Combate | null>(null)
   let resumoNotas = $state<{ quantas: number; ultima: number } | null>(null)
@@ -372,6 +407,21 @@
 </header>
 {#if erro}<p class="erro" role="alert">{erro}</p>{/if}
 
+{#if !souMestre && tokensNaMesa.length}
+  <section class="na-mesa" aria-label="Na mesa">
+    <h2 class="pequeno mudo">Na mesa</h2>
+    <ul>
+      {#each tokensNaMesa as t (t.id)}
+        <li>
+          <Retrato src={t.imagem ?? null} nome={t.nome} tamanho={40} ampliar={t.imagem ? () => originalDoToken(t) : undefined} />
+          <span class="nome-token"><strong>{t.nome}</strong>
+            <span class="pequeno mudo">{t.npc ? 'NPC' : t.ficha ? (pessoa(t.ficha.dono).nome ?? t.ficha.dono) : ''}</span></span>
+        </li>
+      {/each}
+    </ul>
+  </section>
+{/if}
+
 <section class="combate painel" aria-label="Iniciativa">
   {#if combate && combate.ordem.length}
     <div class="comb-topo">
@@ -516,7 +566,8 @@
             <CartaoFicha {f} {s} {c} {npc} vez={daVez === chave} dono={pessoa(f.dono)}
               rolar={(teste, nivel, extra) => rolarPor(s, f.dados.ficha.nome, teste, nivel, extra)}
               mudarEstado={(d) => mudarEstado(f, d)}
-              editar={local ? () => irPara(`#/ficha/${local.id}/atributos`) : undefined}
+              editar={local ? () => irPara(`#/ficha/${local.id}/atributos`)
+                : !npc ? () => irPara(`#/mesa/${id}/ficha/${encodeURIComponent(f.dono)}/${encodeURIComponent(f.id)}/personagem`) : undefined}
               duplicar={npc ? () => duplicar(f) : undefined} />
           {:else}
             <article class="painel"><h2>{f.dados.ficha.nome}</h2>
@@ -661,6 +712,12 @@
   .chat li.minha { background: color-mix(in srgb, var(--papel) 85%, var(--cor-pessoa)); }
   .chat .texto { display: grid; }
   .fala { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .na-mesa { margin-bottom: 0.75rem; }
+  .na-mesa h2 { margin: 0 0 0.35rem; font-weight: 600; }
+  .na-mesa ul { list-style: none; margin: 0; padding: 0 0 0.25rem; display: flex; gap: 0.5rem; overflow-x: auto; }
+  .na-mesa li { display: flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.6rem 0.3rem 0.3rem; flex: none;
+                background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); }
+  .nome-token { display: grid; line-height: 1.2; }
   .apagar { margin-left: auto; font-size: 0.75rem; padding: 0 0.3rem; min-height: 0; opacity: 0.6; }
   .apagar:hover, .apagar:focus-visible { opacity: 1; }
   .escrever { display: grid; gap: 0.4rem; border-radius: var(--raio); }

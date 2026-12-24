@@ -97,11 +97,16 @@
     {#each estado.fichas as f (f.id)}
       <li>
         <a href="#/ficha/{f.id}/personagem">
-          <Retrato src={f.dados.ficha.retrato ?? null} nome={f.dados.ficha.nome} tamanho={52} />
+          {#if f.dados.ficha.retrato}<span class="lugar-retrato" aria-hidden="true"></span>
+          {:else}<Retrato src={null} nome={f.dados.ficha.nome} tamanho={52} />{/if}
           <strong>{f.dados.ficha.nome || 'Sem nome'}</strong>
           <span class="mudo">{[nomeSistema(f.dados.ficha.sistema), especieDe(f)].filter(Boolean).join(' · ')}</span>
           <span class="mudo pequeno data">Editada em {data(f.atualizada)}</span>
         </a>
+        <!-- o retrato fica fora do link (um botão dentro de um link não vale): toque abre grande -->
+        {#if f.dados.ficha.retrato}
+          <span class="retrato-sobre"><Retrato src={f.dados.ficha.retrato} nome={f.dados.ficha.nome} tamanho={52} ampliar={f.dados.ficha.retrato_original ?? true} /></span>
+        {/if}
       </li>
     {/each}
   </ul>
@@ -123,7 +128,10 @@
   li a:hover { border-color: var(--tinta-2); border-left-color: var(--tinta); }
   li a strong { font-size: 1.15rem; }
   .data { grid-row: 1 / span 2; grid-column: 3; align-self: center; }
-  li a > :global(.retrato) { grid-row: 1 / span 2; grid-column: 1; }
+  li a > :global(.retrato), li a > .lugar-retrato { grid-row: 1 / span 2; grid-column: 1; }
+  li { position: relative; }
+  .lugar-retrato { width: 52px; height: 52px; }
+  .retrato-sobre { position: absolute; left: calc(6px + 1rem); top: 50%; transform: translateY(-50%); display: flex; }
   li a > strong, li a > .mudo:not(.data) { grid-column: 2; }
   .ok { color: var(--g-moderado); font-weight: 700; margin-bottom: 0.75rem; }
   .backup { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.5rem; }

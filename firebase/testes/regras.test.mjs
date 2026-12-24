@@ -157,6 +157,27 @@ describe('fichas', () => {
     await assertFails(updateDoc(ref, { 'dados.estado': {}, atualizada: 50 }))      // mais velha
     await assertSucceeds(updateDoc(ref, { mesa: null, atualizada: 103 }))           // tira da mesa
   })
+  test('o Mestre muda a ficha inteira, marcando mestre_em; a ficha continua na mesa', async () => {
+    await contas(); await mesa()
+    await semRegras(async (d) => {
+      await setDoc(doc(d, 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi', entrou: 1 })
+      await setDoc(doc(d, 'fichas/caio/lista', 'f1'), ficha({ mesa: 'm1', dados: { ficha: { sistema: 'cybervamp-2277', nome: 'Mara', mesa: 'm1' }, atributos: { FOR: 10 }, estado: {} } }))
+      await setDoc(doc(d, 'fichas/caio/lista', 'f2'), ficha())                     // fora da mesa
+    })
+    const ref = doc(db('bia'), 'fichas/caio/lista', 'f1')
+    const nova = (extra = {}) => ({ ficha: { sistema: 'cybervamp-2277', nome: 'Mara Lobo', mesa: 'm1' }, atributos: { FOR: 12 }, estado: {}, ...extra })
+    await assertSucceeds(updateDoc(ref, { dados: nova(), atualizada: 110, mestre_em: 110 }))
+    await assertFails(updateDoc(ref, { dados: nova({ atributos: { FOR: 14 } }), atualizada: 111 }))   // sem a marca (mudando além do estado)
+    await assertFails(updateDoc(ref, { dados: nova({ atributos: { FOR: 14 } }), atualizada: 112, mestre_em: 100 }))   // marca diferente
+    await assertFails(updateDoc(ref, { dados: nova({ atributos: { FOR: 14 } }), atualizada: 50, mestre_em: 50 }))     // mais velha
+    await assertFails(updateDoc(ref, { dados: nova({ ficha: { sistema: 'cybervamp-2277', nome: 'X', mesa: 'outra' } }), atualizada: 113, mestre_em: 113 }))
+    await assertFails(updateDoc(ref, { dados: nova({ ficha: { nome: 'Sem sistema', mesa: 'm1' } }), atualizada: 114, mestre_em: 114 }))
+    await assertFails(updateDoc(ref, { dados: nova(), atualizada: 115, mestre_em: 115, mesa: 'outra' }))
+    await assertFails(updateDoc(doc(db('davi'), 'fichas/caio/lista', 'f1'), { dados: nova(), atualizada: 116, mestre_em: 116 }))   // outro jogador
+    await assertFails(updateDoc(doc(db('bia'), 'fichas/caio/lista', 'f2'), { dados: nova(), atualizada: 117, mestre_em: 117 }))    // ficha fora da mesa
+    // o dono grava por cima (a marca some) e continua podendo
+    await assertSucceeds(setDoc(doc(db('caio'), 'fichas/caio/lista', 'f1'), ficha({ mesa: 'm1', atualizada: 120 })))
+  })
   test('ficha apagada pode ficar sem dados (marca de apagada)', async () => {
     await contas()
     await assertSucceeds(setDoc(doc(db('caio'), 'fichas/caio/lista', 'f1'), { dados: null, atualizada: 9, apagada: true, mesa: null }))
@@ -337,6 +358,21 @@ describe('mapas: o retrato no token', () => {
     await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/tokens', 't1'), { ...t, imagem: null }))
     await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/tokens', 't1'), { ...t, imagem: 'A'.repeat(120001) }))
     await assertFails(updateDoc(doc(db('caio'), 'mesas/m1/mapas/mp1/tokens', 't1'), { imagem: 'data:image/webp;base64,BBBB' }))
+  })
+  test('a imagem original fica à parte: o Mestre grava, todos da mesa leem', async () => {
+    await contas(); await mesa()
+    const t = { x: 1.5, y: 2.5, nome: 'Mara', cor: '#c33', tamanho: 1, npc: false, ficha: { dono: 'caio', id: 'f1' } }
+    await assertSucceeds(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/tokens', 't1'), { ...t, original: '312044:AbCd' }))
+    await assertFails(setDoc(doc(db('bia'), 'mesas/m1/mapas/mp1/tokens', 't1'), { ...t, original: 'x'.repeat(65) }))
+    const orig = (uid) => doc(db(uid), 'mesas/m1/mapas/mp1/originais', 't1')
+    await assertSucceeds(setDoc(orig('bia'), { dados: 'data:image/webp;base64,AAAA' }))
+    await assertSucceeds(getDoc(orig('caio')))
+    await assertFails(getDoc(orig('davi')))                                                  // não é da mesa
+    await assertFails(setDoc(orig('caio'), { dados: 'data:image/webp;base64,AAAA' }))       // só o Mestre
+    await assertFails(setDoc(orig('bia'), { dados: 'data:text/html;base64,AAAA' }))
+    await assertFails(setDoc(orig('bia'), { dados: 'data:image/webp;base64,' + 'A'.repeat(1000000) }))
+    await assertFails(setDoc(orig('bia'), { dados: 'data:image/webp;base64,AAAA', extra: 1 }))
+    await assertSucceeds(deleteDoc(orig('bia')))
   })
 })
 
