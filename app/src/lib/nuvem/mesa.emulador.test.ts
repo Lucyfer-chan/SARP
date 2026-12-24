@@ -73,6 +73,24 @@ describe('mesa', () => {
     expect((await erro(nuvem('POST', `/api/mesas/${m.id}/rolagens`, r)))?.status).toBe(403)
   })
 
+  it('registro da sessão: rolagens e mensagens desde uma hora; o jogador não recebe as secretas', async () => {
+    type Registro = { rolagens: { teste: string; secreta: boolean }[]; mensagens: { texto: string; usuario: string }[] }
+    const m = await mesaPronta()
+    const antes = Date.now() - 2 * 3600_000
+    await nuvem('POST', `/api/mesas/${m.id}/rolagens`, rolagem('Velha', { quando: antes }))          // fica de fora
+    const inicio = Date.now() - 60_000
+    await nuvem('POST', `/api/mesas/${m.id}/rolagens`, rolagem('Furtividade'))
+    await nuvem('POST', `/api/mesas/${m.id}/mensagens`, { canal: 'mesa', texto: 'Entro devagar.' })
+    await como('bia@exemplo.com')
+    await nuvem('POST', `/api/mesas/${m.id}/rolagens`, rolagem('Percepção do NPC', { secreta: true }))
+    const doMestre = await nuvem<Registro>('GET', `/api/mesas/${m.id}/registro/${inicio}`)
+    expect(doMestre.rolagens.map((r) => r.teste)).toEqual(['Furtividade', 'Percepção do NPC'])
+    expect(doMestre.mensagens.map((x) => [x.usuario, x.texto])).toEqual([['Caio', 'Entro devagar.']])
+    await como('caio@exemplo.com')
+    const doJogador = await nuvem<Registro>('GET', `/api/mesas/${m.id}/registro/${inicio}`)
+    expect(doJogador.rolagens.map((r) => r.teste)).toEqual(['Furtividade'])
+  })
+
   it('chat: dois canais; cada um apaga a sua; o Mestre apaga qualquer uma', async () => {
     type ComChat = { mensagens: { id: number; canal: string; texto: string; usuario: string; minha: boolean }[] }
     const m = await mesaPronta()

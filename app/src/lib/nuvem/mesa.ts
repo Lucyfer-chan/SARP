@@ -384,6 +384,28 @@ async function fichasDaSala(id: string, s: Sala) {
   })
 }
 
+/**
+ * Para o registro da sessão: as rolagens e as mensagens desde uma hora (até 1000 de cada). Os ids
+ * nascem da hora (quando × 1000), então "id >= desde × 1000" é "desde aquela hora". Os jogadores
+ * só recebem as rolagens abertas, como na tela da mesa.
+ */
+async function registroDaSessao(id: string, desde: number) {
+  const m = await pegarMesa(id, false)
+  if (!Number.isFinite(desde) || desde <= 0) throw new ErroNuvem(400, 'Período inválido.')
+  const piso = Math.floor(desde) * 1000
+  const rol = collection(db, 'mesas', id, 'rolagens')
+  const qRol = m.mestre === meuUid
+    ? query(rol, where('id', '>=', piso), orderBy('id', 'desc'), limit(1000))
+    : query(rol, where('secreta', '==', false), where('id', '>=', piso), orderBy('id', 'desc'), limit(1000))
+  const qMsg = query(collection(db, 'mesas', id, 'mensagens'), where('id', '>=', piso), orderBy('id', 'desc'), limit(1000))
+  const [r, ms] = await Promise.all([comPrazo(getDocs(qRol), 30000), comPrazo(getDocs(qMsg), 30000)])
+  const membros = membrosDe(id)
+  return {
+    rolagens: r.docs.map((d) => rolagemParaCliente(d.data(), membros)).reverse(),
+    mensagens: ms.docs.map((d) => mensagemParaCliente(d.data(), membros)).reverse(),
+  }
+}
+
 async function estadoDaMesa(id: string) {
   const s = await sala(id)
   const [rol, com, notas, msgs] = await Promise.all([s.rolagens.pronto(), s.combate.pronto(), s.notas.pronto(), s.mensagens.pronto()])
@@ -693,6 +715,7 @@ export async function rotaMesa(metodo: string, rota: string, corpo: Corpo): Prom
   if (metodo === 'DELETE' && (r = /^\/membros\/([^/]+)$/.exec(resto))) return removerMembro(id, decodeURIComponent(r[1]))
   if (metodo === 'GET' && resto === '/fichas') return { agora: Date.now(), fichas: await fichasDaSala(id, await sala(id)) }
   if (metodo === 'GET' && resto === '/notas') return listarNotas(id)
+  if (metodo === 'GET' && (r = /^\/registro\/(\d{1,15})$/.exec(resto))) return registroDaSessao(id, Number(r[1]))
   if (metodo === 'POST' && resto === '/notas') return criarNota(id, corpo)
   if ((r = /^\/notas\/(\d+)$/.exec(resto)) && (metodo === 'PATCH' || metodo === 'DELETE')) return mudarNota(id, r[1], metodo, corpo)
   if (metodo === 'GET' && resto === '/pacotes') return listarPacotes(id)
