@@ -21,6 +21,8 @@
   import { onMount } from 'svelte'
   import Admin from './componentes/Admin.svelte'
   import JanelaDados from './componentes/JanelaDados.svelte'
+  import Novidades from './componentes/Novidades.svelte'
+  import { temNovidade } from './lib/novidades.svelte'
   import Avatar from './componentes/Avatar.svelte'
   import Conta from './componentes/Conta.svelte'
   import Diario from './componentes/Diario.svelte'
@@ -80,8 +82,10 @@
   {/if}
   <a href="#/oficina" class:ativo={secao === 'oficina'} aria-current={secao === 'oficina' ? 'page' : undefined}>Oficina</a>
   <a href="#/sistemas" class:ativo={secao === 'sistemas'} aria-current={secao === 'sistemas' ? 'page' : undefined}>Sistemas</a>
+  <a href="#/novidades" class:ativo={secao === 'novidades'} aria-current={secao === 'novidades' ? 'page' : undefined}>
+    Novidades{#if temNovidade()}<span class="ponto-novo" aria-label="(versão nova)"></span>{/if}</a>
   <!-- os PDFs das regras ficam no site; nos apps instalados, estão na página de Releases -->
-  {#if !ehNativo}<a href="/livros/" target="_blank" rel="noopener">Livros de regras <span aria-hidden="true">↗</span></a>{/if}
+  {#if !ehNativo}<a href="/livros/" target="_blank" rel="noopener" title="Livros de regras (PDF)">Livros <span aria-hidden="true">↗</span></a>{/if}
 {/snippet}
 
 {#snippet seletorTema()}
@@ -115,7 +119,7 @@
           {/if}
         </a>
         <button class="sutil abrir estreito" onclick={() => (menuAberto = !menuAberto)} aria-expanded={menuAberto} aria-controls="menu-gaveta">
-          <span aria-hidden="true">☰</span> Menu
+          <span aria-hidden="true">☰</span> Menu{#if temNovidade()}<span class="ponto-novo" aria-label="(versão nova)"></span>{/if}
         </button>
       </div>
     </nav>
@@ -160,6 +164,8 @@
     <Admin {irPara} />
   {:else if partes[0] === 'conta'}
     <Conta {irPara} />
+  {:else if partes[0] === 'novidades'}
+    <Novidades />
   {:else if partes[0] === 'sistemas'}
     <Sistemas {irPara} />
   {:else}
@@ -194,11 +200,12 @@
   .marca { font-weight: 700; font-size: 1.15rem; letter-spacing: 0.04em; color: var(--tinta); text-decoration: none; }
   .itens { display: flex; gap: 0.25rem; flex-wrap: wrap; align-items: center; }
   .itens a, .conta {
-    display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.25rem; padding: 0.3rem 0.75rem;
+    display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.25rem; padding: 0.3rem 0.6rem;
     border-radius: var(--raio); color: var(--tinta); text-decoration: none; white-space: nowrap;
   }
   .itens a:hover, .conta:hover { background: var(--hover-sutil); }
   .itens a:focus-visible, .conta:focus-visible, .marca:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .ponto-novo { width: 8px; height: 8px; border-radius: 50%; background: var(--perigo); display: inline-block; margin-left: -0.2rem; }
   .itens a.ativo, .conta.ativo { background: var(--forte); color: var(--sobre-forte); }
   .direita { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
   .tema { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--tinta-2); }

@@ -3,6 +3,10 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vite'
 import { configDefaults } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readFileSync } from 'node:fs'
+
+// a versão do app (package.json), para a página Novidades
+const versao = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version
 
 // base './' deixa o app funcionar em qualquer pasta ou endereço.
 // server.fs.allow permite ler os pacotes YAML em ../pacotes.
@@ -10,6 +14,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 // e o manifesto que permite "Adicionar à tela inicial" no celular.
 export default defineConfig({
   base: './',
+  define: { __VERSAO__: JSON.stringify(versao) },
   plugins: [
     svelte(),
     VitePWA({

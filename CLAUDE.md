@@ -58,6 +58,7 @@ em todos estes lugares:
 - `app/src-tauri/Cargo.toml`
 - `app/src-tauri/tauri.conf.json`
 - `app/android/app/build.gradle` (`versionName` e `versionCode`, que sobe 1)
+- `app/NOVIDADES.md`: a seção da versão nova no topo, com o que mudou em palavras de quem joga (vira a página Novidades e as notas da Release)
 
 Para publicar a Release com os instaladores, ponha `[compilar]` na mensagem do
 commit ou no título do Pull Request (o título vai para a mensagem do merge).
