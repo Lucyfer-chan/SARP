@@ -162,6 +162,60 @@ export async function trechos(sistemaId: string, tipo: string | undefined, noCen
   return achar(MANUEL, noManuel)
 }
 
+/** Uma linha de tabela vira uma lista "Coluna: valor" (fica legível sozinha, fora da tabela). */
+function linhaEmLista(cab: string[], linha: string[]): string {
+  return cab.map((c, i) => (i === 0 || !linha[i] || linha[i] === '—' ? '' : `- **${c}:** ${linha[i]}`)).filter(Boolean).join('\n')
+}
+
+/**
+ * O verbete de um nome (uma perícia, um traço, uma condição) num livro. Procura, nesta ordem:
+ * um título igual ao nome; a linha de uma tabela que começa com ele; um parágrafo ou item de
+ * lista que começa com ele em negrito. O título do verbete diz em que seção ele está.
+ */
+export function verbete(md: string, nome: string): Secao | null {
+  const alvo = normalizar(nome)
+  if (!alvo) return null
+  const linhas = md.split(/\r?\n/)
+  const ts = titulos(linhas)
+  const t = ts.find((x) => normalizar(x.texto) === alvo)
+  if (t) {
+    const prox = ts.find((x) => x.linha > t.linha && x.nivel <= t.nivel)
+    return { titulo: t.texto.replace(/^\s*\d+[a-z]?\.\s*/, ''), nivel: t.nivel, md: linhas.slice(t.linha + 1, prox ? prox.linha : linhas.length).join('\n').trim() }
+  }
+  const secaoDe = (i: number) => [...ts].reverse().find((x) => x.linha < i)?.texto.replace(/^\s*\d+[a-z]?\.\s*/, '')
+  for (let i = 0; i < linhas.length; i++) {
+    const l = linhas[i]
+    if (/^\s*\|/.test(l) && !/^\s*\|?\s*:?-{2,}/.test(l)) {
+      const cel = celulas(l)
+      if (normalizar(cel[0].replace(/\\\*/g, '')) !== alvo) continue
+      let k = i
+      while (k > 0 && /^\s*\|/.test(linhas[k - 1])) k--
+      const cab = celulas(linhas[k])
+      if (k === i) continue                                  // é o cabeçalho, não uma linha
+      const de = secaoDe(i)
+      return { titulo: `${cel[0].replace(/\*\*/g, '')}${de ? ` (${de})` : ''}`, nivel: 6, md: linhaEmLista(cab, cel) }
+    }
+    const m = /^\s*(?:[-*+]\s+)?\*\*([^*]+?)[:.]?\*\*/.exec(l)
+    if (m && normalizar(m[1]) === alvo) {
+      const bloco = [l.replace(/^\s*[-*+]\s+/, '')]
+      for (let k = i + 1; k < linhas.length && linhas[k].trim() && !/^\s*([-*+]\s|#|\|)/.test(linhas[k]); k++) bloco.push(linhas[k].trim())
+      const de = secaoDe(i)
+      return { titulo: `${m[1]}${de ? ` (${de})` : ''}`, nivel: 6, md: bloco.join(' ') }
+    }
+  }
+  return null
+}
+
+/** O verbete no livro do sistema e, se não houver, no Manuel. */
+export async function procurarVerbete(sistemaId: string, tipo: string | undefined, nome: string): Promise<(Secao & { livro: string }) | null> {
+  const proprio = livroDoSistema(sistemaId, tipo)
+  for (const livro of [...new Set([proprio, MANUEL].filter(Boolean) as string[])]) {
+    const v = verbete(await carregarLivro(livro), nome)
+    if (v) return { ...v, livro }
+  }
+  return null
+}
+
 export const NOME_LIVRO: Record<string, string> = {
   [MANUEL]: 'Manuel do Jogador',
   'aerthe-livro-do-jogador': 'Livro do Jogador do Aerthe',

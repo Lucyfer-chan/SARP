@@ -3,15 +3,18 @@
   import type { Ficha, Item, NivelPoder, Sistema } from '../lib/motor/tipos'
   import { nomeGrau, type AlvoRolagem } from '../lib/motor/acerto'
 
-  let { sistema, ficha, calc, mudar, substituir, rolar, publicarLocal }: {
+  let { sistema, ficha, calc, mudar, substituir, rolar, publicarLocal, verRegra }: {
     sistema: Sistema; ficha: Ficha; calc: FichaCalc
     mudar: (fn: (f: Ficha) => void) => void
     substituir: (f: Ficha) => void
     rolar: (alvo: AlvoRolagem) => void
     publicarLocal?: (d: number, membro: string) => void
+    /** abre a regra de um nome no livro */
+    verRegra?: (nome: string, descricao?: string) => void
   } = $props()
 
-  const condicoes = $derived((sistema.condicoes as { id: string; nome: string }[] | undefined) ?? [])
+  const condicoes = $derived((sistema.condicoes as { id: string; nome: string; descricao?: string }[] | undefined) ?? [])
+  const descCond = (id?: string) => condicoes.find((c) => c.id === id)?.descricao
   const nomeCond = (id?: string) => condicoes.find((c) => c.id === id)?.nome ?? id ?? ''
   const pericia = (id: string) => calc.pericias.find((p) => p.id === id) as Linha | undefined
 
@@ -209,8 +212,11 @@
         </div>
         <div class="barra" aria-hidden="true"><span style="width: {frac * 100}%"></span></div>
         <p class="pequeno mudo">
-          {#if m.estado === 'destruido'}<span class="erro">{nomeCond(m.ao_destruir)}</span>
-          {:else if m.estado === 'zerado'}<span class="erro">{nomeCond(m.ao_zerar)}</span>{/if}
+          {#if m.estado === 'destruido' || m.estado === 'zerado'}
+            {@const cond = m.estado === 'destruido' ? m.ao_destruir : m.ao_zerar}
+            {#if verRegra}<button type="button" class="regra erro" onclick={() => verRegra(nomeCond(cond), descCond(cond))}
+              aria-label="{nomeCond(cond)}: ver a regra">{nomeCond(cond)}</button>{:else}<span class="erro">{nomeCond(cond)}</span>{/if}
+          {/if}
           {#if m.agravado > 0} Agravado: {m.agravado}{/if}
         </p>
         <div class="entrada">
@@ -383,4 +389,6 @@
   .descanso .horas { width: 6rem; }
   .descanso p { margin: 0; }
   .check { display: flex; gap: 0.5rem; align-items: center; }
+  .regra { all: unset; cursor: help; text-decoration: underline dotted currentColor; text-underline-offset: 0.2em; }
+  .regra:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 2px; }
 </style>
