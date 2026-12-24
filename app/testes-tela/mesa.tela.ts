@@ -14,6 +14,9 @@ async function emuladoresLigados() {
 async function novaPessoa(browser: Browser, usuario: string): Promise<Page> {
   const ctx = await browser.newContext()
   const page = await ctx.newPage()
+  // o que o app escreve no console vai para o log do GitHub (ajuda quando o teste falha)
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(`[${usuario}] ${m.type()}: ${m.text()}`) })
+  page.on('pageerror', (e) => console.log(`[${usuario}] erro na página: ${e.message}`))
   await page.goto('/#/conta')
   await page.getByRole('button', { name: 'Não tenho conta: criar uma' }).click()
   await page.getByRole('textbox', { name: /^Usuário/ }).fill(usuario)
@@ -43,8 +46,18 @@ test('o mestre cria a mesa, o jogador entra pelo código e vê a mensagem no cha
 
   const jogador = await novaPessoa(browser, 'Caio')
   await jogador.goto('/#/mesas')
-  await jogador.getByRole('textbox', { name: /^Código de convite/ }).fill(convite)
-  await jogador.getByRole('button', { name: 'Entrar na mesa' }).click()
+  const campo = jogador.getByRole('textbox', { name: /^Código de convite/ })
+  await expect(campo).toBeVisible()
+  // diagnóstico: quantas vezes o formulário é trocado em 2 segundos (deve ser 0)
+  const trocas = await jogador.evaluate(() => new Promise<number>((ok) => {
+    let n = 0
+    const obs = new MutationObserver((ms) => { for (const m of ms) for (const r of m.removedNodes) if ((r as Element).querySelector?.('input.codigo')) n++ })
+    obs.observe(document.body, { childList: true, subtree: true })
+    setTimeout(() => { obs.disconnect(); ok(n) }, 2000)
+  }))
+  console.log(`[Caio] formulário trocado ${trocas} vez(es) em 2 s; conta: ${await jogador.evaluate(() => document.querySelector('.menu')?.textContent?.replace(/\s+/g, ' ').trim())}`)
+  await campo.fill(convite)
+  await campo.press('Enter')
   await expect(jogador.getByText('Você entrou em "Mesa de teste"')).toBeVisible()
 
   await mestre.reload()
