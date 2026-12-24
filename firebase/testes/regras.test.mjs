@@ -415,13 +415,16 @@ describe('chat da mesa', () => {
 describe('chat da mesa: imagens (anexos em pedaços)', () => {
   const cab = (extra = {}) => ({ id: 'a1', autor: 'caio', mensagem: 1001, tipo: 'image/gif', bytes: 1200000, pedacos: 2,
     largura: 480, altura: 270, quando: 1, ...extra })
-  const anexo = (uid, id = 'a1') => doc(db(uid), 'mesas/m1/anexos', id)
-  const pedaco = (uid, k, id = 'a1') => doc(db(uid), `mesas/m1/anexos/${id}/pedacos`, String(k))
+  // as referências recebem o uid ou a instância do Firestore (um lote usa uma instância só)
+  const fs = (quem) => (typeof quem === 'string' ? db(quem) : quem)
+  const anexo = (quem, id = 'a1') => doc(fs(quem), 'mesas/m1/anexos', id)
+  const pedaco = (quem, k, id = 'a1') => doc(fs(quem), `mesas/m1/anexos/${id}/pedacos`, String(k))
   /** grava o cabeçalho e os pedaços no mesmo lote, como o app */
   const enviar = (uid, c = cab(), pedacos = ['QUFB', 'QkJC']) => {
-    const lote = writeBatch(db(uid))
-    lote.set(anexo(uid, c.id), c)
-    pedacos.forEach((p, k) => lote.set(pedaco(uid, k, c.id), { dados: p }))
+    const d = db(uid)
+    const lote = writeBatch(d)
+    lote.set(anexo(d, c.id), c)
+    pedacos.forEach((p, k) => lote.set(pedaco(d, k, c.id), { dados: p }))
     return lote.commit()
   }
   test('quem é da mesa envia e lê; quem não é, não', async () => {
@@ -458,8 +461,9 @@ describe('chat da mesa: imagens (anexos em pedaços)', () => {
     await contas(); await mesa()
     await semRegras((d) => setDoc(doc(d, 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi', entrou: 1 }))
     const apagar = (uid, id) => {
-      const lote = writeBatch(db(uid))
-      lote.delete(pedaco(uid, 0, id)); lote.delete(pedaco(uid, 1, id)); lote.delete(anexo(uid, id))
+      const d = db(uid)
+      const lote = writeBatch(d)
+      lote.delete(pedaco(d, 0, id)); lote.delete(pedaco(d, 1, id)); lote.delete(anexo(d, id))
       return lote.commit()
     }
     await assertSucceeds(enviar('caio'))
