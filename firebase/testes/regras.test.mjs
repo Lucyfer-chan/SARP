@@ -508,7 +508,8 @@ describe('chat da mesa: imagens (anexos em pedaços)', () => {
     await assertFails(apagar('davi', 'a1'))
     await assertSucceeds(apagar('caio', 'a1'))
     await assertSucceeds(apagar('bia', 'a2'))
-  })  test('só o Mestre fixa e desafixa uma imagem (a manutenção não apaga as fixadas); nada mais muda', async () => {
+  })
+  test('só o Mestre fixa e desafixa uma imagem (a manutenção não apaga as fixadas); nada mais muda', async () => {
     await contas(); await mesa()
     await assertSucceeds(enviar('caio'))
     await assertFails(updateDoc(anexo('caio'), { fixa: true }))          // nem o autor
