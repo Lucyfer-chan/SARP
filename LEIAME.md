@@ -364,6 +364,10 @@ Como funciona por dentro:
 - **As regras de segurança** (`firebase/firestore.rules`) fazem o papel do servidor: dizem quem lê e quem escreve cada coisa. Elas têm testes no emulador (`firebase/testes/`).
 - **Leituras ao vivo:** a mesa, as fichas da conta e a vitrine da Oficina ficam em "vigias" (listeners) que recebem só o que muda. O plano gratuito dá 50 mil leituras e 20 mil gravações por dia; o uso aparece no console do Firebase, em Firestore → Uso.
 - **Publicação:** a cada merge no `main` que mexe em `app/`, `pacotes/` ou `firebase/`, o workflow **Publicar no Firebase** compila o app e publica o site, as regras e os índices. Ele usa o secret `FIREBASE_SERVICE_ACCOUNT` (a chave de serviço do projeto, que fica fora do git).
+- **Manutenção diária:** o plano grátis não tem funções agendadas nem apagamento automático (TTL), então o workflow **Manutenção da nuvem** roda todo dia às 03:17 (Brasília), com a mesma chave de serviço. Ele roda o `firebase/manutencao.mjs`, que:
+  - apaga as imagens do chat com mais de 30 dias, menos as fixadas pelo mestre;
+  - conta o uso da nuvem (imagens, contas, fichas, mesas, mapas, mensagens, rolagens) e grava em `config/uso`.
+  A página **Administração** mostra esses números em **Uso da nuvem**. As leituras e gravações do dia só aparecem no console do Firebase. Também dá para rodar a manutenção à mão em Actions.
 
 Testes da nuvem (precisam do Java, para os emuladores; o GitHub roda em cada PR):
 
@@ -436,6 +440,7 @@ Com a conta conectada, o menu do topo ganha o item **Mesas**.
 - **Tamanho:** até 2,5 MB cada.
 - **GIF:** vai como veio, e continua animado. O GIF acima de 2,5 MB é recusado.
 - **Fotos:** as grandes são reduzidas no aparelho (lado maior até 1600 px) e viram WebP. As pequenas, de até 400 KB e dentro de 1600 px, vão como vieram.
+- **Validade:** cada imagem fica 30 dias na nuvem. A janela da imagem grande diz quantos dias faltam. O mestre pode **Fixar** uma imagem para ela ficar guardada (e **Desafixar** depois). A mensagem fica; no lugar de uma imagem vencida, o app avisa que ela não está mais guardada.
 
 Como o Firebase Storage agora exige o plano Blaze, as imagens ficam no Firestore, em base64:
 - o cabeçalho fica em `mesas/{mid}/anexos/{aid}` (`autor`, `mensagem`, `tipo`, `bytes`, `pedacos`, `largura` e `altura`);

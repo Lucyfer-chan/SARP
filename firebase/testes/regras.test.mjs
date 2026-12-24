@@ -508,6 +508,26 @@ describe('chat da mesa: imagens (anexos em pedaços)', () => {
     await assertFails(apagar('davi', 'a1'))
     await assertSucceeds(apagar('caio', 'a1'))
     await assertSucceeds(apagar('bia', 'a2'))
+  })  test('só o Mestre fixa e desafixa uma imagem (a manutenção não apaga as fixadas); nada mais muda', async () => {
+    await contas(); await mesa()
+    await assertSucceeds(enviar('caio'))
+    await assertFails(updateDoc(anexo('caio'), { fixa: true }))          // nem o autor
+    await assertSucceeds(updateDoc(anexo('bia'), { fixa: true }))
+    await assertSucceeds(updateDoc(anexo('bia'), { fixa: false }))
+    await assertFails(updateDoc(anexo('bia'), { fixa: 'sim' }))
+    await assertFails(updateDoc(anexo('bia'), { fixa: true, quando: 999 }))
+    await assertFails(updateDoc(pedaco('bia', 0), { dados: 'Q0ND' }))
+  })
+})
+
+describe('uso da nuvem (config/uso)', () => {
+  test('só a administração lê; ninguém grava pelo app', async () => {
+    await contas()
+    await semRegras((d) => setDoc(doc(d, 'config', 'uso'), { imagens: 1 }))
+    await assertSucceeds(getDoc(doc(db('ana'), 'config', 'uso')))
+    await assertFails(getDoc(doc(db('bia'), 'config', 'uso')))
+    await assertFails(getDoc(doc(db(), 'config', 'uso')))
+    await assertFails(setDoc(doc(db('ana'), 'config', 'uso'), { imagens: 0 }))
   })
 })
 

@@ -70,6 +70,11 @@ export async function rotaAdmin(metodo: string, rota: string, corpo: Corpo): Pro
     await comPrazo(setDoc(doc(db, 'config', 'geral'), { cadastro }))
     return { ok: true }
   }
+  if (metodo === 'GET' && rota === '/api/admin/uso') {
+    // gravado pela manutenção diária (firebase/manutencao.mjs); null antes da primeira vez
+    const u = await comPrazo(getDoc(doc(db, 'config', 'uso')))
+    return { uso: u.exists() ? u.data() : null }
+  }
   if (metodo === 'GET' && rota === '/api/admin/convites') return convites()
   if (metodo === 'POST' && rota === '/api/admin/convites') return criarConvite(corpo)
   let m = /^\/api\/admin\/convites\/([A-Z0-9]{1,16})$/.exec(rota)
