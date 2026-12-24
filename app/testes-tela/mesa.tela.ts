@@ -23,10 +23,12 @@ async function novaPessoa(browser: Browser, usuario: string): Promise<Page> {
   await page.getByRole('textbox', { name: /^E-mail/ }).fill(`${usuario.toLowerCase()}@exemplo.com`)
   await page.getByLabel('Senha', { exact: true }).fill('senha-de-teste')
   await page.getByRole('button', { name: 'Criar conta' }).click()
-  // o cadastro termina (com a primeira sincronização) e leva para Minha conta
+  // o cadastro só termina depois da primeira sincronização, e aí leva para Minha conta: sem
+  // esperar, a ida para Mesas seria desfeita por esse último passo
   await expect(page.getByRole('link', { name: 'Mesas' }).first()).toBeVisible()
+  await expect(page.locator('.menu')).toContainText('Sincronizado')
+  await page.waitForTimeout(500)
   await expect(page).toHaveURL(/#\/conta$/)
-  await expect(page.getByRole('button', { name: 'Criar conta' })).toHaveCount(0)
   return page
 }
 
