@@ -12,6 +12,14 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.15.0 — 24/12/2026
+O programa de computador passa a se atualizar sozinho.
+
+- **Atualização automática no Windows e no Linux:** o programa procura versão nova ao abrir e a cada 6 horas. Quando acha, mostra um aviso no topo com o que mudou; **Atualizar** baixa, instala e abre o SARP de novo. Vale para o `.exe`, o `.msi`, o `.AppImage`, o `.deb` e o `.rpm` (nesses dois, o Linux pede a senha de administrador).
+- **Aviso de versão nova no Android:** o mesmo aviso, com o botão **Baixar**, que abre o APK novo. Abra o arquivo baixado para instalar por cima.
+- **Depois** esconde o aviso até o app abrir de novo.
+- Quem já tinha o programa instala esta versão à mão uma última vez. Daqui em diante, as atualizações chegam sozinhas.
+
 ## 0.14.1 — 24/12/2026
 A página de Novidades.
 
