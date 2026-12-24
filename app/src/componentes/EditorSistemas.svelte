@@ -9,6 +9,7 @@
   } from '../lib/editor-sistemas'
   import { salvarArquivo } from '../lib/plataforma'
   import FormItem from './FormItem.svelte'
+  import Simulador from './Simulador.svelte'
 
   let { id, secaoAtual, irPara }: { id: string; secaoAtual: string; irPara: (rota: string) => void } = $props()
 
@@ -41,6 +42,7 @@
     { id: 'regras', nome: 'Regras' },
     { id: 'listas', nome: 'Listas' },
     ...SECOES.map((s) => ({ id: s.chave, nome: s.titulo })),
+    ...(pacote?.pacote.tipo === 'modulo' ? [] : [{ id: 'simulador', nome: 'Simulador' }]),
   ])
   const aba = $derived(abas.some((a) => a.id === secaoAtual) ? secaoAtual : 'geral')
   const secao = $derived(SECOES.find((s) => s.chave === aba))
@@ -156,6 +158,12 @@
     <p class="pequeno mudo ajuda">O pacote guarda só o que muda em relação ao que herda. Itens marcados como "herdado"
       vêm de {pacote.pacote.herda ?? pacote.pacote.requer ?? 'nenhum outro pacote'}; editar um deles grava só a diferença.</p>
 
+  {:else if aba === 'simulador'}
+    {#if calc?.sistema && !calc.erros.length}
+      <Simulador sistema={calc.sistema} />
+    {:else}
+      <p class="mudo">O simulador precisa do pacote sem erros. Corrija os erros mostrados acima primeiro.</p>
+    {/if}
   {:else if aba === 'regras'}
     <section class="painel grade">
       {#each REGRAS as r}

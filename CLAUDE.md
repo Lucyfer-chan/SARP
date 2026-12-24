@@ -81,6 +81,8 @@ ao site no merge, sem precisar de versão nova.
   testam no simulador antes de mudar:
   `python3 ferramentas/simular_cybervamp.py` (ou um script parecido para o
   Aerthe, usando `ferramentas/simulador.py`).
+  Também dá para testar no app, sem terminal: aba **Simulador** do editor de
+  sistemas (Sistemas → Editar), com as mudanças salvas no aparelho.
 
 ## Testes antes de entregar
 
