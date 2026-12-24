@@ -91,6 +91,7 @@ python3 ferramentas/sarp.py validar sarp-core
 python3 ferramentas/sarp.py validar aerthe
 python3 ferramentas/sarp.py validar cybervamp-2277
 cd app && npx vitest run && npm run check && npm run build
+cd app && npm run test:tela                    # testes de tela (Playwright); o GitHub roda em cada PR, com a mesa
 cd firebase && npm test && npm run test:app   # precisam do Java; o GitHub roda em cada PR
 ```
 

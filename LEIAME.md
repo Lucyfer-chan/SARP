@@ -338,6 +338,14 @@ O programa de computador usa o atualizador do Tauri:
 - **Não perca a chave privada nem a senha.** Sem elas, os programas já instalados não aceitam mais atualizações, e todo mundo precisa reinstalar à mão.
 - Sem o secret, a compilação ainda gera os instaladores, mas sem assinatura e sem `latest.json`: essa versão não chega sozinha aos programas instalados.
 
+### Testes de tela
+
+Os testes em `app/testes-tela/*.tela.ts` abrem o app compilado num Chromium de verdade, no tamanho de computador e de celular:
+- **Sem conta:** abrir uma ficha de exemplo, rolar uma fórmula no rolador de dados (e ver o aviso de uma fórmula errada) e a versão no topo da página Novidades.
+- **Com a nuvem:** duas pessoas criam conta, o mestre cria uma mesa, o jogador entra pelo código e vê a mensagem do mestre no chat. Esse usa os emuladores do Firebase, com as regras de verdade.
+
+O workflow **Testes de tela** roda tudo em cada Pull Request que mexe em `app/` ou `firebase/`. Se um teste falhar, o relatório, com a foto da tela e o passo a passo, fica em *Artifacts*, na página da execução. No seu computador: `cd app && npx playwright install chromium && npm run test:tela` (o teste da mesa é pulado sem os emuladores; com eles: `cd firebase && npx firebase emulators:exec --only firestore,auth --project demo-sarp "cd ../app && npm run test:tela"`).
+
 ### Compilar no seu computador (opcional)
 
 - **Linux:**

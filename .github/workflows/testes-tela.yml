@@ -1,0 +1,39 @@
+# Testes de tela (app/testes-tela): o app compilado num navegador de verdade (Chromium, no
+# tamanho de computador e de celular), com os emuladores do Firebase para o teste da mesa.
+# Rodam em cada Pull Request que mexe no app ou na nuvem. Se um falhar, o relatório (com a
+# foto da tela e o passo a passo) fica em "Artifacts" na página da execução, por 7 dias.
+name: Testes de tela
+on:
+  pull_request:
+    paths: ['app/**', 'firebase/**', '.github/workflows/testes-tela.yml']
+  workflow_dispatch:
+jobs:
+  tela:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            firebase/package-lock.json
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+        working-directory: app
+      - run: npm ci
+        working-directory: firebase
+      - name: Navegador
+        working-directory: app
+        run: npx playwright install --with-deps chromium
+      - name: Testes de tela (com os emuladores)
+        working-directory: firebase
+        env: { CI: '1', SARP_EXIGIR_EMULADOR: '1' }
+        run: npx firebase emulators:exec --only firestore,auth --project demo-sarp "cd ../app && npx playwright test"
+      - name: Relatório
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: relatorio-tela, path: app/relatorio-tela, retention-days: 7 }
