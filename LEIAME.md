@@ -228,6 +228,10 @@ Onde fica cada coisa:
 
 As fichas ficam guardadas no navegador do aparelho. Use **Exportar** para tirar uma cópia em YAML, que também funciona com o `sarp.py`.
 
+**Guia de criação:** em **Nova ficha**, a opção **Criar com o guia passo a passo** (marcada no começo; o aparelho lembra a escolha) abre a ficha nova em cinco passos: Quem é o personagem, Atributos, Perícias, Equipamento e Pronto para jogar. Cada passo mostra a aba da ficha de sempre, com o que fazer em poucas frases, o que ainda falta (nome, origem, escolhas, pontos de atributo e de perícia) e os trechos do livro de regras sobre aquele assunto. O último passo junta tudo o que falta. O link **Guia de criação**, nas abas da ficha, reabre o guia. A lista dos passos, os textos e os títulos procurados nos livros ficam em `app/src/lib/guia.ts`.
+
+**Trechos dos livros:** o app traz os livros de `livros/` e mostra uma seção pelo título (`app/src/lib/livros.ts`, componente `TrechoLivro`). Cada sistema usa o livro de mesmo nome (`livros/<id do pacote>-livro-do-jogador.md`); o Core e os sistemas sem livro usam o Manuel do Jogador. O caminho `Criação de personagem>Atributos` acha o título "Atributos" dentro de "Criação de personagem", sem contar número, acento nem pontuação ("3. Atributos" também vale). Por isso, quem renomear um título num livro deve conferir se o guia ainda o acha: os testes (`livros.test.ts`) conferem os principais.
+
 **Menu do topo:** todas as telas têm, no topo, o menu **Fichas**, **Mesas** e **Meus mapas** (com conta), **Oficina**, **Sistemas**, **Novidades** e **Livros** (só no navegador), com o item da tela atual aceso, mais o tema e a conta (foto, nome e um ponto com a cor da sincronização). Em telas estreitas, até 1000 px, os itens ficam no botão **Menu**. Os editores de mapa ocupam a tela toda e ficam sem o menu. Fica tudo em `app/src/App.svelte`.
 
 **Novidades:** a página `#/novidades`, no site e nos apps, mostra o que mudou em cada versão, da mais nova para a mais velha, e marca qual é a do aparelho.
