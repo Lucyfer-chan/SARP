@@ -1,2 +1,7 @@
 /build/*
 !/build/.npmkeep
+
+# Chaves de assinatura do Android: ficam nos secrets do GitHub, nunca no git
+*.jks
+*.keystore
+assinatura.properties

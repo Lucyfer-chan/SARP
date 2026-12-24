@@ -351,9 +351,12 @@ O programa de computador usa o atualizador do Tauri:
   3. No Android Studio, use *Build → Build APK*.
 - **Windows:** só compila em Windows. O mais simples é deixar o GitHub fazer.
 
-**Chave de assinatura do Android:** o arquivo `app/android/app/sarp-release.jks` e a senha dele, em `assinatura.properties`, assinam o APK.
-- **Não perca esse arquivo.** Sem ele, uma versão nova do app não instala por cima da antiga, e desinstalar apaga as fichas do celular.
-- Ele está no repositório porque o repositório é privado. Se um dia o repositório ficar público, gere uma chave nova antes.
+**Chave de assinatura do Android:** o APK da Release é assinado no GitHub, com duas chaves que ficam nos secrets, fora do repositório:
+- **A chave antiga** (`ANDROID_CHAVE_ANTIGA`, o arquivo `.jks` em base64, e `ANDROID_CHAVE_ANTIGA_SENHA`): a primeira chave do SARP. Ela ficou exposta quando o repositório virou público, mas ainda assina para o Android 7 e 8 e prova a troca para a nova.
+- **A chave nova** (`ANDROID_CHAVE_NOVA` e `ANDROID_CHAVE_NOVA_SENHA`): assina para o Android 9 em diante. Gerada com `keytool -genkeypair -v -keystore sarp-nova.jks -alias sarp -keyalg RSA -keysize 4096 -validity 10000`.
+- **Como a troca funciona:** é a rotação de chave do Android (APK Signature Scheme v3). O APK leva uma "linhagem" em que a chave antiga assina a nova. O celular aceita a atualização por cima, sem desinstalar e sem perder as fichas. Depois disso, um APK assinado só com a chave antiga não instala mais por cima no Android 9 em diante.
+- **Não perca a chave nova nem a senha dela.** Guarde uma cópia fora do GitHub. Sem ela, uma versão nova do app não instala por cima da antiga, e desinstalar apaga as fichas do celular.
+- **Compilar no seu computador:** um `app/android/app/assinatura.properties` (que o git ignora) aponta para uma chave sua. Sem ele, o APK de release sai sem assinatura; para testar no celular, use o de debug.
 
 ## SARP na nuvem (pasta `firebase/`)
 

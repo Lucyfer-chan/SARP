@@ -121,8 +121,10 @@ mudar esses números: atualize o teste no mesmo Pull Request e explique.
 
 ## Segurança
 
-- `app/android/app/sarp-release.jks` e `assinatura.properties` estão no
-  repositório privado de propósito (ver LEIAME). Não mexa neles.
+- As chaves que assinam o APK do Android ficam nos secrets `ANDROID_CHAVE_ANTIGA`,
+  `ANDROID_CHAVE_ANTIGA_SENHA`, `ANDROID_CHAVE_NOVA` e `ANDROID_CHAVE_NOVA_SENHA`
+  do GitHub (ver LEIAME). Nunca faça commit de um `.jks` nem do
+  `assinatura.properties`, e nunca peça que sejam colados no chat.
 - A chave de serviço do Firebase (o arquivo `.json` da conta de serviço) é
   secreta: fica no computador da pessoa dona do projeto e no secret
   `FIREBASE_SERVICE_ACCOUNT` do GitHub. Nunca faça commit dela nem peça que
