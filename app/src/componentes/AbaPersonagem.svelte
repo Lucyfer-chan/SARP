@@ -1,15 +1,18 @@
 <script lang="ts">
   import Retrato from './Retrato.svelte'
   import EnquadrarImagem from './EnquadrarImagem.svelte'
+  import { prepararOriginal } from '../lib/imagem'
   import { estado } from '../lib/estado.svelte'
   import { nomeGrau } from '../lib/motor/acerto'
   import { daOrigem as daOrigemFicha, nivelDoTraco, type FichaCalc } from '../lib/motor/ficha'
   import type { EscolhaPendente } from '../lib/motor/origem'
   import { poderDaFicha, type Ficha, type Sistema } from '../lib/motor/tipos'
 
-  let { sistema, ficha, calc, mudar, rolar }: {
+  let { sistema, ficha, calc, mudar, rolar, mesaFixa = false }: {
     sistema: Sistema; ficha: Ficha; calc: FichaCalc; mudar: (fn: (f: Ficha) => void) => void
     rolar?: (alvo: { nome: string; nivel: number; aviso?: string }) => void
+    /** a ficha aberta pelo Mestre: ela continua na mesa (o seletor fica travado) */
+    mesaFixa?: boolean
   } = $props()
 
   // ----- cor das escamas (dieta de metais e minerais) -----
@@ -214,6 +217,7 @@
   let erroRetrato = $state('')
   let arquivoRetrato = $state<HTMLInputElement>()
   let enquadrando = $state<{ src: string; objeto: boolean } | null>(null)
+  let arquivoNovo: File | null = null
   function escolherRetrato(e: Event) {
     const input = e.currentTarget as HTMLInputElement
     const arquivo = input.files?.[0]
@@ -221,12 +225,22 @@
     if (!arquivo) return
     erroRetrato = ''
     if (!arquivo.type.startsWith('image/')) { erroRetrato = 'Escolha uma imagem (JPG, PNG ou WebP).'; return }
+    arquivoNovo = arquivo
     enquadrando = { src: URL.createObjectURL(arquivo), objeto: true }
   }
-  function fecharEnquadrar(url?: string) {
-    if (url) mudar((f) => { f.ficha.retrato = url })
+  async function fecharEnquadrar(url?: string) {
+    const novo = enquadrando?.objeto ? arquivoNovo : null
     if (enquadrando?.objeto) URL.revokeObjectURL(enquadrando.src)
     enquadrando = null
+    arquivoNovo = null
+    if (!url) return
+    // imagem nova: guarda também a original (reduzida), que abre ao tocar no retrato; ajustar mantém a original
+    let original: string | undefined
+    if (novo) { try { original = (await prepararOriginal(novo)).dataUrl } catch { original = undefined } }
+    mudar((f) => {
+      f.ficha.retrato = url
+      if (novo) { if (original) f.ficha.retrato_original = original; else delete f.ficha.retrato_original }
+    })
   }
 
   const bonusTexto = (m: Record<string, number> | undefined, nome: (x: string) => string) =>
@@ -241,14 +255,14 @@
 
 <div class="identidade">
   <div class="retrato-ficha">
-    <Retrato src={ficha.ficha.retrato ?? null} nome={ficha.ficha.nome} tamanho={96} />
+    <Retrato src={ficha.ficha.retrato ?? null} nome={ficha.ficha.nome} tamanho={96} ampliar={ficha.ficha.retrato_original ?? true} />
     <div class="botoes-retrato">
       <input bind:this={arquivoRetrato} type="file" accept="image/png,image/jpeg,image/webp" class="escondido"
              tabindex="-1" aria-hidden="true" onchange={escolherRetrato} />
       <button class="pequeno" onclick={() => arquivoRetrato?.click()}>{ficha.ficha.retrato ? 'Trocar' : 'Escolher retrato'}</button>
       {#if ficha.ficha.retrato}
-        <button class="sutil pequeno" onclick={() => (enquadrando = { src: ficha.ficha.retrato!, objeto: false })}>Ajustar</button>
-        <button class="sutil pequeno" onclick={() => mudar((f) => { delete f.ficha.retrato })}>Tirar</button>
+        <button class="sutil pequeno" onclick={() => (enquadrando = { src: ficha.ficha.retrato_original ?? ficha.ficha.retrato!, objeto: false })}>Ajustar</button>
+        <button class="sutil pequeno" onclick={() => mudar((f) => { delete f.ficha.retrato; delete f.ficha.retrato_original })}>Tirar</button>
       {/if}
     </div>
     {#if erroRetrato}<p class="erro pequeno" role="alert">{erroRetrato}</p>{/if}
@@ -270,7 +284,7 @@
 
   {#if estado.conta && estado.mesas.length}
     <label class="campo"><span>Mesa</span>
-      <select value={ficha.ficha.mesa ?? ''} onchange={(e) => mudar((f) => {
+      <select value={ficha.ficha.mesa ?? ''} disabled={mesaFixa} title={mesaFixa ? 'A ficha de um jogador continua na mesa' : undefined} onchange={(e) => mudar((f) => {
         const v = e.currentTarget.value
         if (v) f.ficha.mesa = v
         else delete f.ficha.mesa

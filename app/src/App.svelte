@@ -134,6 +134,10 @@
     {#key partes[1]}
       <Editor id={partes[1]} aba={partes[2] ?? 'personagem'} {irPara} />
     {/key}
+  {:else if partes[0] === 'mesa' && partes[1] && partes[2] === 'ficha' && partes[3] && partes[4]}
+    {#key partes.slice(0, 5).join('/')}
+      <Editor id={partes[4]} mesa={{ id: partes[1], dono: decodeURIComponent(partes[3]) }} aba={partes[5] ?? 'personagem'} {irPara} />
+    {/key}
   {:else if partes[0] === 'mesa' && partes[1] && partes[2] === 'mapa'}
     {#key partes[1]}<MapaMesa id={partes[1]} {irPara} />{/key}
   {:else if partes[0] === 'mesa' && partes[1] && partes[2] === 'diario'}

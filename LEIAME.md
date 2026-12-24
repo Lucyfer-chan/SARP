@@ -252,7 +252,13 @@ O sistema usado é o da ficha aberta, o das suas fichas na mesa ou, fora disso, 
 
 **Tema:** o menu do topo tem a escolha **Automático** (segue o claro ou escuro do sistema), **Claro** ou **Escuro**, com base num cinza bem escuro. A escolha fica no aparelho. As cores ficam nas variáveis do `app/src/app.css` (`:root` e `:root[data-tema='escuro']`); o mapa tem as suas no `Tabuleiro.svelte`. Uma tela nova usa as variáveis, sem cor escrita direto, e o fundo de botão ativo é `--forte` com o texto `--sobre-forte`.
 
-**Retrato:** na aba Personagem, **Escolher retrato** põe uma imagem do personagem na ficha (o jogador na dele, o mestre nos NPCs). Uma janela mostra o quadro do recorte: arrastar move a imagem; o controle, a roda do mouse ou a pinça aproximam (até 4×); pelo teclado, as setas movem e + e − aproximam. O círculo tracejado mostra o que aparece no token do mapa. O recorte vira 256×256 no próprio aparelho, então fica com poucos KB. **Ajustar** reenquadra o retrato atual; como a ficha guarda só o recorte, dá para aproximar e mover, mas não afastar além dele: para isso, escolha a imagem de novo. O retrato fica em `ficha.retrato` e vai junto com a ficha: aparece na lista de fichas, no cartão da mesa, na prévia da Oficina e nos tokens do mapa (o app do mestre copia o retrato da ficha para o token, porque os jogadores não leem as fichas dos outros). Uma ficha de `assets.npcs` também pode trazer `retrato`.
+**Retrato:** na aba Personagem, **Escolher retrato** põe uma imagem do personagem na ficha (o jogador na dele, o mestre nos NPCs). Uma janela mostra o quadro do recorte: arrastar move a imagem; o controle, a roda do mouse ou a pinça aproximam (até 4×); pelo teclado, as setas movem e + e − aproximam. O círculo tracejado mostra o que aparece no token do mapa. O recorte vira 256×256 no próprio aparelho, então fica com poucos KB. A ficha também guarda a **imagem original**, sem recorte, reduzida no aparelho (lado maior até 1200 px, até ~300 KB), em `ficha.retrato_original`. **Ajustar** reenquadra a partir dela (as fichas de antes da original guardam só o recorte: aí dá para aproximar e mover, mas não afastar além dele). O retrato fica em `ficha.retrato` e vai junto com a ficha: aparece na lista de fichas, no cartão da mesa, na prévia da Oficina e nos tokens do mapa. Uma ficha de `assets.npcs` também pode trazer `retrato`.
+
+**Ver o retrato grande:** um toque no retrato abre a imagem original (ou o recorte, numa ficha sem original). Isso vale na própria ficha, na lista de fichas, no cartão da mesa (para o mestre), no token do mapa e na faixa **Na mesa**.
+- **Token do mapa:** o jogador toca no token de outro personagem ou de um NPC e vê o nome e o retrato; o seu aparece no painel dele.
+- **Faixa Na mesa:** na tela da mesa, os jogadores veem os personagens e os NPCs do mapa ativo, com o nome e o retrato. A faixa respeita a névoa e os tokens escondidos.
+
+Como os jogadores não leem as fichas dos outros, o app do mestre copia o retrato da ficha para o token. A original vai à parte, em `mesas/{mid}/mapas/{mapa}/originais/{token}`, e o token guarda só a marca dela (`original`). A original só é baixada quando alguém toca no retrato. As regras deixam o mestre gravar e todos da mesa ler; ela some com o token e com o mapa.
 
 ### Itens e carga
 
@@ -363,6 +369,12 @@ O modelo de dados e a história da mudança estão no documento **Migração par
 Como funciona a sincronização:
 - Cada ficha guarda a hora da última mudança, e a versão mais nova vence.
 - Se dois aparelhos mudarem a mesma ficha sem conexão, fica a mudança feita por último, inteira. O dano e a energia que o mestre muda pela mesa se somam aos do jogador.
+- **O mestre abre a ficha completa** de um jogador da mesa: o botão **Abrir ficha**, no cartão do personagem, leva para `#/mesa/{mesa}/ficha/{dono}/{ficha}`.
+  - Lá está o mesmo editor de sempre, com todas as abas. As mudanças vão direto para a ficha do jogador, menos de um segundo depois da última tecla.
+  - O dano, a Energia e os contadores juntam o que os dois mudaram desde que o mestre abriu. O resto vale o que foi gravado por último.
+  - A ficha continua na mesa: o campo Mesa fica travado, e a nuvem confere.
+  - As regras deixam o mestre gravar a ficha inteira de quem está na mesa dele, marcando `mestre_em` com a data da mudança.
+  - O app do jogador sincroniza assim que a ficha muda na nuvem e mostra, na ficha, "O mestre da mesa mudou esta ficha em…", com **Entendi**.
 - Apagar uma ficha apaga nos outros aparelhos na próxima sincronização.
 - O app sincroniza sozinho: ao abrir, 1,5 s depois de cada mudança, a cada 30 s, e quando a conexão volta.
 - **Pacotes importados:** um pacote importado em Sistemas fica só naquele aparelho. Para todos da mesa receberem, o mestre envia o pacote pela tela Mesas (veja abaixo).

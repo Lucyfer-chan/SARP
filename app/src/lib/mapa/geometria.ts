@@ -75,7 +75,12 @@ export interface Token {
   oculto?: boolean
   /** o retrato da ficha (copiado dela pelo app do Mestre; os jogadores não leem a ficha dos outros) */
   imagem?: string | null
+  /** marca da imagem original (sem recorte), guardada à parte em originais/{token}: muda quando ela muda */
+  original?: string | null
 }
+
+/** A marca de uma imagem original: o tamanho e o fim do texto (o bastante para saber se ela mudou). */
+export const marcaOriginal = (dataUrl: string) => `${dataUrl.length}:${dataUrl.slice(-40)}`
 
 export type Ponto = [number, number]
 

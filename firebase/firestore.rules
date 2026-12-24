@@ -155,14 +155,20 @@ service cloud.firestore {
         && (resource == null || request.resource.data.atualizada >= resource.data.atualizada)
         && (mesaDa(request.resource.data) == null || membro(mesaDa(request.resource.data)))
         && (request.resource.data.apagada == true || request.resource.data.dados.ficha.sistema is string);
-      // o Mestre muda só o estado (dano, Energia, contadores) das fichas da mesa dele,
-      // ou tira a ficha da mesa (quando a mesa acaba ou o jogador sai)
+      // o Mestre, nas fichas da mesa dele: muda o estado (dano, Energia, contadores); tira a ficha
+      // da mesa (quando a mesa acaba ou o jogador sai); ou muda a ficha inteira, marcando mestre_em
+      // com a mesma data de "atualizada" (o app do jogador avisa). A ficha continua na mesma mesa,
+      // com sistema.
       allow update: if ativo() && mesaDa(resource.data) != null && mestre(mesaDa(resource.data))
         && request.resource.data.atualizada is int
         && request.resource.data.atualizada >= resource.data.atualizada
         && ((so(['dados', 'atualizada'])
              && request.resource.data.dados.diff(resource.data.dados).affectedKeys().hasOnly(['estado']))
-            || (so(['mesa', 'atualizada']) && request.resource.data.mesa == null));
+            || (so(['mesa', 'atualizada']) && request.resource.data.mesa == null)
+            || (so(['dados', 'atualizada', 'mestre_em'])
+                && request.resource.data.mestre_em == request.resource.data.atualizada
+                && request.resource.data.dados.ficha.sistema is string
+                && request.resource.data.dados.ficha.get('mesa', null) == mesaDa(resource.data)));
       allow delete: if ativo() && eu() == uid;
     }
 
@@ -326,7 +332,9 @@ service cloud.firestore {
             && request.resource.data.x is number && request.resource.data.y is number
             && texto(request.resource.data.nome, 80) && request.resource.data.tamanho in [1, 2, 3]
             // o retrato da ficha, copiado pelo app do Mestre (256×256, alguns KB)
-            && (request.resource.data.get('imagem', null) == null || texto(request.resource.data.imagem, 120000));
+            && (request.resource.data.get('imagem', null) == null || texto(request.resource.data.imagem, 120000))
+            // a marca da imagem original (em originais/{token}), para o app saber se ela mudou
+            && (request.resource.data.get('original', null) == null || texto(request.resource.data.original, 64));
           allow update: if ativo() && membro(mid)
             && resource.data.get('ficha', null) != null
             && resource.data.ficha.dono == meuUsuarioNaMesa(mid)
@@ -337,6 +345,16 @@ service cloud.firestore {
             && request.resource.data.y >= 0 && request.resource.data.y <= 200
             && vezDaFicha(mid, resource.data.ficha);
           allow delete: if ativo() && mestre(mid);
+        }
+        // originais/{token}: a imagem original (sem recorte) do retrato do token, copiada pelo app
+        // do Mestre da ficha. Fica à parte: os jogadores só a baixam quando tocam no token.
+        match /originais/{token} {
+          allow read: if ativo() && membro(mid);
+          allow write: if ativo() && mestre(mid) && idValido(token)
+            && (request.resource == null
+                || (request.resource.data.keys().hasOnly(['dados'])
+                    && texto(request.resource.data.dados, 1000000)
+                    && request.resource.data.dados.matches('^data:image/(png|jpeg|webp|gif);base64,.*')));
         }
         // fundo/imagem: a imagem de fundo (base64, até ~700 KB). Fica à parte para o mapa não
         // baixar a imagem de novo a cada parede desenhada.

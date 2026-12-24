@@ -60,7 +60,7 @@
 <article class="painel" class:vez>
   <div class="cab">
     <div class="quem-e">
-      <Retrato src={f.dados.ficha.retrato ?? null} nome={f.dados.ficha.nome} tamanho={44} />
+      <Retrato src={f.dados.ficha.retrato ?? null} nome={f.dados.ficha.nome} tamanho={44} ampliar={f.dados.ficha.retrato_original ?? true} />
       <div>
       <h2>{f.dados.ficha.nome || 'Sem nome'}</h2>
       <p class="mudo pequeno quem">{#if !npc}<Avatar usuario={f.dono} nome={dono?.nome ?? f.dono} cor={dono?.cor ?? null} versao={dono?.avatar ?? null} tamanho={18} />{/if}{npc ? 'NPC' : dono?.nome ?? f.dono}{resumoOrigem(c.origem) ? ` · ${resumoOrigem(c.origem)}` : ''}{vez ? ' · é a vez dele' : ''}</p>
@@ -70,6 +70,10 @@
       <div class="npc-acoes">
         {#if editar}<button class="sutil pequeno" onclick={editar}>Editar</button>{/if}
         {#if duplicar}<button class="sutil pequeno" onclick={duplicar}>Duplicar</button>{/if}
+      </div>
+    {:else if editar}
+      <div class="npc-acoes">
+        <button class="sutil pequeno" onclick={editar} title="Abrir a ficha completa: as mudanças vão para a ficha do jogador">Abrir ficha</button>
       </div>
     {/if}
   </div>

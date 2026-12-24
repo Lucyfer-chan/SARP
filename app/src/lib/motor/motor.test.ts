@@ -356,6 +356,19 @@ describe('Sincronização (a versão mais nova vence)', () => {
   const r = (id: string, atualizada: number, nome = id, apagada = false) =>
     ({ id, atualizada, apagada, dados: apagada ? null : f(id, atualizada, nome).dados })
 
+  it('o aviso de que o Mestre mudou a ficha vem da nuvem e fica até o dono ver', () => {
+    const doMestre = { ...r('a', 30, 'Mara Lobo'), mestreEm: 30 }
+    const p = planejar([f('a', 10, 'Mara')], [], [doMestre])
+    expect(p.fichas[0]).toMatchObject({ atualizada: 30, mestreEm: 30 })
+    expect(p.fichas[0].dados.ficha.nome).toBe('Mara Lobo')
+    // o dono viu e depois gravou por cima (a nuvem perde a marca): o aviso não volta
+    const vista: FichaLocal = { ...p.fichas[0], mestreVisto: 30, atualizada: 40, pendente: true }
+    const p2 = planejar([vista], [], [{ ...r('a', 30, 'Mara Lobo') }])
+    expect(p2.enviar[0]).toMatchObject({ mestreEm: 30, mestreVisto: 30 })
+    // o Mestre muda de novo: aviso novo
+    const p3 = planejar([{ ...vista, pendente: false }], [], [{ ...r('a', 50, 'Mara L.'), mestreEm: 50 }])
+    expect(p3.fichas[0]).toMatchObject({ mestreEm: 50, mestreVisto: 30 })
+  })
   it('ficha nova aqui sobe; ficha nova lá desce', () => {
     const p = planejar([f('a', 10, 'a', true)], [], [r('b', 5)])
     expect(p.enviar.map((x) => x.id)).toEqual(['a'])

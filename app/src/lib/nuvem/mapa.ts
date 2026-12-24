@@ -73,7 +73,7 @@ export function ouvirMapas(mesa: string, aoMudar: (lista: ResumoMapa[]) => void,
 
 /** Um mapa ao vivo: o desenho, os tokens e a imagem de fundo. */
 export function ouvirMapa(mesa: string, mapa: string, ao: {
-  mapa: (m: Mapa | null) => void; tokens: (t: Token[]) => void; fundo: (f: Fundo | null) => void; erro?: (m: string) => void
+  mapa: (m: Mapa | null) => void; tokens: (t: Token[]) => void; fundo?: (f: Fundo | null) => void; erro?: (m: string) => void
 }) {
   const paradas: (() => void)[] = []
   let parado = false
@@ -84,9 +84,10 @@ export function ouvirMapa(mesa: string, mapa: string, ao: {
       onSnapshot(caminhoMapa(mesa, mapa), (d) => ao.mapa(d.exists() ? (d.data() as Mapa) : null), erro),
       onSnapshot(collection(db, raiz(mesa), 'mapas', mapa, 'tokens'),
         (r) => ao.tokens(r.docs.map((d) => ({ ...(d.data() as Omit<Token, 'id'>), id: d.id }))), erro),
-      onSnapshot(doc(db, raiz(mesa), 'mapas', mapa, 'fundo', 'imagem'),
-        (d) => ao.fundo(d.exists() ? (d.data() as Fundo) : null), erro),
     )
+    // sem quem mostre a imagem de fundo (a faixa "Na mesa"), ela nem é baixada
+    if (ao.fundo) paradas.push(onSnapshot(doc(db, raiz(mesa), 'mapas', mapa, 'fundo', 'imagem'),
+      (d) => ao.fundo!(d.exists() ? (d.data() as Fundo) : null), erro))
   }, avisarErro(ao.erro))
   return () => { parado = true; for (const p of paradas) p() }
 }
@@ -222,7 +223,24 @@ export function moverToken(mesa: string, mapa: string, id: string, x: number, y:
   return gravar(() => updateDoc(doc(db, raiz(mesa), 'mapas', mapa, 'tokens', id), { x, y }))
 }
 export function apagarToken(mesa: string, mapa: string, id: string) {
-  return gravar(() => deleteDoc(doc(db, raiz(mesa), 'mapas', mapa, 'tokens', id)))
+  return gravar(async () => {
+    const lote = writeBatch(db)
+    lote.delete(doc(db, raiz(mesa), 'mapas', mapa, 'tokens', id))
+    if (!mesa.includes('/')) lote.delete(doc(db, raiz(mesa), 'mapas', mapa, 'originais', id))   // a original vai junto
+    await lote.commit()
+  })
+}
+
+/** Grava (ou tira, com null) a imagem original do retrato de um token (só nos mapas das mesas). */
+export function gravarOriginal(mesa: string, mapa: string, token: string, dataUrl: string | null) {
+  const ref = doc(db, raiz(mesa), 'mapas', mapa, 'originais', token)
+  return gravar(() => (dataUrl ? setDoc(ref, { dados: dataUrl }) : deleteDoc(ref)))
+}
+/** A imagem original do retrato de um token, lida só quando alguém toca nele. */
+export async function lerOriginal(mesa: string, mapa: string, token: string): Promise<string | null> {
+  await pronto()
+  const d = await comPrazo(getDoc(doc(db, raiz(mesa), 'mapas', mapa, 'originais', token)), 20000)
+  return d.exists() ? String(d.data().dados ?? '') || null : null
 }
 
 /** Grava (ou tira, com null) a imagem de fundo: "data:image/webp;base64,…". */
@@ -241,8 +259,10 @@ export function gravarFundo(mesa: string, mapa: string, dataUrl: string | null) 
 export async function apagarMapa(mesa: string, id: string, eraAtivo: boolean) {
   await gravar(async () => {
     const tokens = await getDocs(collection(db, raiz(mesa), 'mapas', id, 'tokens'))
+    // as originais dos retratos (só os mapas das mesas têm)
+    const originais = mesa.includes('/') ? [] : (await getDocs(collection(db, raiz(mesa), 'mapas', id, 'originais'))).docs
     const lote = writeBatch(db)
-    for (const t of tokens.docs.slice(0, 450)) lote.delete(t.ref)
+    for (const t of [...tokens.docs, ...originais].slice(0, 450)) lote.delete(t.ref)
     lote.delete(doc(db, raiz(mesa), 'mapas', id, 'fundo', 'imagem'))
     lote.delete(caminhoMapa(mesa, id))
     if (eraAtivo) lote.update(doc(db, raiz(mesa)), { mapaAtivo: null })
@@ -255,8 +275,9 @@ export async function apagarMapasDaMesa(mesa: string) {
   const mapas = await getDocs(collection(db, raiz(mesa), 'mapas'))
   for (const m of mapas.docs) {
     const tokens = await getDocs(collection(m.ref, 'tokens'))
+    const originais = await getDocs(collection(m.ref, 'originais'))
     const lote = writeBatch(db)
-    for (const t of tokens.docs.slice(0, 450)) lote.delete(t.ref)
+    for (const t of [...tokens.docs, ...originais.docs].slice(0, 450)) lote.delete(t.ref)
     lote.delete(doc(m.ref, 'fundo', 'imagem'))
     lote.delete(m.ref)
     await comPrazo(lote.commit())

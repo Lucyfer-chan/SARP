@@ -422,6 +422,8 @@ export interface Ficha {
     publicada?: string  // id do item na Oficina, se a ficha foi publicada
     /** retrato do personagem: imagem quadrada (data URL, 256×256), escolhida pelo dono da ficha */
     retrato?: string
+    /** a imagem inteira de onde saiu o retrato (data URL, lado maior até 1200 px): abre ao tocar no retrato */
+    retrato_original?: string
   }
   atributos: Record<string, number>
   /** escolhas da criação: chave "fonte/escolha" → opções escolhidas */

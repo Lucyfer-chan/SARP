@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { copiarTexto } from '../lib/copiar'
   import { resumoOrigem } from '../lib/motor/origem'
   import { ehNativo } from '../lib/plataforma'
@@ -12,7 +13,11 @@
   import type { AlvoRolagem } from '../lib/motor/acerto'
   import TabelaTestes from './TabelaTestes.svelte'
 
-  let { id, aba, irPara }: { id: string; aba: string; irPara: (rota: string) => void } = $props()
+  // Sem "mesa": a ficha deste aparelho. Com "mesa": a ficha de um jogador, aberta pelo Mestre da
+  // mesa; as mudanças vão direto para a ficha do jogador (o app dele avisa).
+  let { id, aba, irPara, mesa: daMesa }: {
+    id: string; aba: string; irPara: (rota: string) => void; mesa?: { id: string; dono: string }
+  } = $props()
 
   const ABAS = [
     ['personagem', 'Personagem'], ['atributos', 'Atributos'], ['pericias', 'Perícias'],
@@ -23,8 +28,55 @@
     social: 'Sociais', saber: 'Saber', magia: 'Magia',
   }
 
-  const salva = $derived(estado.fichas.find((f) => f.id === id))
-  const ficha = $derived(salva?.dados)
+  const salva = $derived(daMesa ? undefined : estado.fichas.find((f) => f.id === id))
+
+  // ---- ficha de um jogador, aberta pelo Mestre ----
+  let remota = $state<{ atualizada: number; dados: Ficha } | null>(null)
+  let base = $state<Ficha | null>(null)          // a versão em que as mudanças em curso se baseiam
+  let rascunho = $state<Ficha | null>(null)      // mudado aqui, ainda não gravado
+  let estadoRemoto = $state<'carregando' | 'pronta' | 'sumiu' | 'erro'>('carregando')
+  let gravando = $state(false)
+  let erroRemoto = $state('')
+  let timerGravar: ReturnType<typeof setTimeout> | undefined
+  async function buscarRemota() {
+    if (!daMesa) return
+    try {
+      const f = await estado.fichaDaMesa(daMesa.id, daMesa.dono, id)
+      if (!f) { estadoRemoto = 'sumiu'; return }
+      // sem mudança em curso, a versão da nuvem (mudada pelo jogador, por exemplo) entra
+      if (!rascunho && !gravando && (!remota || f.atualizada > remota.atualizada)) {
+        remota = { atualizada: f.atualizada, dados: f.dados }
+        base = f.dados
+      }
+      estadoRemoto = 'pronta'
+    } catch (e) { erroRemoto = (e as Error).message; if (!remota) estadoRemoto = 'erro' }
+  }
+  async function gravarRemota() {
+    if (!daMesa || !rascunho || gravando) return
+    const enviando = rascunho
+    gravando = true; erroRemoto = ''
+    try {
+      const r = await estado.gravarFichaDaMesa(daMesa.id, daMesa.dono, id, $state.snapshot(enviando) as Ficha, $state.snapshot(base ?? enviando) as Ficha)
+      remota = { atualizada: r.atualizada, dados: r.dados }
+      base = r.dados
+      if (rascunho === enviando) rascunho = null       // nada mudou enquanto gravava
+    } catch (e) { erroRemoto = `Não gravou: ${(e as Error).message}` }
+    gravando = false
+    if (rascunho) agendarGravar()
+  }
+  function agendarGravar() { clearTimeout(timerGravar); timerGravar = setTimeout(gravarRemota, 700) }
+  $effect(() => {
+    if (!daMesa) return
+    untrack(() => buscarRemota())     // sem isto, o efeito voltaria a cada mudança do que ela lê
+    const t = setInterval(buscarRemota, 3000)
+    return () => { clearInterval(t); clearTimeout(timerGravar); if (rascunho) gravarRemota() }
+  })
+
+  const ficha = $derived(daMesa ? (rascunho ?? remota?.dados) : salva?.dados)
+  const voltarPara = $derived(daMesa ? `#/mesa/${daMesa.id}` : '#/')
+  const rotaAba = (k: string) => daMesa ? `#/mesa/${daMesa.id}/ficha/${encodeURIComponent(daMesa.dono)}/${encodeURIComponent(id)}/${k}` : `#/ficha/${id}/${k}`
+  const avisoMestre = $derived(daMesa ? null : estado.avisoDoMestre(id))
+  const dataHora = (t: number) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
   const sistema = $derived(ficha ? estado.sistema(ficha.ficha.sistema) : undefined)
   const calc = $derived(ficha && sistema ? calcular(sistema, ficha) : undefined)
   const abaAtual = $derived(ABAS.some(([k]) => k === aba) ? aba : 'personagem')
@@ -36,9 +88,13 @@
     if (!ficha) return
     const copia = $state.snapshot(ficha) as Ficha
     fn(copia)
-    estado.atualizarFicha(id, copia)
+    if (daMesa) { rascunho = copia; agendarGravar() }
+    else estado.atualizarFicha(id, copia)
   }
-  const substituir = (f: Ficha) => estado.atualizarFicha(id, $state.snapshot(f) as Ficha)
+  const substituir = (f: Ficha) => {
+    if (daMesa) { rascunho = $state.snapshot(f) as Ficha; agendarGravar() }
+    else estado.atualizarFicha(id, $state.snapshot(f) as Ficha)
+  }
 
   /** O campo "Bônus" mostra a soma de todos os bônus; editar ajusta o bônus "ficha". */
   function mudarBonus(alvoId: string, valor: number) {
@@ -52,7 +108,7 @@
   const rolarLinha = (l: Linha) => (alvo = { nome: l.nome, nivel: l.total })
 
   // Ficha numa mesa (e conectada): as rolagens vão para o histórico da mesa.
-  const mesaDaFicha = $derived(estado.conta && ficha?.ficha.mesa ? estado.mesas.find((m) => m.id === ficha.ficha.mesa) : undefined)
+  const mesaDaFicha = $derived(estado.conta && (daMesa?.id ?? ficha?.ficha.mesa) ? estado.mesas.find((m) => m.id === (daMesa?.id ?? ficha?.ficha.mesa)) : undefined)
   const souMestreDaMesa = $derived(!!mesaDaFicha?.souMestre)
   function publicar(r: { dados: number[]; escolhido: number; grau: string }, info: { modo: string; secreta: boolean; grauNome: string }) {
     if (!mesaDaFicha || !ficha || !alvo) return
@@ -93,7 +149,12 @@
   }
 </script>
 
-{#if !ficha}
+{#if !ficha && daMesa}
+  <div class="vazio">
+    <p>{estadoRemoto === 'carregando' ? 'Abrindo a ficha…' : estadoRemoto === 'sumiu' ? 'Esta ficha não está mais na mesa.' : erroRemoto || 'Não deu para abrir a ficha.'}</p>
+    <button onclick={() => irPara(voltarPara)}>Voltar para a mesa</button>
+  </div>
+{:else if !ficha}
   <div class="vazio">
     <p>Esta ficha não existe mais neste aparelho.</p>
     <button onclick={() => irPara('#/')}>Voltar para as fichas</button>
@@ -105,11 +166,14 @@
   </div>
 {:else}
   <header>
-    <button class="sutil voltar" onclick={() => irPara('#/')} aria-label="Voltar para as fichas">←</button>
+    <button class="sutil voltar" onclick={() => irPara(voltarPara)} aria-label={daMesa ? 'Voltar para a mesa' : 'Voltar para as fichas'}>←</button>
     <div class="titulo">
       <h1>{ficha.ficha.nome || 'Sem nome'}</h1>
       <p class="mudo pequeno">{[sistema.pacote.nome, resumoOrigem(calc.origem)].filter(Boolean).join(' · ')}{ficha.ficha.tiefling ? ' (Tiefling)' : ''}</p>
     </div>
+    {#if daMesa}
+      <p class="gravacao pequeno" aria-live="polite">{gravando || rascunho ? 'Salvando…' : erroRemoto ? '' : 'Salvo na ficha do jogador'}</p>
+    {:else}
     <div class="acoes">
       {#if estado.conta}<a class="botao" href="#/oficina/publicar/ficha:{id}">{ficha.ficha.publicada ? 'Nova versão na Oficina' : 'Publicar'}</a>{/if}
       <button onclick={exportar} aria-expanded={!!exportado}>Exportar</button>
@@ -120,11 +184,24 @@
         <button class="perigo" onclick={() => (confirmarApagar = true)}>Apagar</button>
       {/if}
     </div>
+    {/if}
   </header>
+
+  {#if daMesa}
+    <p class="faixa-mestre">
+      <span>Ficha de <strong>{daMesa.dono}</strong>, aberta por você, mestre da mesa. As mudanças vão direto para a ficha do jogador, e o app dele avisa.</span>
+    </p>
+    {#if erroRemoto}<p class="erro aviso" role="alert">{erroRemoto}</p>{/if}
+  {:else if avisoMestre}
+    <div class="faixa-mestre" role="status">
+      <span>O mestre da mesa mudou esta ficha em {dataHora(avisoMestre)}.</span>
+      <button class="sutil" onclick={() => estado.verAvisoDoMestre(id)}>Entendi</button>
+    </div>
+  {/if}
 
   <nav aria-label="Seções da ficha">
     {#each ABAS as [k, rotulo]}
-      <a href="#/ficha/{id}/{k}" aria-current={abaAtual === k ? 'page' : undefined}>{rotulo}</a>
+      <a href={rotaAba(k)} aria-current={abaAtual === k ? 'page' : undefined}>{rotulo}</a>
     {/each}
   </nav>
 
@@ -148,7 +225,7 @@
 
   <main>
     {#if abaAtual === 'personagem'}
-      <AbaPersonagem {sistema} {ficha} {calc} {mudar} rolar={(a) => (alvo = a)} />
+      <AbaPersonagem {sistema} {ficha} {calc} {mudar} rolar={(a) => (alvo = a)} mesaFixa={!!daMesa} />
     {:else if abaAtual === 'atributos'}
       {@const cr = calc.criacao}
       {#if cr.compra}
@@ -221,6 +298,10 @@
   .exportar { display: grid; gap: 0.75rem; margin-bottom: 1.25rem; }
   .exp-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
   .exportar textarea { font-family: ui-monospace, monospace; font-size: 0.85rem; min-height: 14rem; }
+  .gravacao { margin: 0; color: var(--tinta-2); }
+  .faixa-mestre { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+                  margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-radius: var(--raio);
+                  background: color-mix(in srgb, var(--acento) 14%, var(--papel)); border: 1px solid color-mix(in srgb, var(--acento) 45%, var(--linha)); }
   .botao { border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.45rem 0.85rem; text-decoration: none;
            color: var(--tinta); background: var(--papel); min-height: 2.5rem; display: inline-flex; align-items: center; }
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Retrato from './Retrato.svelte'
   // Tela do mapa da mesa. O Mestre cria mapas, desenha (paredes, portas, janelas, formas,
   // itens), põe tokens e escolhe qual mapa os jogadores veem. Os jogadores veem o mapa ativo,
   // ao vivo, e cada jogador arrasta o token da própria ficha: fora de combate, mover é livre;
@@ -29,7 +30,7 @@
   import { nomeGrau, rolar } from '../lib/motor/acerto'
   import { custoDoAtaque, planejarAtaque } from '../lib/motor/ataque'
   import { casaDoToken } from '../lib/mapa/movimento'
-  import { distanciaAoSegmento, distanciaCasas } from '../lib/mapa/geometria'
+  import { distanciaAoSegmento, distanciaCasas, marcaOriginal } from '../lib/mapa/geometria'
   import { linhaDeVisao } from '../lib/mapa/visao'
   import { resolverPendentes, type TrocarPorta } from '../lib/juiz'
   import type { AcaoMapa, CombateNoMapa } from '../lib/nuvem/mapa'
@@ -175,20 +176,46 @@
       cor: npc ? '#7a2e2e' : cor, tamanho: tamanhoToken, npc,
       ficha: f ? { dono: f.dono, id: f.id } : null,
       imagem: f?.dados.ficha.retrato ?? null,
+      original: f?.dados.ficha.retrato_original ? marcaOriginal(f.dados.ficha.retrato_original) : null,
     }
-    try { await (await nuvem).gravarToken(id, aberto, t); selecionado = { tipo: 'token', id: t.id } } catch (e) { falhou(e) }
+    try {
+      const n = await nuvem
+      if (f?.dados.ficha.retrato_original) await n.gravarOriginal(id, aberto, t.id, f.dados.ficha.retrato_original)
+      await n.gravarToken(id, aberto, t); selecionado = { tipo: 'token', id: t.id }
+    } catch (e) { falhou(e) }
   }
   // O retrato do token acompanha o da ficha (só o Mestre lê as fichas dos outros, então o app
   // dele copia o retrato para o token, que todos da mesa veem).
+  // A imagem original (sem recorte) vai à parte, em originais/{token}; o token guarda só a marca dela.
+  const copiando = new Set<string>()
   $effect(() => {
     if (!souMestre || pessoal || !aberto || !fichasDaMesa.length) return
     for (const t of tokens) {
-      if (!t.ficha) continue
+      if (!t.ficha || copiando.has(t.id)) continue
       const f = fichasDaMesa.find((x) => x.dono === t.ficha!.dono && x.id === t.ficha!.id)
-      const r = f?.dados.ficha.retrato ?? null
-      if (f && r !== (t.imagem ?? null)) mudarToken($state.snapshot(t) as Token, { imagem: r })
+      if (!f) continue
+      const r = f.dados.ficha.retrato ?? null
+      const o = f.dados.ficha.retrato_original ?? null
+      const marca = o ? marcaOriginal(o) : null
+      if (r === (t.imagem ?? null) && marca === (t.original ?? null)) continue
+      const copia = $state.snapshot(t) as Token
+      const mapa = aberto
+      copiando.add(t.id)
+      ;(async () => {
+        try {
+          if (marca !== (t.original ?? null)) await (await nuvem).gravarOriginal(id, mapa, t.id, o)
+          await mudarToken(copia, { imagem: r, original: marca })
+        } finally { copiando.delete(t.id) }
+      })()
     }
   })
+  /** A imagem grande de um token: a original, se houver; senão, o recorte. */
+  async function originalDo(t: Token): Promise<string | null> {
+    if (!t.original || !aberto) return t.imagem ?? null
+    return (await (await nuvem).lerOriginal(id, aberto, t.id)) ?? t.imagem ?? null
+  }
+  // o jogador toca num token (de outro): mostra o nome e o retrato, que abre grande
+  let tokenVisto = $state<Token | null>(null)
   async function mudarToken(t: Token, patch: Partial<Token>) {
     if (!aberto) return
     try { await (await nuvem).gravarToken(id, aberto, { ...t, ...patch }) } catch (e) { falhou(e) }
@@ -403,6 +430,7 @@
       return
     }
     if (!souMestre && a && (a.tipo === 'parede' || a.tipo === 'item')) interagir(a)
+    if (!souMestre && a?.tipo === 'token') tokenVisto = tokensVistos.find((x) => x.id === a.id) ?? null
   }
   const descreverPedido = (a: AcaoMapa) => a.tipo === 'ataque' ? `${a.ator.nome} atacou ${a.alvo.nome} com ${a.ataque?.arma ?? 'uma arma'}`
     : a.tipo === 'porta' ? `${a.ator.nome} mexeu n${a.alvo.nome.toLowerCase().replace(/^a /, 'a ')}` : `${a.ator.nome} examinou ${a.alvo.nome}`
@@ -690,16 +718,27 @@
           {:else}
             {#each meusTokens as t (t.id)}
               {@const e = emCombate ? energiaDo(t) : null}
-              <p>
-                <strong>{t.nome}</strong>:
+              <p class="com-retrato">
+                {#if t.imagem}<Retrato src={t.imagem} nome={t.nome} tamanho={28} ampliar={() => originalDo(t)} />{/if}
+                <span><strong>{t.nome}</strong>:
                 {#if !emCombate}fora de combate, mover é livre. Arraste o token.
                 {:else if !vezDe(t)}vez de {daVez?.nome ?? 'outro personagem'}. Você move na sua vez.
                 {:else if e}<span class="sua-vez">sua vez</span>, {e.restante} de Energia. Cada casa (1,5 m) custa {e.porCasa}.
-                {:else}sua vez, mas a ficha deste token não está neste aparelho.{/if}
+                {:else}sua vez, mas a ficha deste token não está neste aparelho.{/if}</span>
               </p>
             {/each}
             {#if ator}{@render painelAcoes()}
             {:else}<p class="pequeno mudo">Clique no seu token para agir com ele.</p>{/if}
+          {/if}
+          {#if tokenVisto}
+            <div class="interacao painel token-visto" role="dialog" aria-label={tokenVisto.nome}>
+              <Retrato src={tokenVisto.imagem ?? null} nome={tokenVisto.nome} tamanho={64} ampliar={() => originalDo(tokenVisto!)} />
+              <div>
+                <h3>{tokenVisto.nome}</h3>
+                <p class="pequeno mudo">{tokenVisto.npc ? 'NPC' : tokenVisto.ficha ? `Personagem de ${estado.pessoa(tokenVisto.ficha.dono, id).nome ?? tokenVisto.ficha.dono}` : 'Token'}{tokenVisto.imagem ? ' · toque no retrato para ver grande' : ''}</p>
+              </div>
+              <button class="sutil" onclick={() => (tokenVisto = null)}>Fechar</button>
+            </div>
           {/if}
           {#if interacaoVista}
             <div class="interacao painel" role="dialog" aria-label={interacaoVista.nome}>
@@ -883,6 +922,10 @@
 </div>
 
 <style>
+  .com-retrato { display: flex; align-items: center; gap: 0.45rem; }
+  .token-visto { display: grid; grid-template-columns: auto 1fr auto; gap: 0.6rem; align-items: center; }
+  .token-visto h3 { margin: 0; }
+  .token-visto p { margin: 0; }
   .tela { display: flex; flex-direction: column; gap: 0.5rem; height: calc(100dvh - 1.5rem); }
   header { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding-top: 0.5rem; }
   .titulo { flex: 1; min-width: 10rem; }

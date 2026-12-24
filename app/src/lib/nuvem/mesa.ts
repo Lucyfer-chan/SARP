@@ -15,6 +15,8 @@ import {
 import { deFirestore, paraFirestore } from './codec'
 import { comPrazo, db, ErroNuvem, ID_VALIDO, traduzirErro, usuarioAtual, type Corpo, type PerfilDoc } from './base'
 import { Vigia } from './vigia'
+import { mesclarEstado } from '../sync'
+import type { Ficha } from '../motor/tipos'
 import { apagarMapasDaMesa } from './mapa'
 import { conferirAnexo, dividir, imagensDaMensagem, MAX_IMAGENS, type ImagemMensagem, type TipoImagem } from '../anexos'
 
@@ -530,6 +532,34 @@ async function mudarEstadoDaFicha(id: string, donoUsuario: string, fichaId: stri
   }))
 }
 
+/**
+ * O Mestre grava a ficha inteira de um jogador da mesa. O estado (dano, Energia, contadores) junta
+ * as mudanças dos dois lados desde a versão que o Mestre abriu (corpo.base), como a sincronização;
+ * o resto da ficha vem do Mestre. A ficha continua na mesa, e mestre_em avisa o app do jogador.
+ */
+async function gravarFichaPeloMestre(id: string, donoUsuario: string, fichaId: string, corpo: Corpo) {
+  await pegarMesa(id, true)
+  const NAO_ACHEI = 'Ficha não encontrada nesta mesa.'
+  const dono = [...membrosDe(id)].find(([, u]) => u === donoUsuario)?.[0]
+  if (!dono || !ID_VALIDO.test(fichaId)) throw new ErroNuvem(404, NAO_ACHEI)
+  const nova = corpo?.dados as Ficha | undefined
+  if (!nova || typeof nova !== 'object' || typeof nova.ficha?.sistema !== 'string')
+    throw new ErroNuvem(400, 'A ficha precisa ter "ficha.sistema".')
+  const base = (corpo?.base ?? {}) as { estado?: Ficha['estado'] }
+  const ref = doc(db, 'fichas', dono, 'lista', fichaId)
+  return comPrazo(runTransaction(db, async (t) => {
+    const f = await t.get(ref)
+    const x = f.data()
+    if (!f.exists() || !x || x.mesa !== id || x.apagada === true || !x.dados) throw new ErroNuvem(404, NAO_ACHEI)
+    const la = deFirestore(x.dados) as Ficha
+    const dados: Ficha = { ...nova, ficha: { ...nova.ficha, mesa: id },
+                           estado: mesclarEstado(base.estado, nova.estado, la.estado) }
+    const atualizada = Math.max(Date.now(), (x.atualizada as number) + 1)
+    t.update(ref, { dados: paraFirestore(dados), atualizada, mestre_em: atualizada })
+    return { atualizada, dados }
+  }), 20000)
+}
+
 async function gravarCombate(id: string, metodo: string, corpo: Corpo) {
   await pegarMesa(id, true)
   const ref = doc(db, 'mesas', id, 'combate', 'atual')
@@ -655,6 +685,8 @@ export async function rotaMesa(metodo: string, rota: string, corpo: Corpo): Prom
   if (metodo === 'POST' && resto === '/mensagens') return enviarMensagem(id, corpo)
   if (metodo === 'DELETE' && (r = /^\/mensagens\/(\d+)$/.exec(resto))) return apagarMensagem(id, r[1])
   if (metodo === 'GET' && (r = /^\/anexos\/([\w-]{1,64})$/.exec(resto))) return lerAnexo(id, r[1])
+  if (metodo === 'PUT' && (r = /^\/fichas\/([^/]+)\/([^/]+)$/.exec(resto)))
+    return gravarFichaPeloMestre(id, decodeURIComponent(r[1]), decodeURIComponent(r[2]), corpo)
   if (metodo === 'POST' && (r = /^\/fichas\/([^/]+)\/([^/]+)\/estado$/.exec(resto)))
     return mudarEstadoDaFicha(id, decodeURIComponent(r[1]), decodeURIComponent(r[2]), corpo)
   if (resto === '/combate' && (metodo === 'PUT' || metodo === 'DELETE')) return gravarCombate(id, metodo, corpo)

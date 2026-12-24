@@ -15,9 +15,13 @@ export interface FichaLocal {
   pendente?: boolean   // mudou neste aparelho e ainda não foi enviada
   /** Última versão vinda da nuvem: base para juntar mudanças feitas dos dois lados. */
   base?: { atualizada: number; estado?: Estado }
+  /** quando o Mestre da mesa mudou a ficha pela última vez (vem da nuvem) */
+  mestreEm?: number
+  /** até quando o dono já viu o aviso de que o Mestre mudou a ficha */
+  mestreVisto?: number
 }
 export interface Apagada { id: string; atualizada: number }
-export interface FichaRemota { id: string; atualizada: number; apagada: boolean; dados: Ficha | null }
+export interface FichaRemota { id: string; atualizada: number; apagada: boolean; dados: Ficha | null; mestreEm?: number }
 
 export interface Plano {
   fichas: FichaLocal[]          // como as fichas locais devem ficar
@@ -89,6 +93,14 @@ export function planejar(locais: FichaLocal[], apagadas: Apagada[], remotas: Fic
     } else if (l.pendente || !l.base) {
       porId.set(r.id, { ...l, pendente: false, base: { atualizada: r.atualizada, estado: r.dados!.estado } })
     }
+  }
+  // o aviso de que o Mestre mudou a ficha passa pela sincronização, venha a versão de onde vier
+  for (const r of remotas) {
+    const f = porId.get(r.id)
+    if (!f) continue
+    const antes = locais.find((l) => l.id === r.id)
+    const mestreEm = Math.max(r.mestreEm ?? 0, antes?.mestreEm ?? 0, f.mestreEm ?? 0)
+    if (mestreEm || antes?.mestreVisto) porId.set(r.id, { ...f, ...(mestreEm ? { mestreEm } : {}), ...(antes?.mestreVisto ? { mestreVisto: antes.mestreVisto } : {}) })
   }
   // fichas que a nuvem ainda não conhece
   for (const l of porId.values()) if (!vistas.has(l.id)) enviar.push(l)
