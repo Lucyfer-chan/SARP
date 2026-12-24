@@ -167,9 +167,9 @@ describe('fichas', () => {
     const ref = doc(db('bia'), 'fichas/caio/lista', 'f1')
     const nova = (extra = {}) => ({ ficha: { sistema: 'cybervamp-2277', nome: 'Mara Lobo', mesa: 'm1' }, atributos: { FOR: 12 }, estado: {}, ...extra })
     await assertSucceeds(updateDoc(ref, { dados: nova(), atualizada: 110, mestre_em: 110 }))
-    await assertFails(updateDoc(ref, { dados: nova(), atualizada: 111 }))                        // sem a marca
-    await assertFails(updateDoc(ref, { dados: nova(), atualizada: 112, mestre_em: 100 }))        // marca diferente
-    await assertFails(updateDoc(ref, { dados: nova(), atualizada: 50, mestre_em: 50 }))          // mais velha
+    await assertFails(updateDoc(ref, { dados: nova({ atributos: { FOR: 14 } }), atualizada: 111 }))   // sem a marca (mudando além do estado)
+    await assertFails(updateDoc(ref, { dados: nova({ atributos: { FOR: 14 } }), atualizada: 112, mestre_em: 100 }))   // marca diferente
+    await assertFails(updateDoc(ref, { dados: nova({ atributos: { FOR: 14 } }), atualizada: 50, mestre_em: 50 }))     // mais velha
     await assertFails(updateDoc(ref, { dados: nova({ ficha: { sistema: 'cybervamp-2277', nome: 'X', mesa: 'outra' } }), atualizada: 113, mestre_em: 113 }))
     await assertFails(updateDoc(ref, { dados: nova({ ficha: { nome: 'Sem sistema', mesa: 'm1' } }), atualizada: 114, mestre_em: 114 }))
     await assertFails(updateDoc(ref, { dados: nova(), atualizada: 115, mestre_em: 115, mesa: 'outra' }))
