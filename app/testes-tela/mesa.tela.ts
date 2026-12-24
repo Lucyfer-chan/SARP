@@ -16,9 +16,9 @@ async function novaPessoa(browser: Browser, usuario: string): Promise<Page> {
   const page = await ctx.newPage()
   await page.goto('/#/conta')
   await page.getByRole('button', { name: 'Não tenho conta: criar uma' }).click()
-  await page.getByLabel('Usuário').fill(usuario)
-  await page.getByLabel('E-mail').fill(`${usuario.toLowerCase()}@exemplo.com`)
-  await page.getByLabel('Senha').fill('senha-de-teste')
+  await page.getByRole('textbox', { name: /^Usuário/ }).fill(usuario)
+  await page.getByRole('textbox', { name: /^E-mail/ }).fill(`${usuario.toLowerCase()}@exemplo.com`)
+  await page.getByLabel('Senha', { exact: true }).fill('senha-de-teste')
   await page.getByRole('button', { name: 'Criar conta' }).click()
   await expect(page.getByRole('link', { name: 'Mesas' }).first()).toBeVisible()
   return page
@@ -35,7 +35,7 @@ test.beforeAll(async () => {
 test('o mestre cria a mesa, o jogador entra pelo código e vê a mensagem no chat', async ({ browser }) => {
   const mestre = await novaPessoa(browser, 'Bia')
   await mestre.goto('/#/mesas')
-  await mestre.getByLabel('Nome da mesa').fill('Mesa de teste')
+  await mestre.getByRole('textbox', { name: /^Nome da mesa/ }).fill('Mesa de teste')
   await mestre.getByRole('button', { name: 'Criar mesa' }).click()
   const codigo = mestre.locator('[id^="convite-"]').first()
   await expect(codigo).toHaveText(/^[A-Z2-9]{6}$/)
@@ -43,13 +43,13 @@ test('o mestre cria a mesa, o jogador entra pelo código e vê a mensagem no cha
 
   const jogador = await novaPessoa(browser, 'Caio')
   await jogador.goto('/#/mesas')
-  await jogador.getByLabel('Código de convite').fill(convite)
+  await jogador.getByRole('textbox', { name: /^Código de convite/ }).fill(convite)
   await jogador.getByRole('button', { name: 'Entrar na mesa' }).click()
   await expect(jogador.getByText('Você entrou em "Mesa de teste"')).toBeVisible()
 
   await mestre.reload()
   await mestre.getByRole('button', { name: 'Abrir painel do mestre' }).click()
-  await mestre.getByLabel('Mensagem para a mesa').fill('A porta range.')
+  await mestre.getByRole('textbox', { name: 'Mensagem para a mesa' }).fill('A porta range.')
   await mestre.getByRole('button', { name: 'Enviar' }).click()
 
   await jogador.getByRole('button', { name: 'Abrir a mesa' }).click()
