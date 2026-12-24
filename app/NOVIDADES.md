@@ -12,6 +12,12 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.14.1 — 24/12/2026
+A página de Novidades.
+
+- **Novidades:** esta página, no menu do topo, com o que mudou em cada versão. Um ponto no menu avisa quando chega uma versão que você ainda não viu.
+- No menu do topo, **Livros de regras** virou **Livros**, para tudo caber numa linha.
+
 ## 0.14.0 — 24/12/2026
 Imagens no chat, retrato grande, implantes e a ficha aberta pelo mestre.
 
