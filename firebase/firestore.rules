@@ -210,17 +210,54 @@ service cloud.firestore {
 
       // mensagens/{id}: o chat da mesa. Canal 'mesa' (aparece junto com as rolagens) ou 'off'
       // (off topic). Quem é da mesa lê e escreve em nome próprio; apaga a sua, e o Mestre qualquer
-      // uma. Ninguém edita.
+      // uma. Ninguém edita. Uma mensagem pode levar até 4 imagens (a lista "imagens", com o id de
+      // cada anexo); com imagem, o texto pode ficar vazio.
       match /mensagens/{msg} {
         allow read: if ativo() && membro(mid);
         allow create: if ativo() && membro(mid)
-          && request.resource.data.keys().hasOnly(['id', 'autor', 'canal', 'texto', 'quando'])
+          && request.resource.data.keys().hasOnly(['id', 'autor', 'canal', 'texto', 'quando', 'imagens'])
           && request.resource.data.autor == eu()
           && request.resource.data.canal in ['mesa', 'off']
-          && texto(request.resource.data.texto, 1000) && request.resource.data.texto.size() > 0
+          && texto(request.resource.data.texto, 1000)
+          && (request.resource.data.texto.size() > 0 || 'imagens' in request.resource.data)
+          && (!('imagens' in request.resource.data) || (request.resource.data.imagens is list
+                && request.resource.data.imagens.size() >= 1 && request.resource.data.imagens.size() <= 4))
           && request.resource.data.id is int && msg == string(request.resource.data.id)
           && request.resource.data.quando is int;
         allow delete: if ativo() && membro(mid) && (resource.data.autor == eu() || mestre(mid));
+      }
+
+      // anexos/{aid}: as imagens do chat (o projeto não usa o Storage). O cabeçalho diz o tipo, o
+      // tamanho e em quantos pedaços o arquivo está; pedacos/{0..3} guardam o arquivo em base64, até
+      // 900.000 caracteres cada (2,5 MB por imagem, no máximo). Só imagens: png, jpeg, webp, gif.
+      // Quem é da mesa lê; o autor grava o cabeçalho e os pedaços juntos (os pedaços conferem o
+      // cabeçalho com getAfter); ninguém edita; o autor ou o Mestre apaga, cabeçalho e pedaços juntos.
+      match /anexos/{aid} {
+        allow read: if ativo() && membro(mid);
+        allow create: if ativo() && membro(mid)
+          && request.resource.data.keys().hasOnly(['id', 'autor', 'mensagem', 'tipo', 'bytes', 'pedacos', 'largura', 'altura', 'quando'])
+          && request.resource.data.id == aid && request.resource.data.autor == eu()
+          && request.resource.data.mensagem is int
+          && request.resource.data.tipo in ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+          && request.resource.data.bytes is int && request.resource.data.bytes > 0 && request.resource.data.bytes <= 2621440
+          && request.resource.data.pedacos is int && request.resource.data.pedacos >= 1 && request.resource.data.pedacos <= 4
+          && request.resource.data.largura is int && request.resource.data.largura > 0 && request.resource.data.largura <= 10000
+          && request.resource.data.altura is int && request.resource.data.altura > 0 && request.resource.data.altura <= 10000
+          && request.resource.data.quando is int;
+        allow delete: if ativo() && membro(mid) && (resource.data.autor == eu() || mestre(mid));
+
+        match /pedacos/{k} {
+          allow read: if ativo() && membro(mid);
+          allow create: if ativo() && membro(mid)
+            && k in ['0', '1', '2', '3']
+            && getAfter(/databases/$(db)/documents/mesas/$(mid)/anexos/$(aid)).data.autor == eu()
+            && int(k) < getAfter(/databases/$(db)/documents/mesas/$(mid)/anexos/$(aid)).data.pedacos
+            && request.resource.data.keys().hasOnly(['dados'])
+            && request.resource.data.dados is string
+            && request.resource.data.dados.size() > 0 && request.resource.data.dados.size() <= 900000;
+          allow delete: if ativo() && membro(mid)
+            && (get(/databases/$(db)/documents/mesas/$(mid)/anexos/$(aid)).data.autor == eu() || mestre(mid));
+        }
       }
 
       // combate (um documento: rodada, vez, ordem)

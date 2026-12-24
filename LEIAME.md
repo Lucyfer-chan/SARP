@@ -394,6 +394,27 @@ Com a conta conectada, o menu do topo ganha o item **Mesas**.
 
 **Chat:** ao lado do painel, o chat da mesa tem duas abas. **Mesa** é a conversa do jogo, junto com as rolagens; **Off topic** é a conversa de fora do jogo. A aba que não está aberta mostra quantas mensagens novas chegaram. Enter envia, Shift+Enter quebra a linha, e cada mensagem tem até 1.000 caracteres. Cada pessoa apaga as próprias mensagens; o mestre apaga qualquer uma. Ninguém edita. A tela mostra as últimas 120 mensagens dos dois canais.
 
+**Imagens no chat:** uma mensagem pode levar até 4 imagens ou GIFs, com ou sem texto. Para anexar, há o botão de imagem (no celular, ele oferece a galeria ou a câmera), colar (Ctrl+V) e arrastar e soltar no campo de escrever. A imagem aparece reduzida na mensagem; um toque a abre grande, com **Baixar**. Os limites:
+- **Tipos:** só PNG, JPEG, WebP e GIF.
+- **Tamanho:** até 2,5 MB cada.
+- **GIF:** vai como veio, e continua animado. O GIF acima de 2,5 MB é recusado.
+- **Fotos:** as grandes são reduzidas no aparelho (lado maior até 1600 px) e viram WebP. As pequenas, de até 400 KB e dentro de 1600 px, vão como vieram.
+
+Como o Firebase Storage agora exige o plano Blaze, as imagens ficam no Firestore, em base64:
+- o cabeçalho fica em `mesas/{mid}/anexos/{aid}` (`autor`, `mensagem`, `tipo`, `bytes`, `pedacos`, `largura` e `altura`);
+- o arquivo fica em `…/anexos/{aid}/pedacos/{0..3}`, com até 900.000 caracteres por pedaço;
+- a mensagem guarda só a lista `imagens`: `id`, `tipo`, `largura` e `altura` de cada uma.
+
+O app grava o cabeçalho e os pedaços de cada imagem num lote só, e depois a mensagem. Se algo falhar no meio, apaga o que já subiu.
+
+As regras conferem:
+- o tipo;
+- o tamanho (no máximo 2.621.440 bytes e 4 pedaços);
+- o tamanho de cada pedaço;
+- que o pedaço é do autor do cabeçalho (`getAfter`).
+
+Quem é da mesa vê; ninguém edita; o autor ou o mestre apaga. Apagar a mensagem leva os anexos junto, e apagar a mesa (ou a conta do mestre) também. Cada imagem é baixada só quando aparece na tela, uma vez por sessão. Cada leitura custa 1 + o número de pedaços da cota grátis de leituras. O código fica em `app/src/lib/anexos.ts` (com testes) e `app/src/componentes/ImagemChat.svelte`.
+
 **Rolagens:** toda rolagem feita numa ficha ligada à mesa aparece na aba Mesa do chat, que todos veem ao vivo. O mestre também rola pelo painel, tocando num atributo ou perícia do personagem. Ele pode marcar a rolagem como **secreta**, e aí só ele a vê.
 
 **Dano e energia pelo mestre:** no cartão de cada personagem, o mestre toca no membro (ou rola o d6 do local do golpe), digita o valor e aplica Dano ou Cura. O dano agravado é calculado pelas regras do sistema. Também dá para gastar energia ou recuperar a de um turno.

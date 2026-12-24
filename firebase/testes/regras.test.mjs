@@ -402,6 +402,77 @@ describe('chat da mesa', () => {
     await assertFails(setDoc(ref('caio'), msg({ extra: 1 })))
     await assertFails(setDoc(ref('davi'), msg({ autor: 'davi' })))  // não é da mesa
   })
+  test('com imagens, o texto pode ficar vazio; no máximo 4', async () => {
+    await contas(); await mesa()
+    await assertSucceeds(setDoc(ref('caio'), msg({ texto: '', imagens: [{ id: 'a1' }] })))
+    await assertSucceeds(setDoc(ref('caio', '1002'), msg({ id: 1002, imagens: ['a', 'b', 'c', 'd'] })))
+    await assertFails(setDoc(ref('caio', '1003'), msg({ id: 1003, imagens: ['a', 'b', 'c', 'd', 'e'] })))
+    await assertFails(setDoc(ref('caio', '1003'), msg({ id: 1003, texto: '', imagens: [] })))
+    await assertFails(setDoc(ref('caio', '1003'), msg({ id: 1003, imagens: 'a1' })))
+  })
+})
+
+describe('chat da mesa: imagens (anexos em pedaços)', () => {
+  const cab = (extra = {}) => ({ id: 'a1', autor: 'caio', mensagem: 1001, tipo: 'image/gif', bytes: 1200000, pedacos: 2,
+    largura: 480, altura: 270, quando: 1, ...extra })
+  // as referências recebem o uid ou a instância do Firestore (um lote usa uma instância só)
+  const fs = (quem) => (typeof quem === 'string' ? db(quem) : quem)
+  const anexo = (quem, id = 'a1') => doc(fs(quem), 'mesas/m1/anexos', id)
+  const pedaco = (quem, k, id = 'a1') => doc(fs(quem), `mesas/m1/anexos/${id}/pedacos`, String(k))
+  /** grava o cabeçalho e os pedaços no mesmo lote, como o app */
+  const enviar = (uid, c = cab(), pedacos = ['QUFB', 'QkJC']) => {
+    const d = db(uid)
+    const lote = writeBatch(d)
+    lote.set(anexo(d, c.id), c)
+    pedacos.forEach((p, k) => lote.set(pedaco(d, k, c.id), { dados: p }))
+    return lote.commit()
+  }
+  test('quem é da mesa envia e lê; quem não é, não', async () => {
+    await contas(); await mesa()
+    await assertSucceeds(enviar('caio'))
+    await assertSucceeds(getDoc(anexo('bia')))
+    await assertSucceeds(getDocs(collection(db('bia'), 'mesas/m1/anexos/a1/pedacos')))
+    await assertFails(getDoc(pedaco('davi', 0)))
+    await assertFails(enviar('davi', cab({ id: 'a2', autor: 'davi' })))
+  })
+  test('só imagens, até 2,5 MB, até 4 pedaços de 900.000 caracteres', async () => {
+    await contas(); await mesa()
+    await assertFails(enviar('caio', cab({ tipo: 'image/svg+xml' })))
+    await assertFails(enviar('caio', cab({ tipo: 'application/pdf' })))
+    await assertFails(enviar('caio', cab({ bytes: 2621441 })))
+    await assertFails(enviar('caio', cab({ pedacos: 5 }), ['a', 'b', 'c', 'd', 'e']))
+    await assertFails(enviar('caio', cab({ autor: 'bia' })))
+    await assertFails(setDoc(anexo('caio', 'a1'), cab({ id: 'outro' })))       // id do documento diferente do campo
+    await assertSucceeds(setDoc(anexo('caio', 'a9'), cab({ id: 'a9' })))        // o cabeçalho sozinho também vale
+    await assertFails(enviar('caio', cab({ extra: 1 })))
+    await assertFails(enviar('caio', cab(), ['QUFB', 'x'.repeat(900001)]))
+    await assertFails(enviar('caio', cab({ pedacos: 1 }), ['QUFB', 'QkJC']))     // pedaço além do cabeçalho
+    await assertFails(enviar('caio', cab(), ['']))
+    await assertSucceeds(enviar('caio', cab({ tipo: 'image/webp', pedacos: 1, bytes: 600000 }), ['x'.repeat(900000)]))
+  })
+  test('pedaço sem cabeçalho, ou no anexo de outro, não entra; ninguém edita', async () => {
+    await contas(); await mesa()
+    await assertFails(setDoc(pedaco('caio', 0, 'nada'), { dados: 'QUFB' }))
+    await assertSucceeds(enviar('caio'))
+    await assertFails(setDoc(pedaco('bia', 1), { dados: 'QkJC' }))      // o anexo é do caio
+    await assertFails(updateDoc(pedaco('caio', 0), { dados: 'Q0ND' }))
+    await assertFails(updateDoc(anexo('caio'), { bytes: 1 }))
+  })
+  test('o autor apaga o seu, o Mestre qualquer um, com os pedaços; outro jogador não', async () => {
+    await contas(); await mesa()
+    await semRegras((d) => setDoc(doc(d, 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi', entrou: 1 }))
+    const apagar = (uid, id) => {
+      const d = db(uid)
+      const lote = writeBatch(d)
+      lote.delete(pedaco(d, 0, id)); lote.delete(pedaco(d, 1, id)); lote.delete(anexo(d, id))
+      return lote.commit()
+    }
+    await assertSucceeds(enviar('caio'))
+    await assertSucceeds(enviar('caio', cab({ id: 'a2' })))
+    await assertFails(apagar('davi', 'a1'))
+    await assertSucceeds(apagar('caio', 'a1'))
+    await assertSucceeds(apagar('bia', 'a2'))
+  })
 })
 
 describe('ações no mapa', () => {
