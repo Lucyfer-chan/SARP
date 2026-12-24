@@ -23,7 +23,10 @@ async function novaPessoa(browser: Browser, usuario: string): Promise<Page> {
   await page.getByRole('textbox', { name: /^E-mail/ }).fill(`${usuario.toLowerCase()}@exemplo.com`)
   await page.getByLabel('Senha', { exact: true }).fill('senha-de-teste')
   await page.getByRole('button', { name: 'Criar conta' }).click()
+  // o cadastro termina (com a primeira sincronização) e leva para Minha conta
   await expect(page.getByRole('link', { name: 'Mesas' }).first()).toBeVisible()
+  await expect(page).toHaveURL(/#\/conta$/)
+  await expect(page.getByRole('button', { name: 'Criar conta' })).toHaveCount(0)
   return page
 }
 
@@ -48,14 +51,6 @@ test('o mestre cria a mesa, o jogador entra pelo código e vê a mensagem no cha
   await jogador.goto('/#/mesas')
   const campo = jogador.getByRole('textbox', { name: /^Código de convite/ })
   await expect(campo).toBeVisible()
-  // diagnóstico: quantas vezes o formulário é trocado em 2 segundos (deve ser 0)
-  const trocas = await jogador.evaluate(() => new Promise<number>((ok) => {
-    let n = 0
-    const obs = new MutationObserver((ms) => { for (const m of ms) for (const r of m.removedNodes) if ((r as Element).querySelector?.('input.codigo')) n++ })
-    obs.observe(document.body, { childList: true, subtree: true })
-    setTimeout(() => { obs.disconnect(); ok(n) }, 2000)
-  }))
-  console.log(`[Caio] formulário trocado ${trocas} vez(es) em 2 s; conta: ${await jogador.evaluate(() => document.querySelector('.menu')?.textContent?.replace(/\s+/g, ' ').trim())}`)
   await campo.fill(convite)
   await campo.press('Enter')
   await expect(jogador.getByText('Você entrou em "Mesa de teste"')).toBeVisible()
