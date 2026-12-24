@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissões do SARP: janela, salvar arquivo escolhido pela pessoa, backup automático em Documentos/SARP, falar com o servidor da mesa, atualizar o programa",
+  "description": "Permissões do SARP: janela, salvar arquivo escolhido pela pessoa, backup automático em Documentos/SARP, falar com o servidor da mesa, atualizar o programa, avisar quando é a vez do personagem",
   "windows": [
     "main"
   ],
@@ -26,6 +26,7 @@
     },
     "updater:default",
     "process:allow-restart",
+    "notification:default",
     {
       "identifier": "http:default",
       "allow": [

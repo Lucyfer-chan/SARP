@@ -2,6 +2,7 @@
   import { copiarTexto, selecionar } from '../lib/copiar'
   import { estado, lerArquivo } from '../lib/estado.svelte'
   import Avatar from './Avatar.svelte'
+  import { avisoVez, ligarAvisoDoAparelho } from '../lib/avisoVez.svelte'
 
   let { irPara }: { irPara: (rota: string) => void } = $props()
 
@@ -55,6 +56,12 @@
       <button disabled={ocupado}>Entrar na mesa</button>
     </form>
   </div>
+
+  <label class="check aviso-vez">
+    <input type="checkbox" checked={avisoVez.doAparelho}
+           onchange={async (e) => { erro = (await ligarAvisoDoAparelho(e.currentTarget.checked)) ?? ''; e.currentTarget.checked = avisoVez.doAparelho }} />
+    <span>Avisar no aparelho quando for a vez do meu personagem <span class="mudo pequeno">(com o app aberto, mesmo escondido)</span></span>
+  </label>
 
   {#if erro}<p class="erro" role="alert">{erro}</p>{/if}
   {#if aviso}<p class="ok" aria-live="polite">{aviso}</p>{/if}
@@ -162,4 +169,5 @@
   .nomes button { min-height: 1.8rem; padding: 0.1rem 0.5rem; }
   .rodape { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--linha); padding-top: 0.75rem; }
   .vazio { padding: 2rem 0; display: grid; gap: 1rem; justify-items: start; }
+  .aviso-vez { display: flex; gap: 0.5rem; align-items: baseline; margin: 1rem 0 0.5rem; }
 </style>

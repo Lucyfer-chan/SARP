@@ -13,7 +13,7 @@ import {
   writeBatch, where, type DocumentData, type DocumentSnapshot, type QuerySnapshot, type WriteBatch,
 } from 'firebase/firestore'
 import { deFirestore, paraFirestore } from './codec'
-import { comPrazo, db, ErroNuvem, ID_VALIDO, traduzirErro, usuarioAtual, type Corpo, type PerfilDoc } from './base'
+import { comPrazo, db, ErroNuvem, ID_VALIDO, iniciar, traduzirErro, usuarioAtual, type Corpo, type PerfilDoc } from './base'
 import { Vigia } from './vigia'
 import { mesclarEstado } from '../sync'
 import type { Ficha } from '../motor/tipos'
@@ -57,8 +57,31 @@ function pararSala(id: string) {
   s.rolagens.parar(); s.combate.parar(); s.notas.parar(); s.mensagens.parar(); s.fichas?.parar()
   salas.delete(id)
 }
+// ---- aviso de vez: o combate das mesas onde a pessoa tem personagem, mesmo fora da tela da mesa ----
+const combates = new Map<string, Vigia<DocumentSnapshot>>()
+/**
+ * Vigia o combate destas mesas (um documento por mesa: só lê quando ele muda) e avisa a cada
+ * mudança. As mesas que saíram da lista param de ser vigiadas.
+ */
+export function vigiarCombates(ids: string[], aoMudar: (mesa: string, combate: { rodada: number; vez: number; ordem: { chave: string; nome: string; dono: string; npc: boolean }[] } | null) => void) {
+  for (const [id, v] of combates) if (!ids.includes(id)) { v.parar(); combates.delete(id) }
+  if (ids.length) iniciar()
+  for (const id of ids) {
+    if (combates.has(id)) continue
+    const v = new Vigia<DocumentSnapshot>(doc(db, 'mesas', id, 'combate', 'atual'))
+    v.aoMudar = () => {
+      const f = v.atual
+      if (!f || f.metadata.fromCache) return
+      aoMudar(id, f.exists() ? (f.data() as never) : null)
+    }
+    combates.set(id, v)
+  }
+}
+
 /** Desliga tudo (ao sair da conta). */
 export function pararVigiasDaMesa() {
+  for (const v of combates.values()) v.parar()
+  combates.clear()
   for (const id of [...mesas.keys()]) pararMesa(id)
   for (const id of [...salas.keys()]) pararSala(id)
   for (const p of perfis.values()) p.parar()
