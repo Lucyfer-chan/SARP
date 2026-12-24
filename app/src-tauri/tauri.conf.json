@@ -53,6 +53,18 @@
       "wix": {
         "language": "pt-BR"
       }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "CHAVE_PUBLICA_AQUI",
+      "endpoints": [
+        "https://github.com/Lucyfer-chan/SARP/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

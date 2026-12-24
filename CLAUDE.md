@@ -127,6 +127,10 @@ mudar esses números: atualize o teste no mesmo Pull Request e explique.
   secreta: fica no computador da pessoa dona do projeto e no secret
   `FIREBASE_SERVICE_ACCOUNT` do GitHub. Nunca faça commit dela nem peça que
   seja colada no chat.
+- A chave privada que assina as atualizações do programa de computador fica nos
+  secrets `TAURI_SIGNING_PRIVATE_KEY` e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` do
+  GitHub. A mesma regra vale para ela: nunca entra no git nem no chat. Só a parte
+  pública fica em `app/src-tauri/tauri.conf.json`.
 - A configuração do app web em `app/src/lib/nuvem/config.ts` não é segredo.
   Quem protege os dados são as regras de `firebase/firestore.rules`: toda
   mudança nelas vem com teste em `firebase/testes/`.

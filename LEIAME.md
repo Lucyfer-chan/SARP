@@ -298,6 +298,12 @@ O mesmo app vira programa de desktop (Tauri) e app de Android (Capacitor). Nas d
 - **Windows:** `SARP_x.y.z_x64-setup.exe`. Instala só para o seu usuário, sem pedir administrador.
 - **Linux:** `.deb` (Ubuntu, Mint, Debian: `sudo apt install ./SARP_….deb`), `.rpm` (Fedora) ou `.AppImage` (qualquer distribuição: `chmod +x` e abrir).
 
+**Atualizar:** o app instalado procura versão nova ao abrir e a cada 6 horas. Quando acha, mostra um aviso no topo, com o que mudou:
+- **Windows e Linux:** **Atualizar** baixa e instala a versão nova, e o SARP abre de novo. No `.deb` e no `.rpm` o Linux pede a senha de administrador, como em qualquer instalação.
+- **Android:** o Android não deixa um app se instalar sozinho. **Baixar** abre o APK novo no navegador; abra o arquivo baixado para instalar por cima.
+- **Depois** esconde o aviso até o app abrir de novo.
+- **Quem instalou uma versão anterior à 0.15.0** precisa baixar e instalar à mão uma vez. Dali em diante, é automático.
+
 **Conta:** em **Entrar para sincronizar**, entre com o e-mail e a senha da sua conta. O app instalado fala com a mesma nuvem que o site.
 
 **Arquivos:** no app instalado, "Salvar arquivo" (ficha) e "Fazer backup de tudo" salvam assim:
@@ -318,6 +324,19 @@ Antes de criar a tag, atualize a versão nestes três lugares:
 - `app/src-tauri/tauri.conf.json`, em `version`;
 - `app/android/app/build.gradle`, em `versionName`, e some 1 em `versionCode`;
 - `app/package.json`, em `version`.
+
+### Atualização automática (desktop)
+
+O programa de computador usa o atualizador do Tauri:
+1. A compilação assina cada instalador (`.exe`, `.msi`, `.AppImage`, `.deb`, `.rpm`) e manda a assinatura (`.sig`) para a Release.
+2. No fim, o job **atualizador** monta o `latest.json` (`ferramentas/latest_json.py`): a versão, as notas da seção dela no `app/NOVIDADES.md` e o endereço de cada instalador.
+3. O programa lê `https://github.com/Lucyfer-chan/SARP/releases/latest/download/latest.json`. Se a versão for mais nova, baixa o instalador do seu tipo e só instala se a assinatura conferir com a chave pública em `app/src-tauri/tauri.conf.json` (`plugins.updater.pubkey`).
+
+**Chave de assinatura das atualizações:** garante que o programa só instala atualizações feitas pelo SARP.
+- A parte pública fica no `tauri.conf.json`. A parte privada e a senha dela ficam nos secrets `TAURI_SIGNING_PRIVATE_KEY` e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` do GitHub e numa cópia guardada pela pessoa dona do projeto. Elas nunca entram no git.
+- Para gerar (uma vez só): na pasta `app`, rode `npx tauri signer generate -w ~/.tauri/sarp.key`. Ele pede uma senha e cria `sarp.key` (privada) e `sarp.key.pub` (pública).
+- **Não perca a chave privada nem a senha.** Sem elas, os programas já instalados não aceitam mais atualizações, e todo mundo precisa reinstalar à mão.
+- Sem o secret, a compilação ainda gera os instaladores, mas sem assinatura e sem `latest.json`: essa versão não chega sozinha aos programas instalados.
 
 ### Compilar no seu computador (opcional)
 
