@@ -442,7 +442,8 @@ describe('chat da mesa: imagens (anexos em pedaços)', () => {
     await assertFails(enviar('caio', cab({ bytes: 2621441 })))
     await assertFails(enviar('caio', cab({ pedacos: 5 }), ['a', 'b', 'c', 'd', 'e']))
     await assertFails(enviar('caio', cab({ autor: 'bia' })))
-    await assertFails(enviar('caio', cab({ id: 'outro' })))
+    await assertFails(setDoc(anexo('caio', 'a1'), cab({ id: 'outro' })))       // id do documento diferente do campo
+    await assertSucceeds(setDoc(anexo('caio', 'a9'), cab({ id: 'a9' })))        // o cabeçalho sozinho também vale
     await assertFails(enviar('caio', cab({ extra: 1 })))
     await assertFails(enviar('caio', cab(), ['QUFB', 'x'.repeat(900001)]))
     await assertFails(enviar('caio', cab({ pedacos: 1 }), ['QUFB', 'QkJC']))     // pedaço além do cabeçalho
