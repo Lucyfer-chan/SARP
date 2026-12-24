@@ -312,6 +312,10 @@ O mesmo app vira programa de desktop (Tauri) e app de Android (Capacitor). Nas d
 
 **Backup:** "Fazer backup de tudo", no fim da lista de fichas, gera um arquivo só com todas as fichas e os pacotes importados. "Restaurar backup" traz tudo de volta em outro aparelho ou depois de reinstalar o app. Se uma ficha já existir, ela só é trocada pela do backup quando a do backup for mais nova.
 
+**Backup automático:**
+- **Windows, Linux e Android:** uma vez por semana, o app grava sozinho o mesmo arquivo do "Fazer backup de tudo" em `Documentos/SARP/backups` e guarda os 4 mais novos. A lista de fichas mostra a data do último.
+- **Site:** o navegador não deixa gravar arquivo sem perguntar. Para quem joga sem conta (as fichas só existem naquele navegador), a lista de fichas lembra de fazer o backup depois de 30 dias sem um. **Agora não** adia o lembrete por 7 dias.
+
 **Rolagens sem conexão:** numa ficha ligada a uma mesa, as rolagens feitas sem conexão ficam guardadas. Elas sobem para o histórico quando a internet voltar, com a hora em que foram roladas.
 
 ### Como sai uma versão nova

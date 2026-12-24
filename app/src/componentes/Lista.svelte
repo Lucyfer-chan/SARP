@@ -1,6 +1,8 @@
 <script lang="ts">
   import Retrato from './Retrato.svelte'
   import { estado, lerArquivo, salvarArquivo } from '../lib/estado.svelte'
+  import { adiarLembrete, backup, INTERVALO_DIAS, marcarBackup, mostrarLembrete } from '../lib/backupAutomatico.svelte'
+  import { ehNativo } from '../lib/plataforma'
   import { calcularOrigem, resumoOrigem } from '../lib/motor/origem'
   import { acharEspecie } from '../lib/motor/ficha'
 
@@ -30,8 +32,13 @@
   async function fazerBackup() {
     erro = ''; avisoBackup = ''
     const b = estado.exportarTudo()
-    try { avisoBackup = (await salvarArquivo(b.nome, b.texto)) ?? '' } catch (e) { erro = (e as Error).message }
+    try {
+      avisoBackup = (await salvarArquivo(b.nome, b.texto)) ?? ''
+      if (avisoBackup) marcarBackup()
+    } catch (e) { erro = (e as Error).message }
   }
+  const lembrar = $derived(mostrarLembrete())
+  const dataCurta = (t: number) => new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
   async function restaurar() {
     erro = ''; avisoBackup = ''
     const t = await lerArquivo()
@@ -73,11 +80,28 @@
   </section>
 {/if}
 
+{#if lembrar}
+  <div class="lembrete" role="status">
+    <p>Faz tempo que você não faz backup. <span class="mudo">Sem conta, as fichas só existem neste navegador: se ele for limpo, elas somem.</span></p>
+    <div class="acoes">
+      <button class="primario" onclick={fazerBackup}>Fazer backup agora</button>
+      <button onclick={() => adiarLembrete()}>Agora não</button>
+    </div>
+  </div>
+{/if}
+
 {#if estado.fichas.length}
   <div class="backup">
     <button class="sutil pequeno" onclick={fazerBackup}>Fazer backup de tudo</button>
     <button class="sutil pequeno" onclick={restaurar}>Restaurar backup</button>
   </div>
+  {#if ehNativo}
+    <p class="pequeno mudo automatico" class:erro={!!backup.erro}>
+      {#if backup.erro}{backup.erro}
+      {:else if backup.ultimo && backup.pasta}Backup automático a cada {INTERVALO_DIAS} dias, em {backup.pasta}. O último foi em {dataCurta(backup.ultimo)}.
+      {:else}Backup automático a cada {INTERVALO_DIAS} dias, em Documentos/SARP/backups.{/if}
+    </p>
+  {/if}
 {/if}
 
 {#if estado.fichas.length === 0}
@@ -135,6 +159,13 @@
   li a > strong, li a > .mudo:not(.data) { grid-column: 2; }
   .ok { color: var(--g-moderado); font-weight: 700; margin-bottom: 0.75rem; }
   .backup { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.5rem; }
+  .automatico { text-align: right; margin: 0.25rem 0 0; }
+  .lembrete {
+    display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between;
+    margin: 0.75rem 0; padding: 0.75rem 1rem; border: 1px solid var(--linha); border-left: 4px solid var(--acento);
+    border-radius: var(--raio); background: var(--papel);
+  }
+  .lembrete .acoes { display: flex; gap: 0.5rem; }
   .vazio { padding: 3rem 0; display: grid; gap: 0.5rem; justify-items: start; }
   .vazio button { margin-top: 0.75rem; }
 </style>
