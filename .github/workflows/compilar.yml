@@ -7,6 +7,9 @@
 #     * uma tag de versão (ex.: v0.2.0).
 #   A Release recebe o nome da versão em app/package.json (ex.: v0.2.0).
 # Os PDFs dos livros (livros/) também vão para a Release.
+# O programa de computador se atualiza sozinho pelo latest.json da Release
+# (job "atualizador"); para isso os instaladores são assinados com a chave dos
+# secrets TAURI_SIGNING_PRIVATE_KEY e TAURI_SIGNING_PRIVATE_KEY_PASSWORD.
 # Cada compilação manda o instalador direto para a Release (sem "artifacts",
 # que ocupam a cota de armazenamento do GitHub Actions).
 name: Compilar
@@ -112,14 +115,53 @@ jobs:
         run: npm ci
       - name: Compilar programa
         working-directory: app
-        run: npx tauri build --bundles ${{ matrix.pacotes }}
+        shell: bash
+        env:
+          # a chave que assina as atualizações (ver "Atualização automática" no LEIAME)
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            npx tauri build --bundles ${{ matrix.pacotes }}
+          else
+            # sem a chave, os instaladores saem sem assinatura: funcionam, mas não viram atualização automática
+            echo "::warning::Falta o secret TAURI_SIGNING_PRIVATE_KEY: esta Release não vai atualizar os programas instalados."
+            npx tauri build --bundles ${{ matrix.pacotes }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          fi
       - name: Mandar para a Release
         shell: bash
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           shopt -s nullglob
           cd app/src-tauri/target/release/bundle
-          gh release upload "${{ needs.release.outputs.tag }}" deb/*.deb rpm/*.rpm appimage/*.AppImage nsis/*.exe msi/*.msi --clobber --repo "${{ github.repository }}"
+          # cada instalador e a sua assinatura (.sig), que o latest.json usa
+          gh release upload "${{ needs.release.outputs.tag }}" \
+            deb/*.deb deb/*.deb.sig rpm/*.rpm rpm/*.rpm.sig appimage/*.AppImage appimage/*.AppImage.sig \
+            nsis/*.exe nsis/*.exe.sig msi/*.msi msi/*.msi.sig \
+            --clobber --repo "${{ github.repository }}"
+
+  # O latest.json diz aos programas instalados qual é a versão nova e onde baixar.
+  # Ele vai por último, quando os instaladores já estão na Release.
+  atualizador:
+    needs: [release, desktop]
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar e publicar o latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          awk -v v="${TAG#v}" '/^## /{p = ($2 == v); next} p' app/NOVIDADES.md > notas.md
+          mkdir sig
+          gh release download "$TAG" --pattern '*.sig' --dir sig || true
+          if ! ls sig/*.sig >/dev/null 2>&1; then
+            echo "::warning::A Release não tem instaladores assinados: sem latest.json, os programas instalados não veem esta versão."
+            exit 0
+          fi
+          python3 ferramentas/latest_json.py --versao "${TAG#v}" --repo "${{ github.repository }}" --sigs sig --notas notas.md > latest.json
+          gh release upload "$TAG" latest.json --clobber
 
   livros:
     needs: release
