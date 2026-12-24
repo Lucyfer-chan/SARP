@@ -3,6 +3,8 @@
   // para o mestre, também os personagens com ações de dano, cura e energia.
   // Atualiza a cada 3 segundos.
   import { onDestroy, onMount } from 'svelte'
+  import ImagemChat from './ImagemChat.svelte'
+  import { imagensDe, MAX_IMAGENS, prepararAnexo, type AnexoPronto } from '../lib/anexos'
   import { estado, type Combate, type DeltaEstado, type FichaDaMesa, type Mensagem, type Pessoa, type Rolagem } from '../lib/estado.svelte'
   import { nomeGrau, rolar as rolarD20, type AlvoRolagem } from '../lib/motor/acerto'
   import { calcular, gastaParaIniciarCombate } from '../lib/motor/ficha'
@@ -66,14 +68,57 @@
     void itensChat.length; void aba
     if (listaChat && estavaNoFim) listaChat.scrollTop = listaChat.scrollHeight
   })
+  // ---- imagens no chat: botão, colar (Ctrl+V) e arrastar ----
+  interface Pendente { chave: number; nome: string; previa: string; pronto?: AnexoPronto; erro?: string }
+  let pendentes = $state<Pendente[]>([])
+  let arrastando = $state(false)
+  let campoArquivo = $state<HTMLInputElement>()
+  let seqAnexo = 0
+  const preparando = $derived(pendentes.some((p) => !p.pronto && !p.erro))
+  async function anexar(arquivos: File[]) {
+    erroChat = ''
+    const imagens = arquivos.filter((f) => f.type.startsWith('image/'))
+    if (arquivos.length && !imagens.length) { erroChat = 'Só imagens: PNG, JPEG, WebP ou GIF.'; return }
+    const cabem = MAX_IMAGENS - pendentes.length
+    if (imagens.length > cabem) erroChat = `No máximo ${MAX_IMAGENS} imagens por mensagem.`
+    for (const f of imagens.slice(0, Math.max(0, cabem))) {
+      const p: Pendente = { chave: ++seqAnexo, nome: f.name || 'imagem', previa: URL.createObjectURL(f) }
+      pendentes = [...pendentes, p]
+      prepararAnexo(f)
+        .then((pronto) => { pendentes = pendentes.map((x) => (x.chave === p.chave ? { ...x, pronto } : x)) })
+        .catch((e) => { pendentes = pendentes.map((x) => (x.chave === p.chave ? { ...x, erro: (e as Error).message } : x)) })
+    }
+  }
+  function tirar(chave: number) {
+    const p = pendentes.find((x) => x.chave === chave)
+    if (p) URL.revokeObjectURL(p.previa)
+    pendentes = pendentes.filter((x) => x.chave !== chave)
+  }
+  function colar(e: ClipboardEvent) {
+    const fs = imagensDe(e.clipboardData)
+    if (fs.length) { e.preventDefault(); anexar(fs) }
+  }
+  function soltar(e: DragEvent) {
+    e.preventDefault(); arrastando = false
+    anexar([...(e.dataTransfer?.files ?? [])])
+  }
+  function sobre(e: DragEvent) {
+    if (![...(e.dataTransfer?.types ?? [])].includes('Files')) return
+    e.preventDefault(); arrastando = true
+  }
+
   async function enviarChat(e?: Event) {
     e?.preventDefault()
     const texto = textoChat.trim()
-    if (!texto || enviando) return
+    const prontos = pendentes.filter((p) => p.pronto).map((p) => p.pronto!)
+    if ((!texto && !prontos.length) || enviando || preparando) return
+    if (pendentes.some((p) => p.erro)) { erroChat = 'Tire as imagens com problema antes de enviar.'; return }
     enviando = true; erroChat = ''
     try {
-      await estado.enviarMensagem(id, aba, texto)
+      await estado.enviarMensagem(id, aba, texto, prontos)
       textoChat = ''
+      for (const p of pendentes) URL.revokeObjectURL(p.previa)
+      pendentes = []
       estavaNoFim = true
       await buscar()
     } catch (err) { erroChat = (err as Error).message }
@@ -522,19 +567,43 @@
             <span class="pequeno mudo quem"><Avatar usuario={m.usuario} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={16} />
               <strong>{pe.nome}</strong> · {hora(m.quando)}
               {#if m.minha || souMestre}<button class="sutil apagar" onclick={() => apagarMensagem(m)} aria-label="Apagar a mensagem de {pe.nome}">Apagar</button>{/if}</span>
-            <span class="fala">{m.texto}</span>
+            {#if m.texto}<span class="fala">{m.texto}</span>{/if}
+            {#if m.imagens?.length}
+              <div class="imagens" class:varias={m.imagens.length > 1}>
+                {#each m.imagens as img (img.id)}<ImagemChat mesa={id} imagem={img} autor={pe.nome} />{/each}
+              </div>
+            {/if}
           </li>
         {/if}
       {/each}
     </ol>
     </div>
-    <form class="escrever" onsubmit={enviarChat}>
-      <textarea bind:value={textoChat} onkeydown={teclaChat} rows="2" maxlength="1000"
-        placeholder={aba === 'mesa' ? 'Fale na mesa…' : 'Conversa de fora do jogo…'} aria-label="Mensagem para {aba === 'mesa' ? 'a mesa' : 'o off topic'}"></textarea>
-      <button class="primario" disabled={!textoChat.trim() || enviando}>Enviar</button>
+    <form class="escrever" class:arrastando onsubmit={enviarChat} ondragover={sobre} ondragleave={() => (arrastando = false)} ondrop={soltar}>
+      {#if pendentes.length}
+        <ul class="pendentes" aria-label="Imagens para enviar">
+          {#each pendentes as p (p.chave)}
+            <li class:erro={!!p.erro}>
+              <img src={p.previa} alt={p.nome} />
+              <span class="estado pequeno">{p.erro ?? (p.pronto ? '' : 'Preparando…')}</span>
+              <button type="button" class="sutil tirar" onclick={() => tirar(p.chave)} aria-label="Tirar {p.nome}">✕</button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      <div class="linha">
+        <button type="button" class="sutil anexo" onclick={() => campoArquivo?.click()} disabled={pendentes.length >= MAX_IMAGENS}
+                aria-label="Anexar imagem ou GIF" title="Anexar imagem ou GIF (até {MAX_IMAGENS}, 2,5 MB cada)">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" /><circle cx="9" cy="10" r="1.8" fill="currentColor" /><path d="m4 18 5-5 3 3 3-4 5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
+        </button>
+        <input bind:this={campoArquivo} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden
+               onchange={(e) => { anexar([...(e.currentTarget.files ?? [])]); e.currentTarget.value = '' }} />
+        <textarea bind:value={textoChat} onkeydown={teclaChat} onpaste={colar} rows="2" maxlength="1000"
+          placeholder={aba === 'mesa' ? 'Fale na mesa…' : 'Conversa de fora do jogo…'} aria-label="Mensagem para {aba === 'mesa' ? 'a mesa' : 'o off topic'}"></textarea>
+        <button class="primario" disabled={(!textoChat.trim() && !pendentes.some((p) => p.pronto)) || enviando || preparando}>{enviando && pendentes.length ? 'Enviando…' : 'Enviar'}</button>
+      </div>
     </form>
     {#if erroChat}<p class="erro pequeno" role="alert">{erroChat}</p>{/if}
-    <p class="pequeno mudo dica">Enter envia; Shift+Enter quebra a linha.</p>
+    <p class="pequeno mudo dica">Enter envia; Shift+Enter quebra a linha. Cole, arraste ou anexe imagens e GIFs (até {MAX_IMAGENS}, 2,5 MB cada).</p>
   </section>
 </div>
 
@@ -594,7 +663,19 @@
   .fala { white-space: pre-wrap; overflow-wrap: anywhere; }
   .apagar { margin-left: auto; font-size: 0.75rem; padding: 0 0.3rem; min-height: 0; opacity: 0.6; }
   .apagar:hover, .apagar:focus-visible { opacity: 1; }
-  .escrever { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem; align-items: end; }
+  .escrever { display: grid; gap: 0.4rem; border-radius: var(--raio); }
+  .escrever.arrastando { outline: 2px dashed var(--acento); outline-offset: 3px; }
+  .escrever .linha { display: grid; grid-template-columns: auto 1fr auto; gap: 0.4rem; align-items: end; }
+  .anexo { min-height: 2.6rem; padding: 0 0.5rem; }
+  .pendentes { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .pendentes li { position: relative; width: 4.5rem; height: 4.5rem; border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; padding: 0; background: var(--fundo); }
+  .pendentes li.erro { border-color: var(--perigo); }
+  .pendentes img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pendentes .estado { position: absolute; inset: auto 0 0 0; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.65rem; padding: 0.1rem 0.2rem; line-height: 1.2; }
+  .pendentes .estado:empty { display: none; }
+  .tirar { position: absolute; top: 0.1rem; right: 0.1rem; min-height: 0; padding: 0 0.3rem; background: rgba(0, 0, 0, 0.6); color: #fff; border-radius: 999px; font-size: 0.75rem; }
+  .imagens { display: grid; gap: 0.3rem; margin-top: 0.15rem; }
+  .imagens.varias { grid-template-columns: repeat(2, minmax(0, 7.5rem)); }
   .escrever textarea { resize: vertical; min-height: 2.6rem; max-height: 10rem; font: inherit; }
   .dica { margin: 0; }
   .detalhe { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }

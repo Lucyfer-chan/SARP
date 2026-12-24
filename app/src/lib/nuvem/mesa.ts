@@ -16,6 +16,7 @@ import { deFirestore, paraFirestore } from './codec'
 import { comPrazo, db, ErroNuvem, ID_VALIDO, traduzirErro, usuarioAtual, type Corpo, type PerfilDoc } from './base'
 import { Vigia } from './vigia'
 import { apagarMapasDaMesa } from './mapa'
+import { conferirAnexo, dividir, imagensDaMensagem, MAX_IMAGENS, type ImagemMensagem, type TipoImagem } from '../anexos'
 
 const LETRAS_CONVITE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sem 0/O, 1/I/L
 const DIA = 24 * 60 * 60 * 1000
@@ -307,6 +308,11 @@ async function apagar(id: string) {
   await apagarMapasDaMesa(id)
   const dentro = (await Promise.all(['rolagens', 'notas', 'pacotes', 'combate', 'acoes', 'mensagens']
     .map((sub) => getDocs(collection(db, 'mesas', id, sub))))).flatMap((r) => r.docs)
+  // as imagens do chat: os pedaços antes do cabeçalho (a regra dos pedaços olha o cabeçalho)
+  const anexos = (await getDocs(collection(db, 'mesas', id, 'anexos'))).docs
+  const pedacos = (await Promise.all(anexos.map((a) => getDocs(collection(a.ref, 'pedacos'))))).flatMap((r) => r.docs)
+  await emLotes(pedacos, (lote, d) => lote.delete(d.ref))
+  dentro.push(...anexos)
   const membros = await getDocs(collection(db, 'mesas', id, 'membros'))
   const outros = membros.docs.filter((d) => d.id !== meuUid)
   await emLotes([...dentro, ...outros], (lote, d) => lote.delete(d.ref))
@@ -354,8 +360,10 @@ async function removerMembro(id: string, usuario: string) {
 }
 
 function mensagemParaCliente(d: DocumentData, membros: Map<string, string>) {
-  return { id: d.id as number, canal: d.canal as 'mesa' | 'off', texto: d.texto as string, quando: d.quando as number,
-           usuario: membros.get(d.autor) ?? usuarioPorUid.get(d.autor) ?? '?', minha: d.autor === meuUid }
+  const imagens = imagensDaMensagem(d.imagens)
+  return { id: d.id as number, canal: d.canal as 'mesa' | 'off', texto: String(d.texto ?? ''), quando: d.quando as number,
+           usuario: membros.get(d.autor) ?? usuarioPorUid.get(d.autor) ?? '?', minha: d.autor === meuUid,
+           ...(imagens.length ? { imagens } : {}) }
 }
 
 function rolagemParaCliente(d: DocumentData, membros: Map<string, string>) {
@@ -428,23 +436,81 @@ async function rolar(id: string, corpo: Corpo) {
 const MENSAGENS = 120
 export const TEXTO_MENSAGEM = 1000
 
+interface AnexoEntrada { tipo: string; dados: string; largura: number; altura: number }
+
 async function enviarMensagem(id: string, corpo: Corpo) {
   await pegarMesa(id, false)
   const d = corpo ?? {}
   const canal = d.canal === 'off' ? 'off' : 'mesa'
   const texto = String(d.texto ?? '').replace(/\r\n/g, '\n').trim()
-  if (!texto) throw new ErroNuvem(400, 'Escreva alguma coisa.')
+  const entrada = (Array.isArray(d.imagens) ? d.imagens : []) as AnexoEntrada[]
+  if (!texto && !entrada.length) throw new ErroNuvem(400, 'Escreva alguma coisa ou anexe uma imagem.')
   if (texto.length > TEXTO_MENSAGEM) throw new ErroNuvem(400, `A mensagem passa de ${TEXTO_MENSAGEM} caracteres.`)
+  if (entrada.length > MAX_IMAGENS) throw new ErroNuvem(400, `No máximo ${MAX_IMAGENS} imagens por mensagem.`)
+  for (const a of entrada) {
+    const problema = conferirAnexo(a)
+    if (problema) throw new ErroNuvem(400, problema)
+  }
   const quando = Date.now()
   const mid = novoIdNumerico(quando)
-  await comPrazo(setDoc(doc(db, 'mesas', id, 'mensagens', String(mid)), { id: mid, autor: meuUid, canal, texto, quando }), 10000)
+  // cada imagem: o cabeçalho e os pedaços num lote só (as regras dos pedaços conferem o cabeçalho)
+  const imagens: ImagemMensagem[] = []
+  try {
+    for (const [i, a] of entrada.entries()) {
+      const aid = `${mid}-${i}`
+      const partes = dividir(a.dados)
+      const lote = writeBatch(db)
+      const ref = doc(db, 'mesas', id, 'anexos', aid)
+      lote.set(ref, { id: aid, autor: meuUid, mensagem: mid, tipo: a.tipo, bytes: Math.floor(a.dados.length * 3 / 4) - (a.dados.endsWith('==') ? 2 : a.dados.endsWith('=') ? 1 : 0),
+                      pedacos: partes.length, largura: Math.round(a.largura), altura: Math.round(a.altura), quando })
+      partes.forEach((p, k) => lote.set(doc(ref, 'pedacos', String(k)), { dados: p }))
+      await comPrazo(lote.commit(), 60000)
+      imagens.push({ id: aid, tipo: a.tipo as TipoImagem, largura: Math.round(a.largura), altura: Math.round(a.altura) })
+    }
+    await comPrazo(setDoc(doc(db, 'mesas', id, 'mensagens', String(mid)),
+      { id: mid, autor: meuUid, canal, texto, quando, ...(imagens.length ? { imagens } : {}) }), 10000)
+  } catch (e) {
+    // não deixa imagem sem mensagem: apaga o que já subiu
+    await apagarAnexos(id, imagens.map((x) => x.id)).catch(() => {})
+    throw e
+  }
   return { id: mid }
+}
+
+/** Apaga os anexos (cabeçalho e pedaços juntos, num lote por anexo). */
+async function apagarAnexos(id: string, aids: string[]) {
+  for (const aid of aids) {
+    const ref = doc(db, 'mesas', id, 'anexos', aid)
+    const cab = await getDoc(ref)
+    if (!cab.exists()) continue
+    const lote = writeBatch(db)
+    for (let k = 0; k < Number(cab.data().pedacos ?? 0); k++) lote.delete(doc(ref, 'pedacos', String(k)))
+    lote.delete(ref)
+    await comPrazo(lote.commit(), 20000)
+  }
 }
 
 async function apagarMensagem(id: string, mid: string) {
   await pegarMesa(id, false)
-  await comPrazo(deleteDoc(doc(db, 'mesas', id, 'mensagens', mid)), 10000)
+  const ref = doc(db, 'mesas', id, 'mensagens', mid)
+  const m = await getDoc(ref)
+  // a imagem some junto com a mensagem
+  const aids = imagensDaMensagem(m.data()?.imagens).map((x) => x.id)
+  await apagarAnexos(id, aids)
+  await comPrazo(deleteDoc(ref), 10000)
   return { ok: true }
+}
+
+/** Uma imagem do chat: junta os pedaços. O app guarda o resultado em memória (lib/estado). */
+async function lerAnexo(id: string, aid: string) {
+  await pegarMesa(id, false)
+  const ref = doc(db, 'mesas', id, 'anexos', aid)
+  const cab = await comPrazo(getDoc(ref), 20000)
+  if (!cab.exists()) throw new ErroNuvem(404, 'A imagem foi apagada.')
+  const c = cab.data()
+  const ps = await comPrazo(getDocs(collection(ref, 'pedacos')), 30000)
+  const dados = ps.docs.sort((a, b) => Number(a.id) - Number(b.id)).map((p) => String(p.data().dados ?? '')).join('')
+  return { tipo: String(c.tipo), dados, largura: Number(c.largura), altura: Number(c.altura) }
 }
 
 async function mudarEstadoDaFicha(id: string, donoUsuario: string, fichaId: string, corpo: Corpo) {
@@ -588,6 +654,7 @@ export async function rotaMesa(metodo: string, rota: string, corpo: Corpo): Prom
   if (metodo === 'POST' && resto === '/rolagens') return rolar(id, corpo)
   if (metodo === 'POST' && resto === '/mensagens') return enviarMensagem(id, corpo)
   if (metodo === 'DELETE' && (r = /^\/mensagens\/(\d+)$/.exec(resto))) return apagarMensagem(id, r[1])
+  if (metodo === 'GET' && (r = /^\/anexos\/([\w-]{1,64})$/.exec(resto))) return lerAnexo(id, r[1])
   if (metodo === 'POST' && (r = /^\/fichas\/([^/]+)\/([^/]+)\/estado$/.exec(resto)))
     return mudarEstadoDaFicha(id, decodeURIComponent(r[1]), decodeURIComponent(r[2]), corpo)
   if (resto === '/combate' && (metodo === 'PUT' || metodo === 'DELETE')) return gravarCombate(id, metodo, corpo)

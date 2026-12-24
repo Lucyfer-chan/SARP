@@ -95,6 +95,36 @@ describe('mesa', () => {
     expect(depois.mensagens.map((x) => x.texto).sort()).toEqual(['A porta range.', 'Abro a porta devagar.'])
   })
 
+  it('chat com imagens: GIF em pedaços, só texto ou só imagem; apagar leva a imagem junto', async () => {
+    type ComChat = { mensagens: { id: number; texto: string; imagens?: { id: string; tipo: string; largura: number; altura: number }[] }[] }
+    const m = await mesaPronta()
+    // um "GIF" de 2 MB: vai em 3 pedaços de até 900.000 caracteres
+    const gif = { tipo: 'image/gif', dados: Buffer.alloc(2 * 1024 * 1024, 71).toString('base64'), largura: 480, altura: 270 }
+    const png = { tipo: 'image/png', dados: Buffer.from('png de teste').toString('base64'), largura: 10, altura: 10 }
+    await nuvem('POST', `/api/mesas/${m.id}/mensagens`, { canal: 'off', texto: '', imagens: [gif] })
+    await nuvem('POST', `/api/mesas/${m.id}/mensagens`, { canal: 'mesa', texto: 'Olha o mapa.', imagens: [png, png] })
+    expect((await erro(nuvem('POST', `/api/mesas/${m.id}/mensagens`, { canal: 'mesa', texto: '', imagens: [] })))?.status).toBe(400)
+    expect((await erro(nuvem('POST', `/api/mesas/${m.id}/mensagens`, { canal: 'mesa', imagens: [{ ...png, tipo: 'image/svg+xml' }] })))?.status).toBe(400)
+    expect((await erro(nuvem('POST', `/api/mesas/${m.id}/mensagens`,
+      { canal: 'mesa', imagens: [{ ...gif, dados: Buffer.alloc(2.5 * 1024 * 1024 + 1, 71).toString('base64') }] })))?.status).toBe(400)
+    expect((await erro(nuvem('POST', `/api/mesas/${m.id}/mensagens`, { canal: 'mesa', imagens: [png, png, png, png, png] })))?.status).toBe(400)
+    await como('bia@exemplo.com')
+    const e = await nuvem<ComChat>('GET', `/api/mesas/${m.id}/estado?desde=0`)
+    const soGif = e.mensagens.find((x) => x.texto === '')!
+    expect(soGif.imagens).toEqual([{ id: `${soGif.id}-0`, tipo: 'image/gif', largura: 480, altura: 270 }])
+    expect(e.mensagens.find((x) => x.texto === 'Olha o mapa.')!.imagens).toHaveLength(2)
+    // a Mestre lê o GIF inteiro, juntado dos pedaços
+    const lido = await nuvem<{ tipo: string; dados: string }>('GET', `/api/mesas/${m.id}/anexos/${soGif.imagens![0].id}`)
+    expect(lido).toMatchObject({ tipo: 'image/gif', largura: 480, altura: 270 })
+    expect(lido.dados).toBe(gif.dados)
+    // a Mestre apaga a mensagem do Caio: a imagem some junto
+    await nuvem('DELETE', `/api/mesas/${m.id}/mensagens/${soGif.id}`)
+    expect((await erro(nuvem('GET', `/api/mesas/${m.id}/anexos/${soGif.imagens![0].id}`)))?.status).toBe(404)
+    // e apagar a mesa leva as imagens que sobraram
+    await nuvem('DELETE', `/api/mesas/${m.id}`)
+    expect(await minhasMesas()).toEqual([])
+  })
+
   it('o Mestre vê as fichas da mesa e muda o dano', async () => {
     const m = await mesaPronta()
     await nuvem('PUT', '/api/fichas/f1', { atualizada: 100, dados: fichaNa(m.id) })

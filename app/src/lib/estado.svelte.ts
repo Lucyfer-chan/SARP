@@ -1,5 +1,6 @@
 // Estado do app: fichas e pacotes importados, guardados no aparelho (localStorage).
 import { parse, stringify } from 'yaml'
+import { blobDeBase64, type AnexoPronto, type ImagemMensagem } from './anexos'
 import { lerPacoteYaml, pacotesEmbutidos } from './motor/catalogo'
 import { resolver } from './motor/pacotes'
 import type { Ficha, Pacote, Sistema } from './motor/tipos'
@@ -42,8 +43,13 @@ export interface ConviteCadastro { codigo: string; criado: number; expira: numbe
 export interface PacoteMesa { mesa: string; id: string; nome: string; texto: string; atualizado: number }
 export interface FichaDaMesa { id: string; dono: string; atualizada: number; dados: Ficha }
 /** Uma mensagem do chat da mesa: canal 'mesa' (com as rolagens) ou 'off' (off topic). */
+/** imagens do chat já baixadas (mesa/anexo → endereço do blob) */
+const imagensChat = new Map<string, Promise<string>>()
+
 export interface Mensagem {
   id: number; canal: 'mesa' | 'off'; texto: string; quando: number; usuario: string; minha: boolean
+  /** imagens anexadas (até 4); o arquivo vem à parte, por imagemDoChat */
+  imagens?: ImagemMensagem[]
 }
 export interface Rolagem {
   id?: number; quando?: number; usuario?: string; secreta?: boolean
@@ -644,8 +650,20 @@ class Estado {
   async mudarNota(id: string, nid: number, n: Partial<NovaNota>, base?: number) {
     return (await this.api<{ nota: Nota }>('PATCH', `/api/mesas/${id}/notas/${nid}`, { ...n, base })).nota
   }
-  async enviarMensagem(id: string, canal: 'mesa' | 'off', texto: string) {
-    await this.api('POST', `/api/mesas/${id}/mensagens`, { canal, texto })
+  async enviarMensagem(id: string, canal: 'mesa' | 'off', texto: string, imagens: AnexoPronto[] = []) {
+    await this.api('POST', `/api/mesas/${id}/mensagens`, { canal, texto, imagens })
+  }
+  /** Uma imagem do chat, como endereço para o <img>. Fica em memória: cada imagem é baixada uma vez. */
+  imagemDoChat(mesa: string, aid: string): Promise<string> {
+    const chave = `${mesa}/${aid}`
+    let p = imagensChat.get(chave)
+    if (!p) {
+      p = this.api<{ tipo: string; dados: string }>('GET', `/api/mesas/${mesa}/anexos/${aid}`)
+        .then((r) => URL.createObjectURL(blobDeBase64(r.dados, r.tipo)))
+      p.catch(() => imagensChat.delete(chave))
+      imagensChat.set(chave, p)
+    }
+    return p
   }
   async apagarMensagem(id: string, mid: number) {
     await this.api('DELETE', `/api/mesas/${id}/mensagens/${mid}`)
