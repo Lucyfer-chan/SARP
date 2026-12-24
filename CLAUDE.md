@@ -36,8 +36,11 @@ textos do app.
    (`git log` e os Pull Requests abertos). Se algo mudou na sua área, leia
    antes de começar.
 2. **Um branch por tarefa**, criado a partir do `origin/main`, com um nome que
-   diga a frente e o assunto (ex.: `cybervamp-pesos`, `aerthe-catalogo`,
-   `app-mesa-online`).
+   comece pela frente e diga o assunto (ex.: `cybervamp-pesos`, `aerthe-catalogo`,
+   `app-mesa-online`). O começo do nome importa: a verificação **Frentes**
+   (`ferramentas/frentes.py`), que roda em cada Pull Request, usa ele para saber
+   de que frente é o PR. Ela falha quando uma frente de cenário mexe no Core, no
+   motor, no app ou em outro cenário, e avisa quando a frente do App mexe num cenário.
 3. **Nunca envie (push) direto para o `main`.** Entregue por Pull Request. Quem
    faz o merge é a pessoa dona do projeto.
 4. **Pull Requests pequenos e frequentes.** Um branch que fica dias aberto
