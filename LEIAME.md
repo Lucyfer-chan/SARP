@@ -201,7 +201,7 @@ Os livros são escritos em Markdown, e essa é a versão oficial de cada um:
 - `manuel-do-jogador.md`: o **Manuel do Jogador**, as regras do core.
 - `cybervamp-2277-livro-do-jogador.md`: o **Livro do Jogador do Cybervamp 2277**.
 
-O PDF de cada livro sai com capa e índice com as páginas: `python3 livros/gerar_pdf.py livros/<livro>.md saida.pdf` (precisa de pandoc, poppler-utils, Python com playwright e um Chrome; `CHROME=/caminho` aponta o Chrome). Ninguém precisa gerar à mão para o grupo: a cada merge que mexe em `livros/`, os PDFs vão para o site (https://sarp-openproject.web.app/livros/, também no item **Livros de regras** do menu do topo do app no navegador), e cada Release leva os PDFs junto com os instaladores.
+O PDF de cada livro sai com capa e índice com as páginas: `python3 livros/gerar_pdf.py livros/<livro>.md saida.pdf` (precisa de pandoc, poppler-utils, Python com playwright e um Chrome; `CHROME=/caminho` aponta o Chrome). Ninguém precisa gerar à mão para o grupo: a cada merge que mexe em `livros/`, os PDFs vão para o site (https://sarp-openproject.web.app/livros/, também no item **Livros** do menu do topo do app no navegador), e cada Release leva os PDFs junto com os instaladores.
 
 ## App (pasta `app/`)
 
@@ -228,7 +228,13 @@ Onde fica cada coisa:
 
 As fichas ficam guardadas no navegador do aparelho. Use **Exportar** para tirar uma cópia em YAML, que também funciona com o `sarp.py`.
 
-**Menu do topo:** todas as telas têm, no topo, o menu **Fichas**, **Mesas** e **Meus mapas** (com conta), **Oficina**, **Sistemas** e **Livros de regras** (só no navegador), com o item da tela atual aceso, mais o tema e a conta (foto, nome e um ponto com a cor da sincronização). Em telas estreitas, até 1000 px, os itens ficam no botão **Menu**. Os editores de mapa ocupam a tela toda e ficam sem o menu. Fica tudo em `app/src/App.svelte`.
+**Menu do topo:** todas as telas têm, no topo, o menu **Fichas**, **Mesas** e **Meus mapas** (com conta), **Oficina**, **Sistemas**, **Novidades** e **Livros** (só no navegador), com o item da tela atual aceso, mais o tema e a conta (foto, nome e um ponto com a cor da sincronização). Em telas estreitas, até 1000 px, os itens ficam no botão **Menu**. Os editores de mapa ocupam a tela toda e ficam sem o menu. Fica tudo em `app/src/App.svelte`.
+
+**Novidades:** a página `#/novidades`, no site e nos apps, mostra o que mudou em cada versão, da mais nova para a mais velha, e marca qual é a do aparelho.
+- **De onde vem:** do arquivo `app/NOVIDADES.md`, uma seção `## 1.2.3 — dd/mm/aaaa` por versão, com uma frase de resumo e os itens em lista (só **negrito** e `código`), escritos para quem joga.
+- **Ponto no menu:** quando o app ou o site chega a uma versão que o aparelho ainda não viu, o item Novidades (e o botão Menu, no celular) ganha um ponto, que some ao abrir a página. Num aparelho novo, a versão atual já conta como vista.
+- **Release:** as notas de cada Release saem da mesma seção, antes das instruções de instalação.
+- **Ao publicar uma versão**, a frente do App escreve a seção dela no topo do arquivo. O teste `novidades.test.ts` falha se a versão do topo não for a do `package.json`, e confere a ordem e as datas.
 
 **Implantes:** a aba Itens da ficha tem uma seção **Implantes**, separada do equipamento. Ela lista os itens do tipo `implante` (ou o `tipo` de `implantes` no pacote) pelo lugar do corpo (o campo `onde` do item), com o efeito (`descricao`), e instala um implante novo por uma lista agrupada pelo lugar do corpo. Um implante está sempre no corpo: não pesa (`sem_fadiga`) e o `mp_bonus` vale sem marcar "equipado". Um pacote pode prender um contador com os implantes:
 

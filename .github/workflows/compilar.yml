@@ -51,13 +51,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.versao.outputs.tag }}
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "${{ github.sha }}" --title "SARP $TAG" --notes "$(cat <<'NOTAS'
+          # as notas da versão vêm do app/NOVIDADES.md (a seção "## <versão>"), e depois as instruções
+          awk -v v="${TAG#v}" '/^## /{p = ($2 == v); next} p' app/NOVIDADES.md > notas.md
+          cat >> notas.md <<'NOTAS'
+
+          ---
           **Android:** baixe `SARP-android.apk` no celular e abra (permita "instalar apps desconhecidos" se ele pedir).
           **Windows:** `SARP_..._x64-setup.exe` (instalador) ou `.msi`.
           **Linux:** `.deb` (Ubuntu, Mint, Debian), `.rpm` (Fedora) ou `.AppImage` (qualquer distribuição: dê permissão de execução e abra).
           **Livros:** os PDFs das regras (Manuel do Jogador e livros dos cenários) também estão aqui.
           NOTAS
-          )"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "${{ github.sha }}" --title "SARP $TAG" --notes-file notas.md
 
   android:
     needs: release

@@ -1,0 +1,119 @@
+# Novidades do SARP
+
+<!--
+Este arquivo vira a página Novidades do app e do site (#/novidades) e as notas de cada Release.
+Cada versão nova entra no topo, no mesmo formato:
+
+## 1.2.3 — dd/mm/aaaa
+Uma frase que resume a versão.
+
+- **Assunto:** o que mudou, em palavras de quem joga.
+
+O teste do app confere que a versão do topo é a do package.json.
+-->
+
+## 0.14.1 — 24/12/2026
+A página de Novidades.
+
+- **Novidades:** esta página, no menu do topo, com o que mudou em cada versão. Um ponto no menu avisa quando chega uma versão que você ainda não viu.
+- No menu do topo, **Livros de regras** virou **Livros**, para tudo caber numa linha.
+
+## 0.14.0 — 24/12/2026
+Imagens no chat, retrato grande, implantes e a ficha aberta pelo mestre.
+
+- **Imagens e GIFs no chat da mesa:** até 4 por mensagem, com ou sem texto. Use o botão de imagem, cole (Ctrl+V) ou arraste. Um toque abre a imagem grande, e o GIF continua animado.
+- **Retrato grande:** um toque no retrato abre a imagem original, sem o recorte. Vale na ficha, na lista de fichas, no token do mapa e na faixa nova **Na mesa**, que mostra aos jogadores quem está no mapa.
+- **O mestre abre a ficha completa** de um jogador pelo botão **Abrir ficha** e muda o que precisar. A ficha do jogador atualiza sozinha e avisa que o mestre mexeu.
+- **Implantes:** uma seção própria na aba Itens, pelo lugar do corpo, com as marcas Antes do Abraço, Ancorado e Funcionando. Nos vampiros do Cybervamp 2277, cada implante instalado depois do Abraço prende Vontade.
+- **Cybervamp 2277:** os NPCs prontos ganharam os traços da origem e os implantes.
+
+## 0.13.0 — 19/12/2026
+Rolador de dados.
+
+- **Rolador de dados em qualquer tela:** o botão **Dados**, no canto, rola d4 a d100 e fórmulas como `2d6+3` e `4d6dl1`. Também rola o d20 na Tabela de Acerto por nível, o local do golpe e os atributos da criação. Dentro de uma mesa, a rolagem vai para o chat, e o mestre pode rolar em segredo.
+- **Manuel do Jogador 1.9:** explica as peças que os cenários usam, como o teto das perícias, as Gerações, o coice das armas e a Experiência.
+
+## 0.12.1 — 17/12/2026
+Menu no topo.
+
+- **Menu no topo** em todas as telas, no lugar dos links do rodapé. No celular, os itens ficam no botão **☰ Menu**.
+- **Cybervamp 2277:** ficha modelo para começar um personagem.
+
+## 0.12.0 — 16/12/2026
+NPCs prontos, retrato, chat e tema escuro.
+
+- **NPCs prontos dos cenários:** o mestre traz para a mesa uma cópia dos NPCs do Aerthe e do Cybervamp 2277 e muda o que quiser.
+- **Retrato nas fichas**, com uma janela para enquadrar. A foto da conta também ganhou o enquadramento.
+- **Chat da mesa** com duas abas: **Mesa**, junto com as rolagens, e **Off topic**.
+- **Tema escuro:** Automático, Claro ou Escuro, também na página dos livros.
+- **Descanso:** traços podem mudar contadores ao descansar, como a Sede Constante do Cybervamp 2277.
+
+## 0.11.0 — 06/12/2026
+O mapa da mesa e Meus mapas.
+
+- **Mapa da mesa:** paredes, portas, janelas, formas, itens e uma imagem de fundo, com grade quadrada ou hexagonal.
+- **Tokens** das fichas, dos NPCs ou livres. O jogador move o do seu personagem, e em combate o movimento gasta Energia na vez dele.
+- **Névoa:** cada personagem vê só o que está ao alcance dos olhos, e o mestre revela e cobre áreas com um pincel.
+- **Ações no mapa:** atacar um alvo com a arma escolhida, abrir portas e examinar itens, com um registro do que aconteceu.
+- **Meus mapas:** um editor de mapas fora das mesas, para levar à mesa ou publicar na Oficina.
+- **Livros de regras** em PDF no site e em cada versão.
+- O site avisa quando há uma versão nova e se atualiza.
+
+## 0.10.0 — 03/12/2026
+A virada para a nuvem.
+
+- **O SARP agora vive na nuvem:** você entra com e-mail e senha, sem endereço de servidor, e as fichas sincronizam entre os aparelhos.
+- As mesas, a Oficina e a conta passaram para a nuvem nova, com as mesmas telas.
+- **Cybervamp 2277:** a Geração muda os limites da criação, e os Recursos mínimos vêm da Classe.
+- **Teto das perícias pelo atributo**, nos cenários que usam a regra.
+
+## 0.9.0 — 02/12/2026
+Campos arcanos do Aerthe e as origens do Cybervamp.
+
+- **Aerthe:** o sistema arcano, com caminhos de lançamento (Dom e Estudo), nível máximo e regras por nível.
+- **Cybervamp 2277:** mortais e cyberdroids jogáveis, Antecedentes com pontos próprios, o Teste contra a Besta e os estados da Fome.
+
+## 0.8.0 — 02/12/2026
+Aerthe com origens completas.
+
+- **Aerthe:** as origens do livro, o catálogo de itens e as cores das escamas dos draconianos.
+
+## 0.7.1 — 02/12/2026
+Ajustes do Cybervamp.
+
+- **Cybervamp 2277:** acompanha as decisões sobre as regras do Manuel 1.7.
+
+## 0.7.0 — 30/11/2026
+O Core segue o Manuel 1.7.
+
+- **Energia e Fadiga:** recuperação pela Agilidade e pelo Fôlego, e Fadiga pelo peso carregado. Ganhou o botão **Recuperar o fôlego**.
+- **Armaduras** em classes (leve, média e pesada), com Mobilidade.
+- **Proficiências** em armas e armaduras, e as ações de disparo, rajada e recarregar.
+
+## 0.6.0 — 23/11/2026
+A Oficina.
+
+- **Oficina:** publique e encontre personagens, NPCs, sistemas e módulos, com versões, inscrições, avaliações e comentários.
+
+## 0.5.0 — 23/11/2026
+Origens do Aerthe.
+
+- **Aerthe:** espécie, cultura e posição, com traços, línguas e escolhas na criação.
+- **Vantagem e Desvantagem** passam a mover o grau do resultado.
+
+## 0.4.0 — 23/11/2026
+Inventário, editor de sistemas, NPCs e diário.
+
+- **Itens:** equipado, carregando ou guardado, itens próprios, dinheiro e barra de carga.
+- **Editor de sistemas** por formulário.
+- **NPCs rápidos** por modelo e nível, e o **diário da mesa**, com notas privadas do mestre.
+
+## 0.3.0 — 23/11/2026
+Contas.
+
+- **Contas:** perfil com nome, cor e foto, troca de senha e exclusão da conta, e uma área de administração.
+
+## 0.2.0 — 23/11/2026
+Primeiras versões instaláveis.
+
+- O SARP ganha instaladores para Android, Windows e Linux.
