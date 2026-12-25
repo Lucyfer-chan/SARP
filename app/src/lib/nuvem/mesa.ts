@@ -9,7 +9,7 @@
 //    e, para o Mestre, as fichas da mesa. Desliga sozinha 60 s depois da última pergunta.
 // Gravação: direto no Firestore; as regras (firebase/firestore.rules) dizem quem pode o quê.
 import {
-  collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc,
+  collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, updateDoc,
   writeBatch, where, type DocumentData, type DocumentSnapshot, type QuerySnapshot, type WriteBatch,
 } from 'firebase/firestore'
 import { deFirestore, paraFirestore } from './codec'
@@ -18,7 +18,7 @@ import { Vigia } from './vigia'
 import { mesclarEstado } from '../sync'
 import type { Ficha } from '../motor/tipos'
 import { apagarMapasDaMesa } from './mapa'
-import { conferirAnexo, dividir, imagensDaMensagem, MAX_IMAGENS, type ImagemMensagem, type TipoImagem } from '../anexos'
+import { conferirAnexo, dividir, imagensDaMensagem, MAX_IMAGENS, VALIDADE_DIAS, type ImagemMensagem, type TipoImagem } from '../anexos'
 
 const LETRAS_CONVITE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sem 0/O, 1/I/L
 const DIA = 24 * 60 * 60 * 1000
@@ -508,11 +508,18 @@ async function lerAnexo(id: string, aid: string) {
   await pegarMesa(id, false)
   const ref = doc(db, 'mesas', id, 'anexos', aid)
   const cab = await comPrazo(getDoc(ref), 20000)
-  if (!cab.exists()) throw new ErroNuvem(404, 'A imagem foi apagada.')
+  if (!cab.exists()) throw new ErroNuvem(404, `Imagem que não está mais guardada (as do chat ficam ${VALIDADE_DIAS} dias).`)
   const c = cab.data()
   const ps = await comPrazo(getDocs(collection(ref, 'pedacos')), 30000)
   const dados = ps.docs.sort((a, b) => Number(a.id) - Number(b.id)).map((p) => String(p.data().dados ?? '')).join('')
-  return { tipo: String(c.tipo), dados, largura: Number(c.largura), altura: Number(c.altura) }
+  return { tipo: String(c.tipo), dados, largura: Number(c.largura), altura: Number(c.altura), quando: Number(c.quando) || 0, fixa: c.fixa === true }
+}
+
+/** O Mestre fixa (a manutenção diária não apaga) ou desafixa uma imagem do chat. */
+async function fixarAnexo(id: string, aid: string, corpo: Corpo) {
+  await pegarMesa(id, true)
+  await comPrazo(updateDoc(doc(db, 'mesas', id, 'anexos', aid), { fixa: corpo?.fixa === true }), 10000)
+  return { ok: true }
 }
 
 async function mudarEstadoDaFicha(id: string, donoUsuario: string, fichaId: string, corpo: Corpo) {
@@ -685,6 +692,7 @@ export async function rotaMesa(metodo: string, rota: string, corpo: Corpo): Prom
   if (metodo === 'POST' && resto === '/mensagens') return enviarMensagem(id, corpo)
   if (metodo === 'DELETE' && (r = /^\/mensagens\/(\d+)$/.exec(resto))) return apagarMensagem(id, r[1])
   if (metodo === 'GET' && (r = /^\/anexos\/([\w-]{1,64})$/.exec(resto))) return lerAnexo(id, r[1])
+  if (metodo === 'PUT' && (r = /^\/anexos\/([\w-]{1,64})$/.exec(resto))) return fixarAnexo(id, r[1], corpo)
   if (metodo === 'PUT' && (r = /^\/fichas\/([^/]+)\/([^/]+)$/.exec(resto)))
     return gravarFichaPeloMestre(id, decodeURIComponent(r[1]), decodeURIComponent(r[2]), corpo)
   if (metodo === 'POST' && (r = /^\/fichas\/([^/]+)\/([^/]+)\/estado$/.exec(resto)))

@@ -11,6 +11,14 @@ export const PEDACO = 900_000                       // caracteres de base64 por 
 export const MAX_PEDACOS = 4
 export const MAX_IMAGENS = 4
 export const LADO_MAXIMO = 1600                     // fotos maiores são reduzidas
+/** As imagens do chat ficam guardadas este tanto; depois a manutenção diária apaga (menos as fixadas). */
+export const VALIDADE_DIAS = 30
+const DIA = 24 * 60 * 60 * 1000
+
+/** Quantos dias faltam para a imagem enviada em `quando` ser apagada (0: sai na próxima manutenção). */
+export function diasRestantes(quando: number, agora = Date.now()): number {
+  return Math.max(0, Math.ceil((quando + VALIDADE_DIAS * DIA - agora) / DIA))
+}
 const MANTER_ATE = 400 * 1024                       // foto pequena e dentro do lado máximo vai como veio
 
 /** O que a mensagem leva de cada imagem (o arquivo fica no anexo). */

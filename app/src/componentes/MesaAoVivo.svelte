@@ -621,7 +621,7 @@
             {#if m.texto}<span class="fala">{m.texto}</span>{/if}
             {#if m.imagens?.length}
               <div class="imagens" class:varias={m.imagens.length > 1}>
-                {#each m.imagens as img (img.id)}<ImagemChat mesa={id} imagem={img} autor={pe.nome} />{/each}
+                {#each m.imagens as img (img.id)}<ImagemChat mesa={id} imagem={img} autor={pe.nome} {souMestre} />{/each}
               </div>
             {/if}
           </li>

@@ -76,6 +76,13 @@ service cloud.firestore {
         && request.resource.data.cadastro in ['aberto', 'convite', 'fechado'];
     }
 
+    // Uso da nuvem: a manutenção diária (firebase/manutencao.mjs, com a chave de serviço) conta as
+    // imagens, as fichas e as mesas e grava aqui. Só a administração lê; ninguém grava pelo app.
+    match /config/uso {
+      allow read: if admin();
+      allow write: if false;
+    }
+
     // Convites de cadastro (quando o cadastro é por convite).
     match /convites/{codigo} {
       allow read, create, delete: if admin();
@@ -237,7 +244,9 @@ service cloud.firestore {
       // tamanho e em quantos pedaços o arquivo está; pedacos/{0..3} guardam o arquivo em base64, até
       // 900.000 caracteres cada (2,5 MB por imagem, no máximo). Só imagens: png, jpeg, webp, gif.
       // Quem é da mesa lê; o autor grava o cabeçalho e os pedaços juntos (os pedaços conferem o
-      // cabeçalho com getAfter); ninguém edita; o autor ou o Mestre apaga, cabeçalho e pedaços juntos.
+      // cabeçalho com getAfter); o autor ou o Mestre apaga, cabeçalho e pedaços juntos.
+      // Validade: a manutenção diária (firebase/manutencao.mjs) apaga as imagens com mais de 30 dias,
+      // menos as que o Mestre fixou (fixa: true). Fixar e desafixar é a única edição, e só do Mestre.
       match /anexos/{aid} {
         allow read: if ativo() && membro(mid);
         allow create: if ativo() && membro(mid)
@@ -250,6 +259,7 @@ service cloud.firestore {
           && request.resource.data.largura is int && request.resource.data.largura > 0 && request.resource.data.largura <= 10000
           && request.resource.data.altura is int && request.resource.data.altura > 0 && request.resource.data.altura <= 10000
           && request.resource.data.quando is int;
+        allow update: if ativo() && mestre(mid) && so(['fixa']) && request.resource.data.fixa is bool;
         allow delete: if ativo() && membro(mid) && (resource.data.autor == eu() || mestre(mid));
 
         match /pedacos/{k} {

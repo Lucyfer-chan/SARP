@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Administração do SARP: denúncias da Oficina, cadastro, convites e contas.
+  // Administração do SARP: uso da nuvem, denúncias da Oficina, cadastro, convites e contas.
   import { onMount } from 'svelte'
-  import { estado, type ConviteCadastro, type UsuarioAdmin } from '../lib/estado.svelte'
+  import { estado, type ConviteCadastro, type UsoNuvem, type UsuarioAdmin } from '../lib/estado.svelte'
   import { copiarTexto } from '../lib/copiar'
   import type { DenunciaOficina } from '../lib/oficina'
 
@@ -14,12 +14,17 @@
   let aviso = $state('')
   let carregou = $state(false)
   let denuncias = $state<DenunciaOficina[]>([])
+  let uso = $state<UsoNuvem | null>(null)
+  const n = (x: number) => x.toLocaleString('pt-BR')
+  const mb = (b: number) => (b / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
+  const fracaoCota = $derived(uso ? uso.bytesImagensGuardados / uso.cotaBytes : 0)
+  const CONSOLE_USO = 'https://console.firebase.google.com/project/sarp-openproject/firestore/databases/-default-/usage'
 
   async function carregar() {
     try {
-      const [u, c, cfg, d] = await Promise.all([estado.admin.usuarios(), estado.admin.convites(), estado.admin.config(),
-        estado.oficina.denuncias().catch(() => [] as DenunciaOficina[])])
-      usuarios = u; convites = c; cadastro = cfg.cadastro; denuncias = d
+      const [u, c, cfg, d, us] = await Promise.all([estado.admin.usuarios(), estado.admin.convites(), estado.admin.config(),
+        estado.oficina.denuncias().catch(() => [] as DenunciaOficina[]), estado.admin.uso().catch(() => null)])
+      usuarios = u; convites = c; cadastro = cfg.cadastro; denuncias = d; uso = us
       erro = ''
     } catch (e) { erro = (e as Error).message } finally { carregou = true }
   }
@@ -61,6 +66,30 @@
 
 {#if carregou && !erro.includes('administração')}
   <div class="secoes">
+    <section class="painel">
+      <h2>Uso da nuvem</h2>
+      {#if !uso}
+        <p class="mudo pequeno">Ainda sem números: eles aparecem depois da primeira manutenção diária (workflow "Manutenção da nuvem", no GitHub).</p>
+      {:else}
+        <p>Imagens do chat: <strong>{uso.imagens}</strong> ({uso.imagensFixadas} fixadas), uns <strong>{mb(uso.bytesImagensGuardados)} MB</strong>
+          de {(uso.cotaBytes / 1024 ** 3).toLocaleString('pt-BR')} GB do plano grátis.</p>
+        <meter class="cota" min="0" max="1" low="0.6" high="0.85" optimum="0" value={fracaoCota}
+               aria-label="Parte da cota grátis ocupada pelas imagens">{Math.round(fracaoCota * 100)}%</meter>
+        <p class="pequeno mudo">As imagens do chat ficam {uso.validadeDias} dias, menos as que o mestre fixa. Na última manutenção saíram
+          {uso.apagadasHoje} ({mb(uso.bytesApagadosHoje)} MB).</p>
+        <ul class="numeros pequeno">
+          <li><strong>{n(uso.contas)}</strong> contas</li>
+          <li><strong>{n(uso.fichas)}</strong> fichas</li>
+          <li><strong>{n(uso.mesas)}</strong> mesas</li>
+          <li><strong>{n(uso.mapas)}</strong> mapas</li>
+          <li><strong>{n(uso.mensagens)}</strong> mensagens</li>
+          <li><strong>{n(uso.rolagens)}</strong> rolagens</li>
+          <li><strong>{n(uso.itensOficina)}</strong> itens na Oficina</li>
+        </ul>
+        <p class="pequeno mudo">Contado em {quando(uso.atualizado)}. As leituras e gravações do dia (cotas de 50 mil e 20 mil) só aparecem no
+          <a href={CONSOLE_USO} target="_blank" rel="noopener">console do Firebase</a>.</p>
+      {/if}
+    </section>
     <section class="painel">
       <h2>Denúncias da Oficina ({denuncias.length})</h2>
       {#if !denuncias.length}
@@ -208,4 +237,6 @@
   .denuncias p { margin: 0; }
   blockquote { margin: 0; padding: 0.3rem 0.6rem; background: var(--fundo); border-radius: var(--raio); white-space: pre-wrap; }
   .denuncias .acoes { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .cota { width: 100%; height: 0.9rem; margin: 0.4rem 0; }
+  .numeros { list-style: none; padding: 0; margin: 0.6rem 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; }
 </style>

@@ -117,6 +117,12 @@ describe('mesa', () => {
     const lido = await nuvem<{ tipo: string; dados: string }>('GET', `/api/mesas/${m.id}/anexos/${soGif.imagens![0].id}`)
     expect(lido).toMatchObject({ tipo: 'image/gif', largura: 480, altura: 270 })
     expect(lido.dados).toBe(gif.dados)
+    // fica 30 dias, a menos que a Mestre fixe
+    expect(lido).toMatchObject({ fixa: false })
+    expect((lido as unknown as { quando: number }).quando).toBeGreaterThan(0)
+    const outra = e.mensagens.find((x) => x.texto === 'Olha o mapa.')!.imagens![0].id
+    await nuvem('PUT', `/api/mesas/${m.id}/anexos/${outra}`, { fixa: true })
+    expect(await nuvem('GET', `/api/mesas/${m.id}/anexos/${outra}`)).toMatchObject({ fixa: true })
     // a Mestre apaga a mensagem do Caio: a imagem some junto
     await nuvem('DELETE', `/api/mesas/${m.id}/mensagens/${soGif.id}`)
     expect((await erro(nuvem('GET', `/api/mesas/${m.id}/anexos/${soGif.imagens![0].id}`)))?.status).toBe(404)

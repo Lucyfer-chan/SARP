@@ -1,11 +1,14 @@
 <script lang="ts">
   // Uma imagem em tamanho grande, numa janela por cima da tela (Esc ou um toque fora fecha).
   // Serve para as imagens do chat e para os retratos (a imagem original, sem recorte).
-  let { src, titulo, baixar, fechar }: {
+  import type { Snippet } from 'svelte'
+  let { src, titulo, baixar, fechar, extra }: {
     src: string; titulo: string
     /** nome do arquivo para o botão Baixar (sem ele, não há botão) */
     baixar?: string
     fechar: () => void
+    /** mais coisas na barra de baixo, antes do Baixar (ex.: fixar a imagem do chat) */
+    extra?: Snippet
   } = $props()
 
   let dialogo = $state<HTMLDialogElement>()
@@ -17,6 +20,7 @@
   <img {src} alt={titulo} />
   <div class="barra">
     <span class="pequeno mudo legenda">{titulo}</span>
+    {@render extra?.()}
     {#if baixar}<a href={src} download={baixar} class="botao">Baixar</a>{/if}
     <button type="button" class="primario" onclick={() => dialogo?.close()}>Fechar</button>
   </div>

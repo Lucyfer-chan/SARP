@@ -43,7 +43,9 @@ export interface ConviteCadastro { codigo: string; criado: number; expira: numbe
 export interface PacoteMesa { mesa: string; id: string; nome: string; texto: string; atualizado: number }
 export interface FichaDaMesa { id: string; dono: string; atualizada: number; dados: Ficha }
 /** imagens do chat já baixadas (mesa/anexo → endereço do blob) */
-const imagensChat = new Map<string, Promise<string>>()
+/** Uma imagem do chat já baixada: o endereço local, quando foi enviada e se o Mestre a fixou. */
+export interface ImagemBaixada { url: string; quando: number; fixa: boolean }
+const imagensChat = new Map<string, Promise<ImagemBaixada>>()
 
 /** Uma mensagem do chat da mesa: canal 'mesa' (com as rolagens) ou 'off' (off topic). */
 export interface Mensagem {
@@ -57,6 +59,12 @@ export interface Rolagem {
   grau: string; grauNome: string; modo: string
   /** Só na rolagem livre (modo 'livre'): os dados de cada parte da fórmula. */
   detalhe?: string
+}
+/** O uso da nuvem, contado pela manutenção diária (firebase/manutencao.mjs). */
+export interface UsoNuvem {
+  imagens: number; imagensFixadas: number; bytesImagens: number; bytesImagensGuardados: number
+  contas: number; mesas: number; fichas: number; mensagens: number; rolagens: number; mapas: number; itensOficina: number
+  cotaBytes: number; validadeDias: number; apagadasHoje: number; bytesApagadosHoje: number; atualizado: number
 }
 export interface ParticipanteCombate {
   chave: string; nome: string; dono: string; npc: boolean; grau: string; grauNome: string; d20: number; nivel: number
@@ -325,6 +333,7 @@ class Estado {
   admin = {
     usuarios: async () => (await this.api<{ usuarios: UsuarioAdmin[] }>('GET', '/api/admin/usuarios')).usuarios,
     config: () => this.api<{ cadastro: 'aberto' | 'convite' | 'fechado'; emailDisponivel: boolean }>('GET', '/api/admin/config'),
+    uso: async () => (await this.api<{ uso: UsoNuvem | null }>('GET', '/api/admin/uso')).uso,
     definirCadastro: (cadastro: string) => this.api('PUT', '/api/admin/config', { cadastro }),
     convites: async () => (await this.api<{ convites: ConviteCadastro[] }>('GET', '/api/admin/convites')).convites,
     criarConvite: (dias: number, nota: string) => this.api<{ codigo: string; expira: number }>('POST', '/api/admin/convites', { dias, nota }),
@@ -677,16 +686,22 @@ class Estado {
     await this.api('POST', `/api/mesas/${id}/mensagens`, { canal, texto, imagens })
   }
   /** Uma imagem do chat, como endereço para o <img>. Fica em memória: cada imagem é baixada uma vez. */
-  imagemDoChat(mesa: string, aid: string): Promise<string> {
+  imagemDoChat(mesa: string, aid: string): Promise<ImagemBaixada> {
     const chave = `${mesa}/${aid}`
     let p = imagensChat.get(chave)
     if (!p) {
-      p = this.api<{ tipo: string; dados: string }>('GET', `/api/mesas/${mesa}/anexos/${aid}`)
-        .then((r) => URL.createObjectURL(blobDeBase64(r.dados, r.tipo)))
+      p = this.api<{ tipo: string; dados: string; quando: number; fixa: boolean }>('GET', `/api/mesas/${mesa}/anexos/${aid}`)
+        .then((r) => ({ url: URL.createObjectURL(blobDeBase64(r.dados, r.tipo)), quando: r.quando, fixa: r.fixa }))
       p.catch(() => imagensChat.delete(chave))
       imagensChat.set(chave, p)
     }
     return p
+  }
+  /** O Mestre fixa uma imagem do chat (a manutenção não a apaga depois de 30 dias) ou desfaz. */
+  async fixarImagem(mesa: string, aid: string, fixa: boolean) {
+    await this.api('PUT', `/api/mesas/${mesa}/anexos/${aid}`, { fixa })
+    const p = imagensChat.get(`${mesa}/${aid}`)
+    if (p) imagensChat.set(`${mesa}/${aid}`, p.then((x) => ({ ...x, fixa })))
   }
   /** Uma ficha de jogador, vista pelo Mestre da mesa (vem do vigia da sala: não gasta leitura a cada pergunta). */
   async fichaDaMesa(mesa: string, dono: string, id: string): Promise<FichaDaMesa | null> {
