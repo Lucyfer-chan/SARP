@@ -675,6 +675,10 @@ class Estado {
       return { notas: ler<Nota[]>(chave, []), offline: true }
     }
   }
+  /** As rolagens e as mensagens de uma mesa desde uma hora, para o registro da sessão. */
+  registroDaSessao(id: string, desde: number) {
+    return this.api<{ rolagens: Rolagem[]; mensagens: Mensagem[] }>('GET', `/api/mesas/${id}/registro/${Math.floor(desde)}`)
+  }
   async criarNota(id: string, n: NovaNota) {
     return (await this.api<{ nota: Nota }>('POST', `/api/mesas/${id}/notas`, n)).nota
   }

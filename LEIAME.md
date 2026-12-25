@@ -493,6 +493,12 @@ Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cen�
 
 **Diário:** o botão **Diário** na tela da mesa abre as notas da campanha. Todos da mesa leem e escrevem; quem escreveu ou o mestre editam e apagam. O mestre pode marcar uma nota como **privada** (só ele vê) e **fixar** notas no topo. Se duas pessoas editarem a mesma nota, quem salvar por último é avisado e escolhe se fica com o próprio texto. Sem conexão, o diário mostra a última cópia guardada.
 
+**Registro da sessão:** no Diário, o botão **Registro da sessão** junta as rolagens e as falas do chat da mesa de um período (da última hora até as últimas 24) numa nota nova, em ordem de hora e com o dia separando quando passa da meia-noite. A nota abre no formulário, para a pessoa revisar e mudar antes de salvar.
+- **Opções:** incluir o off topic; para o mestre, incluir as rolagens secretas (a nota já vem marcada como privada).
+- **Imagens:** o registro diz quantas a mensagem tinha. As imagens não vão para a nota.
+- **Tamanho:** uma nota guarda até 50 mil caracteres. Um registro maior é cortado, com um aviso no fim.
+- **Como funciona:** a rota `GET /api/mesas/{id}/registro/{desde}` (`nuvem/mesa.ts`) busca até mil rolagens e mil mensagens desde aquela hora; os jogadores só recebem as rolagens abertas. O texto sai de `lib/registro.ts`.
+
 **Meus mapas:** o editor de mapas livre, fora das mesas (item **Meus mapas** do menu do topo, com conta). Os mapas ficam na conta. Cada um abre no mesmo editor do mapa da mesa (sem tokens e sem jogadores), vai para a Oficina pelo botão **Publicar na Oficina** e serve de começo para o mapa de uma mesa: no mapa da mesa, **Novo mapa** → **Começar de** um dos seus mapas (a mesa recebe uma cópia). O caminho contrário também existe: **Este mapa** → **Salvar uma cópia em Meus mapas**. Os tokens nunca vão junto: eles são de cada mesa.
 
 **Mapa:** o botão **Mapa** na tela da mesa abre o mapa. Cada casa vale 1,5 m.
