@@ -12,6 +12,9 @@
   import Rolador from './Rolador.svelte'
   import type { AlvoRolagem } from '../lib/motor/acerto'
   import TabelaTestes from './TabelaTestes.svelte'
+  import TrechoLivro from './TrechoLivro.svelte'
+  import { emHtml } from '../lib/novidades.svelte'
+  import { PASSOS, passoDaRota, pendencias } from '../lib/guia'
 
   // Sem "mesa": a ficha deste aparelho. Com "mesa": a ficha de um jogador, aberta pelo Mestre da
   // mesa; as mudanças vão direto para a ficha do jogador (o app dele avisa).
@@ -79,7 +82,11 @@
   const dataHora = (t: number) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
   const sistema = $derived(ficha ? estado.sistema(ficha.ficha.sistema) : undefined)
   const calc = $derived(ficha && sistema ? calcular(sistema, ficha) : undefined)
-  const abaAtual = $derived(ABAS.some(([k]) => k === aba) ? aba : 'personagem')
+  // guia de criação (#/ficha/<id>/guia-<n>): mostra uma aba por passo, com o que fazer e o livro
+  const nPasso = $derived(daMesa ? null : passoDaRota(aba))
+  const passo = $derived(nPasso ? PASSOS[nPasso - 1] : null)
+  const faltaNoPasso = $derived(passo && ficha && sistema && calc ? pendencias(passo.id, sistema, ficha, calc) : [])
+  const abaAtual = $derived(passo ? passo.aba : ABAS.some(([k]) => k === aba) ? aba : 'personagem')
 
   let alvo = $state<AlvoRolagem | null>(null)
   let confirmarApagar = $state(false)
@@ -199,11 +206,36 @@
     </div>
   {/if}
 
+  {#if passo && nPasso}
+    <nav class="passos" aria-label="Passos do guia de criação">
+      {#each PASSOS as p, i (p.id)}
+        <a href={rotaAba(`guia-${i + 1}`)} aria-current={nPasso === i + 1 ? 'step' : undefined}>
+          <span class="num" aria-hidden="true">{i + 1}</span> {p.titulo}</a>
+      {/each}
+    </nav>
+    <section class="guia" aria-labelledby="guia-titulo">
+      <div class="guia-texto">
+        <h2 id="guia-titulo">Passo {nPasso} de {PASSOS.length}: {passo.titulo}</h2>
+        {#each passo.explicacao as t}<p>{t}</p>{/each}
+        {#if passo.id !== 'pronto' && passo.id !== 'itens'}
+          {#if faltaNoPasso.length}
+            <ul class="falta-guia">{#each faltaNoPasso as f}<li>{f}</li>{/each}</ul>
+          {:else}
+            <p class="ok">Este passo está completo.</p>
+          {/if}
+        {/if}
+      </div>
+      <TrechoLivro sistemaId={sistema.pacote.id} tipo={sistema.pacote.tipo} noCenario={passo.noCenario} noManuel={passo.noManuel}
+                   titulo="No livro de regras" />
+    </section>
+  {:else}
   <nav aria-label="Seções da ficha">
     {#each ABAS as [k, rotulo]}
       <a href={rotaAba(k)} aria-current={abaAtual === k ? 'page' : undefined}>{rotulo}</a>
     {/each}
+    {#if !daMesa}<a class="abrir-guia" href={rotaAba('guia-1')}>Guia de criação</a>{/if}
   </nav>
+  {/if}
 
   {#if exportado}
     <section class="painel exportar">
@@ -260,12 +292,34 @@
           grau: 'local', grauNome: membro, modo: 'local' }) : undefined} />
     {:else if abaAtual === 'itens'}
       <AbaItens {sistema} {ficha} {calc} {mudar} />
+    {:else if abaAtual === 'pronto'}
+      <section class="pronto">
+        {#if faltaNoPasso.length}
+          <h2>Ainda falta</h2>
+          <ul class="falta-guia">{#each faltaNoPasso as f}<li>{@html emHtml(f)}</li>{/each}</ul>
+          <p class="mudo">Volte ao passo de cada item pela barra de passos, lá em cima.</p>
+        {:else}
+          <h2>{ficha.ficha.nome || 'O personagem'} está pronto</h2>
+          <p class="mudo">Tudo o que a criação pede está preenchido. Mostre a ficha ao mestre antes da primeira sessão.</p>
+        {/if}
+      </section>
     {:else}
       <label class="campo"><span>Anotações</span>
         <textarea value={ficha.anotacoes ?? ''} oninput={(e) => mudar((f) => { f.anotacoes = e.currentTarget.value })}></textarea>
       </label>
     {/if}
   </main>
+
+  {#if passo && nPasso}
+    <div class="guia-botoes">
+      {#if nPasso > 1}<a class="botao" href={rotaAba(`guia-${nPasso - 1}`)}>Voltar</a>{:else}<span></span>{/if}
+      {#if nPasso < PASSOS.length}
+        <a class="botao primario" href={rotaAba(`guia-${nPasso + 1}`)}>Próximo: {PASSOS[nPasso].titulo}</a>
+      {:else}
+        <a class="botao primario" href={rotaAba('personagem')}>Terminar o guia e abrir a ficha</a>
+      {/if}
+    </div>
+  {/if}
 
   <Rolador {sistema} {alvo} fechar={() => (alvo = null)}
     aoRolar={mesaDaFicha ? publicar : undefined} podeSegredo={souMestreDaMesa} />
@@ -304,4 +358,20 @@
                   background: color-mix(in srgb, var(--acento) 14%, var(--papel)); border: 1px solid color-mix(in srgb, var(--acento) 45%, var(--linha)); }
   .botao { border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.45rem 0.85rem; text-decoration: none;
            color: var(--tinta); background: var(--papel); min-height: 2.5rem; display: inline-flex; align-items: center; }
+  .abrir-guia { margin-left: auto; }
+  .passos { counter-reset: passo; }
+  .passos a { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .passos .num { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+                 border: 1px solid var(--linha); font-size: 0.8rem; }
+  .passos a[aria-current='step'] { color: var(--tinta); font-weight: 700; border-bottom-color: var(--tinta); }
+  .passos a[aria-current='step'] .num { background: var(--forte); color: var(--sobre-forte); border-color: var(--forte); }
+  .guia { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; margin-bottom: 1.5rem;
+          padding: 1rem; border: 1px solid var(--linha); border-left: 4px solid var(--acento); border-radius: var(--raio); background: var(--papel); }
+  @media (max-width: 760px) { .guia { grid-template-columns: 1fr; } }
+  .guia-texto { display: grid; gap: 0.5rem; }
+  .guia-texto h2 { margin: 0; }
+  .falta-guia { margin: 0.25rem 0 0; padding-left: 1.2rem; color: var(--perigo); }
+  .pronto { display: grid; gap: 0.6rem; }
+  .guia-botoes { display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 4rem; }
+  .botao.primario { background: var(--forte); color: var(--sobre-forte); border-color: var(--forte); }
 </style>

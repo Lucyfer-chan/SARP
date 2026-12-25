@@ -18,9 +18,12 @@
   const nomeSistema = (id: string) => estado.sistemas.find((s) => s.pacote.pacote.id === id)?.pacote.pacote.nome ?? id
   const data = (t: number) => new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
 
+  // criar com o guia passo a passo (lembra a escolha neste aparelho)
+  let comGuia = $state((() => { try { return localStorage.getItem('sarp-criar-com-guia') !== 'nao' } catch { return true } })())
+  $effect(() => { try { localStorage.setItem('sarp-criar-com-guia', comGuia ? 'sim' : 'nao') } catch { /* sem armazenamento */ } })
   function criar(sistemaId: string) {
     const id = estado.criarFicha(sistemaId)
-    irPara(`#/ficha/${id}/personagem`)
+    irPara(`#/ficha/${id}/${comGuia ? 'guia-1' : 'personagem'}`)
   }
   async function importar() {
     erro = ''
@@ -69,6 +72,8 @@
 {#if escolhendo}
   <section class="painel escolha">
     <h2>Em qual sistema?</h2>
+    <label class="guia-check"><input type="checkbox" bind:checked={comGuia} />
+      Criar com o guia passo a passo <span class="mudo pequeno">(explica cada parte da ficha, com o trecho do livro de regras)</span></label>
     <div class="sistemas">
       {#each jogaveis as s (s.pacote.pacote.id)}
         <button onclick={() => criar(s.pacote.pacote.id)}>
@@ -158,6 +163,7 @@
   .retrato-sobre { position: absolute; left: calc(6px + 1rem); top: 50%; transform: translateY(-50%); display: flex; }
   li a > strong, li a > .mudo:not(.data) { grid-column: 2; }
   .ok { color: var(--g-moderado); font-weight: 700; margin-bottom: 0.75rem; }
+  .guia-check { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; margin: 0.25rem 0 0.75rem; }
   .backup { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.5rem; }
   .automatico { text-align: right; margin: 0.25rem 0 0; }
   .lembrete {
