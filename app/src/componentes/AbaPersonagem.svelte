@@ -8,11 +8,13 @@
   import type { EscolhaPendente } from '../lib/motor/origem'
   import { poderDaFicha, type Ficha, type Sistema } from '../lib/motor/tipos'
 
-  let { sistema, ficha, calc, mudar, rolar, mesaFixa = false }: {
+  let { sistema, ficha, calc, mudar, rolar, mesaFixa = false, verRegra }: {
     sistema: Sistema; ficha: Ficha; calc: FichaCalc; mudar: (fn: (f: Ficha) => void) => void
     rolar?: (alvo: { nome: string; nivel: number; aviso?: string }) => void
     /** a ficha aberta pelo Mestre: ela continua na mesa (o seletor fica travado) */
     mesaFixa?: boolean
+    /** abre a regra de um nome no livro */
+    verRegra?: (nome: string, descricao?: string) => void
   } = $props()
 
   // ----- cor das escamas (dieta de metais e minerais) -----
@@ -580,7 +582,8 @@
     <ul class="tracos">
       {#each origem.tracos as t (t.traco.id)}
         <li>
-          <strong>{t.traco.nome}</strong>
+          {#if verRegra}<button type="button" class="regra" onclick={() => verRegra(t.traco.nome, t.traco.descricao)}
+            aria-label="{t.traco.nome}: ver a regra no livro"><strong>{t.traco.nome}</strong></button>{:else}<strong>{t.traco.nome}</strong>{/if}
           {#if t.traco.a_definir}<span class="etiqueta">regra a definir</span>{/if}
           <span class="mudo pequeno">· {t.de}</span>
           {#if t.traco.descricao}<p class="pequeno">{t.traco.descricao}</p>{/if}
@@ -805,4 +808,6 @@
   .aprender { display: flex; gap: 0.5rem; }
   .aprender input { flex: 1; }
   .resumo { display: grid; gap: 0.35rem; border-top: 1px solid var(--linha); padding-top: 1rem; }
+  .regra { all: unset; cursor: help; text-decoration: underline dotted var(--tinta-2); text-underline-offset: 0.2em; }
+  .regra:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 2px; }
 </style>

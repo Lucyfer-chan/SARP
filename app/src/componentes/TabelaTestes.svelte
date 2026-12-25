@@ -6,13 +6,15 @@
   import type { Sistema } from '../lib/motor/tipos'
   import Regua from './Regua.svelte'
 
-  let { sistema, linhas, mudarEntrada, mudarBonus, rolar, rotuloExtra = 'Espécie' }: {
+  let { sistema, linhas, mudarEntrada, mudarBonus, rolar, rotuloExtra = 'Espécie', verRegra }: {
     sistema: Sistema
     linhas: Linha[]
     mudarEntrada: (id: string, v: number) => void
     mudarBonus: (id: string, v: number) => void
     rolar: (l: Linha) => void
     rotuloExtra?: string
+    /** com ele, o nome vira um botão que abre a regra no livro */
+    verRegra?: (nome: string) => void
   } = $props()
 
   const num = (e: Event) => {
@@ -30,7 +32,8 @@
   </div>
   {#each linhas as l (l.id)}
     <div class="linha">
-      <span class="nome" title={l.teto !== undefined ? `Teto ${l.teto}` : undefined}>{l.nome}
+      <span class="nome" title={l.teto !== undefined ? `Teto ${l.teto}` : undefined}>{#if verRegra}<button type="button" class="regra" onclick={() => verRegra(l.nome)}
+          aria-label="{l.nome}: ver a regra no livro">{l.nome}</button>{:else}{l.nome}{/if}
         {#each l.condicionais ?? [] as c}
           <span class="cond pequeno mudo" title={c.condicao}>+{c.valor} ({c.nome})</span>
         {/each}
@@ -91,4 +94,7 @@
     .total { grid-area: total; }
     .extra { grid-area: extra; }
   }
+  .regra { all: unset; cursor: help; text-decoration: underline dotted var(--tinta-2); text-underline-offset: 0.2em; }
+  .regra:hover { text-decoration-color: var(--tinta); }
+  .regra:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 2px; }
 </style>

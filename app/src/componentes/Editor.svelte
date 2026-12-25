@@ -13,6 +13,7 @@
   import type { AlvoRolagem } from '../lib/motor/acerto'
   import TabelaTestes from './TabelaTestes.svelte'
   import TrechoLivro from './TrechoLivro.svelte'
+  import Verbete from './Verbete.svelte'
   import { emHtml } from '../lib/novidades.svelte'
   import { PASSOS, passoDaRota, pendencias } from '../lib/guia'
 
@@ -89,6 +90,9 @@
   const abaAtual = $derived(passo ? passo.aba : ABAS.some(([k]) => k === aba) ? aba : 'personagem')
 
   let alvo = $state<AlvoRolagem | null>(null)
+  // a regra de um nome (perícia, atributo, traço, condição), aberta numa janela com o livro
+  let regra = $state<{ nome: string; descricao?: string } | null>(null)
+  const verRegra = (nome: string, descricao?: string) => (regra = { nome, descricao })
   let confirmarApagar = $state(false)
 
   function mudar(fn: (f: Ficha) => void) {
@@ -257,7 +261,7 @@
 
   <main>
     {#if abaAtual === 'personagem'}
-      <AbaPersonagem {sistema} {ficha} {calc} {mudar} rolar={(a) => (alvo = a)} mesaFixa={!!daMesa} />
+      <AbaPersonagem {sistema} {ficha} {calc} {mudar} rolar={(a) => (alvo = a)} mesaFixa={!!daMesa} {verRegra} />
     {:else if abaAtual === 'atributos'}
       {@const cr = calc.criacao}
       {#if cr.compra}
@@ -271,7 +275,7 @@
       <p class="dica mudo">O valor é o que você distribuiu; os bônus da origem somam no total. Toque no total para rolar.</p>
       <TabelaTestes {sistema} linhas={calc.atributos} rotuloExtra="Esp./Eq."
         mudarEntrada={(sig, v) => mudar((f) => { f.atributos[sig] = v })}
-        {mudarBonus} rolar={rolarLinha} />
+        {mudarBonus} rolar={rolarLinha} {verRegra} />
     {:else if abaAtual === 'pericias'}
       {@const cr = calc.criacao}
       <p class="pontos" class:erro={cr.periciasGastos > cr.pontosPericias}>
@@ -283,10 +287,10 @@
         <h2 class="grupo">{g.grupo}</h2>
         <TabelaTestes {sistema} linhas={g.linhas} rotuloExtra="Origem"
           mudarEntrada={(pid, v) => mudar((f) => { (f.pericias ??= {})[pid] = v })}
-          {mudarBonus} rolar={rolarLinha} />
+          {mudarBonus} rolar={rolarLinha} {verRegra} />
       {/each}
     {:else if abaAtual === 'combate'}
-      <AbaCombate {sistema} {ficha} {calc} {mudar} {substituir} rolar={(a) => (alvo = a)}
+      <AbaCombate {sistema} {ficha} {calc} {mudar} {substituir} rolar={(a) => (alvo = a)} {verRegra}
         publicarLocal={mesaDaFicha ? (d, membro) => estado.publicarRolagem(mesaDaFicha.id, {
           personagem: ficha.ficha.nome, teste: 'Local do golpe', nivel: 0, dados: [d], escolhido: d,
           grau: 'local', grauNome: membro, modo: 'local' }) : undefined} />
@@ -319,6 +323,10 @@
         <a class="botao primario" href={rotaAba('personagem')}>Terminar o guia e abrir a ficha</a>
       {/if}
     </div>
+  {/if}
+
+  {#if regra}
+    <Verbete sistemaId={sistema.pacote.id} tipo={sistema.pacote.tipo} nome={regra.nome} descricao={regra.descricao} fechar={() => (regra = null)} />
   {/if}
 
   <Rolador {sistema} {alvo} fechar={() => (alvo = null)}
