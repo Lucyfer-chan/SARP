@@ -24,6 +24,7 @@
   import Novidades from './componentes/Novidades.svelte'
   import AvisoVersaoNova from './componentes/AvisoVersaoNova.svelte'
   import { vigiarVersoesNovas } from './lib/atualizador.svelte'
+  import { vigiarBackups } from './lib/backupAutomatico.svelte'
   import { temNovidade } from './lib/novidades.svelte'
   import Avatar from './componentes/Avatar.svelte'
   import Conta from './componentes/Conta.svelte'
@@ -44,7 +45,7 @@
   let hash = $state(location.hash || '#/')
   const partes = $derived(hash.replace(/^#\/?/, '').split('/'))
   const irPara = (rota: string) => { location.hash = rota }
-  onMount(() => { estado.iniciarSync(); vigiarVersoesNovas() })
+  onMount(() => { estado.iniciarSync(); vigiarVersoesNovas(); vigiarBackups() })
   const hora = (t: number | null) => (t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
   /** Os editores de mapa ocupam a tela toda: lá o menu fica de fora (eles têm o seu botão de voltar). */
   const telaCheia = $derived((partes[0] === 'mesa' && partes[2] === 'mapa') || (partes[0] === 'mapas' && !!partes[1]))
