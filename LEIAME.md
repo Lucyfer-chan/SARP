@@ -295,6 +295,13 @@ Cada item mostra se é **herdado**, **novo**, **alterado** ou **removido**. O pa
 
 Os pacotes editados ficam no aparelho. **Baixar YAML** gera o arquivo, que pode ir para a pasta `pacotes/` ou para uma mesa. Editar um pacote que vem com o app cria uma cópia sua com o mesmo id; "Voltar ao original" apaga a cópia. A Tabela de Acerto e as anatomias ainda se editam só no YAML.
 
+**Simulador:** a aba **Simulador** do editor (em cenários, não em módulos) faz duelos entre dois lutadores com as regras do pacote, já com as mudanças salvas no aparelho. É a versão do navegador do `ferramentas/simulador.py`, para testar custos de Energia, armaduras e pesos sem o terminal.
+- **Os lutadores:** cada um pode ser o **Lutador padrão** (todos os atributos e as perícias de combate num valor só) ou uma ficha do aparelho ou de exemplo, deste sistema.
+- **O que dá para trocar:** a arma, as armaduras, os tipos de dano que chegam pela metade (o vampiro do Cybervamp contra balístico e perfurante) e a recuperação de Energia pela metade (Fome 4 ou mais).
+- **O teste:** a distância inicial, quantos duelos (de 500 a 10 mil) e a semente (o mesmo número repete o resultado). **Comparar** roda o teste com cada arma ou cada armadura do pacote na mão de A e ordena do melhor para o pior.
+- **O resultado:** quantas lutas cada um vence, os empates (ninguém caiu em 60 rodadas), a duração média em turnos e o membro que tirou o perdedor do combate.
+- **As regras do duelo** (`app/src/lib/simulador.ts`): cada lutador é a ficha calculada pelo motor (PV de cada membro, Energia e recuperação, dano da arma por grau, armaduras com o teto da classe). Quem tem arma de mão corre até o outro; cada ataque gasta a Energia da arma e precisa de Sucesso Parcial; o alvo apara (se tiver arma de mão e for melhor nisso) ou esquiva; o dano cai num membro sorteado pelo dado de localização da anatomia. A diferença para o `simulador.py`: o membro atingido sai do dado da anatomia (no Core, d6, um membro por face), e não dos pesos fixos do script.
+
 ## Apps instalados: Android, Windows e Linux
 
 O mesmo app vira programa de desktop (Tauri) e app de Android (Capacitor). Nas duas formas ele já vem dentro do instalador e funciona totalmente sem internet. As fichas ficam no aparelho; com uma conta, elas também ficam na nuvem do SARP.
