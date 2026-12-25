@@ -24,6 +24,7 @@ import {
 } from './base'
 import { rotaAdmin } from './admin'
 import { pararVigiasDaMesa, rotaMesa, sairDeTodasAsMesas } from './mesa'
+export { vigiarCombates } from './mesa'
 import { pararVigiasDaOficina, rotaOficina } from './oficina'
 import { Vigia } from './vigia'
 

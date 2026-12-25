@@ -532,6 +532,12 @@ Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cen�
 
 "Próxima vez" passa para o seguinte e, ao fim da ordem, começa a próxima rodada. Com "Recuperar energia no começo da vez" marcado, cada personagem recupera a energia de um turno quando chega a vez dele. Os jogadores veem a ordem e de quem é a vez.
 
+**Aviso de vez:** quando chega a vez de um personagem do jogador (não de um NPC), o app avisa em qualquer tela, não só na da mesa:
+- **Sempre:** uma faixa no topo ("É a vez de Mara · rodada 3 em…", com **Abrir a mesa**), um som curto e, no celular, uma vibração. A faixa some quando a vez passa.
+- **Com o app escondido:** uma notificação do sistema (navegador, Windows, Linux ou Android), se a pessoa marcou **Avisar no aparelho quando for a vez do meu personagem**, em Mesas, ou tocou em **Avisar também com o app escondido**, na faixa. Marcar pede a permissão do aparelho.
+- **Com o app fechado, não há aviso:** o plano grátis do Firebase não tem servidor para mandar notificações.
+- **Como funciona:** o app vigia o documento do combate de cada mesa em que a pessoa tem personagem e não é mestre. Ele só lê quando o combate muda (`vigiarCombates`, em `nuvem/mesa.ts`; `lib/avisoVez.svelte.ts`).
+
 Quem pode fazer o quê:
 - **Só o mestre:** o painel com os personagens, dano e energia nas fichas, NPCs, iniciativa, rolagens secretas, notas privadas, pacotes, código, remover jogadores e apagar a mesa.
 - **O jogador:** edita a própria ficha, vê a iniciativa e o histórico, escreve no diário e pode sair da mesa quando quiser.

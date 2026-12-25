@@ -25,6 +25,7 @@
   import AvisoVersaoNova from './componentes/AvisoVersaoNova.svelte'
   import { vigiarVersoesNovas } from './lib/atualizador.svelte'
   import { vigiarBackups } from './lib/backupAutomatico.svelte'
+  import { avisoVez, ligarAvisoDoAparelho, vigiarVez } from './lib/avisoVez.svelte'
   import { temNovidade } from './lib/novidades.svelte'
   import Avatar from './componentes/Avatar.svelte'
   import Conta from './componentes/Conta.svelte'
@@ -45,7 +46,8 @@
   let hash = $state(location.hash || '#/')
   const partes = $derived(hash.replace(/^#\/?/, '').split('/'))
   const irPara = (rota: string) => { location.hash = rota }
-  onMount(() => { estado.iniciarSync(); vigiarVersoesNovas(); vigiarBackups() })
+  onMount(() => { estado.iniciarSync(); vigiarVersoesNovas(); vigiarBackups(); vigiarVez() })
+  let erroAviso = $state('')
   const hora = (t: number | null) => (t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
   /** Os editores de mapa ocupam a tela toda: lá o menu fica de fora (eles têm o seu botão de voltar). */
   const telaCheia = $derived((partes[0] === 'mesa' && partes[2] === 'mapa') || (partes[0] === 'mapas' && !!partes[1]))
@@ -77,6 +79,20 @@
   </div>
 {/if}
 <AvisoVersaoNova />
+{#if avisoVez.atual}
+  {@const v = avisoVez.atual}
+  <div class="vez" role="alert">
+    <span><strong>É a vez de {v.personagem}</strong> · rodada {v.rodada} em {v.nomeMesa}</span>
+    {#if !(partes[0] === 'mesa' && partes[1] === v.mesa && !partes[2])}
+      <a class="botao-vez" href="#/mesa/{v.mesa}">Abrir a mesa</a>
+    {/if}
+    {#if !avisoVez.doAparelho}
+      <button class="sutil" onclick={async () => { erroAviso = (await ligarAvisoDoAparelho(true)) ?? '' }}>Avisar também com o app escondido</button>
+    {/if}
+    <button onclick={() => (avisoVez.atual = null)}>OK</button>
+    {#if erroAviso}<span class="pequeno erro">{erroAviso}</span>{/if}
+  </div>
+{/if}
 
 {#snippet itens()}
   <a href="#/" class:ativo={secao === 'fichas'} aria-current={secao === 'fichas' ? 'page' : undefined}>Fichas</a>
@@ -187,6 +203,18 @@
     padding-top: max(0.5rem, env(safe-area-inset-top));
     background: var(--papel); border-bottom: 1px solid var(--linha);
   }
+  .vez {
+    position: sticky; top: 0; z-index: 51;
+    display: flex; gap: 0.75rem; align-items: center; justify-content: center; flex-wrap: wrap;
+    padding: 0.55rem max(1rem, env(safe-area-inset-left));
+    padding-top: max(0.55rem, env(safe-area-inset-top));
+    background: var(--forte); color: var(--sobre-forte);
+  }
+  .vez button { min-height: 2.2rem; background: transparent; color: var(--sobre-forte); border-color: var(--sobre-forte); }
+  .vez button.sutil { border-color: transparent; text-decoration: underline; }
+  .vez .erro { color: var(--sobre-forte); }
+  .botao-vez { display: inline-flex; align-items: center; min-height: 2.2rem; padding: 0.35rem 0.85rem; border-radius: var(--raio);
+               background: var(--papel); color: var(--tinta); text-decoration: none; font-weight: 700; }
   .pagina {
     max-width: 1040px;
     margin: 0 auto;
