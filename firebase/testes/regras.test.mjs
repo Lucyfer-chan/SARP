@@ -825,9 +825,10 @@ describe('vitrine de mesas: publicar, entrar e pedir', () => {
     await assertFails(getDoc(ref('caio')))
     await assertSucceeds(getDocs(query(collectionGroup(db('davi'), 'pedidos'), where('uid', '==', 'davi'))))
     await assertFails(membroDavi('caio'))                                 // só o mestre aceita
-    const b = writeBatch(db('bia'))
-    b.set(doc(db('bia'), 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi', via: 'pedido' })
-    b.delete(doc(db('bia'), 'mesas/m1/pedidos', 'davi'))
+    const dBia = db('bia')
+    const b = writeBatch(dBia)
+    b.set(doc(dBia, 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi', via: 'pedido' })
+    b.delete(doc(dBia, 'mesas/m1/pedidos', 'davi'))
     await assertSucceeds(b.commit())
     await assertFails(setDoc(ref('davi'), pedido()))                     // já é membro
   })
