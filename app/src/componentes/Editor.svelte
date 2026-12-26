@@ -143,6 +143,25 @@
     return ordem.map((g) => ({ grupo: GRUPOS[g] ?? g, linhas: mapa.get(g)! }))
   })
 
+  // ---- ficha em PDF, para imprimir ----
+  let pdfAberto = $state(false)
+  let comDescricoes = $state(true)
+  let fazendoPdf = $state(false)
+  let avisoPdf = $state('')
+  async function baixarPdf() {
+    if (!ficha || !sistema || !calc) return
+    fazendoPdf = true; avisoPdf = ''
+    try {
+      const [{ gerarFichaPdf }, { emJpeg }, { salvarPdf }] = await Promise.all([import('../lib/fichaPdf'), import('../lib/imagem'), import('../lib/plataforma')])
+      const copia = $state.snapshot(ficha) as Ficha
+      const retrato = copia.ficha.retrato ? await emJpeg(copia.ficha.retrato) : null
+      const dados = await gerarFichaPdf(sistema, copia, calcular(sistema, copia), { retrato, descricoes: comDescricoes,
+        jogador: daMesa ? daMesa.dono : estado.perfil?.nome ?? estado.conta?.usuario })
+      const nome = (copia.ficha.nome.trim() || 'ficha').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'ficha'
+      avisoPdf = (await salvarPdf(`${nome}.pdf`, dados)) ?? ''
+    } catch (e) { avisoPdf = `Não deu para fazer o PDF: ${(e as Error).message}` } finally { fazendoPdf = false }
+  }
+
   // Exportar mostra o YAML com "Baixar" e "Copiar": alguns lugares bloqueiam downloads.
   let exportado = $state<{ nome: string; texto: string } | null>(null)
   let copiado = $state<boolean | null>(null)
@@ -191,6 +210,7 @@
     <div class="acoes">
       {#if estado.conta}<a class="botao" href="#/oficina/publicar/ficha:{id}">{ficha.ficha.publicada ? 'Nova versão na Oficina' : 'Publicar'}</a>{/if}
       <button onclick={exportar} aria-expanded={!!exportado}>Exportar</button>
+      <button onclick={() => (pdfAberto = !pdfAberto)} aria-expanded={pdfAberto}>PDF</button>
       {#if confirmarApagar}
         <button class="perigo" onclick={() => { estado.apagarFicha(id); irPara('#/') }}>Confirmar: apagar</button>
         <button class="sutil" onclick={() => (confirmarApagar = false)}>Cancelar</button>
@@ -242,6 +262,15 @@
     {/each}
     {#if !daMesa}<a class="abrir-guia" href={rotaAba('guia-1')}>Guia de criação</a>{/if}
   </nav>
+  {/if}
+
+  {#if pdfAberto}
+    <section class="painel pdf">
+      <p>A ficha em A4, para imprimir: os limiares do d20 ao lado de cada teste e espaço para anotar dano e gastos.</p>
+      <label class="check"><input type="checkbox" bind:checked={comDescricoes} /> Com as descrições dos traços e poderes (mais páginas)</label>
+      <button class="primario" disabled={fazendoPdf} onclick={baixarPdf}>{fazendoPdf ? 'Preparando…' : ehNativo ? 'Salvar PDF' : 'Baixar PDF'}</button>
+      {#if avisoPdf}<p class="pequeno" role="status">{avisoPdf}</p>{/if}
+    </section>
   {/if}
 
   {#if exportado}
@@ -367,6 +396,8 @@
   .aviso { margin-bottom: 0.75rem; }
   .vazio { padding: 3rem 0; display: grid; gap: 1rem; justify-items: start; }
   main { padding-bottom: 4rem; }
+  .pdf { display: grid; gap: 0.6rem; justify-items: start; margin-bottom: 1.25rem; }
+  .pdf p { margin: 0; }
   .exportar { display: grid; gap: 0.75rem; margin-bottom: 1.25rem; }
   .exp-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
   .exportar textarea { font-family: ui-monospace, monospace; font-size: 0.85rem; min-height: 14rem; }

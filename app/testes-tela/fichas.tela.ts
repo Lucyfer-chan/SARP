@@ -30,6 +30,15 @@ test('a lista de fichas vira grade, e a escolha fica guardada @celular', async (
   await expect(page.locator('ul.grade')).toBeVisible()
 })
 
+test('baixa a ficha em PDF @celular', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Abrir a ficha de exemplo: / }).first().click()
+  await page.getByRole('button', { name: 'PDF', exact: true }).click()
+  const [arquivo] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar PDF' }).click()])
+  expect(arquivo.suggestedFilename()).toMatch(/\.pdf$/)
+  expect(readFileSync(await arquivo.path()).subarray(0, 5).toString()).toBe('%PDF-')
+})
+
 test('rola uma fórmula no rolador de dados @celular', async ({ page }) => {
   await page.goto('/')
   await page.getByTitle('Rolar dados').click()

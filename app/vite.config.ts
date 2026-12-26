@@ -43,6 +43,8 @@ export default defineConfig({
       },
     }),
   ],
+  // o jsPDF traz conversores de HTML e SVG que o app não usa (ver src/lib/vazio)
+  resolve: { alias: Object.fromEntries(['html2canvas', 'canvg', 'dompurify'].map((m) => [m, new URL('./src/lib/vazio/index.ts', import.meta.url).pathname])) },
   server: { fs: { allow: ['..'] } },
   // *.emulador.test.ts precisam dos emuladores do Firebase: rodam à parte (vitest.emulador.config.ts)
   test: { environment: 'node', exclude: [...configDefaults.exclude, '**/*.emulador.test.ts'] },

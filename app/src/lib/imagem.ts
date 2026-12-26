@@ -93,6 +93,21 @@ export function recortar(img: CanvasImageSource, r: { sx: number; sy: number; la
   return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.85)
 }
 
+/** O retrato em JPEG sobre fundo branco, para o PDF da ficha (o PDF não aceita WebP). */
+export async function emJpeg(dataUrl: string, lado = 256): Promise<string | null> {
+  try {
+    const img = new Image()
+    img.src = dataUrl
+    await img.decode()
+    const c = document.createElement('canvas')
+    c.width = c.height = lado
+    const x = c.getContext('2d')!
+    x.fillStyle = '#fff'; x.fillRect(0, 0, lado, lado)
+    x.drawImage(img, 0, 0, lado, lado)
+    return c.toDataURL('image/jpeg', 0.88)
+  } catch { return null }
+}
+
 /** Miniatura quadrada (ex.: o retrato de um personagem nos destaques do perfil), pequena para caber no perfil. */
 export async function miniatura(dataUrl: string, lado = 96): Promise<string | null> {
   try {
