@@ -18,7 +18,7 @@ import { Vigia } from './vigia'
 import { mesclarEstado } from '../sync'
 import type { Ficha } from '../motor/tipos'
 import { apagarMapasDaMesa } from './mapa'
-import { apagarPublicacao } from './mesasPublicas'
+import { apagarPublicacao, atualizarNomeNoAnuncio } from './mesasPublicas'
 import { conferirAnexo, dividir, imagensDaMensagem, MAX_IMAGENS, VALIDADE_DIAS, type ImagemMensagem, type TipoImagem } from '../anexos'
 
 const LETRAS_CONVITE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sem 0/O, 1/I/L
@@ -359,6 +359,16 @@ async function sair(id: string) {
   await comPrazo(deleteDoc(doc(db, 'mesas', id, 'membros', meuUid!)))
   pararMesa(id)
   return { ok: true }
+}
+
+/** O mestre muda o nome da mesa (e o do anúncio na vitrine, se ela estiver publicada). */
+async function renomear(id: string, corpo: Corpo) {
+  await pegarMesa(id, true)
+  const nome = String(corpo?.nome ?? '').trim().slice(0, 80)
+  if (!nome) throw new ErroNuvem(400, 'Dê um nome à mesa.')
+  await comPrazo(updateDoc(doc(db, 'mesas', id), { nome }), 10000)
+  await atualizarNomeNoAnuncio(id, nome)
+  return { ok: true, nome }
 }
 
 async function trocarConvite(id: string) {
@@ -734,6 +744,7 @@ export async function rotaMesa(metodo: string, rota: string, corpo: Corpo): Prom
   if (metodo === 'DELETE' && resto === '') return apagar(id)
   if (metodo === 'POST' && resto === '/sair') return sair(id)
   if (metodo === 'POST' && resto === '/convite') return trocarConvite(id)
+  if (metodo === 'PUT' && resto === '/nome') return renomear(id, corpo)
   if (metodo === 'GET' && resto === '/estado') return estadoDaMesa(id)
   if (metodo === 'POST' && resto === '/rolagens') return rolar(id, corpo)
   if (metodo === 'POST' && resto === '/mensagens') return enviarMensagem(id, corpo)

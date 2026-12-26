@@ -27,6 +27,9 @@
   import { vigiarBackups } from './lib/backupAutomatico.svelte'
   import { avisosDeAmigos, vigiarAmigos } from './lib/amigos.svelte'
   import Amigos from './componentes/Amigos.svelte'
+  import ChatFlutuante from './componentes/ChatFlutuante.svelte'
+  import ConfigMesa from './componentes/ConfigMesa.svelte'
+  import Perfil from './componentes/Perfil.svelte'
   import { avisoVez, ligarAvisoDoAparelho, vigiarVez } from './lib/avisoVez.svelte'
   import { temNovidade } from './lib/novidades.svelte'
   import Avatar from './componentes/Avatar.svelte'
@@ -184,6 +187,10 @@
     <MeusMapas aberto={partes[1] || null} {irPara} />
   {:else if partes[0] === 'amigos'}
     <Amigos usuario={partes[1] ? decodeURIComponent(partes[1]) : null} {irPara} />
+  {:else if partes[0] === 'mesas' && partes[1] && partes[2] === 'configuracoes'}
+    <ConfigMesa id={partes[1]} {irPara} />
+  {:else if partes[0] === 'perfil' && partes[1]}
+    <Perfil usuario={decodeURIComponent(partes[1])} {irPara} />
   {:else if partes[0] === 'mesas' && partes[1] === 'encontrar'}
     <Mesas aba="encontrar" {irPara} />
   {:else if partes[0] === 'mesas'}
@@ -202,6 +209,8 @@
 </div>
 
 <JanelaDados rota={partes} />
+
+<ChatFlutuante />
 
 <style>
   .atualizacao {

@@ -104,6 +104,7 @@
         if (ficha) estado.vincularFicha(ficha.id, item.id)
         if (mapa) await (await import('../lib/nuvem/mapa')).vincularOficina(mapa.lugar, idOrigem, item.id)
       }
+      await estado.ligarDestaqueNaOficina(origem, item.id)
       irPara(`#/oficina/item/${item.id}`)
     } catch (e) { erro = (e as Error).message }
     enviando = false

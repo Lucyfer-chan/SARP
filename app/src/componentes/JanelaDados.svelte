@@ -5,7 +5,7 @@
   // rolar em segredo); numa conversa com um amigo (Amigos), vai para a conversa. A janela não cobre a tela: dá para continuar usando a página por trás.
   import { tick } from 'svelte'
   import { estado } from '../lib/estado.svelte'
-  import { amigoPorUsuario, enviarMensagem } from '../lib/amigos.svelte'
+  import { amigoPorUsuario, amigos, conversaAberta, enviarMensagem } from '../lib/amigos.svelte'
   import { detalhe, ErroFormula, FORMULA_ATRIBUTO, lerFormula, rolarFormula, rolarTexto, somarDado } from '../lib/dados'
   import { limitarNivel, nomeGrau, rolar, type ModoRolagem } from '../lib/motor/acerto'
   import type { Sistema } from '../lib/motor/tipos'
@@ -51,7 +51,9 @@
     || estado.perfil?.nome || estado.conta?.usuario || 'Eu')
   const vaiParaMesa = $derived(!!mesa && !!estado.conta && paraMesa)
   // numa conversa privada (#/amigos/<usuario>), a rolagem vai para a conversa
-  const amigo = $derived(rota[0] === 'amigos' && rota[1] && estado.conta ? amigoPorUsuario(rota[1]) : undefined)
+  const amigo = $derived(!estado.conta ? undefined
+    : conversaAberta.par ? amigos.lista.find((a) => a.par === conversaAberta.par)
+    : rota[0] === 'amigos' && rota[1] ? amigoPorUsuario(rota[1]) : undefined)
   let paraAmigo = $state(true)
   const vaiParaAmigo = $derived(!!amigo && amigo.estado === 'aceita' && paraAmigo)
   // a conversa pede para abrir a janela (botão Dados dela)

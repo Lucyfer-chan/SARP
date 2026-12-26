@@ -2,11 +2,15 @@
   // A conversa privada com um amigo: texto, rolagens e cartões (convite de mesa, criação da Oficina).
   import { onDestroy, onMount, tick } from 'svelte'
   import { estado } from '../lib/estado.svelte'
-  import { enviarMensagem, marcarLida, mensagensDe, type Amigo, type MensagemDM } from '../lib/amigos.svelte'
+  import { conversaAberta, enviarMensagem, marcarLida, mensagensDe, type Amigo, type MensagemDM } from '../lib/amigos.svelte'
   import { nomeTipo, type ItemOficina } from '../lib/oficina'
-  import Avatar from './Avatar.svelte'
+  import LinkPerfil from './LinkPerfil.svelte'
 
-  let { amigo, voltar, sair }: { amigo: Amigo; voltar: () => void; sair: (bloquear: boolean) => void } = $props()
+  let { amigo, voltar, sair, compacto = false }: {
+    amigo: Amigo; voltar: () => void; sair: (bloquear: boolean) => void
+    /** dentro da janela de chat: ocupa a altura dela e sempre mostra o botão de voltar */
+    compacto?: boolean
+  } = $props()
 
   let lista = $state<MensagemDM[]>([])
   let carregando = $state(true)
@@ -28,11 +32,12 @@
     carregando = false
   }
   onMount(async () => {
+    conversaAberta.par = amigo.par
     await atualizar(true)
     const n = await import('../lib/nuvem')
     pararDeOuvir = n.quandoConversaMudar(amigo.par, () => atualizar())
   })
-  onDestroy(() => pararDeOuvir())
+  onDestroy(() => { pararDeOuvir(); if (conversaAberta.par === amigo.par) conversaAberta.par = null })
 
   async function mandar(e?: Event) {
     e?.preventDefault()
@@ -82,11 +87,11 @@
   const abrirDados = () => window.dispatchEvent(new CustomEvent('sarp:abrir-dados'))
 </script>
 
-<div class="conversa painel">
+<div class="conversa painel" class:compacto>
   <header class="cabeca">
     <button class="sutil voltar" onclick={voltar} aria-label="Voltar aos amigos">←</button>
-    <Avatar usuario={amigo.usuario} nome={amigo.nome} cor={amigo.cor} versao={amigo.avatar} tamanho={36} />
-    <div class="quem"><strong>{amigo.nome}</strong> <span class="mudo pequeno">{amigo.usuario}</span></div>
+    <LinkPerfil usuario={amigo.usuario} nome={amigo.nome} cor={amigo.cor} versao={amigo.avatar} tamanho={36} texto={false} />
+    <div class="quem"><strong><LinkPerfil usuario={amigo.usuario} nome={amigo.nome} foto={false} /></strong> <span class="mudo pequeno">{amigo.usuario}</span></div>
     <details class="mais">
       <summary class="sutil" aria-label="Mais opções">⋯</summary>
       <div class="menu-mais">
@@ -183,6 +188,8 @@
   .cabeca { display: flex; gap: 0.6rem; align-items: center; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--linha); }
   .cabeca .quem { flex: 1; min-width: 0; }
   .voltar { display: none; }
+  .compacto .voltar { display: inline-flex; }
+  .conversa.compacto { height: 100%; border: none; border-radius: 0; box-shadow: none; }
   @media (max-width: 760px) { .voltar { display: inline-flex; } .conversa { height: calc(100dvh - 8rem); } }
   .mais { position: relative; }
   .mais summary { list-style: none; cursor: pointer; padding: 0.25rem 0.6rem; border-radius: var(--raio); font-size: 1.2rem; }

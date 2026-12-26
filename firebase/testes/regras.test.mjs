@@ -110,6 +110,20 @@ describe('cadastro e contas', () => {
     await assertFails(updateDoc(doc(db('bia'), 'perfis', 'bia'), { usuario: 'outra' }))
     await assertSucceeds(updateDoc(doc(db('bia'), 'perfis', 'bia'), { nome: 'Bia Lobo', cor: '#aa0000' }))
   })
+  test('perfil: pronomes, bio e até 3 destaques bem formados', async () => {
+    await contas()
+    const ref = doc(db('bia'), 'perfis', 'bia')
+    const d = (n, extra = {}) => ({ tipo: 'personagem', titulo: `Mara ${n}`, detalhe: 'Cybervamp 2277', origem: `ficha:${n}`, oficina: null, ...extra })
+    await assertSucceeds(updateDoc(ref, { pronomes: 'ela/dela', bio: 'Mestra de terror 🧛\nSábados à noite.',
+      destaques: [d(1), d(2, { tipo: 'mapa', oficina: 'abc123' }), d(3, { tipo: 'modulo' })] }))
+    await assertFails(updateDoc(ref, { destaques: [d(1), d(2), d(3), d(4)] }))
+    await assertFails(updateDoc(ref, { destaques: [d(1, { tipo: 'npc' })] }))
+    await assertFails(updateDoc(ref, { destaques: [d(1, { titulo: '' })] }))
+    await assertFails(updateDoc(ref, { destaques: [d(1, { extra: 1 })] }))
+    await assertFails(updateDoc(ref, { destaques: 'muitos' }))
+    await assertFails(updateDoc(ref, { bio: 'x'.repeat(1001) }))
+    await assertFails(updateDoc(doc(db('caio'), 'perfis', 'bia'), { bio: 'invasão' }))
+  })
   test('conta bloqueada não grava nada', async () => {
     await contas({ bloqueados: ['caio'] })
     await assertFails(setDoc(doc(db('caio'), 'fichas/caio/lista', 'f1'), ficha()))

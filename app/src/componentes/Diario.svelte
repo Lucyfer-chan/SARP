@@ -4,6 +4,7 @@
   import { estado, type Nota } from '../lib/estado.svelte'
   import { ErroServidor } from '../lib/sync'
   import Avatar from './Avatar.svelte'
+  import LinkPerfil from './LinkPerfil.svelte'
   import { montarRegistro, tituloDoRegistro } from '../lib/registro'
 
   let { id, irPara }: { id: string; irPara: (rota: string) => void } = $props()
@@ -187,7 +188,7 @@
         </div>
       </div>
       <p class="pequeno mudo meta">
-        {#if autor && n.autor}<Avatar usuario={n.autor} nome={autor.nome} cor={autor.cor} versao={autor.avatar} tamanho={18} />{autor.nome}{:else}conta excluída{/if}
+        {#if autor && n.autor}<LinkPerfil usuario={n.autor} nome={autor.nome} cor={autor.cor} versao={autor.avatar} tamanho={18} />{:else}conta excluída{/if}
         · {quando(n.atualizada)}{n.atualizada - n.criada > 60_000 ? ' (editada)' : ''}
       </p>
       {#if n.texto.trim()}

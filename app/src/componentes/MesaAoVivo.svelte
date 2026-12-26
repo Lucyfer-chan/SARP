@@ -15,6 +15,7 @@
   import { lerFicha } from '../lib/oficina'
   import type { Ficha, NpcDoCenario, Sistema } from '../lib/motor/tipos'
   import Avatar from './Avatar.svelte'
+  import LinkPerfil from './LinkPerfil.svelte'
   import CartaoFicha from './CartaoFicha.svelte'
   import Rolador from './Rolador.svelte'
 
@@ -400,10 +401,11 @@
   <button class="sutil voltar" onclick={() => irPara('#/mesas')} aria-label="Voltar para as mesas">←</button>
   <div class="titulo">
     <h1>{mesa?.nome ?? 'Mesa'}</h1>
-    <p class="mudo pequeno">{souMestre ? 'Você é o mestre' : `Mestre: ${mesa?.mestre ?? '?'}`}{erro ? '' : ' · ao vivo'}</p>
+    <p class="mudo pequeno">{#if souMestre}Você é o mestre{:else if mesa}Mestre: <LinkPerfil usuario={mesa.mestre} nome={pessoa(mesa.mestre).nome} foto={false} />{:else}Mestre: ?{/if}{erro ? '' : ' · ao vivo'}</p>
   </div>
   <a class="botao" href="#/mesa/{id}/mapa">Mapa</a>
   <a class="botao" href="#/mesa/{id}/diario">Diário{resumoNotas?.quantas ? ` (${resumoNotas.quantas})` : ''}</a>
+  {#if souMestre}<a class="botao" href="#/mesas/{id}/configuracoes" title="Configurações da mesa">⚙ Configurações</a>{/if}
 </header>
 {#if erro}<p class="erro" role="alert">{erro}</p>{/if}
 
@@ -415,7 +417,7 @@
         <li>
           <Retrato src={t.imagem ?? null} nome={t.nome} tamanho={40} ampliar={t.imagem ? () => originalDoToken(t) : undefined} />
           <span class="nome-token"><strong>{t.nome}</strong>
-            <span class="pequeno mudo">{t.npc ? 'NPC' : t.ficha ? (pessoa(t.ficha.dono).nome ?? t.ficha.dono) : ''}</span></span>
+            <span class="pequeno mudo">{#if t.npc}NPC{:else if t.ficha}<LinkPerfil usuario={t.ficha.dono} nome={pessoa(t.ficha.dono).nome ?? t.ficha.dono} foto={false} />{/if}</span></span>
         </li>
       {/each}
     </ul>
@@ -439,7 +441,7 @@
       {#each combate.ordem as p, i (p.chave)}
         {@const pe = pessoa(p.dono)}
         <li class:atual={i === combate.vez} class="g-{p.grau}">
-          <span class="nome"><Avatar usuario={p.dono} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={18} /> {p.nome}</span>
+          <span class="nome">{#if p.npc}<Avatar usuario={p.dono} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={18} />{:else}<LinkPerfil usuario={p.dono} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={18} texto={false} />{/if} {p.nome}</span>
           <span class="pequeno">{p.grauNome} · {p.d20}</span>
         </li>
       {/each}
@@ -607,16 +609,16 @@
               {:else}
               <span class="pequeno">{r.grauNome}{r.dados.length > 1 ? ` · ${r.modo}: ${r.dados.join(' e ')}` : r.modo && r.modo !== 'normal' ? ` · com ${r.modo}` : ''}</span>
               {/if}
-              <span class="pequeno mudo quem"><Avatar usuario={r.usuario ?? ''} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={16} />
-                {pe.nome} · {hora(r.quando)}{r.secreta ? ' · secreta' : ''}</span>
+              <span class="pequeno mudo quem"><LinkPerfil usuario={r.usuario ?? ''} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={16} />
+                · {hora(r.quando)}{r.secreta ? ' · secreta' : ''}</span>
             </span>
           </li>
         {:else}
           {@const m = it.m}
           {@const pe = pessoa(m.usuario)}
           <li class="mensagem" class:minha={m.minha} style="--cor-pessoa: {pe.cor ?? 'var(--linha)'}">
-            <span class="pequeno mudo quem"><Avatar usuario={m.usuario} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={16} />
-              <strong>{pe.nome}</strong> · {hora(m.quando)}
+            <span class="pequeno mudo quem"><strong><LinkPerfil usuario={m.usuario} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={16} /></strong>
+              · {hora(m.quando)}
               {#if m.minha || souMestre}<button class="sutil apagar" onclick={() => apagarMensagem(m)} aria-label="Apagar a mensagem de {pe.nome}">Apagar</button>{/if}</span>
             {#if m.texto}<span class="fala">{m.texto}</span>{/if}
             {#if m.imagens?.length}

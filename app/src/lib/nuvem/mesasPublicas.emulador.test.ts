@@ -86,4 +86,25 @@ describe('vitrine de mesas', () => {
     await nuvem('DELETE', `/api/mesas/${id}`)
     expect(await vitrine()).toEqual([])
   })
+  it('configurações: o mestre renomeia a mesa e o anúncio acompanha; o jogador não renomeia', async () => {
+    const id = await publicada('aberta')
+    await nuvem('POST', `/api/mesas/${id}/entrar-direto`, {})
+    expect((await erro(nuvem('PUT', `/api/mesas/${id}/nome`, { nome: 'Outro nome' })))?.status).toBe(403)
+    await como('bia@exemplo.com')
+    expect((await erro(nuvem('PUT', `/api/mesas/${id}/nome`, { nome: '   ' })))?.status).toBe(400)
+    await nuvem('PUT', `/api/mesas/${id}/nome`, { nome: 'Neo-Recife, ano 2' })
+    expect((await nuvem<{ mesas: { id: string; nome: string }[] }>('GET', '/api/mesas')).mesas.find((m) => m.id === id)?.nome).toBe('Neo-Recife, ano 2')
+    expect((await vitrine())[0]).toMatchObject({ id, nome: 'Neo-Recife, ano 2' })
+  })
+
+  it('perfil público: nome e cor de outra pessoa pelo nome de usuário', async () => {
+    await publicada('aberta')
+    expect(await nuvem('GET', '/api/perfis/Bia')).toMatchObject({ usuario: 'Bia', nome: 'Bia', pronomes: '', bio: '', destaques: [] })
+    const destaques = [{ tipo: 'personagem', titulo: 'Mara Lobo', detalhe: 'Cybervamp 2277', origem: 'ficha:f1', oficina: null }]
+    await nuvem('PATCH', '/api/eu', { pronomes: 'ele/dele', bio: 'Jogo de tudo 🎲\nMenos terror.', destaques })
+    expect((await erro(nuvem('PATCH', '/api/eu', { bio: '🎲'.repeat(251) })))?.status).toBe(400)
+    await como('bia@exemplo.com')
+    expect(await nuvem('GET', '/api/perfis/Caio')).toMatchObject({ pronomes: 'ele/dele', bio: 'Jogo de tudo 🎲\nMenos terror.', destaques })
+    expect((await erro(nuvem('GET', '/api/perfis/ninguem')))?.status).toBe(404)
+  })
 })

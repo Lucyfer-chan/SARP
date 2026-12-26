@@ -162,6 +162,13 @@ async function responderPedido(id: string, outro: string, aceitar: boolean) {
   return { ok: true }
 }
 
+/** Ao renomear a mesa: o anúncio na vitrine acompanha (se houver). */
+export async function atualizarNomeNoAnuncio(id: string, nome: string) {
+  const ref = doc(db, 'mesasPublicas', id)
+  const d = await getDoc(ref).catch(() => null)
+  if (d?.exists()) await setDoc(ref, { ...d.data(), nome, atualizada: Date.now() })
+}
+
 /** Ao apagar a mesa: tira da vitrine e apaga os pedidos. */
 export async function apagarPublicacao(id: string) {
   const pedidos = await getDocs(collection(db, 'mesas', id, 'pedidos')).catch(() => null)

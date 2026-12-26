@@ -131,6 +131,17 @@ service cloud.firestore {
     }
 
     // perfis/{uid}: o que aparece para os outros (usuário, nome, cor, avatar).
+    // destaques do perfil: até 3 {tipo, titulo, detalhe, origem, oficina}
+    function destaqueOk(d) {
+      return d is map && d.keys().hasOnly(['tipo', 'titulo', 'detalhe', 'origem', 'oficina'])
+        && d.tipo in ['personagem', 'mapa', 'sistema', 'modulo']
+        && texto(d.titulo, 80) && d.titulo.size() > 0 && texto(d.get('detalhe', ''), 60)
+        && texto(d.origem, 100) && (d.get('oficina', null) == null || texto(d.oficina, 64));
+    }
+    function destaquesOk(l) {
+      return l is list && l.size() <= 3
+        && (l.size() < 1 || destaqueOk(l[0])) && (l.size() < 2 || destaqueOk(l[1])) && (l.size() < 3 || destaqueOk(l[2]));
+    }
     match /perfis/{uid} {
       allow read: if logado();
       allow create: if ativoDepois() && eu() == uid
@@ -138,9 +149,13 @@ service cloud.firestore {
         && request.resource.data.usuario.matches('^[A-Za-z0-9_.-]{3,32}$')
         && getAfter(/databases/$(db)/documents/nomes/$(request.resource.data.usuario.lower())).data.uid == eu()
         && texto(request.resource.data.get('nome', ''), 60);
-      // o nome de usuário não muda; nome, cor e versão do avatar sim
-      allow update: if ativo() && eu() == uid && so(['nome', 'cor', 'avatar'])
-        && texto(request.resource.data.get('nome', ''), 60);
+      // o nome de usuário não muda; nome, cor, versão do avatar, pronomes, bio e destaques sim.
+      // A bio tem até 250 caracteres na tela (um emoji conta 1); aqui o limite é folgado por causa dos emojis.
+      allow update: if ativo() && eu() == uid && so(['nome', 'cor', 'avatar', 'pronomes', 'bio', 'destaques'])
+        && texto(request.resource.data.get('nome', ''), 60)
+        && texto(request.resource.data.get('pronomes', ''), 120)
+        && texto(request.resource.data.get('bio', ''), 1000)
+        && destaquesOk(request.resource.data.get('destaques', []));
       allow delete: if (logado() && eu() == uid) || admin();
     }
 
