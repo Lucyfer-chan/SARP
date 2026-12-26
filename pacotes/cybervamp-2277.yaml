@@ -184,7 +184,7 @@ evolucao:
     traco: CUSTO * 3
     tirar_traco: CUSTO * 3
     grupos: {antecedentes: NOVO * 2 * (1 + (NOVO == 5))}   # o nível 5 custa o dobro (20)
-    nao_compra: [status_de_coalizao]                       # só muda pela política da história
+    nao_compra: [status_de_coalizao, dominio]              # só mudam pela história (o Domínio aqui é a Qualidade)
 criacao:
   pontos_especie: 2
   pontos_cultura: 0
