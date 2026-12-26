@@ -1,6 +1,7 @@
 // Cálculo da ficha a partir do sistema. Mesmas contas do ferramentas/sarp.py.
 import { faixa, GRAUS_LIMIAR } from './acerto'
 import { avaliar } from './formula'
+import { comEvolucao } from './comEvolucao'
 import { calcularOrigem, type OrigemCalc } from './origem'
 import { poderDaFicha } from './tipos'
 import type { RegraDescanso, Anatomia, CaminhoPoder, Contador, EstadoContador, NivelGeracao, TestePacote, Especie, FonteCor, Ficha, Item, NivelPoder, Poder, RegrasCores, Sistema, Subespecie } from './tipos'
@@ -18,6 +19,7 @@ export interface Linha {
   /** bônus que só valem sob uma condição (traits): não entram no total */
   condicionais?: { valor: number; nome: string; condicao?: string }[]
   aviso?: string    // ex.: "Acima do máximo (25)"
+  evoluido?: number // pontos ganhos depois da criação (ficha.evolucao); já estão no total
   teto?: number     // perícias: maior atributo ligado × criacao.pericias.teto_atributo
 }
 /** Limites da criação, já com a geração da ficha. */
@@ -217,7 +219,27 @@ export function variaveisDeFormula(s: Sistema, totais: Record<string, number>): 
   return vars
 }
 
+/**
+ * Calcula a ficha. Com evolução, os totais contam as melhorias, e os limites da criação (pontos,
+ * máximos, traços) continuam olhando só para o que foi distribuído ao criar.
+ */
 export function calcular(s: Sistema, f: Ficha): FichaCalc {
+  if (!f.evolucao?.length) return calcularBase(s, f)
+  const c = calcularBase(s, comEvolucao(f))
+  const b = calcularBase(s, f)
+  const juntar = (l: Linha, o: Linha, aviso?: string): Linha => {
+    const { aviso: _a, ...resto } = l
+    return { ...resto, entrada: o.entrada, valor: o.valor, ...(l.entrada !== o.entrada ? { evoluido: l.entrada - o.entrada } : {}),
+             ...(aviso ? { aviso } : {}) }
+  }
+  return { ...c,
+    // o máximo da geração vale sempre; o máximo do sistema, só na criação
+    atributos: c.atributos.map((l, i) => juntar(l, b.atributos[i], b.criacao.geracao?.maximo_atributo !== undefined ? l.aviso : b.atributos[i].aviso)),
+    pericias: c.pericias.map((l, i) => juntar(l, b.pericias[i], l.aviso)),
+    criacao: b.criacao, tracosComprados: b.tracosComprados }
+}
+
+function calcularBase(s: Sistema, f: Ficha): FichaCalc {
   const erros: string[] = []
   const itens = itensDaFicha(s, f)
   const especie = acharEspecie(s, f)

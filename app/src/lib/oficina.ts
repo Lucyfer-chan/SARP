@@ -47,6 +47,7 @@ export function fichaParaPublicar(f: Ficha): string {
   delete d.ficha.mesa
   delete (d.ficha as Record<string, unknown>).publicada
   d.estado = { dano: {}, agravado: {}, energia_gasta: 0 }
+  for (const m of d.evolucao ?? []) delete m.nota      // as anotações do histórico são de quem joga
   return stringify(d)
 }
 

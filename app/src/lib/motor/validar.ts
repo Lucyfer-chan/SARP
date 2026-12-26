@@ -244,6 +244,22 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     for (const m of (t.texto_falha ?? '').matchAll(/\{([^{}]+)\}/g))
       try { avaliar(m[1], testeTestes) } catch (e) { erros.push(`Teste ${t.id}, texto_falha: ${(e as Error).message}`) }
   }
+  // Evolução: Crítico Natural, treino e custos em XP
+  const ev = s.evolucao
+  if (ev) {
+    if (ev.critico_natural !== undefined && !(typeof ev.critico_natural === 'number' && ev.critico_natural >= 0)) erros.push('evolucao.critico_natural precisa ser um número de 0 para cima')
+    if (ev.treino && !(typeof ev.treino.dias === 'number' && ev.treino.dias > 0)) erros.push('evolucao.treino.dias precisa ser um número maior que 0')
+    if (ev.treino && siglas.size && !siglas.has(siglaDoPapel(s, ev.treino.papel))) erros.push(`evolucao.treino: falta o atributo do papel '${ev.treino.papel}'`)
+    const { contador, grupos, nao_compra, ...custos } = ev.xp ?? { contador: '' }
+    if (ev.xp && !contadores.has(contador)) erros.push(`evolucao.xp.contador cita '${contador}', que não é um contador`)
+    const CUSTOS = ['pericia', 'atributo', 'poder_novo', 'poder_novo_fora', 'poder', 'poder_fora', 'traco', 'tirar_traco']
+    for (const [k, v] of [...Object.entries(custos), ...Object.entries(grupos ?? {}).map(([g, v]) => [`grupos.${g}`, v] as const)]) {
+      if (!k.startsWith('grupos.') && !CUSTOS.includes(k)) { erros.push(`evolucao.xp.${k} não existe (use ${CUSTOS.join(', ')}, grupos ou nao_compra)`); continue }
+      if (typeof v !== 'number') try { avaliar(String(v), { NOVO: 1, CUSTO: 1 }) } catch (e) { erros.push(`evolucao.xp.${k}: ${(e as Error).message}`) }
+    }
+    for (const g of Object.keys(grupos ?? {})) if (!(s.regras_tracos?.grupos ?? []).some((x) => x.id === g)) erros.push(`evolucao.xp.grupos: o grupo de traços '${g}' não existe`)
+    for (const t of nao_compra ?? []) if (!tracos.has(t)) erros.push(`evolucao.xp.nao_compra: o traço '${t}' não existe`)
+  }
   const ta = s.criacao.pericias.teto_atributo
   if (ta !== undefined && !(typeof ta === 'number' && ta > 0)) erros.push('criacao.pericias.teto_atributo precisa ser um número maior que 0')
   // Gerações: valores únicos, padrão que existe, grupos de traços que existem

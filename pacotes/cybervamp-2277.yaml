@@ -171,6 +171,20 @@ contadores:
   descricao: Regra opcional, da coterie inteira. +1 por deslize público, +2 se grave ou filmado fora
     do Núcleo. −1 por história sem deslizes, ou zera com um favor grande de alguém com Status 4 ou mais.
 - {id: xp, nome: XP disponível, min: 0, inicial: 0, descricao: 'Uma sessão rende de 2 a 5 XP. Custos no Livro do Jogador, capítulo Experiência.'}
+# Custos do Livro do Jogador, capítulo Experiência. NOVO é o valor (ou nível) a que se chega.
+evolucao:
+  xp:
+    contador: xp
+    pericia: 1
+    atributo: NOVO * 2
+    poder_novo: 10
+    poder_novo_fora: 15
+    poder: NOVO * 5
+    poder_fora: NOVO * 7
+    traco: CUSTO * 3
+    tirar_traco: CUSTO * 3
+    grupos: {antecedentes: NOVO * 2 * (1 + (NOVO == 5))}   # o nível 5 custa o dobro (20)
+    nao_compra: [status_de_coalizao]                       # só muda pela política da história
 criacao:
   pontos_especie: 2
   pontos_cultura: 0

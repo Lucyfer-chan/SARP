@@ -97,7 +97,7 @@
     if (!p) return
     const ex = n.teste_extra ? pericia(n.teste_extra.pericia) : undefined
     rolar({
-      nome: `${n.nome} (${p.nome})`, nivel: p.total,
+      nome: `${n.nome} (${p.nome})`, nivel: p.total, evolui: { tipo: 'pericia', id: p.id },
       minimo: n.grau_minimo,
       extra: n.teste_extra && ex ? { nome: ex.nome, nivel: ex.total, falha: n.teste_extra.falha } : undefined,
     })
@@ -116,7 +116,7 @@
     const a = calc.armas.find((x) => x.item.id === it.id)
     const motivos = [a?.semProficiencia ? 'sem proficiência' : '', a?.coice ? 'coice' : ''].filter(Boolean)
     if (p) rolar({ nome: `${it.nome} (${p.nome})${motivos.length ? ` — ${motivos.join(', ')}` : ''}`, nivel: p.total,
-                   modo: motivos.length ? 'desvantagem' : 'normal' })
+                   evolui: { tipo: 'pericia', id: p.id }, modo: motivos.length ? 'desvantagem' : 'normal' })
   }
   // ---- descanso: as horas dormidas curam conforme a origem ----
   let descanso = $state<{ horas: number; condicao: boolean; ressalvas: string[] } | null>(null)

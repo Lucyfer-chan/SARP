@@ -5,7 +5,7 @@
   import type { Sistema } from '../lib/motor/tipos'
   import Regua from './Regua.svelte'
 
-  let { sistema, alvo, fechar, aoRolar, podeSegredo = false }: {
+  let { sistema, alvo, fechar, aoRolar, podeSegredo = false, critico }: {
     sistema: Sistema
     alvo: AlvoRolagem | null
     fechar: () => void
@@ -13,16 +13,20 @@
     aoRolar?: (r: Rolagem, info: { modo: ModoRolagem; secreta: boolean; grauNome: string }) => void
     /** Mostra a opção de rolagem secreta (só para o mestre). */
     podeSegredo?: boolean
+    /** Crítico Natural (20 no d20): quantos pontos dá, por que não dá, e como registrar na ficha. */
+    critico?: { pontos: number; impede: (e: NonNullable<AlvoRolagem['evolui']>) => string | undefined
+                registrar: (e: NonNullable<AlvoRolagem['evolui']>) => void }
   } = $props()
 
   let modo = $state<ModoRolagem>('normal')
   let resultado = $state<Rolagem | null>(null)
   let secreta = $state(false)
   let extra = $state<Rolagem | null>(null)
+  let evoluiu = $state(false)      // o +1 deste Crítico Natural já foi para a ficha
 
   function jogar() {
     if (!alvo) return
-    extra = null
+    extra = null; evoluiu = false
     resultado = rolar(sistema, alvo.nivel, modo)
     aoRolar?.(resultado, { modo, secreta, grauNome: nomeGrau(sistema, resultado.grau) })
   }
@@ -59,6 +63,20 @@
         {/if}
       </div>
       <Regua {sistema} nivel={alvo.nivel} destaque={resultado.escolhido} />
+      {#if critico?.pontos && alvo.evolui && resultado.escolhido === 20}
+        {@const e = alvo.evolui}
+        {@const impede = evoluiu ? undefined : critico.impede(e)}
+        <div class="natural" role="status">
+          {#if evoluiu}
+            <p><strong>Registrado.</strong> +{critico.pontos} na ficha, no histórico da aba Evolução.</p>
+          {:else if impede}
+            <p><strong>Crítico Natural!</strong> Mas não sobe: {impede.charAt(0).toLowerCase() + impede.slice(1)}.</p>
+          {:else}
+            <p><strong>Crítico Natural!</strong> {e.tipo === 'pericia' ? 'A perícia' : 'O atributo'} ganha +{critico.pontos}.</p>
+            <button onclick={() => { critico!.registrar(e); evoluiu = true }}>Pôr +{critico.pontos} na ficha</button>
+          {/if}
+        </div>
+      {/if}
       {#if alvo.seFalhar && falhou(resultado.grau)}
         <p class="erro"><strong>Falhou.</strong> {alvo.seFalhar}</p>
       {/if}
@@ -129,6 +147,9 @@
   .minimo { margin: 0; font-weight: 600; color: var(--g-catastrofica); }
   .minimo.ok { color: var(--g-sucesso); }
   .extra { display: grid; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--linha); border-radius: var(--raio); }
+  .natural { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.6rem 0.75rem;
+             border: 1px solid var(--g-critico); border-radius: var(--raio); }
+  .natural p { margin: 0; }
   .extra p { margin: 0; }
   .extra button { justify-self: start; }
   .acoes { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: space-between; }

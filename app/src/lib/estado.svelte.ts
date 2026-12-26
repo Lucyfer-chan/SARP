@@ -11,7 +11,7 @@ import {
   fichaParaPublicar, lerFicha, lerPacote, type ComentarioOficina, type DenunciaOficina, type InscricaoLocal, type ItemOficina,
   type TipoOficina, type VersaoOficina,
 } from './oficina'
-import { chamar, ErroServidor, NUVEM, planejar, type Apagada, type Conta, type FichaLocal, type FichaRemota } from './sync'
+import { baseDe, chamar, ErroServidor, NUVEM, planejar, type Apagada, type Conta, type FichaLocal, type FichaRemota } from './sync'
 
 const CHAVE_FICHAS = 'sarp.fichas.v1'
 const CHAVE_PACOTES = 'sarp.pacotes.v1'
@@ -443,7 +443,7 @@ class Estado {
         else {
           const antes = resultado.get(f.id)
           resultado.set(f.id, { id: f.id, atualizada: r.ficha.atualizada, dados: r.ficha.dados,
-                                base: { atualizada: r.ficha.atualizada, estado: r.ficha.dados.estado },
+                                base: baseDe(r.ficha.atualizada, r.ficha.dados),
                                 ...(antes?.mestreEm ? { mestreEm: antes.mestreEm } : {}),
                                 ...(antes?.mestreVisto ? { mestreVisto: antes.mestreVisto } : {}) })
         }

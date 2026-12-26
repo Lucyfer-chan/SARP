@@ -5,6 +5,7 @@
   import { estado } from '../lib/estado.svelte'
   import { nomeGrau } from '../lib/motor/acerto'
   import { daOrigem as daOrigemFicha, nivelDoTraco, type FichaCalc } from '../lib/motor/ficha'
+  import { descrever } from '../lib/motor/evolucao'
   import type { EscolhaPendente } from '../lib/motor/origem'
   import { poderDaFicha, type Ficha, type Sistema } from '../lib/motor/tipos'
 
@@ -125,9 +126,12 @@
   const nomePoderes = $derived(sistema.regras_poderes?.nome ?? 'Poderes')
   const maxNivel = $derived(sistema.regras_poderes?.maximo ?? 5)
   // poderes que esta origem pode ter (regras_poderes.origens e poder.origens; ex.: mortal não tem Disciplinas)
+  // ids que vieram (ou mudaram) pela aba Evolução: aqui só se mexe no que é da criação
+  const evoluidos = $derived(new Set((ficha.evolucao ?? []).filter((m) => m.tipo === 'poder' || m.tipo === 'traco').map((m) => m.alvo)))
+  const nivelCriado = (id: string) => poderDaFicha((ficha.poderes ?? {})[id]).nivel
   const podeTerPoder = (p: { origens?: string[] }) =>
     daOrigemFicha(ficha, sistema.regras_poderes?.origens) || (!!p.origens?.length && daOrigemFicha(ficha, p.origens))
-  const poderesLivres = $derived((sistema.poderes ?? []).filter((p) => !(ficha.poderes ?? {})[p.id] && podeTerPoder(p)))
+  const poderesLivres = $derived((sistema.poderes ?? []).filter((p) => !(ficha.poderes ?? {})[p.id] && !evoluidos.has(p.id) && podeTerPoder(p)))
   // poderes que a origem liberou para algum caminho restrito (ex.: o campo do Dom pela crença da cultura)
   const liberadosOrigem = $derived(new Set(Object.values(calc.origem.poderesCaminho).flat().map((x) => x.poder)))
   const daOrigem = (de?: string[]) => !!de?.some((x) => x === ficha.ficha.especie || x === ficha.ficha.cultura)
@@ -163,7 +167,7 @@
   const tirarPoder = (id: string) => mudar((f) => { if (f.poderes) delete f.poderes[id] })
 
   // ----- traços comprados (Qualidades, Defeitos…) -----
-  const compraveis = $derived((sistema.tracos ?? []).filter((t) => (t.custo !== undefined || t.custos_por_nivel?.length) && !(ficha.tracos_comprados ?? {})[t.id] ))
+  const compraveis = $derived((sistema.tracos ?? []).filter((t) => (t.custo !== undefined || t.custos_por_nivel?.length) && !(ficha.tracos_comprados ?? {})[t.id] && !evoluidos.has(t.id)))
   const faixaCusto = (c: number | [number, number] | undefined): [number, number] => Array.isArray(c) ? c : [c ?? 0, c ?? 0]
   /** custo inicial de um traço: o do nível 1, se ele tiver custos por nível */
   const custoInicial = (t: { custo?: number | [number, number]; custos_por_nivel?: number[] }) =>
@@ -190,6 +194,9 @@
     { id: '', nome: nomeRegrasTracos, total: calc.tracosComprados },
     ...calc.tracosComprados.grupos.map((g) => ({ id: g.id, nome: g.nome, total: g })),
   ])
+  /** traços que a aba Evolução comprou, subiu ou tirou, como estão hoje */
+  const mudadosNaEvolucao = (caixa: string) => [...new Map((ficha.evolucao ?? []).filter((m) => m.tipo === 'traco' && grupoDoTraco(m.alvo) === caixa)
+    .map((m) => [m.alvo, descrever(sistema, m)])).values()]
   let novoTraco = $state<Record<string, string>>({})
   function comprarTraco(caixa: string) {
     const t = sistema.tracos?.find((x) => x.id === novoTraco[caixa])
@@ -606,6 +613,7 @@
         {#if cx.id === '' && calc.origem.pontosTracos} <span class="mudo">(inclui {calc.origem.pontosTracos} da origem)</span>{/if}
         {#if cx.total.passou} · passou do limite{/if}
       </p>
+      {#if mudadosNaEvolucao(cx.id).length}<p class="pequeno">Pela evolução: {mudadosNaEvolucao(cx.id).join('; ')}</p>{/if}
       {#if cx.id === ''}{#each calc.tracosComprados.avisos as a}<p class="pequeno erro">{a}</p>{/each}{/if}
       {#if opcoes.length}
         <div class="aprender">
@@ -678,8 +686,11 @@
         {#each calc.poderes as p (p.poder.id)}
           <li>
             <strong>{p.poder.nome}</strong>
-            <input class="custo" type="number" min="1" max={maxNivel} value={p.nivel} aria-label="Nível de {p.poder.nome}"
+            {#if nivelCriado(p.poder.id)}
+            <input class="custo" type="number" min="1" max={maxNivel} value={nivelCriado(p.poder.id)} aria-label="Nível de {p.poder.nome} na criação"
               onchange={(e) => nivelPoder(p.poder.id, parseInt(e.currentTarget.value, 10))} />
+            {/if}
+            {#if p.nivel !== nivelCriado(p.poder.id)}<span class="pequeno">{nivelCriado(p.poder.id) ? '→' : 'nível'} <strong>{p.nivel}</strong> <span class="mudo">pela evolução</span></span>{/if}
             {#if caminhosDe(p.poder.id).length}
               <select value={p.caminho?.id ?? ''} aria-label="Caminho de {p.poder.nome}"
                 onchange={(e) => caminhoPoder(p.poder.id, e.currentTarget.value)}>
@@ -691,7 +702,7 @@
               p.pericia && ((p.poder.bonus_por_nivel ?? 5) ? `+${p.nivel * (p.poder.bonus_por_nivel ?? 5)} em ${nomePer(p.pericia)}` : `testa ${nomePer(p.pericia)}`),
               p.teto !== undefined && `máximo ${p.teto}`].filter(Boolean).join(' · ')}</span>
             {#if p.aviso}<span class="erro pequeno"> · {p.aviso}</span>{/if}
-            <button class="sutil pequeno" onclick={() => tirarPoder(p.poder.id)}>Tirar</button>
+            {#if nivelCriado(p.poder.id)}<button class="sutil pequeno" onclick={() => tirarPoder(p.poder.id)}>Tirar</button>{/if}
             {#if p.atual}<p class="pequeno"><strong>{p.atual.nome}</strong> ({p.atual.energia ?? 0} de Energia): {p.atual.efeito}</p>{/if}
           </li>
         {/each}

@@ -6,7 +6,9 @@
   import { estado, salvarArquivo } from '../lib/estado.svelte'
   import { calcular, type Linha } from '../lib/motor/ficha'
   import type { Ficha } from '../lib/motor/tipos'
+  import { impedeSubir, registrar as registrarMelhoria } from '../lib/motor/evolucao'
   import AbaCombate from './AbaCombate.svelte'
+  import AbaEvolucao from './AbaEvolucao.svelte'
   import AbaItens from './AbaItens.svelte'
   import AbaPersonagem from './AbaPersonagem.svelte'
   import Rolador from './Rolador.svelte'
@@ -23,9 +25,9 @@
     id: string; aba: string; irPara: (rota: string) => void; mesa?: { id: string; dono: string }
   } = $props()
 
-  const ABAS = [
+  const TODAS = [
     ['personagem', 'Personagem'], ['atributos', 'Atributos'], ['pericias', 'Perícias'],
-    ['combate', 'Combate'], ['itens', 'Itens'], ['notas', 'Notas'],
+    ['combate', 'Combate'], ['itens', 'Itens'], ['evolucao', 'Evolução'], ['notas', 'Notas'],
   ] as const
   const GRUPOS: Record<string, string> = {
     combate: 'Combate', fisica: 'Físicas', tecnica: 'Técnicas', natureza: 'Natureza',
@@ -82,6 +84,7 @@
   const avisoMestre = $derived(daMesa ? null : estado.avisoDoMestre(id))
   const dataHora = (t: number) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
   const sistema = $derived(ficha ? estado.sistema(ficha.ficha.sistema) : undefined)
+  const ABAS = $derived(TODAS.filter(([k]) => k !== 'evolucao' || !!sistema?.evolucao || !!ficha?.evolucao?.length))
   const calc = $derived(ficha && sistema ? calcular(sistema, ficha) : undefined)
   // guia de criação (#/ficha/<id>/guia-<n>): mostra uma aba por passo, com o que fazer e o livro
   const nPasso = $derived(daMesa ? null : passoDaRota(aba))
@@ -116,7 +119,7 @@
       if (valor - outros !== 0) f.bonus.push({ alvo: alvoId, valor: valor - outros, origem: 'ficha' })
     })
   }
-  const rolarLinha = (l: Linha) => (alvo = { nome: l.nome, nivel: l.total })
+  const rolarLinha = (l: Linha, tipo: 'pericia' | 'atributo') => (alvo = { nome: l.nome, nivel: l.total, evolui: { tipo, id: l.id } })
 
   // Ficha numa mesa (e conectada): as rolagens vão para o histórico da mesa.
   const mesaDaFicha = $derived(estado.conta && (daMesa?.id ?? ficha?.ficha.mesa) ? estado.mesas.find((m) => m.id === (daMesa?.id ?? ficha?.ficha.mesa)) : undefined)
@@ -275,7 +278,7 @@
       <p class="dica mudo">O valor é o que você distribuiu; os bônus da origem somam no total. Toque no total para rolar.</p>
       <TabelaTestes {sistema} linhas={calc.atributos} rotuloExtra="Esp./Eq."
         mudarEntrada={(sig, v) => mudar((f) => { f.atributos[sig] = v })}
-        {mudarBonus} rolar={rolarLinha} {verRegra} />
+        {mudarBonus} rolar={(l) => rolarLinha(l, 'atributo')} {verRegra} />
     {:else if abaAtual === 'pericias'}
       {@const cr = calc.criacao}
       <p class="pontos" class:erro={cr.periciasGastos > cr.pontosPericias}>
@@ -287,7 +290,7 @@
         <h2 class="grupo">{g.grupo}</h2>
         <TabelaTestes {sistema} linhas={g.linhas} rotuloExtra="Origem"
           mudarEntrada={(pid, v) => mudar((f) => { (f.pericias ??= {})[pid] = v })}
-          {mudarBonus} rolar={rolarLinha} {verRegra} />
+          {mudarBonus} rolar={(l) => rolarLinha(l, 'pericia')} {verRegra} />
       {/each}
     {:else if abaAtual === 'combate'}
       <AbaCombate {sistema} {ficha} {calc} {mudar} {substituir} rolar={(a) => (alvo = a)} {verRegra}
@@ -296,6 +299,8 @@
           grau: 'local', grauNome: membro, modo: 'local' }) : undefined} />
     {:else if abaAtual === 'itens'}
       <AbaItens {sistema} {ficha} {calc} {mudar} />
+    {:else if abaAtual === 'evolucao'}
+      <AbaEvolucao {sistema} {ficha} {calc} {mudar} doMestre={!!daMesa} />
     {:else if abaAtual === 'pronto'}
       <section class="pronto">
         {#if faltaNoPasso.length}
@@ -330,7 +335,12 @@
   {/if}
 
   <Rolador {sistema} {alvo} fechar={() => (alvo = null)}
-    aoRolar={mesaDaFicha ? publicar : undefined} podeSegredo={souMestreDaMesa} />
+    aoRolar={mesaDaFicha ? publicar : undefined} podeSegredo={souMestreDaMesa}
+    critico={sistema.evolucao?.critico_natural ? {
+      pontos: sistema.evolucao.critico_natural,
+      impede: (e) => (sistema && calc ? impedeSubir(sistema, calc, e.tipo, e.id) : undefined),
+      registrar: (e) => mudar((f) => { registrarMelhoria(sistema!, f, { tipo: e.tipo, alvo: e.id, valor: sistema!.evolucao!.critico_natural!, meio: 'critico' }) }),
+    } : undefined} />
 {/if}
 
 <style>

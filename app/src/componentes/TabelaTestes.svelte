@@ -37,6 +37,7 @@
         {#each l.condicionais ?? [] as c}
           <span class="cond pequeno mudo" title={c.condicao}>+{c.valor} ({c.nome})</span>
         {/each}
+        {#if l.evoluido}<span class="cond pequeno mudo" title="Ganho depois da criação (aba Evolução); já está no total">{l.evoluido > 0 ? '+' : ''}{l.evoluido} de evolução</span>{/if}
         {#if l.aviso}<span class="erro pequeno">{l.aviso}</span>{/if}
       </span>
       <input class="entrada" type="number" inputmode="numeric" min={l.valor - l.entrada} max="100" value={l.valor}

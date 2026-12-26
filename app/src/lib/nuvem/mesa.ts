@@ -15,7 +15,7 @@ import {
 import { deFirestore, paraFirestore } from './codec'
 import { comPrazo, db, ErroNuvem, ID_VALIDO, iniciar, traduzirErro, usuarioAtual, type Corpo, type PerfilDoc } from './base'
 import { Vigia } from './vigia'
-import { mesclarEstado } from '../sync'
+import { mesclarEstado, mesclarEvolucao } from '../sync'
 import type { Ficha } from '../motor/tipos'
 import { apagarMapasDaMesa } from './mapa'
 import { apagarPublicacao, atualizarNomeNoAnuncio } from './mesasPublicas'
@@ -609,7 +609,7 @@ async function gravarFichaPeloMestre(id: string, donoUsuario: string, fichaId: s
   const nova = corpo?.dados as Ficha | undefined
   if (!nova || typeof nova !== 'object' || typeof nova.ficha?.sistema !== 'string')
     throw new ErroNuvem(400, 'A ficha precisa ter "ficha.sistema".')
-  const base = (corpo?.base ?? {}) as { estado?: Ficha['estado'] }
+  const base = (corpo?.base ?? {}) as { estado?: Ficha['estado']; evolucao?: Ficha['evolucao'] }
   const ref = doc(db, 'fichas', dono, 'lista', fichaId)
   return comPrazo(runTransaction(db, async (t) => {
     const f = await t.get(ref)
@@ -618,6 +618,8 @@ async function gravarFichaPeloMestre(id: string, donoUsuario: string, fichaId: s
     const la = deFirestore(x.dados) as Ficha
     const dados: Ficha = { ...nova, ficha: { ...nova.ficha, mesa: id },
                            estado: mesclarEstado(base.estado, nova.estado, la.estado) }
+    const evolucao = mesclarEvolucao(base.evolucao?.map((m) => m.id), nova.evolucao, la.evolucao)
+    if (evolucao) dados.evolucao = evolucao; else delete dados.evolucao
     const atualizada = Math.max(Date.now(), (x.atualizada as number) + 1)
     t.update(ref, { dados: paraFirestore(dados), atualizada, mestre_em: atualizada })
     return { atualizada, dados }

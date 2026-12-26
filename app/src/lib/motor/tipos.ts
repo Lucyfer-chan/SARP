@@ -302,6 +302,8 @@ export interface Sistema {
   descanso?: RegraDescanso
   /** implantes: seção própria na ficha e, para algumas origens, um contador preso */
   implantes?: RegrasImplantes
+  /** Crítico Natural, treino e XP */
+  evolucao?: RegrasEvolucao
   derivados: Derivado[]
   anatomias: Anatomia[]
   acoes: Acao[]
@@ -397,6 +399,39 @@ export interface RegrasImplantes {
 }
 
 /** Ficha de personagem — mesmo formato do arquivo fichas/*.yaml. */
+/** Como o personagem melhora depois da criação. Custos: número ou fórmula. */
+export interface RegrasEvolucao {
+  /** pontos que um Crítico Natural dá na perícia ou no atributo testado */
+  critico_natural?: number
+  /** +1 ponto de perícia leva dias ÷ o atributo deste papel */
+  treino?: { dias: number; papel: string }
+  /** o que o XP compra. NOVO = o valor (ou nível) a que se chega; CUSTO = os pontos do traço */
+  xp?: {
+    contador: string                 // o contador que guarda o XP disponível
+    pericia?: number | string        // +1 ponto
+    atributo?: number | string       // +1
+    poder_novo?: number | string; poder_novo_fora?: number | string   // da origem (campo "de") e de fora
+    poder?: number | string; poder_fora?: number | string             // +1 nível
+    traco?: number | string          // traço novo de custo positivo
+    tirar_traco?: number | string    // tirar um traço de custo negativo
+    grupos?: Record<string, number | string>  // grupo de regras_tracos: +1 nível
+    nao_compra?: string[]            // traços que só mudam pela história
+  }
+}
+/** Uma melhoria feita depois da criação (ficha.evolucao). */
+export interface Melhoria {
+  id: string
+  quando: number
+  tipo: 'atributo' | 'pericia' | 'poder' | 'traco'
+  alvo: string                 // sigla do atributo ou id
+  /** atributo, perícia e poder: quanto somou; traço: o custo que passou a valer (0 = tirado) */
+  valor: number
+  meio: 'xp' | 'critico' | 'treino'
+  custo?: number               // XP gasto
+  dias?: number                // dias de treino
+  nota?: string
+}
+
 export interface Ficha {
   ficha: {
     sistema: string
@@ -452,5 +487,7 @@ export interface Ficha {
     /** efeitos colaterais das fontes de cor (falha no teste de toxicidade) */
     intoxicacao?: { fonte: string; permanente?: boolean }[]
   }
+  /** melhorias depois da criação, da mais velha para a mais nova (motor/evolucao.ts) */
+  evolucao?: Melhoria[]
   anotacoes?: string
 }

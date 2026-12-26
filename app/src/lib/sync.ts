@@ -1,7 +1,7 @@
 // Sincronização das fichas com a conta na nuvem.
 // Regra única: em cada ficha, a versão com "atualizada" mais nova vence.
 // Esta parte é pura (sem rede), para poder ser testada.
-import type { Ficha } from './motor/tipos'
+import type { Ficha, Melhoria } from './motor/tipos'
 import { NUVEM } from './nuvem/config'
 
 export { NUVEM }
@@ -14,7 +14,7 @@ export interface FichaLocal {
   dados: Ficha
   pendente?: boolean   // mudou neste aparelho e ainda não foi enviada
   /** Última versão vinda da nuvem: base para juntar mudanças feitas dos dois lados. */
-  base?: { atualizada: number; estado?: Estado }
+  base?: { atualizada: number; estado?: Estado; evolucao?: string[] }
   /** quando o Mestre da mesa mudou a ficha pela última vez (vem da nuvem) */
   mestreEm?: number
   /** até quando o dono já viu o aviso de que o Mestre mudou a ficha */
@@ -51,8 +51,21 @@ export function mesclarEstado(base: Estado | undefined, aqui: Estado | undefined
   return r
 }
 
+/**
+ * Junta os históricos de evolução dos dois lados: entra o que cada lado registrou desde a base e
+ * sai o que um deles desfez. O XP gasto acompanha, porque os contadores também somam os dois lados.
+ */
+export function mesclarEvolucao(base: string[] | undefined, aqui: Melhoria[] | undefined, la: Melhoria[] | undefined): Melhoria[] | undefined {
+  const b = new Set(base ?? []), a = new Map((aqui ?? []).map((m) => [m.id, m])), l = new Map((la ?? []).map((m) => [m.id, m]))
+  const r = [...new Map([...l, ...a]).values()].filter((m) => (a.has(m.id) && l.has(m.id)) || !b.has(m.id))
+  return r.length ? r.sort((x, y) => x.quando - y.quando) : undefined
+}
+/** O que a sincronização guarda da última versão da nuvem, para juntar as mudanças depois. */
+export const baseDe = (atualizada: number, d: Ficha): NonNullable<FichaLocal['base']> =>
+  ({ atualizada, estado: d.estado, ...(d.evolucao?.length ? { evolucao: d.evolucao.map((m) => m.id) } : {}) })
+
 const comBase = (r: FichaRemota): FichaLocal =>
-  ({ id: r.id, atualizada: r.atualizada, dados: r.dados!, base: { atualizada: r.atualizada, estado: r.dados!.estado } })
+  ({ id: r.id, atualizada: r.atualizada, dados: r.dados!, base: baseDe(r.atualizada, r.dados!) })
 
 export function planejar(locais: FichaLocal[], apagadas: Apagada[], remotas: FichaRemota[]): Plano {
   const porId = new Map(locais.map((f) => [f.id, f]))
@@ -83,6 +96,8 @@ export function planejar(locais: FichaLocal[], apagadas: Apagada[], remotas: Fic
       // O resto da ficha vem da versão mais nova; dano e energia somam os dois lados.
       const maisNova = l.atualizada > r.atualizada ? l.dados : r.dados!
       const dados: Ficha = { ...maisNova, estado: mesclarEstado(l.base.estado, l.dados.estado, r.dados!.estado) }
+      const evolucao = mesclarEvolucao(l.base.evolucao, l.dados.evolucao, r.dados!.evolucao)
+      if (evolucao) dados.evolucao = evolucao; else delete dados.evolucao
       const junta: FichaLocal = { id: l.id, atualizada: Math.max(l.atualizada, r.atualizada) + 1, dados, pendente: true, base: l.base }
       porId.set(r.id, junta)
       enviar.push(junta)
@@ -91,7 +106,7 @@ export function planejar(locais: FichaLocal[], apagadas: Apagada[], remotas: Fic
     } else if (r.atualizada > l.atualizada) {
       porId.set(r.id, comBase(r))
     } else if (l.pendente || !l.base) {
-      porId.set(r.id, { ...l, pendente: false, base: { atualizada: r.atualizada, estado: r.dados!.estado } })
+      porId.set(r.id, { ...l, pendente: false, base: baseDe(r.atualizada, r.dados!) })
     }
   }
   // o aviso de que o Mestre mudou a ficha passa pela sincronização, venha a versão de onde vier

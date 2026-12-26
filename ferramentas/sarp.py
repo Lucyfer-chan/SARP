@@ -277,6 +277,42 @@ def validar(sistema):
                 avaliar(m.group(1), teste_testes)
             except ValueError as e:
                 erros.append(f"Teste {t['id']}, texto_falha: {e}")
+    # Evolução: Crítico Natural, treino e custos em XP
+    ev = sistema.get("evolucao") or {}
+    if ev:
+        cn = ev.get("critico_natural", 0)
+        if not (isinstance(cn, (int, float)) and cn >= 0):
+            erros.append("evolucao.critico_natural precisa ser um número de 0 para cima")
+        tr = ev.get("treino")
+        if tr and not (isinstance(tr.get("dias"), (int, float)) and tr["dias"] > 0):
+            erros.append("evolucao.treino.dias precisa ser um número maior que 0")
+        siglas_ev = {a["sigla"] for a in sistema["atributos"]}
+        if tr and siglas_ev and sigla_do_papel(sistema, tr.get("papel")) not in siglas_ev:
+            erros.append(f"evolucao.treino: falta o atributo do papel '{tr.get('papel')}'")
+        xp = ev.get("xp")
+        if xp:
+            if xp.get("contador") not in {c["id"] for c in sistema.get("contadores", [])}:
+                erros.append(f"evolucao.xp.contador cita '{xp.get('contador')}', que não é um contador")
+            nomes_custo = ("pericia", "atributo", "poder_novo", "poder_novo_fora", "poder", "poder_fora", "traco", "tirar_traco")
+            custos_ev = [(k, v) for k, v in xp.items() if k not in ("contador", "grupos", "nao_compra")]
+            custos_ev += [(f"grupos.{g}", v) for g, v in (xp.get("grupos") or {}).items()]
+            for k, v in custos_ev:
+                if not k.startswith("grupos.") and k not in nomes_custo:
+                    erros.append(f"evolucao.xp.{k} não existe (use {', '.join(nomes_custo)}, grupos ou nao_compra)")
+                    continue
+                if not isinstance(v, (int, float)):
+                    try:
+                        avaliar(str(v), {"NOVO": 1, "CUSTO": 1})
+                    except Exception as e:
+                        erros.append(f"evolucao.xp.{k}: {e}")
+            grupos_tr = {g["id"] for g in (sistema.get("regras_tracos") or {}).get("grupos", [])}
+            for g in xp.get("grupos") or {}:
+                if g not in grupos_tr:
+                    erros.append(f"evolucao.xp.grupos: o grupo de traços '{g}' não existe")
+            ids_tr = {t["id"] for t in sistema.get("tracos", [])}
+            for t in xp.get("nao_compra") or []:
+                if t not in ids_tr:
+                    erros.append(f"evolucao.xp.nao_compra: o traço '{t}' não existe")
     ta = sistema["criacao"]["pericias"].get("teto_atributo")
     if ta is not None and not (isinstance(ta, (int, float)) and ta > 0):
         erros.append("criacao.pericias.teto_atributo precisa ser um número maior que 0")
@@ -905,7 +941,30 @@ def calcular_implantes(sistema, dados, cab, origem, itens):
             "marca_antes": r.get("marca_antes", "Antes")}
 
 
+def com_evolucao(dados):
+    """A ficha como está hoje: os pontos da criação mais as melhorias de 'evolucao' (XP, treino,
+    Crítico Natural). Igual a app/src/lib/motor/comEvolucao.ts."""
+    if not dados.get("evolucao"):
+        return dados
+    r = {**dados, **{k: dict(dados.get(k) or {}) for k in ("atributos", "pericias", "poderes", "tracos_comprados")}}
+    for m in dados["evolucao"]:
+        alvo, v = m["alvo"], m["valor"]
+        if m["tipo"] in ("atributo", "pericia"):
+            campo = r["atributos" if m["tipo"] == "atributo" else "pericias"]
+            campo[alvo] = campo.get(alvo, 0) + v
+        elif m["tipo"] == "poder":
+            p = poder_da_ficha(r["poderes"].get(alvo, 0))
+            r["poderes"][alvo] = {**p, "nivel": p["nivel"] + v} if p.get("caminho") else p["nivel"] + v
+        elif v == 0:
+            r["tracos_comprados"].pop(alvo, None)
+        else:
+            r["tracos_comprados"][alvo] = v
+    return r
+
+
 def calcular_dados(dados, sistema=None):
+    criacao = dados               # os limites da criação olham só para o que foi distribuído ao criar
+    dados = com_evolucao(dados)
     cab = dados["ficha"]
     sistema = sistema or resolver(cab["sistema"])
     itens = {i["id"]: i for i in sistema.get("itens", []) + dados.get("itens_proprios", [])}
@@ -927,7 +986,7 @@ def calcular_dados(dados, sistema=None):
     max_attr = (geracao or {}).get("maximo_atributo", sistema["criacao"]["atributos"].get("maximo_na_criacao"))
     # o máximo da criação vale para a base mais os pontos (a caixa da ficha), sem os bônus da origem
     acima_max = {a["sigla"] for a in sistema["atributos"]
-                 if max_attr is not None and inicial_attr + dados["atributos"].get(a["sigla"], 0) > max_attr}
+                 if max_attr is not None and inicial_attr + (dados if (geracao or {}).get("maximo_atributo") else criacao)["atributos"].get(a["sigla"], 0) > max_attr}
     sem_equip = dict(totais)   # o teto de perícia usa os atributos sem o equipamento
     for eq in dados.get("equipamento", []):
         it = itens.get(eq["item"])
@@ -1093,11 +1152,11 @@ def calcular_dados(dados, sistema=None):
 
     # Traços comprados: categorias num grupo (ex.: Antecedentes) têm total próprio
     rt = sistema.get("regras_tracos") or {}
-    if dados.get("tracos_comprados"):
+    if criacao.get("tracos_comprados"):
         cat = {t["id"]: t.get("categoria") for t in sistema.get("tracos", [])}
         grupo_de = {c: g["id"] for g in rt.get("grupos", []) for c in g.get("categorias", [])}
         somas = {}
-        for i, v in dados["tracos_comprados"].items():
+        for i, v in criacao["tracos_comprados"].items():
             g = grupo_de.get(cat.get(i), "")
             gs, gn = somas.get(g, (0, 0))
             somas[g] = (gs + v, gn) if v > 0 else (gs, gn - v)
@@ -1114,12 +1173,12 @@ def calcular_dados(dados, sistema=None):
     # Avisos: custos que não são um nível, mínimos da origem, limites da criação
     tracos_sis = {t["id"]: t for t in sistema.get("tracos", [])}
     avisos = []
-    for i, v in (dados.get("tracos_comprados") or {}).items():
+    for i, v in (criacao.get("tracos_comprados") or {}).items():
         t = tracos_sis.get(i, {})
         if t.get("custos_por_nivel") and nivel_do_traco(t, v) is None:
             avisos.append(f"{t['nome']}: o custo {v} não é um nível ({', '.join(map(str, t['custos_por_nivel']))})")
     for i, (n, de) in origem["tracos_minimos"].items():
-        v = (dados.get("tracos_comprados") or {}).get(i)
+        v = (criacao.get("tracos_comprados") or {}).get(i)
         nv = 0 if v is None else (nivel_do_traco(tracos_sis.get(i), v) or 0)
         if nv < n:
             avisos.append(f"{de} pede {tracos_sis.get(i, {}).get('nome', i)} {n} ou mais")
@@ -1132,7 +1191,7 @@ def calcular_dados(dados, sistema=None):
     inicial_per = sistema.get("pericia_valor_inicial", 1)
     for p in sistema["pericias"]:
         # o máximo vale para o valor da perícia (a base mais os pontos), não para os pontos
-        v = inicial_per + dados.get("pericias", {}).get(p["id"], 0)
+        v = inicial_per + criacao.get("pericias", {}).get(p["id"], 0)
         if max_per is not None and v > max_per:
             avisos.append(f"{p['nome']}: {v}, máximo {max_per} na criação")
     if geracao:

@@ -237,6 +237,35 @@
     await buscar()
   }
 
+  // ---- XP da sessão: soma para os personagens marcados e avisa no chat da mesa ----
+  let dandoXp = $state(false)
+  let quantoXp = $state<number | null>(null)
+  let motivoXp = $state('')
+  let foraDoXp = $state<Record<string, boolean>>({})
+  let avisoXp = $state('')
+  /** os personagens dos jogadores cujo sistema usa XP */
+  const comXp = $derived(cartoes.filter((x) => !x.npc && x.s?.evolucao?.xp && x.c))
+  async function darXp() {
+    const n = Math.trunc(quantoXp ?? 0)
+    const quem = comXp.filter((x) => !foraDoXp[x.chave])
+    if (n < 1 || !quem.length || ocupado) return
+    ocupado = true; avisoXp = ''
+    const deram: string[] = [], falharam: string[] = []
+    for (const x of quem) {
+      try {
+        await estado.mudarEstadoDaFicha(id, x.f.dono, x.f.id, { contadores: { [x.s!.evolucao!.xp!.contador]: n } })
+        deram.push(x.f.dados.ficha.nome)
+      } catch { falharam.push(x.f.dados.ficha.nome) }
+    }
+    if (deram.length) await estado.enviarMensagem(id, 'mesa', `XP da sessão: +${n} para ${deram.join(', ')}.${motivoXp.trim() ? ` ${motivoXp.trim()}` : ''}`).catch(() => {})
+    avisoXp = [deram.length ? `+${n} XP para ${deram.join(', ')}.` : '', falharam.length ? `Não deu para ${falharam.join(', ')}: tente de novo só com eles.` : ''].filter(Boolean).join(' ')
+    // quem falhou fica marcado; quem recebeu, não, para um segundo toque não somar de novo
+    if (falharam.length) foraDoXp = Object.fromEntries(comXp.map((x) => [x.chave, !falharam.includes(x.f.dados.ficha.nome)]))
+    else { quantoXp = null; motivoXp = ''; dandoXp = false }
+    ocupado = false
+    await buscar()
+  }
+
   // ---- iniciativa ----
   const ORDEM_GRAUS = ['catastrofica', 'falha', 'parcial', 'moderado', 'sucesso', 'excepcional', 'critico']
   async function rolarIniciativa() {
@@ -462,10 +491,30 @@
       <div class="sec-topo">
         <h2>Personagens</h2>
         <div class="botoes-topo">
+          {#if comXp.length}<button onclick={() => { dandoXp = !dandoXp; avisoXp = '' }} aria-expanded={dandoXp}>Dar XP</button>{/if}
           <button onclick={() => { doCenario = !doCenario; gerando = false }} aria-expanded={doCenario}>NPCs do cenário</button>
           <button onclick={() => { gerando = !gerando; doCenario = false }} aria-expanded={gerando}>Novo NPC</button>
         </div>
       </div>
+      {#if dandoXp}
+        <form class="painel dar-xp" onsubmit={(e) => { e.preventDefault(); darXp() }}>
+          <label class="campo qtd"><span>XP para cada um</span>
+            <input type="number" inputmode="numeric" min="1" max="99" bind:value={quantoXp} placeholder="ex.: 3" /></label>
+          <label class="campo motivo"><span>Recado (opcional)</span>
+            <input bind:value={motivoXp} maxlength="200" placeholder="vai junto no chat da mesa" /></label>
+          <fieldset>
+            <legend class="pequeno mudo">Para quem</legend>
+            {#each comXp as x (x.chave)}
+              <label class="check"><input type="checkbox" checked={!foraDoXp[x.chave]} onchange={(e) => (foraDoXp[x.chave] = !e.currentTarget.checked)} /> {x.f.dados.ficha.nome}</label>
+            {/each}
+          </fieldset>
+          <div class="botoes">
+            <button class="primario" type="submit" disabled={ocupado || !quantoXp || comXp.every((x) => foraDoXp[x.chave])}>{ocupado ? 'Somando…' : 'Dar XP'}</button>
+            <button class="sutil" type="button" onclick={() => (dandoXp = false)}>Cancelar</button>
+          </div>
+        </form>
+      {/if}
+      {#if avisoXp}<p class="pequeno" role="status">{avisoXp}</p>{/if}
       {#if doCenario}
         <div class="painel cenario">
           <div class="filtros">
@@ -665,8 +714,8 @@
 {/if}
 
 <style>
-  header { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 0; }
-  .titulo { flex: 1; }
+  header { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 0; flex-wrap: wrap; }
+  .titulo { flex: 1 1 13rem; min-width: 0; }
   .botao { border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.45rem 0.85rem; text-decoration: none;
            color: var(--tinta); background: var(--papel); min-height: 2.5rem; display: inline-flex; align-items: center; }
   .voltar { font-size: 1.3rem; padding: 0.3rem 0.7rem; }
@@ -747,4 +796,7 @@
   .g-sucesso { --cor: var(--g-sucesso); } .dado.g-sucesso { background: var(--g-sucesso); }
   .g-excepcional { --cor: var(--g-excepcional); } .dado.g-excepcional { background: var(--g-excepcional); }
   .g-critico { --cor: var(--g-critico); } .dado.g-critico { background: var(--g-critico); }
+  .dar-xp { display: flex; gap: 0.6rem 0.9rem; align-items: end; flex-wrap: wrap; margin-bottom: 1rem; }
+  .dar-xp .motivo { flex: 1 1 14rem; }
+  .dar-xp fieldset { flex-basis: 100%; border: 0; padding: 0; margin: 0; display: flex; gap: 0.3rem 1rem; flex-wrap: wrap; }
 </style>
