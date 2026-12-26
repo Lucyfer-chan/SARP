@@ -18,6 +18,7 @@
   import LinkPerfil from './LinkPerfil.svelte'
   import CartaoFicha from './CartaoFicha.svelte'
   import Rolador from './Rolador.svelte'
+  import Encontros from './Encontros.svelte'
   import SessaoMesa from './SessaoMesa.svelte'
 
   let { id, irPara }: { id: string; irPara: (rota: string) => void } = $props()
@@ -375,6 +376,22 @@
   }
   // ---- NPCs do cenário: as fichas prontas que o pacote traz (assets.npcs) ----
   let doCenario = $state(false)
+  let encontros = $state(false)
+  const abrirPainel = (qual: 'cenario' | 'npc' | 'encontros') => {
+    doCenario = qual === 'cenario' && !doCenario; gerando = qual === 'npc' && !gerando; encontros = qual === 'encontros' && !encontros
+  }
+  /** Os NPCs recolhidos saem também da ordem do combate; a vez continua com quem estava. */
+  async function recolhidos(ids: string[]) {
+    if (combate?.ordem.length) {
+      const saiu = (chave: string) => ids.some((x) => chave === `${mesa?.mestre}/${x}`)
+      const ordem = combate.ordem.filter((p) => !saiu(p.chave))
+      if (ordem.length !== combate.ordem.length) {
+        const antes = combate.ordem.slice(0, combate.vez).filter((p) => !saiu(p.chave)).length
+        await salvarCombate(ordem.length ? { ...combate, ordem, vez: antes % ordem.length } : null)
+      }
+    }
+    setTimeout(buscar, 1500)
+  }
   let buscaCenario = $state('')
   let grupoCenario = $state('')
   let avisoCenario = $state('')
@@ -495,8 +512,9 @@
         <h2>Personagens</h2>
         <div class="botoes-topo">
           {#if comXp.length}<button onclick={() => { dandoXp = !dandoXp; avisoXp = '' }} aria-expanded={dandoXp}>Dar XP</button>{/if}
-          <button onclick={() => { doCenario = !doCenario; gerando = false }} aria-expanded={doCenario}>NPCs do cenário</button>
-          <button onclick={() => { gerando = !gerando; doCenario = false }} aria-expanded={gerando}>Novo NPC</button>
+          <button onclick={() => abrirPainel('encontros')} aria-expanded={encontros}>Encontros</button>
+          <button onclick={() => abrirPainel('cenario')} aria-expanded={doCenario}>NPCs do cenário</button>
+          <button onclick={() => abrirPainel('npc')} aria-expanded={gerando}>Novo NPC</button>
         </div>
       </div>
       {#if dandoXp}
@@ -518,6 +536,10 @@
         </form>
       {/if}
       {#if avisoXp}<p class="pequeno" role="status">{avisoXp}</p>{/if}
+      {#if encontros}
+        <Encontros mesa={id} sistemas={opcoesNpc.map((j) => ({ id: j.pacote.pacote.id, nome: j.pacote.pacote.nome }))} sistemaPadrao={sistemaNpc}
+          nomesNaMesa={fichas.map((x) => x.dados.ficha.nome)} {mapaAtivo} aoTrazer={() => setTimeout(buscar, 1500)} aoRecolher={recolhidos} />
+      {/if}
       {#if doCenario}
         <div class="painel cenario">
           <div class="filtros">

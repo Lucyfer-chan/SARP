@@ -454,6 +454,7 @@ export interface Ficha {
     olhos?: string
     cabelo?: string
     mesa?: string       // id da mesa no servidor, se a ficha estiver numa
+    encontro?: string   // id do encontro preparado que trouxe este NPC (para recolher)
     publicada?: string  // id do item na Oficina, se a ficha foi publicada
     /** retrato do personagem: imagem quadrada (data URL, 256×256), escolhida pelo dono da ficha */
     retrato?: string
