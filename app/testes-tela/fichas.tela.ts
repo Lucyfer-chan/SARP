@@ -49,9 +49,23 @@ test('rola uma fórmula no rolador de dados @celular', async ({ page }) => {
   await expect(janela.locator('.historico li')).toHaveCount(1)
 })
 
+test('o ícone do tema passa por automático, claro e escuro @celular', async ({ page }) => {
+  await page.goto('/')
+  const botao = page.getByRole('button', { name: /^Tema: / })
+  await expect(botao).toHaveAccessibleName(/^Tema: automático/)
+  await botao.click()
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'claro')
+  await botao.click()
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'escuro')
+  await page.reload()
+  await expect(botao).toHaveAccessibleName(/^Tema: escuro/)
+  await botao.click()
+  await expect(botao).toHaveAccessibleName(/^Tema: automático/)
+})
+
 test('a página Novidades mostra a versão do app no topo', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Novidades' }).first().click()
+  await page.getByRole('link', { name: /ver as novidades/ }).click()
   await expect(page).toHaveURL(/#\/novidades$/)
   await expect(page.getByRole('heading', { name: new RegExp(versao.replace(/\./g, '\\.')) }).first()).toBeVisible()
 })
