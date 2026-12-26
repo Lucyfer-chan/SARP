@@ -10,6 +10,7 @@
     "dialog:allow-save",
     "dialog:allow-open",
     "fs:allow-write-text-file",
+    "fs:allow-write-file",
     "fs:allow-mkdir",
     "fs:allow-read-dir",
     "fs:allow-remove",

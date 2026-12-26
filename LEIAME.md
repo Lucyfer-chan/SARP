@@ -251,6 +251,8 @@ As fichas ficam guardadas no navegador do aparelho. Use **Exportar** para tirar 
 - **Dar XP:** na tela da mesa, o mestre soma o XP da sessão para os personagens marcados, e o chat da mesa avisa.
 - **Por dentro:** as melhorias ficam em `ficha.evolucao`, uma lista à parte. Os pontos da criação (`atributos`, `pericias`, `poderes`, `tracos_comprados`) não mudam, então os limites da criação continuam certos. A sincronização junta os históricos dos dois lados. O código fica em `app/src/lib/motor/evolucao.ts` (com testes, que comparam com o `sarp.py`) e `AbaEvolucao.svelte`.
 
+**Ficha em PDF:** o botão **PDF**, no topo da ficha, faz um A4 em preto e branco para imprimir. Ao lado do total de cada teste vai o menor d20 para cada grau, então a mesa joga sem a Tabela de Acerto. Há espaço para anotar dano, Energia e contadores, e as descrições dos traços e poderes são opcionais. O app desenha o PDF no aparelho, sem internet (`app/src/lib/fichaPdf.ts`, com jsPDF). O arquivo é baixado no site, salvo onde a pessoa escolher no computador e em `Documentos/SARP` no Android. As fontes do PDF só têm letras latinas: `paraPdf` troca o resto (− vira -, Γ vira Gama) e tira os emojis.
+
 **Implantes:** a aba Itens da ficha tem uma seção **Implantes**, separada do equipamento. Ela lista os itens do tipo `implante` (ou o `tipo` de `implantes` no pacote) pelo lugar do corpo (o campo `onde` do item), com o efeito (`descricao`), e instala um implante novo por uma lista agrupada pelo lugar do corpo. Um implante está sempre no corpo: não pesa (`sem_fadiga`) e o `mp_bonus` vale sem marcar "equipado". Um pacote pode prender um contador com os implantes:
 
 ```yaml
