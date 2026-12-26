@@ -15,7 +15,11 @@ export const NOME_DESTAQUE: Record<TipoDestaque, string> = { personagem: 'Person
  * Um item em destaque. `origem` diz de onde veio ("ficha:<id>", "mapa:<id>" ou "pacote:<id>"), para
  * achar o link quando o item for publicado depois; `oficina` é o id do item na Oficina, se houver.
  */
-export interface Destaque { tipo: TipoDestaque; titulo: string; detalhe: string; origem: string; oficina: string | null }
+export interface Destaque { tipo: TipoDestaque; titulo: string; detalhe: string; origem: string; oficina: string | null
+  /** miniatura (data URL, 96×96): o retrato do personagem */
+  imagem?: string | null }
+export const MAX_IMAGEM = 20_000
+const IMAGEM = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/
 
 const ID_OFICINA = /^[A-Za-z0-9_-]{1,64}$/
 
@@ -59,7 +63,8 @@ export function limparDestaques(v: unknown): Destaque[] {
     if (vistos.has(origem)) throw new Error('O mesmo item apareceu duas vezes nos destaques.')
     vistos.add(origem)
     const oficina = typeof o.oficina === 'string' && ID_OFICINA.test(o.oficina) ? o.oficina : null
-    return { tipo, titulo, detalhe: String(o.detalhe ?? '').trim().slice(0, 60), origem, oficina }
+    const imagem = typeof o.imagem === 'string' && o.imagem.length <= MAX_IMAGEM && IMAGEM.test(o.imagem) ? o.imagem : null
+    return { tipo, titulo, detalhe: String(o.detalhe ?? '').trim().slice(0, 60), origem, oficina, imagem }
   })
 }
 

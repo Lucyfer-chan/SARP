@@ -23,7 +23,11 @@ describe('perfil', () => {
 
   it('destaques: até 3, sem repetir, com o link da Oficina quando houver', () => {
     const d = (origem: string, extra = {}) => ({ tipo: 'personagem', titulo: 'Mara', detalhe: 'Cybervamp', origem, oficina: null, ...extra })
-    expect(limparDestaques([d('ficha:1', { oficina: 'abc', lixo: 1 })])).toEqual([d('ficha:1', { oficina: 'abc' })])
+    expect(limparDestaques([d('ficha:1', { oficina: 'abc', lixo: 1 })])).toEqual([d('ficha:1', { oficina: 'abc', imagem: null })])
+    const foto = 'data:image/webp;base64,UklGRg=='
+    expect(limparDestaques([d('ficha:1', { imagem: foto })])[0].imagem).toBe(foto)
+    expect(limparDestaques([d('ficha:1', { imagem: 'javascript:alert(1)' })])[0].imagem).toBeNull()
+    expect(limparDestaques([d('ficha:1', { imagem: 'data:image/png;base64,' + 'A'.repeat(20_000) })])[0].imagem).toBeNull()
     expect(limparDestaques([d('ficha:1', { oficina: '../x' })])[0].oficina).toBeNull()
     expect(() => limparDestaques([d('ficha:1'), d('ficha:2'), d('ficha:3'), d('ficha:4')])).toThrow(/até 3/)
     expect(() => limparDestaques([d('ficha:1'), d('ficha:1')])).toThrow(/duas vezes/)
