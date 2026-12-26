@@ -311,7 +311,7 @@ O mesmo app vira programa de desktop (Tauri) e app de Android (Capacitor). Nas d
 - **Windows:** `SARP_x.y.z_x64-setup.exe`. Instala só para o seu usuário, sem pedir administrador.
 - **Linux:** `.deb` (Ubuntu, Mint, Debian: `sudo apt install ./SARP_….deb`), `.rpm` (Fedora) ou `.AppImage` (qualquer distribuição: `chmod +x` e abrir).
 
-**Atualizar:** o app instalado procura versão nova ao abrir e a cada 6 horas. Quando acha, mostra um aviso no topo, com o que mudou:
+**Atualizar:** o app instalado procura versão nova ao abrir, a cada 6 horas e ao voltar para ele (se a última busca foi há mais de 30 minutos; no Android, voltar ao app não o abre de novo). Quando acha, mostra um aviso no topo, com o que mudou:
 - **Windows e Linux:** **Atualizar** baixa e instala a versão nova, e o SARP abre de novo. No `.deb` e no `.rpm` o Linux pede a senha de administrador, como em qualquer instalação.
 - **Android:** o Android não deixa um app se instalar sozinho. **Baixar** abre o APK novo no navegador; abra o arquivo baixado para instalar por cima.
 - **Depois** esconde o aviso até o app abrir de novo.

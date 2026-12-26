@@ -130,6 +130,7 @@
   <header class="menu">
     <nav class="barra" aria-label="Menu principal">
       <a href="#/" class="marca">SARP</a>
+      <a href="#/novidades" class="versao-app" title="Versão do app. Toque para ver as novidades.">v{__VERSAO__}</a>
       <div class="itens largo">{@render itens()}</div>
       <div class="direita">
         <span class="largo">{@render seletorTema()}</span>
@@ -246,6 +247,9 @@
     padding: 0.35rem max(1rem, env(safe-area-inset-right)) 0.35rem max(1rem, env(safe-area-inset-left));
     display: flex; align-items: center; gap: 1rem;
   }
+  .versao-app { font-size: 0.72rem; color: var(--tinta-2); text-decoration: none; margin-left: -0.35rem; align-self: center; font-variant-numeric: tabular-nums; }
+  .versao-app:hover { text-decoration: underline; }
+  .versao-app:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
   .marca { font-weight: 700; font-size: 1.15rem; letter-spacing: 0.04em; color: var(--tinta); text-decoration: none; }
   .itens { display: flex; gap: 0.25rem; flex-wrap: wrap; align-items: center; }
   .itens a, .conta {

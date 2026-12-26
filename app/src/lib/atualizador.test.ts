@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { lerNotas, lerRelease } from './atualizador.svelte'
+import { INTERVALO_AO_VOLTAR, lerNotas, lerRelease, procurarAoVoltar } from './atualizador.svelte'
 
 const corpo = `A página de Novidades.
 
@@ -61,5 +61,14 @@ describe('configuração do atualizador', () => {
   it('procura o latest.json da última Release e gera os instaladores assinados', () => {
     expect(conf.plugins.updater.endpoints).toEqual(['https://github.com/Lucyfer-chan/SARP/releases/latest/download/latest.json'])
     expect(conf.bundle.createUpdaterArtifacts).toBe(true)
+  })
+})
+
+describe('procurar ao voltar para o app', () => {
+  it('só procura de novo depois de 30 minutos', () => {
+    const agora = 10_000_000
+    expect(procurarAoVoltar(agora, agora - 5 * 60 * 1000)).toBe(false)
+    expect(procurarAoVoltar(agora, agora - INTERVALO_AO_VOLTAR)).toBe(true)
+    expect(procurarAoVoltar(agora, 0)).toBe(true)
   })
 })

@@ -6,13 +6,21 @@
 //   android  o Android não deixa um app se instalar sozinho: o app compara a
 //            versão com a última Release do GitHub e mostra um botão para baixar o APK.
 //
-// O app procura ao abrir e depois a cada 6 horas. "Depois" esconde o aviso até
-// o app abrir de novo (ou até chegar uma versão ainda mais nova).
+// O app procura ao abrir, a cada 6 horas e sempre que a pessoa volta para ele, se a
+// última busca foi há mais de 30 minutos (no Android, voltar ao app não o abre de novo
+// e o relógio para em segundo plano). "Depois" esconde o aviso até o app abrir de novo
+// (ou até chegar uma versão ainda mais nova).
 import { plataforma } from './plataforma'
 import { compararVersoes } from './novidades.svelte'
 
 const REPO = 'Lucyfer-chan/SARP'
 const INTERVALO = 6 * 60 * 60 * 1000
+/** Ao voltar para o app, procura de novo se a última busca foi há mais que isto. */
+export const INTERVALO_AO_VOLTAR = 30 * 60 * 1000
+let ultimaBusca = 0
+
+/** Ao voltar para o app: vale procurar de novo? */
+export const procurarAoVoltar = (agora: number, ultima: number) => agora - ultima >= INTERVALO_AO_VOLTAR
 
 export interface VersaoNova {
   versao: string
@@ -82,6 +90,7 @@ async function procurarNoAndroid(): Promise<VersaoNova | null> {
 
 export async function procurarAtualizacao() {
   if (plataforma === 'web' || atualizador.fase !== 'aviso') return
+  ultimaBusca = Date.now()
   try {
     const nova = plataforma === 'desktop' ? await procurarNoDesktop() : await procurarNoAndroid()
     if (nova && nova.versao !== atualizador.adiada) atualizador.nova = nova
@@ -125,4 +134,7 @@ export function vigiarVersoesNovas() {
   vigiando = true
   setTimeout(procurarAtualizacao, 5000)            // deixa o app abrir primeiro
   setInterval(procurarAtualizacao, INTERVALO)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && procurarAoVoltar(Date.now(), ultimaBusca)) void procurarAtualizacao()
+  })
 }
