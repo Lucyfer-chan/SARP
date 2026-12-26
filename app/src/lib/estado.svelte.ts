@@ -66,6 +66,7 @@ export interface UsoNuvem {
   contas: number; mesas: number; fichas: number; mensagens: number; rolagens: number; mapas: number; itensOficina: number
   cotaBytes: number; validadeDias: number; apagadasHoje: number; bytesApagadosHoje: number; atualizado: number
 }
+export interface PerfilPublico { usuario: string; nome: string; cor: string | null; avatar: number | null }
 export type Ingresso = 'convite' | 'amigos' | 'pedido' | 'aberta'
 export type Frequencia = 'semanal' | 'quinzenal' | 'mensal' | 'unica' | 'combinar'
 /** O anúncio de uma mesa na vitrine, como o mestre o preenche. */
@@ -638,6 +639,14 @@ class Estado {
     const m = await this.api<Mesa>('POST', '/api/mesas', { nome })
     await this.atualizarMesas()
     return m
+  }
+  /** O perfil público de alguém (página Perfil). */
+  perfilDe(usuario: string) {
+    return this.api<PerfilPublico>('GET', `/api/perfis/${encodeURIComponent(usuario)}`)
+  }
+  async renomearMesa(id: string, nome: string) {
+    await this.api('PUT', `/api/mesas/${id}/nome`, { nome })
+    await this.atualizarMesas()
   }
   /** Vitrine de mesas: publicar, encontrar e entrar (lib/nuvem/mesasPublicas.ts). */
   vitrine = {

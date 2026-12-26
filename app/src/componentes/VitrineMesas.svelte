@@ -4,7 +4,7 @@
   // pede para entrar.
   import { estado, type MesaPublica } from '../lib/estado.svelte'
   import { dataDeInicio, filtrarVitrine, FREQUENCIA, INGRESSO } from '../lib/vitrine'
-  import Avatar from './Avatar.svelte'
+  import LinkPerfil from './LinkPerfil.svelte'
 
   let { irPara }: { irPara: (rota: string) => void } = $props()
 
@@ -68,7 +68,7 @@
             <h2>{m.nome}</h2>
             <span class="selo i-{m.ingresso}">{INGRESSO[m.ingresso].nome}</span>
           </div>
-          <p class="mestre"><Avatar usuario={m.mestre} nome={m.mestreNome} tamanho={22} /> Mestre: <strong>{m.mestreNome}</strong>
+          <p class="mestre">Mestre: <strong><LinkPerfil usuario={m.mestre} nome={m.mestreNome} tamanho={22} /></strong>
             {#if m.mestreNome !== m.mestre}<span class="mudo pequeno">{m.mestre}</span>{/if}</p>
           <dl class="dados">
             <div><dt>Sistema</dt><dd>{m.sistemaNome}</dd></div>

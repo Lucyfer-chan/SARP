@@ -361,11 +361,23 @@ export function esquecerAvatar(usuario: string) {
 // ---------------------------------------------------------------------------
 // Entrada: o mesmo papel do servidor antigo
 // ---------------------------------------------------------------------------
+/** O perfil que os outros veem (página Perfil): usuário, nome, cor e foto. */
+async function perfilPublico(usuario: string) {
+  await usuarioAtual()
+  const uid = await uidDe(usuario)
+  if (!uid) throw new ErroNuvem(404, `Ninguém usa o nome "${usuario}".`)
+  const d = await comPrazo(getDoc(doc(db, 'perfis', uid)))
+  if (!d.exists()) throw new ErroNuvem(404, 'Perfil não encontrado.')
+  const p = d.data() as PerfilDoc
+  return { usuario: p.usuario, nome: p.nome || p.usuario, cor: p.cor ?? null, avatar: p.avatar ?? null }
+}
+
 export async function chamarNuvem<T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
   iniciar()
   const c = corpo as Corpo
   const [rota] = caminho.split('?')
   const r = async (): Promise<unknown> => {
+    let r0: RegExpExecArray | null
     if (metodo === 'GET' && rota === '/api/saude') return saude()
     if (metodo === 'POST' && rota === '/api/cadastro') return cadastrar(c)
     if (metodo === 'POST' && rota === '/api/entrar') return entrar(c)
@@ -413,6 +425,7 @@ export async function chamarNuvem<T>(metodo: string, caminho: string, corpo?: un
       const r = await rotaOficina(metodo, caminho, c)
       if (r !== undefined) return r
     }
+    if (metodo === 'GET' && (r0 = /^\/api\/perfis\/([A-Za-z0-9_.-]{3,32})$/.exec(rota))) return perfilPublico(r0[1])
     if (rota.startsWith('/api/amigos')) {
       const r = await rotaAmigos(metodo, rota, c)
       if (r !== undefined) return r

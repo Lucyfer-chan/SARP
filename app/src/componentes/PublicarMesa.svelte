@@ -3,6 +3,7 @@
   // responder aos pedidos para entrar.
   import { estado, type Mesa, type NovaPublicacao, type PedidoMesa, type Publicacao } from '../lib/estado.svelte'
   import { FREQUENCIA, INGRESSO } from '../lib/vitrine'
+  import LinkPerfil from './LinkPerfil.svelte'
 
   let { mesa }: { mesa: Mesa } = $props()
 
@@ -106,7 +107,7 @@
       <ul>
         {#each pedidos as p (p.uid)}
           <li>
-            <div><strong>{p.usuario}</strong> <span class="mudo pequeno">{new Date(p.quando).toLocaleDateString('pt-BR')}</span>
+            <div><strong><LinkPerfil usuario={p.usuario} tamanho={22} /></strong> <span class="mudo pequeno">{new Date(p.quando).toLocaleDateString('pt-BR')}</span>
               {#if p.mensagem}<p class="msg">{p.mensagem}</p>{/if}</div>
             <div class="botoes">
               <button class="primario" disabled={ocupado} onclick={() => fazer(() => estado.vitrine.aceitar(mesa.id, p.uid), `${p.usuario} entrou na mesa.`)}>Aceitar</button>

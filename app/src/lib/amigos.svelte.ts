@@ -27,6 +27,9 @@ export interface MensagemDM {
 }
 export type NovaMensagemDM = Omit<MensagemDM, 'id' | 'autor' | 'quando' | 'minha'>
 
+/** A conversa aberta agora (na página Amigos ou na janela de chat): o rolador de dados manda para ela. */
+export const conversaAberta = $state({ par: null as string | null })
+
 export const amigos = $state({
   lista: [] as Amigo[],
   carregado: false,
