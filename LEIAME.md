@@ -450,13 +450,21 @@ A **Oficina** é a página de compartilhar, como a oficina da Steam. Ela fica no
 
 ### Mesas
 
-Com a conta conectada, o menu do topo ganha o item **Mesas**.
+Com a conta conectada, o menu do topo ganha o item **Mesas**. A página tem duas abas: **Encontrar mesas** (a vitrine, abaixo) e **Minhas mesas** (as mesas em que você está, **Criar uma mesa** e **Entrar numa mesa** com o código).
 
 1. **O mestre cria a mesa** e recebe um código de 6 letras (ex.: `P8KPPU`). O botão "Trocar código" invalida o anterior.
 2. **Os jogadores entram** com o código, cada um na própria conta.
 3. **Cada jogador liga a ficha à mesa** pelo campo Mesa, na aba Personagem.
 4. **Todos abrem a mesa** pelo botão em Mesas: o mestre vê o painel completo, e os jogadores veem a iniciativa e o histórico de rolagens. A tela se atualiza a cada 3 segundos.
 5. **Pacotes da mesa:** o mestre envia um pacote YAML (um homebrew, por exemplo) e ele chega nos aparelhos de todos da mesa na próxima sincronização, funcionando também sem conexão depois disso. Em Sistemas, aparece como "da mesa …".
+
+**Vitrine de mesas:** o mestre publica a mesa para outros jogadores a encontrarem. No cartão da mesa, em Minhas mesas, **Publicar na vitrine** pede:
+- **como os jogadores entram:** **Só por convite** (aparece, mas só entra quem tem o código), **Aberta para amigos** (os amigos do mestre, em Amigos, entram direto), **Por solicitação** (o jogador pede, com uma mensagem, e o mestre aceita ou recusa no cartão da mesa) ou **Aberta** (qualquer pessoa com conta entra direto);
+- **o sistema**, a **data prevista de início**, a **frequência** (toda semana, a cada 15 dias, uma vez por mês, sessão única ou a combinar), o **dia e horário** e um texto **sobre a mesa** (até 600 caracteres).
+
+Em **Encontrar mesas**, cada mesa mostra o nome, o mestre, o sistema, o início, a frequência, o texto e como se entra, com o botão que vale para você: **Entrar na mesa**, **Pedir para entrar** (ou **Cancelar pedido**), **Abrir a mesa** (se você já está nela) ou a explicação de por que não dá para entrar direto. Dá para procurar por texto, filtrar por sistema e ver só as que aceitam jogadores agora. **Editar anúncio** e **Tirar da vitrine** ficam no cartão da mesa; o código de convite nunca aparece na vitrine e continua valendo. Apagar a mesa tira o anúncio.
+
+Na nuvem: `mesasPublicas/{mid}` (o anúncio; todo mundo com conta lê, só o mestre grava) e `mesas/{mid}/pedidos/{uid}`. As regras dos membros aceitam a entrada direta só quando o anúncio diz **Aberta**, ou **Aberta para amigos** e há uma amizade aceita com o mestre, e o mestre só põe alguém na mesa se houver um pedido dessa pessoa. O código fica em `app/src/lib/nuvem/mesasPublicas.ts`.
 
 **Chat:** ao lado do painel, o chat da mesa tem duas abas. **Mesa** é a conversa do jogo, junto com as rolagens; **Off topic** é a conversa de fora do jogo. A aba que não está aberta mostra quantas mensagens novas chegaram. Enter envia, Shift+Enter quebra a linha, e cada mensagem tem até 1.000 caracteres. Cada pessoa apaga as próprias mensagens; o mestre apaga qualquer uma. Ninguém edita. A tela mostra as últimas 120 mensagens dos dois canais.
 

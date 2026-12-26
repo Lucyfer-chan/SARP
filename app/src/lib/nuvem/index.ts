@@ -27,6 +27,7 @@ import { pararVigiasDaMesa, rotaMesa, sairDeTodasAsMesas } from './mesa'
 export { vigiarCombates } from './mesa'
 export { quandoAmizadesMudarem, quandoConversaMudar } from './amigos'
 import { apagarAmizades, pararVigiasDosAmigos, rotaAmigos } from './amigos'
+import { pararVigiasDaVitrine, rotaMesasPublicas } from './mesasPublicas'
 import { pararVigiasDaOficina, rotaOficina } from './oficina'
 import { Vigia } from './vigia'
 
@@ -180,6 +181,7 @@ function pararVigias() {
   esquecerPessoas()
   pararVigiasDaMesa()
   pararVigiasDosAmigos()
+  pararVigiasDaVitrine()
 }
 
 async function listarFichas() {
@@ -401,6 +403,8 @@ export async function chamarNuvem<T>(metodo: string, caminho: string, corpo?: un
     if (metodo === 'POST' && rota === '/api/eu/excluir') return excluirConta(c)
 
     if (rota.startsWith('/api/mesas')) {
+      const p = await rotaMesasPublicas(metodo, rota, c)
+      if (p !== undefined) return p
       const r = await rotaMesa(metodo, rota, c)
       if (r !== undefined) return r
     }

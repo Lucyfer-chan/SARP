@@ -1,11 +1,15 @@
 <script lang="ts">
+  // Mesas: Encontrar mesas (a vitrine, com as mesas publicadas pelos mestres) e Minhas mesas (as que
+  // você já faz parte, criar uma mesa e entrar com o código de convite).
   import { copiarTexto, selecionar } from '../lib/copiar'
   import { estado, lerArquivo } from '../lib/estado.svelte'
   import Avatar from './Avatar.svelte'
   import MandarParaAmigo from './MandarParaAmigo.svelte'
+  import PublicarMesa from './PublicarMesa.svelte'
+  import VitrineMesas from './VitrineMesas.svelte'
   import { avisoVez, ligarAvisoDoAparelho } from '../lib/avisoVez.svelte'
 
-  let { irPara }: { irPara: (rota: string) => void } = $props()
+  let { irPara, aba = 'minhas' }: { irPara: (rota: string) => void; aba?: 'minhas' | 'encontrar' } = $props()
 
   let nomeNova = $state('')
   let convite = $state('')
@@ -41,6 +45,14 @@
     <button class="primario" onclick={() => irPara('#/conta')}>Entrar</button>
   </div>
 {:else}
+  <nav class="abas" aria-label="Mesas">
+    <a href="#/mesas/encontrar" aria-current={aba === 'encontrar' ? 'page' : undefined}>Encontrar mesas</a>
+    <a href="#/mesas" aria-current={aba === 'minhas' ? 'page' : undefined}>Minhas mesas{#if estado.mesas.length} <span class="mudo pequeno">({estado.mesas.length})</span>{/if}</a>
+  </nav>
+
+  {#if aba === 'encontrar'}
+    <VitrineMesas {irPara} />
+  {:else}
   <div class="formularios">
     <form class="painel" onsubmit={(e) => { e.preventDefault(); fazer(async () => { await estado.criarMesa(nomeNova); nomeNova = '' }) }}>
       <h2>Criar uma mesa</h2>
@@ -92,6 +104,7 @@
               <MandarParaAmigo rotulo="Convidar um amigo" mensagem={{ tipo: 'convite', convite: { mesa: m.id, nome: m.nome, codigo: m.convite } }} />
             </div>
           {/if}
+          {#if m.souMestre}<PublicarMesa mesa={m} />{/if}
 
           <div class="colunas">
             <div>
@@ -147,9 +160,13 @@
       {/each}
     </ul>
   {/if}
+  {/if}
 {/if}
 
 <style>
+  .abas { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--linha); margin-bottom: 1rem; }
+  .abas a { padding: 0.55rem 0.9rem; color: var(--tinta-2); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
+  .abas a[aria-current='page'] { color: var(--tinta); border-bottom-color: var(--tinta); }
   header { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 0; }
   .voltar { font-size: 1.3rem; padding: 0.3rem 0.7rem; }
   .formularios { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }

@@ -184,6 +184,8 @@
     <MeusMapas aberto={partes[1] || null} {irPara} />
   {:else if partes[0] === 'amigos'}
     <Amigos usuario={partes[1] ? decodeURIComponent(partes[1]) : null} {irPara} />
+  {:else if partes[0] === 'mesas' && partes[1] === 'encontrar'}
+    <Mesas aba="encontrar" {irPara} />
   {:else if partes[0] === 'mesas'}
     <Mesas {irPara} />
   {:else if partes[0] === 'admin'}

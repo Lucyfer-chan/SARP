@@ -66,6 +66,20 @@ export interface UsoNuvem {
   contas: number; mesas: number; fichas: number; mensagens: number; rolagens: number; mapas: number; itensOficina: number
   cotaBytes: number; validadeDias: number; apagadasHoje: number; bytesApagadosHoje: number; atualizado: number
 }
+export type Ingresso = 'convite' | 'amigos' | 'pedido' | 'aberta'
+export type Frequencia = 'semanal' | 'quinzenal' | 'mensal' | 'unica' | 'combinar'
+/** O anúncio de uma mesa na vitrine, como o mestre o preenche. */
+export interface NovaPublicacao {
+  ingresso: Ingresso; sistema: string; sistemaNome: string; descricao: string
+  /** aaaa-mm-dd, ou vazio */
+  inicio: string; frequencia: Frequencia; horario: string
+}
+export interface Publicacao extends NovaPublicacao { nome: string; mestreUsuario: string; mestreNome: string; atualizada: number }
+export interface MesaPublica extends NovaPublicacao {
+  id: string; nome: string; mestre: string; mestreNome: string; atualizada: number
+  souMestre: boolean; souMembro: boolean; amigoDoMestre: boolean; pedidoEnviado: boolean; entraDireto: boolean
+}
+export interface PedidoMesa { uid: string; usuario: string; mensagem: string; quando: number }
 export interface ParticipanteCombate {
   chave: string; nome: string; dono: string; npc: boolean; grau: string; grauNome: string; d20: number; nivel: number
 }
@@ -624,6 +638,19 @@ class Estado {
     const m = await this.api<Mesa>('POST', '/api/mesas', { nome })
     await this.atualizarMesas()
     return m
+  }
+  /** Vitrine de mesas: publicar, encontrar e entrar (lib/nuvem/mesasPublicas.ts). */
+  vitrine = {
+    listar: () => this.api<{ mesas: MesaPublica[] }>('GET', '/api/mesas/vitrine').then((r) => r.mesas),
+    publicacao: (id: string) => this.api<{ publicacao: Publicacao | null }>('GET', `/api/mesas/${id}/publicacao`).then((r) => r.publicacao),
+    publicar: (id: string, d: NovaPublicacao) => this.api<{ publicacao: Publicacao }>('PUT', `/api/mesas/${id}/publicacao`, d).then((r) => r.publicacao),
+    despublicar: (id: string) => this.api('DELETE', `/api/mesas/${id}/publicacao`),
+    entrar: async (id: string) => { await this.api('POST', `/api/mesas/${id}/entrar-direto`, {}); await this.atualizarMesas() },
+    pedir: (id: string, mensagem: string) => this.api('POST', `/api/mesas/${id}/pedidos`, { mensagem }),
+    cancelarPedido: (id: string) => this.api('DELETE', `/api/mesas/${id}/pedidos/meu`),
+    pedidos: (id: string) => this.api<{ pedidos: PedidoMesa[] }>('GET', `/api/mesas/${id}/pedidos`).then((r) => r.pedidos),
+    aceitar: async (id: string, uid: string) => { await this.api('POST', `/api/mesas/${id}/pedidos/${uid}/aceitar`, {}); await this.atualizarMesas() },
+    recusar: (id: string, uid: string) => this.api('DELETE', `/api/mesas/${id}/pedidos/${uid}`),
   }
   async entrarMesa(convite: string) {
     const m = await this.api<Mesa>('POST', '/api/mesas/entrar', { convite })

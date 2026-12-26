@@ -18,6 +18,7 @@ import { Vigia } from './vigia'
 import { mesclarEstado } from '../sync'
 import type { Ficha } from '../motor/tipos'
 import { apagarMapasDaMesa } from './mapa'
+import { apagarPublicacao } from './mesasPublicas'
 import { conferirAnexo, dividir, imagensDaMensagem, MAX_IMAGENS, VALIDADE_DIAS, type ImagemMensagem, type TipoImagem } from '../anexos'
 
 const LETRAS_CONVITE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sem 0/O, 1/I/L
@@ -328,6 +329,7 @@ async function entrar(corpo: Corpo) {
 
 async function apagar(id: string) {
   const m = await pegarMesa(id, true)
+  await apagarPublicacao(id)          // sai da vitrine e os pedidos para entrar somem
   await desligarFichas(id)
   // primeiro o que está dentro da mesa (as regras pedem a mesa ainda existindo)…
   await apagarMapasDaMesa(id)

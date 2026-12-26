@@ -59,6 +59,13 @@ export async function quandoAmizadesMudarem(f: () => void) {
   if (v.atual) f()
 }
 
+/** Os uids dos meus amigos (pedido aceito). */
+export async function uidsDosAmigos(): Promise<Set<string>> {
+  const foto = await (await vigiaDasAmizades()).pronto()
+  return new Set(foto.docs.filter((d) => d.data().estado === 'aceita')
+    .map((d) => (d.data().uids as string[]).find((x) => x !== meuUid)!))
+}
+
 async function listar() {
   const v = await vigiaDasAmizades()
   const foto = await v.pronto()
