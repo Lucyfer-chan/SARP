@@ -5,7 +5,8 @@
 //  - "excluir conta" não existe aqui: bloqueie a conta e apague o login pelo console do Firebase;
 //  - não há último acesso nem contagem de fichas (as fichas dos outros não podem ser lidas).
 import { sendPasswordResetEmail } from 'firebase/auth'
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore'
+import type { NovoRelato, Relato } from '../relatos'
 import { auth, comPrazo, db, ErroNuvem, pessoaDe, souAdmin, uidDe, usuarioAtual, type Corpo, type PerfilDoc } from './base'
 
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -33,6 +34,31 @@ async function usuarios() {
     }
   })
   return { usuarios: lista.sort((a, b) => a.usuario.localeCompare(b.usuario, 'pt-BR')) }
+}
+
+// ---- relatos de problema: relatos/{uid}-{hora}, escritos por qualquer conta, lidos pela administração ----
+export async function relatar(corpo: Corpo) {
+  const u = await usuarioAtual()
+  const r = (corpo ?? {}) as unknown as NovoRelato
+  const texto = String(r.texto ?? '').trim().slice(0, 1500)
+  if (!texto) throw new ErroNuvem(400, 'Conte o que aconteceu.')
+  const quando = Date.now()
+  await comPrazo(setDoc(doc(db, 'relatos', `${u.uid}-${quando}`), {
+    autor: u.uid, texto, versao: String(r.versao ?? '').slice(0, 20), aparelho: String(r.aparelho ?? '').slice(0, 200),
+    tela: String(r.tela ?? '').slice(0, 100), erros: String(r.erros ?? '').slice(-4000), quando, resolvido: false }), 10000)
+  return { ok: true }
+}
+async function relatos(): Promise<{ relatos: Relato[] }> {
+  const r = await getDocs(query(collection(db, 'relatos'), orderBy('quando', 'desc'), limit(100)))
+  return { relatos: await Promise.all(r.docs.map(async (d) => {
+    const { autor, ...x } = d.data()
+    return { ...x, id: d.id, usuario: (await pessoaDe(autor as string))?.usuario ?? '(conta apagada)' } as Relato
+  })) }
+}
+/** Ao excluir a conta: os relatos dela vão junto. */
+export async function apagarMeusRelatos(uid: string) {
+  const r = await getDocs(query(collection(db, 'relatos'), where('autor', '==', uid)))
+  await Promise.all(r.docs.map((d) => deleteDoc(d.ref)))
 }
 
 async function convites() {
@@ -75,6 +101,12 @@ export async function rotaAdmin(metodo: string, rota: string, corpo: Corpo): Pro
     const u = await comPrazo(getDoc(doc(db, 'config', 'uso')))
     return { uso: u.exists() ? u.data() : null }
   }
+  if (metodo === 'GET' && rota === '/api/admin/relatos') return relatos()
+  if (metodo === 'GET' && rota === '/api/admin/relatos/abertos')
+    return { abertos: (await comPrazo(getCountFromServer(query(collection(db, 'relatos'), where('resolvido', '==', false))))).data().count }
+  const rel = /^\/api\/admin\/relatos\/([A-Za-z0-9-]{3,160})$/.exec(rota)
+  if (rel && metodo === 'PUT') { await comPrazo(updateDoc(doc(db, 'relatos', rel[1]), { resolvido: corpo?.resolvido === true })); return { ok: true } }
+  if (rel && metodo === 'DELETE') { await comPrazo(deleteDoc(doc(db, 'relatos', rel[1]))); return { ok: true } }
   if (metodo === 'GET' && rota === '/api/admin/convites') return convites()
   if (metodo === 'POST' && rota === '/api/admin/convites') return criarConvite(corpo)
   let m = /^\/api\/admin\/convites\/([A-Z0-9]{1,16})$/.exec(rota)

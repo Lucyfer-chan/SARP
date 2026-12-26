@@ -3,6 +3,7 @@
 // Esta parte é pura (sem rede), para poder ser testada.
 import type { Ficha, Melhoria } from './motor/tipos'
 import { NUVEM } from './nuvem/config'
+import { anotarErro } from './relatos'
 
 export { NUVEM }
 
@@ -145,6 +146,9 @@ export async function chamar<T>(servidor: string, metodo: string, caminho: strin
     throw new ErroServidor(401, 'O SARP agora fica na nuvem. Entre de novo com o e-mail da sua conta.')
   const { chamarNuvem, ErroNuvem } = await import('./nuvem')
   try { return await chamarNuvem<T>(metodo, caminho, corpo) } catch (e) {
+    // o que falhou fica anotado para um relato de problema (sem o corpo do pedido); ficar sem conexão, não
+    const status = e instanceof ErroNuvem ? e.status : 500
+    if (status) anotarErro(`${metodo} ${caminho.split('?')[0]} → ${status}: ${(e as Error).message}`)
     if (e instanceof ErroNuvem) throw new ErroServidor(e.status, e.message)
     throw e
   }

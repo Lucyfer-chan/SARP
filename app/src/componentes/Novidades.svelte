@@ -9,7 +9,7 @@
 
 <header>
   <h1>Novidades</h1>
-  <p class="mudo">O que mudou em cada versão. Você está na versão <strong>{versaoDoApp}</strong>{ehNativo ? ' (app instalado)' : ''}.</p>
+  <p class="mudo">O que mudou em cada versão. Você está na versão <strong>{versaoDoApp}</strong>{ehNativo ? ' (app instalado)' : ''}. Algo deu errado? <a href="#/relatar">Relate um problema</a>.</p>
 </header>
 
 {#each novidades as v, i (v.versao)}

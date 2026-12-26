@@ -7,6 +7,7 @@ import type { Ficha, Pacote, Sistema } from './motor/tipos'
 import { validar } from './motor/validar'
 import { plataforma } from './plataforma'
 import type { Resposta, Sessao } from './agenda'
+import type { NovoRelato, Relato } from './relatos'
 import { ligarDestaque, type Destaque } from './perfil'
 import {
   fichaParaPublicar, lerFicha, lerPacote, type ComentarioOficina, type DenunciaOficina, type InscricaoLocal, type ItemOficina,
@@ -358,10 +359,19 @@ class Estado {
     await this.sair(true)
   }
 
+  /** Administração: quantos relatos esperam (o ponto no menu). Contado uma vez por abertura do app. */
+  relatosAbertos = $state(0)
+  /** Manda um relato de problema para a administração (lib/relatos.ts). */
+  async relatar(r: NovoRelato) { await this.api('POST', '/api/relatos', r) }
+
   // ---------------- administração ----------------
   admin = {
     usuarios: async () => (await this.api<{ usuarios: UsuarioAdmin[] }>('GET', '/api/admin/usuarios')).usuarios,
     config: () => this.api<{ cadastro: 'aberto' | 'convite' | 'fechado'; emailDisponivel: boolean }>('GET', '/api/admin/config'),
+    relatos: async () => (await this.api<{ relatos: Relato[] }>('GET', '/api/admin/relatos')).relatos,
+    contarRelatos: async () => (await this.api<{ abertos: number }>('GET', '/api/admin/relatos/abertos')).abertos,
+    resolverRelato: (id: string, resolvido: boolean) => this.api('PUT', `/api/admin/relatos/${id}`, { resolvido }),
+    apagarRelato: (id: string) => this.api('DELETE', `/api/admin/relatos/${id}`),
     uso: async () => (await this.api<{ uso: UsoNuvem | null }>('GET', '/api/admin/uso')).uso,
     definirCadastro: (cadastro: string) => this.api('PUT', '/api/admin/config', { cadastro }),
     convites: async () => (await this.api<{ convites: ConviteCadastro[] }>('GET', '/api/admin/convites')).convites,

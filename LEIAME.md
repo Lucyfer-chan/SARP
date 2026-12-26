@@ -431,7 +431,9 @@ O modelo de dados e a história da mudança estão no documento **Migração par
   - **E-mail:** trocar o e-mail manda um link para o endereço novo; a troca só vale depois do clique.
   - **Senha:** trocar a senha desconecta os outros aparelhos.
   - **Seus dados:** "Baixar meus dados" gera um arquivo com a conta e as fichas. "Excluir minha conta" pede a senha e apaga a conta, as fichas na nuvem e as mesas em que você é mestre. As fichas continuam no aparelho.
+- **Relatar um problema** (no menu do celular, em Novidades e em Minha conta): a pessoa conta o que houve, e o app junta a versão, o aparelho, a tela e os últimos erros (até 12, guardados só na memória). Tudo aparece antes do envio; e-mails e tokens são trocados, e fichas, mensagens e senha não vão. Sem conta, dá para copiar o relato. Fica em `relatos/{uid}-{hora}`, e some quando a pessoa exclui a conta.
 - **Administração do SARP** (link em Minha conta, para quem é administração):
+  - **Problemas relatados:** ler, copiar, marcar como resolvido e apagar. Um ponto ao lado do nome, no menu, avisa quando há relato esperando.
   - **Cadastro:** aberto, só com convite (o app pede um código de 8 letras, que vale uma vez) ou fechado.
   - **Convites:** gere um código para cada pessoa, com validade de 1 a 30 dias.
   - **Contas:** mandar o link de senha nova, bloquear e dar ou tirar administração. Para apagar a conta de outra pessoa: bloqueie no app e apague o login no console do Firebase (Authentication).

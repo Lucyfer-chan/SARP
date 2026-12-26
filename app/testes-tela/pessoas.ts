@@ -53,14 +53,14 @@ async function gravar(caminho: string, campos: Record<string, unknown>) {
  * Entra numa conta como as que vieram do servidor antigo: o uid é "sarp-<número>", com hífen. As
  * contas novas só têm letras e números, e já houve erro que só aparecia com as antigas.
  */
-export async function pessoaAntiga(browser: Browser, usuario: string, numero: number): Promise<Page> {
+export async function pessoaAntiga(browser: Browser, usuario: string, numero: number, admin = false): Promise<Page> {
   const uid = `sarp-${numero}`, email = `${usuario.toLowerCase()}@exemplo.com`
   const r = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJETO}/accounts`, {
     method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
     body: JSON.stringify({ localId: uid, email, password: 'senha-de-teste' }),
   })
   expect(r.ok).toBe(true)
-  await gravar(`contas/${uid}`, { email, admin: false, bloqueado: false, criada: 1 })
+  await gravar(`contas/${uid}`, { email, admin, bloqueado: false, criada: 1 })
   await gravar(`perfis/${uid}`, { usuario, nome: usuario, cor: null, avatar: null })
   await gravar(`nomes/${usuario.toLowerCase()}`, { uid })
   const page = await abrir(browser, usuario)

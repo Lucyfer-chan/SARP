@@ -1,8 +1,9 @@
 <script lang="ts">
-  // Administração do SARP: uso da nuvem, denúncias da Oficina, cadastro, convites e contas.
+  // Administração do SARP: uso da nuvem, relatos de problema, denúncias da Oficina, cadastro, convites e contas.
   import { onMount } from 'svelte'
   import { estado, type ConviteCadastro, type UsoNuvem, type UsuarioAdmin } from '../lib/estado.svelte'
   import { copiarTexto } from '../lib/copiar'
+  import { relatoEmTexto, type Relato } from '../lib/relatos'
   import type { DenunciaOficina } from '../lib/oficina'
 
   let { irPara }: { irPara: (rota: string) => void } = $props()
@@ -14,6 +15,10 @@
   let aviso = $state('')
   let carregou = $state(false)
   let denuncias = $state<DenunciaOficina[]>([])
+  let relatos = $state<Relato[]>([])
+  let verResolvidos = $state(false)
+  const abertos = $derived(relatos.filter((r) => !r.resolvido))
+  $effect(() => { if (carregou) estado.relatosAbertos = abertos.length })
   let uso = $state<UsoNuvem | null>(null)
   const n = (x: number) => x.toLocaleString('pt-BR')
   const mb = (b: number) => (b / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
@@ -22,9 +27,9 @@
 
   async function carregar() {
     try {
-      const [u, c, cfg, d, us] = await Promise.all([estado.admin.usuarios(), estado.admin.convites(), estado.admin.config(),
-        estado.oficina.denuncias().catch(() => [] as DenunciaOficina[]), estado.admin.uso().catch(() => null)])
-      usuarios = u; convites = c; cadastro = cfg.cadastro; denuncias = d; uso = us
+      const [u, c, cfg, d, us, rs] = await Promise.all([estado.admin.usuarios(), estado.admin.convites(), estado.admin.config(),
+        estado.oficina.denuncias().catch(() => [] as DenunciaOficina[]), estado.admin.uso().catch(() => null), estado.admin.relatos().catch(() => [] as Relato[])])
+      usuarios = u; convites = c; cadastro = cfg.cadastro; denuncias = d; uso = us; relatos = rs
       erro = ''
     } catch (e) { erro = (e as Error).message } finally { carregou = true }
   }
@@ -88,6 +93,31 @@
         </ul>
         <p class="pequeno mudo">Contado em {quando(uso.atualizado)}. As leituras e gravações do dia (cotas de 50 mil e 20 mil) só aparecem no
           <a href={CONSOLE_USO} target="_blank" rel="noopener">console do Firebase</a>.</p>
+      {/if}
+    </section>
+    <section class="painel">
+      <h2>Problemas relatados ({abertos.length})</h2>
+      {#if relatos.length > abertos.length}
+        <label class="check pequeno"><input type="checkbox" bind:checked={verResolvidos} /> Mostrar os {relatos.length - abertos.length} resolvidos</label>
+      {/if}
+      {#if !abertos.length && !verResolvidos}
+        <p class="mudo pequeno">Nenhum relato esperando.</p>
+      {:else}
+        <ul class="denuncias">
+          {#each verResolvidos ? relatos : abertos as r (r.id)}
+            <li>
+              <p><strong>{r.usuario}</strong> <span class="mudo pequeno">· {quando(r.quando)} · versão {r.versao}{r.resolvido ? ' · resolvido' : ''}</span></p>
+              <blockquote class="relato">{r.texto}</blockquote>
+              <p class="pequeno mudo">{r.aparelho} · tela {r.tela}</p>
+              {#if r.erros}<details><summary class="pequeno">Erros recentes</summary><pre>{r.erros}</pre></details>{/if}
+              <div class="acoes">
+                <button onclick={async () => { aviso = (await copiarTexto(relatoEmTexto(r))) ? 'Relato copiado.' : 'Este navegador não deixou copiar.' }}>Copiar</button>
+                <button onclick={() => fazer(() => estado.admin.resolverRelato(r.id, !r.resolvido), r.resolvido ? 'Relato reaberto.' : 'Relato resolvido.')}>{r.resolvido ? 'Reabrir' : 'Marcar como resolvido'}</button>
+                <button class="sutil" onclick={() => confirm('Apagar este relato?') && fazer(() => estado.admin.apagarRelato(r.id), 'Relato apagado.')}>Apagar</button>
+              </div>
+            </li>
+          {/each}
+        </ul>
       {/if}
     </section>
     <section class="painel">
@@ -239,4 +269,6 @@
   .denuncias .acoes { display: flex; gap: 0.4rem; flex-wrap: wrap; }
   .cota { width: 100%; height: 0.9rem; margin: 0.4rem 0; }
   .numeros { list-style: none; padding: 0; margin: 0.6rem 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; }
+  .relato { white-space: pre-line; overflow-wrap: anywhere; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.82rem; margin: 0.3rem 0; }
 </style>

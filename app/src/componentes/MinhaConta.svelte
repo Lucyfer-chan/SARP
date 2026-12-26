@@ -72,7 +72,8 @@
 <header>
   <button class="sutil voltar" onclick={() => irPara('#/')} aria-label="Voltar para as fichas">←</button>
   <h1>Minha conta</h1>
-  {#if perfil?.admin}<a class="admin" href="#/admin">Administração do SARP</a>{/if}
+  {#if perfil?.admin}<a class="admin" href="#/admin">Administração do SARP{estado.relatosAbertos ? ` (${estado.relatosAbertos} ${estado.relatosAbertos === 1 ? 'relato' : 'relatos'})` : ''}</a>{/if}
+  <a href="#/relatar">Relatar um problema</a>
 </header>
 
 <div class="secoes">

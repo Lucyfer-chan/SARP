@@ -22,7 +22,7 @@ import {
   auth, comPrazo, esquecerAdmin, esquecerPessoas, db, ErroNuvem, ID_VALIDO, iniciar, NAO_DISPONIVEL, NUNCA, traduzirErro, uidDe, uids, usuarioAtual,
   type Corpo, type PerfilDoc,
 } from './base'
-import { rotaAdmin } from './admin'
+import { apagarMeusRelatos, relatar, rotaAdmin } from './admin'
 import { limparBio, limparDestaques, limparPronomes } from '../perfil'
 import { pararVigiasDaMesa, rotaMesa, sairDeTodasAsMesas } from './mesa'
 export { vigiarCombates } from './mesa'
@@ -323,6 +323,7 @@ async function excluirConta(corpo: Corpo) {
   await sairDeTodasAsMesas()
   // desfaz as amizades e os bloqueios (as mensagens já enviadas ficam com a outra pessoa)
   await apagarAmizades(u.uid)
+  await apagarMeusRelatos(u.uid)
   // apaga os dados e, por último, o login
   const fichas = await getDocs(collection(db, 'fichas', u.uid, 'lista'))
   for (let i = 0; i < fichas.docs.length; i += 400) {
@@ -438,6 +439,7 @@ export async function chamarNuvem<T>(metodo: string, caminho: string, corpo?: un
       const r = await rotaAmigos(metodo, rota, c)
       if (r !== undefined) return r
     }
+    if (metodo === 'POST' && rota === '/api/relatos') return relatar(c)
     if (rota.startsWith('/api/admin/')) {
       const r = await rotaAdmin(metodo, rota, c)
       if (r !== undefined) return r

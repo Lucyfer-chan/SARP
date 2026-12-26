@@ -12,6 +12,16 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.18.0 — 26/12/2026
+Evolução na ficha, agenda da mesa, encontros preparados e ficha em PDF.
+
+- **Evolução:** a ficha ganhou a aba Evolução, com XP, Críticos Naturais e treino. O que você compra vale na hora, e o mestre vê e pode desfazer. Na mesa, o mestre dá XP para o grupo todo de uma vez.
+- **Próxima sessão:** o mestre marca dia e hora, e cada jogador responde se vai. O horário aparece no fuso de cada um.
+- **Encontros preparados:** o mestre monta os NPCs do encontro antes da sessão e põe todos na mesa com um toque. Só ele vê os encontros guardados.
+- **Ficha em PDF:** o botão PDF, na ficha, gera um arquivo para imprimir ou mandar para alguém.
+- **Relatar um problema:** no menu do celular, nesta página e em Minha conta. O app junta a versão, o aparelho e os últimos erros, e você vê tudo antes de enviar.
+- **Celular:** o topo da mesa não passa mais da largura da tela.
+
 ## 0.17.2 — 26/12/2026
 Correção nos pedidos de amizade.
 

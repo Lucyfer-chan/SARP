@@ -703,6 +703,19 @@ service cloud.firestore {
     }
 
     // denúncias: quem está logado cria (uma por alvo); a moderação lê e resolve
+    // relatos/{uid}-{hora}: "Relatar um problema". Qualquer conta escreve o seu; a administração lê,
+    // marca como resolvido e apaga; quem escreveu também lê e apaga (ao excluir a conta).
+    match /relatos/{rid} {
+      allow create: if ativo() && request.resource.data.autor == eu()
+        && request.resource.data.quando is int && rid == eu() + '-' + string(request.resource.data.quando)
+        && request.resource.data.keys().hasOnly(['autor', 'texto', 'versao', 'aparelho', 'tela', 'erros', 'quando', 'resolvido'])
+        && texto(request.resource.data.texto, 1500) && request.resource.data.texto.size() > 0
+        && texto(request.resource.data.versao, 20) && texto(request.resource.data.aparelho, 200)
+        && texto(request.resource.data.tela, 100) && texto(request.resource.data.erros, 4000)
+        && request.resource.data.resolvido == false;
+      allow read, delete: if admin() || (ativo() && resource.data.autor == eu());
+      allow update: if admin() && so(['resolvido']) && request.resource.data.resolvido is bool;
+    }
     match /denuncias/{did} {
       allow create: if ativo() && request.resource.data.autor == eu()
         && did == request.resource.data.alvo + '_' + request.resource.data.alvoId + '_' + eu()
