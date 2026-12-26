@@ -15,7 +15,7 @@
   //   #/mesa/<id>/mapa         mapa da mesa
   //   #/mapas                  Meus mapas: o editor de mapas livre
   //   #/mapas/<id>             um dos meus mapas no editor
-  import { escolherTema, tema, type Tema } from './lib/tema.svelte'
+  import { escolherTema, NOME_TEMA, proximoTema, tema } from './lib/tema.svelte'
   import { ehNativo } from './lib/plataforma'
   import { atualizacao, aplicarAtualizacao } from './lib/atualizacao.svelte'
   import { onMount } from 'svelte'
@@ -109,31 +109,38 @@
   {/if}
   <a href="#/oficina" class:ativo={secao === 'oficina'} aria-current={secao === 'oficina' ? 'page' : undefined}>Oficina</a>
   <a href="#/sistemas" class:ativo={secao === 'sistemas'} aria-current={secao === 'sistemas' ? 'page' : undefined}>Sistemas</a>
-  <a href="#/novidades" class:ativo={secao === 'novidades'} aria-current={secao === 'novidades' ? 'page' : undefined}>
-    Novidades{#if temNovidade()}<span class="ponto-novo" aria-label="(versão nova)"></span>{/if}</a>
   <!-- os PDFs das regras ficam no site; nos apps instalados, estão na página de Releases -->
   {#if !ehNativo}<a href="/livros/" target="_blank" rel="noopener" title="Livros de regras (PDF)">Livros <span aria-hidden="true">↗</span></a>{/if}
 {/snippet}
 
-{#snippet seletorTema()}
-  <label class="tema">
-    <span>Tema</span>
-    <select value={tema.escolha} onchange={(e) => escolherTema((e.currentTarget as HTMLSelectElement).value as Tema)}>
-      <option value="auto">Automático</option>
-      <option value="claro">Claro</option>
-      <option value="escuro">Escuro</option>
-    </select>
-  </label>
+{#snippet botaoTema()}
+  <!-- um toque passa para o próximo: automático → claro → escuro -->
+  <button type="button" class="sutil tema" onclick={() => escolherTema(proximoTema(tema.escolha))}
+          aria-label="Tema: {NOME_TEMA[tema.escolha]}. Mudar para {NOME_TEMA[proximoTema(tema.escolha)]}"
+          title="Tema: {NOME_TEMA[tema.escolha]}. Toque para mudar para {NOME_TEMA[proximoTema(tema.escolha)]}.">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      {#if tema.escolha === 'claro'}
+        <circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+      {:else if tema.escolha === 'escuro'}
+        <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+      {:else}
+        <circle cx="12" cy="12" r="8.5" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
+      {/if}
+    </svg>
+  </button>
 {/snippet}
 
 {#if !telaCheia}
   <header class="menu">
     <nav class="barra" aria-label="Menu principal">
       <a href="#/" class="marca">SARP</a>
-      <a href="#/novidades" class="versao-app" title="Versão do app. Toque para ver as novidades.">v{__VERSAO__}</a>
+      <!-- a versão é o caminho para as Novidades; a bolinha avisa de uma versão que o aparelho ainda não viu -->
+      <a href="#/novidades" class="versao-app" class:ativo={secao === 'novidades'} aria-current={secao === 'novidades' ? 'page' : undefined}
+         aria-label="v{__VERSAO__}: ver as novidades{temNovidade() ? ' (versão nova)' : ''}"
+         title="Versão do app. Toque para ver as novidades.">v{__VERSAO__}{#if temNovidade()}<span class="ponto-novo" aria-hidden="true"></span>{/if}</a>
       <div class="itens largo">{@render itens()}</div>
       <div class="direita">
-        <span class="largo">{@render seletorTema()}</span>
+        {@render botaoTema()}
         <a href="#/conta" class="conta est-{estado.conta ? estado.status : 'fora'}" class:ativo={secao === 'conta'} title={statusSync}>
           {#if estado.conta}
             <span class="foto">
@@ -147,14 +154,13 @@
           {/if}
         </a>
         <button class="sutil abrir estreito" onclick={() => (menuAberto = !menuAberto)} aria-expanded={menuAberto} aria-controls="menu-gaveta">
-          <span aria-hidden="true">☰</span> Menu{#if temNovidade() || avisosDeAmigos()}<span class="ponto-novo" aria-label="(novidades)"></span>{/if}
+          <span aria-hidden="true">☰</span> Menu{#if avisosDeAmigos()}<span class="ponto-novo" aria-label="(avisos em Amigos)"></span>{/if}
         </button>
       </div>
     </nav>
     {#if menuAberto}
       <div class="gaveta estreito" id="menu-gaveta">
         <div class="itens">{@render itens()}</div>
-        {@render seletorTema()}
         <p class="status est-{estado.conta ? estado.status : 'fora'}">{statusSync}</p>
       </div>
     {/if}
@@ -247,7 +253,10 @@
     padding: 0.35rem max(1rem, env(safe-area-inset-right)) 0.35rem max(1rem, env(safe-area-inset-left));
     display: flex; align-items: center; gap: 1rem;
   }
-  .versao-app { font-size: 0.72rem; color: var(--tinta-2); text-decoration: none; margin-left: -0.35rem; align-self: center; font-variant-numeric: tabular-nums; }
+  .versao-app { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.25rem; font-size: 0.72rem; color: var(--tinta-2);
+                text-decoration: none; margin-left: -0.35rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .versao-app.ativo { color: var(--tinta); font-weight: 700; }
+  .versao-app .ponto-novo { margin-left: 0; }
   .versao-app:hover { text-decoration: underline; }
   .versao-app:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
   .marca { font-weight: 700; font-size: 1.15rem; letter-spacing: 0.04em; color: var(--tinta); text-decoration: none; }
@@ -263,8 +272,8 @@
   .ponto-novo { width: 8px; height: 8px; border-radius: 50%; background: var(--perigo); display: inline-block; margin-left: -0.2rem; }
   .itens a.ativo, .conta.ativo { background: var(--forte); color: var(--sobre-forte); }
   .direita { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
-  .tema { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--tinta-2); }
-  .tema select { width: auto; min-height: 2rem; padding: 0.15rem 0.4rem; }
+  .tema { display: inline-grid; place-items: center; width: 2.25rem; min-height: 2.25rem; padding: 0; color: var(--tinta-2); flex: none; }
+  .tema:hover { color: var(--tinta); }
   .foto { position: relative; display: inline-flex; }
   .ponto { position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--papel); background: var(--tinta-2); }
   .est-ok .ponto { background: var(--g-moderado); }
@@ -279,7 +288,7 @@
   .status { margin: 0; font-size: 0.85rem; color: var(--tinta-2); }
   .status.est-erro { color: var(--perigo); }
   .estreito { display: none; }
-  /* com conta, o menu tem 8 itens: abaixo disto, ele vira o botão Menu */
+  /* com conta, o menu tem 7 itens: abaixo disto, ele vira o botão Menu */
   @media (max-width: 1080px) {
     .largo { display: none; }
     .estreito { display: inline-flex; }

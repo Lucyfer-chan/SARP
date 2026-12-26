@@ -12,6 +12,12 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.17.1 — 26/12/2026
+Um menu mais enxuto.
+
+- **Tema:** a escolha virou um ícone no topo. Cada toque passa para o próximo: automático (círculo meio cheio), claro (sol) e escuro (lua).
+- **Novidades:** saiu da lista do menu. Toque no número da versão, ao lado de SARP, para abrir esta página. A bolinha de versão nova agora aparece ali.
+
 ## 0.17.0 — 26/12/2026
 Lista ou grade nas Fichas, nas Mesas e na Oficina.
 

@@ -2,6 +2,9 @@
 // da página recebe data-tema="claro" ou "escuro", que o app.css usa. O index.html aplica a
 // escolha antes de o app carregar, para a página não piscar branca ao abrir no escuro.
 export type Tema = 'auto' | 'claro' | 'escuro'
+export const NOME_TEMA: Record<Tema, string> = { auto: 'automático', claro: 'claro', escuro: 'escuro' }
+/** O botão do menu passa por estes, nesta ordem. */
+export const proximoTema = (t: Tema): Tema => (t === 'auto' ? 'claro' : t === 'claro' ? 'escuro' : 'auto')
 const CHAVE = 'sarp-tema'
 const COR_BARRA = { claro: '#1b2430', escuro: '#17191c' }
 
