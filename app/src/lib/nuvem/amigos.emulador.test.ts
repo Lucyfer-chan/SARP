@@ -1,7 +1,7 @@
 // Amigos e conversas privadas no SARP na nuvem, contra os emuladores do Firebase (regras de verdade).
 // Roda com: cd firebase && npm run test:app
 import { describe, expect, it } from 'vitest'
-import { criar, erro, nuvem, usarEmuladores } from './emulador'
+import { criar, criarMigrada, erro, nuvem, usarEmuladores } from './emulador'
 
 usarEmuladores()
 
@@ -45,6 +45,27 @@ describe('amigos', () => {
     expect(p).toMatchObject({ usuario: 'Caio', estado: 'pedido', enviado: false })
     await nuvem('PUT', `/api/amigos/${p.par}`)
     expect((await lista())[0].estado).toBe('aceita')
+  })
+
+  it('contas vindas do servidor antigo (uid com hífen): aceitar, conversar, recusar e bloquear', async () => {
+    await criarMigrada(1, 'Lia', 'lia@exemplo.com')
+    await criarMigrada(12, 'Rui', 'rui@exemplo.com')
+    await criar('Caio', 'caio@exemplo.com')
+    await nuvem('POST', '/api/amigos', { usuario: 'lia' })
+    await como('rui@exemplo.com')
+    await nuvem('POST', '/api/amigos', { usuario: 'lia' })
+    await como('lia@exemplo.com')
+    for (const p of await lista()) {
+      await nuvem('PUT', `/api/amigos/${p.par}`)
+      await nuvem('POST', `/api/amigos/${p.par}/mensagens`, { tipo: 'texto', texto: 'Oi!' })
+      expect(await msgs(p.par)).toMatchObject([{ texto: 'Oi!', minha: true }])
+      await nuvem('PUT', `/api/amigos/${p.par}/lido`)
+    }
+    const l = await lista()
+    expect(l.map((a) => a.estado)).toEqual(['aceita', 'aceita'])
+    await nuvem('DELETE', `/api/amigos/${l.find((a) => a.usuario === 'Caio')!.par}`)
+    await nuvem('POST', `/api/amigos/${l.find((a) => a.usuario === 'Rui')!.par}/bloquear`, {})
+    expect(await lista()).toEqual([])
   })
 
   it('conversa: texto e rolagem, não lida para quem recebe, e só os dois leem', async () => {

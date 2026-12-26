@@ -1,7 +1,7 @@
 // Vitrine de mesas no SARP na nuvem, contra os emuladores do Firebase (regras de verdade).
 // Roda com: cd firebase && npm run test:app
 import { describe, expect, it } from 'vitest'
-import { criar, erro, nuvem, usarEmuladores } from './emulador'
+import { criar, criarMigrada, erro, nuvem, usarEmuladores } from './emulador'
 
 usarEmuladores()
 
@@ -62,6 +62,17 @@ describe('vitrine de mesas', () => {
     await como('caio@exemplo.com')
     expect((await vitrine())[0].entraDireto).toBe(true)
     await nuvem('POST', `/api/mesas/${id}/entrar-direto`, {})
+    expect(await minhas()).toEqual([id])
+  })
+
+  it('por solicitação, com uma conta vinda do servidor antigo (uid com hífen): o mestre aceita', async () => {
+    const id = await publicada('pedido')
+    await criarMigrada(7, 'Lia', 'lia@exemplo.com')
+    await como('lia@exemplo.com')
+    await nuvem('POST', `/api/mesas/${id}/pedidos`, { mensagem: '' })
+    await como('bia@exemplo.com')
+    await nuvem('POST', `/api/mesas/${id}/pedidos/sarp-7/aceitar`, {})
+    await como('lia@exemplo.com')
     expect(await minhas()).toEqual([id])
   })
 

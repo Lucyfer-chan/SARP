@@ -47,3 +47,16 @@ export const erro = (p: Promise<unknown>) => p.then(() => null, (e: ErroNuvem) =
 export const criar = (usuario: string, email: string, extra: Record<string, unknown> = {}) =>
   nuvem<{ usuario: string; token: string }>('POST', '/api/cadastro', { usuario, email, senha: 'segredo1', lembrar: true, ...extra })
 
+/** Uma conta como as que vieram do servidor antigo: o uid é "sarp-<número>", com hífen. */
+export async function criarMigrada(numero: number, usuario: string, email: string) {
+  const uid = `sarp-${numero}`
+  const r = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJETO}/accounts`, {
+    method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ localId: uid, email, password: 'segredo1' }),
+  })
+  expect(r.ok).toBe(true)
+  await gravarComoDono(`contas/${uid}`, { email, admin: false, bloqueado: false, criada: 1 })
+  await gravarComoDono(`perfis/${uid}`, { usuario, nome: usuario, cor: null, avatar: null })
+  await gravarComoDono(`nomes/${usuario.toLowerCase()}`, { uid })
+  return uid
+}

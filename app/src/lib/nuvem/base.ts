@@ -73,6 +73,8 @@ export type Corpo = Record<string, unknown> | undefined
 export interface PerfilDoc { usuario: string; nome: string; cor: string | null; avatar: number | null
   pronomes?: string; bio?: string; destaques?: Destaque[] }
 import type { Destaque } from '../perfil'
+/** Um uid numa rota: letras, números e hífen (as contas vindas do servidor antigo são "sarp-12"). */
+export const UID = '[A-Za-z0-9-]{1,128}'
 export const ID_VALIDO = /^[A-Za-z0-9_-]{1,64}$/
 
 export async function usuarioAtual(): Promise<User> {
