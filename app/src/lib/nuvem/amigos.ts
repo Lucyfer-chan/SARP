@@ -132,7 +132,7 @@ async function bloquear(par: string) {
 }
 
 async function mensagens(par: string) {
-  await usuarioAtual()
+  const eu = (await usuarioAtual()).uid
   let v = conversas.get(par)
   if (!v) {
     v = new Vigia<QuerySnapshot>(query(collection(db, 'conversas', par, 'mensagens'), orderBy('id', 'desc'), limit(MENSAGENS)))
@@ -142,7 +142,7 @@ async function mensagens(par: string) {
   return {
     mensagens: foto.docs.map((d) => {
       const m = d.data()
-      return { ...m, minha: m.autor === meuUid } as Record<string, unknown>
+      return { ...m, minha: m.autor === eu } as Record<string, unknown>
     }).reverse(),
   }
 }
