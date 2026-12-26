@@ -42,7 +42,10 @@ textos do app.
    de que frente é o PR. Ela falha quando uma frente de cenário mexe no Core, no
    motor, no app ou em outro cenário, e avisa quando a frente do App mexe num cenário.
 3. **Nunca envie (push) direto para o `main`.** Entregue por Pull Request. Quem
-   faz o merge é a pessoa dona do projeto.
+   faz o merge é a pessoa dona do projeto. A exceção é a frente do **App**: a
+   pessoa dona autorizou que ela faça o merge dos próprios PRs depois que todas
+   as verificações passarem. Essa autorização não vale para as frentes de
+   cenário nem para PRs de outra frente.
 4. **Pull Requests pequenos e frequentes.** Um branch que fica dias aberto
    acaba em conflito.
 5. **Antes de abrir o Pull Request**, atualize o branch com o `main`
