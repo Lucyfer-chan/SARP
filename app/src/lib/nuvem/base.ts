@@ -70,7 +70,9 @@ export function traduzirErro(e: unknown): ErroNuvem {
 }
 
 export type Corpo = Record<string, unknown> | undefined
-export interface PerfilDoc { usuario: string; nome: string; cor: string | null; avatar: number | null }
+export interface PerfilDoc { usuario: string; nome: string; cor: string | null; avatar: number | null
+  pronomes?: string; bio?: string; destaques?: Destaque[] }
+import type { Destaque } from '../perfil'
 export const ID_VALIDO = /^[A-Za-z0-9_-]{1,64}$/
 
 export async function usuarioAtual(): Promise<User> {

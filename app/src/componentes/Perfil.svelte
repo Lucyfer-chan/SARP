@@ -1,8 +1,9 @@
 <script lang="ts">
-  // Perfil de alguém: foto, nome, usuário, as mesas em comum e o botão de amizade.
+  // Perfil de alguém: foto, nome, pronomes, bio, itens em destaque, as mesas em comum e o botão de amizade.
   import { estado, type PerfilPublico } from '../lib/estado.svelte'
   import { aceitarAmizade, amigoPorUsuario, desfazerAmizade, pedirAmizade } from '../lib/amigos.svelte'
   import Avatar from './Avatar.svelte'
+  import DestaquesPerfil from './DestaquesPerfil.svelte'
 
   let { usuario, irPara }: { usuario: string; irPara: (r: string) => void } = $props()
 
@@ -44,13 +45,14 @@
     <Avatar usuario={perfil.usuario} nome={perfil.nome} cor={perfil.cor} versao={perfil.avatar} tamanho={96} />
     <div class="quem">
       <h2>{perfil.nome}</h2>
-      <p class="mudo">{perfil.usuario}</p>
+      <p class="mudo">{perfil.usuario}{#if perfil.pronomes}<span class="pronomes">{` · ${perfil.pronomes}`}</span>{/if}</p>
     </div>
+    {#if perfil.bio}<p class="bio">{perfil.bio}</p>{/if}
 
     <div class="acoes">
       {#if souEu}
         <span class="mudo">Este é você.</span>
-        <a class="botao" href="#/conta">Mudar foto e nome em Minha conta</a>
+        <a class="botao" href="#/conta">Editar o perfil em Minha conta</a>
       {:else if amizade?.estado === 'aceita'}
         <span class="selo">Vocês são amigos</span>
         <a class="botao primario" href="#/amigos/{encodeURIComponent(perfil.usuario)}">Conversar</a>
@@ -70,6 +72,13 @@
     {#if erro}<p class="erro pequeno">{erro}</p>{/if}
     {#if aviso}<p class="ok pequeno" aria-live="polite">{aviso}</p>{/if}
   </section>
+
+  {#if perfil.destaques.length}
+    <section class="painel">
+      <h3>Em destaque</h3>
+      <DestaquesPerfil destaques={perfil.destaques} />
+    </section>
+  {/if}
 
   {#if !souEu}
     <section class="painel">
@@ -93,6 +102,8 @@
   .cartao { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1.25rem; align-items: center; margin-bottom: 1rem; }
   .quem h2 { margin: 0; }
   .quem p { margin: 0.2rem 0 0; }
+  .bio { grid-column: 1 / -1; margin: 0.25rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+  section.painel + section.painel { margin-top: 1rem; }
   .acoes { grid-column: 1 / -1; display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--linha); padding-top: 0.75rem; }
   .cartao > .erro, .cartao > .ok { grid-column: 1 / -1; margin: 0; }
   .selo { font-weight: 700; color: var(--g-moderado); }

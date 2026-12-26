@@ -6,6 +6,7 @@ import { resolver } from './motor/pacotes'
 import type { Ficha, Pacote, Sistema } from './motor/tipos'
 import { validar } from './motor/validar'
 import { plataforma } from './plataforma'
+import { ligarDestaque, type Destaque } from './perfil'
 import {
   fichaParaPublicar, lerFicha, lerPacote, type ComentarioOficina, type DenunciaOficina, type InscricaoLocal, type ItemOficina,
   type TipoOficina, type VersaoOficina,
@@ -33,6 +34,7 @@ export interface Mesa {
 export interface Perfil {
   usuario: string; nome: string; cor: string | null; email: string | null; emailConfirmado: boolean
   avatar: number | null; admin: boolean; emailDisponivel: boolean
+  pronomes?: string; bio?: string; destaques?: Destaque[]
 }
 export interface SessaoAparelho { id: string; aparelho: string; criada: number; ultimoUso: number; expira: number; atual: boolean }
 export interface UsuarioAdmin {
@@ -66,7 +68,8 @@ export interface UsoNuvem {
   contas: number; mesas: number; fichas: number; mensagens: number; rolagens: number; mapas: number; itensOficina: number
   cotaBytes: number; validadeDias: number; apagadasHoje: number; bytesApagadosHoje: number; atualizado: number
 }
-export interface PerfilPublico { usuario: string; nome: string; cor: string | null; avatar: number | null }
+export interface PerfilPublico { usuario: string; nome: string; cor: string | null; avatar: number | null
+  pronomes: string; bio: string; destaques: Destaque[] }
 export type Ingresso = 'convite' | 'amigos' | 'pedido' | 'aberta'
 export type Frequencia = 'semanal' | 'quinzenal' | 'mensal' | 'unica' | 'combinar'
 /** O anúncio de uma mesa na vitrine, como o mestre o preenche. */
@@ -328,7 +331,14 @@ class Estado {
   // ---------------- minha conta ----------------
   private guardarPerfil(p: Perfil) { this.perfil = p; gravar(CHAVE_PERFIL, p) }
   async atualizarPerfil() { this.guardarPerfil(await this.api<Perfil>('GET', '/api/eu')) }
-  async salvarPerfil(dados: { nome?: string; cor?: string | null }) { this.guardarPerfil(await this.api<Perfil>('PATCH', '/api/eu', dados)) }
+  async salvarPerfil(dados: { nome?: string; cor?: string | null; pronomes?: string; bio?: string; destaques?: Destaque[] }) {
+    this.guardarPerfil(await this.api<Perfil>('PATCH', '/api/eu', dados))
+  }
+  /** Depois de publicar na Oficina: o destaque do perfil que veio daquele item ganha o link. */
+  async ligarDestaqueNaOficina(origem: string, oficina: string) {
+    const nova = ligarDestaque(this.perfil?.destaques ?? [], origem, oficina)
+    if (nova) await this.salvarPerfil({ destaques: nova }).catch(() => {})
+  }
   async mudarSenha(atual: string, nova: string) { await this.api('POST', '/api/eu/senha', { atual, nova }) }
   async mudarEmail(email: string, senha: string) { this.guardarPerfil(await this.api<Perfil>('POST', '/api/eu/email', { email, senha })) }
   async confirmarEmail(codigo: string) { this.guardarPerfil(await this.api<Perfil>('POST', '/api/eu/email/confirmar', { codigo })) }

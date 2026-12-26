@@ -99,7 +99,12 @@ describe('vitrine de mesas', () => {
 
   it('perfil público: nome e cor de outra pessoa pelo nome de usuário', async () => {
     await publicada('aberta')
-    expect(await nuvem('GET', '/api/perfis/Bia')).toMatchObject({ usuario: 'Bia', nome: 'Bia' })
+    expect(await nuvem('GET', '/api/perfis/Bia')).toMatchObject({ usuario: 'Bia', nome: 'Bia', pronomes: '', bio: '', destaques: [] })
+    const destaques = [{ tipo: 'personagem', titulo: 'Mara Lobo', detalhe: 'Cybervamp 2277', origem: 'ficha:f1', oficina: null }]
+    await nuvem('PATCH', '/api/eu', { pronomes: 'ele/dele', bio: 'Jogo de tudo 🎲\nMenos terror.', destaques })
+    expect((await erro(nuvem('PATCH', '/api/eu', { bio: '🎲'.repeat(251) })))?.status).toBe(400)
+    await como('bia@exemplo.com')
+    expect(await nuvem('GET', '/api/perfis/Caio')).toMatchObject({ pronomes: 'ele/dele', bio: 'Jogo de tudo 🎲\nMenos terror.', destaques })
     expect((await erro(nuvem('GET', '/api/perfis/ninguem')))?.status).toBe(404)
   })
 })
