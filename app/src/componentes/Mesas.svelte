@@ -9,6 +9,7 @@
   import LinkPerfil from './LinkPerfil.svelte'
   import AlternarExibicao from './AlternarExibicao.svelte'
   import { exibicao } from '../lib/exibicao.svelte'
+  import SessaoMesa from './SessaoMesa.svelte'
   import VitrineMesas from './VitrineMesas.svelte'
   import { avisoVez, ligarAvisoDoAparelho } from '../lib/avisoVez.svelte'
 
@@ -108,6 +109,7 @@
         <li class="painel cartao">
           <h2><a href="#/mesa/{m.id}">{m.nome}</a></h2>
           <p class="mudo pequeno">{m.souMestre ? 'Você é o mestre' : `Mestre: ${estado.pessoa(m.mestre, m.id).nome}`}</p>
+          <SessaoMesa mesa={m} curta />
           <div class="rostos" aria-label="{m.membros.length} na mesa">
             {#each m.membros.slice(0, 6) as u (u)}
               {@const pe = estado.pessoa(u, m.id)}
@@ -140,6 +142,7 @@
             </div>
             <button class="primario" onclick={() => irPara(`#/mesa/${m.id}`)}>{m.souMestre ? 'Abrir painel do mestre' : 'Abrir a mesa'}</button>
           </div>
+          <SessaoMesa mesa={m} curta />
 
           {#if m.souMestre && m.convite}
             <div class="convite">

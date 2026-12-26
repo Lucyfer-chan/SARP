@@ -6,6 +6,7 @@ import { resolver } from './motor/pacotes'
 import type { Ficha, Pacote, Sistema } from './motor/tipos'
 import { validar } from './motor/validar'
 import { plataforma } from './plataforma'
+import type { Resposta, Sessao } from './agenda'
 import { ligarDestaque, type Destaque } from './perfil'
 import {
   fichaParaPublicar, lerFicha, lerPacote, type ComentarioOficina, type DenunciaOficina, type InscricaoLocal, type ItemOficina,
@@ -30,6 +31,9 @@ export interface Mesa {
   pessoas?: Record<string, Pessoa>
   /** o mapa que os jogadores veem (na nuvem) */
   mapaAtivo?: string | null
+  /** a próxima sessão marcada pelo mestre, e a resposta de cada um (usuário → resposta) */
+  sessao?: Sessao | null
+  presencas?: Record<string, Resposta>
 }
 export interface Perfil {
   usuario: string; nome: string; cor: string | null; email: string | null; emailConfirmado: boolean
@@ -658,6 +662,10 @@ class Estado {
     await this.api('PUT', `/api/mesas/${id}/nome`, { nome })
     await this.atualizarMesas()
   }
+  /** Agenda: o mestre marca a próxima sessão; cada jogador responde se vai (lib/agenda.ts). */
+  async marcarSessao(id: string, quando: number, nota: string) { await this.api('PUT', `/api/mesas/${id}/sessao`, { quando, nota }); await this.atualizarMesas() }
+  async desmarcarSessao(id: string) { await this.api('DELETE', `/api/mesas/${id}/sessao`); await this.atualizarMesas() }
+  async responderSessao(id: string, resposta: Resposta) { await this.api('PUT', `/api/mesas/${id}/presenca`, { resposta }); await this.atualizarMesas() }
   /** Vitrine de mesas: publicar, encontrar e entrar (lib/nuvem/mesasPublicas.ts). */
   vitrine = {
     listar: () => this.api<{ mesas: MesaPublica[] }>('GET', '/api/mesas/vitrine').then((r) => r.mesas),

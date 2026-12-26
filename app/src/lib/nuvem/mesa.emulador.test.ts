@@ -44,6 +44,29 @@ describe('mesa', () => {
     expect((await erro(nuvem('POST', '/api/mesas/entrar', { convite: 'ZZZZZZ' })))?.status).toBe(404)
   })
 
+  it('agenda: o mestre marca, o jogador responde, e mudar a data zera as respostas', async () => {
+    const m = await mesaPronta()
+    type ComSessao = Mesa & { sessao: { id: number; quando: number; nota: string } | null; presencas: Record<string, string> }
+    const ver = async () => (await minhasMesas())[0] as ComSessao
+    const amanha = Date.now() + 86400_000
+    expect((await erro(nuvem('PUT', `/api/mesas/${m.id}/sessao`, { quando: amanha })))?.status).toBe(403)
+    expect((await erro(nuvem('PUT', `/api/mesas/${m.id}/presenca`, { resposta: 'sim' })))?.status).toBe(409)
+    await como('bia@exemplo.com')
+    expect((await erro(nuvem('PUT', `/api/mesas/${m.id}/sessao`, { quando: 1000 })))?.status).toBe(400)
+    await nuvem('PUT', `/api/mesas/${m.id}/sessao`, { quando: amanha, nota: 'Discord' })
+    await como('caio@exemplo.com')
+    expect((await ver()).sessao).toMatchObject({ quando: amanha, nota: 'Discord' })
+    await nuvem('PUT', `/api/mesas/${m.id}/presenca`, { resposta: 'talvez' })
+    expect((await ver()).presencas).toEqual({ Caio: 'talvez' })
+    await como('bia@exemplo.com')
+    await nuvem('PUT', `/api/mesas/${m.id}/sessao`, { quando: amanha, nota: 'Presencial' })       // só o recado: a resposta fica
+    expect((await ver()).presencas).toEqual({ Caio: 'talvez' })
+    await nuvem('PUT', `/api/mesas/${m.id}/sessao`, { quando: amanha + 86400_000, nota: '' })
+    expect((await ver()).presencas).toEqual({})
+    await nuvem('DELETE', `/api/mesas/${m.id}/sessao`)
+    expect((await ver()).sessao).toBeNull()
+  })
+
   it('rolagem livre do rolador de dados: fórmula, total e detalhe', async () => {
     const m = await mesaPronta()
     await nuvem('POST', `/api/mesas/${m.id}/rolagens`, { personagem: 'Caio', teste: '2d6 + 3', escolhido: 12,

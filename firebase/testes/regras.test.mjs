@@ -240,6 +240,24 @@ describe('mesas', () => {
     await assertFails(deleteDoc(doc(db('davi'), 'mesas/m1/membros', 'bia')))
     await assertSucceeds(deleteDoc(doc(db('bia'), 'mesas/m1/membros', 'davi')))
   })
+  test('agenda: só o Mestre marca a sessão; cada um responde por si, e só para a sessão marcada', async () => {
+    await contas(); await mesa()
+    const s = { id: 5, quando: 2000, nota: 'Online, pelo Discord' }
+    const eu = (u) => doc(db(u), 'mesas/m1/membros', u)
+    await assertFails(updateDoc(eu('caio'), { presenca: { sessao: 5, resposta: 'sim' } }))        // nada marcado ainda
+    await assertFails(updateDoc(doc(db('caio'), 'mesas', 'm1'), { sessao: s }))
+    await assertFails(updateDoc(doc(db('bia'), 'mesas', 'm1'), { sessao: { ...s, extra: 1 } }))
+    await assertFails(updateDoc(doc(db('bia'), 'mesas', 'm1'), { sessao: { ...s, nota: 'x'.repeat(201) } }))
+    await assertSucceeds(updateDoc(doc(db('bia'), 'mesas', 'm1'), { sessao: s }))
+    await assertSucceeds(updateDoc(eu('caio'), { presenca: { sessao: 5, resposta: 'sim' } }))
+    await assertSucceeds(updateDoc(eu('caio'), { presenca: { sessao: 5, resposta: 'nao' } }))
+    await assertFails(updateDoc(eu('caio'), { presenca: { sessao: 4, resposta: 'sim' } }))
+    await assertFails(updateDoc(eu('caio'), { presenca: { sessao: 5, resposta: 'claro' } }))
+    await assertFails(updateDoc(eu('caio'), { usuario: 'bia' }))
+    await assertFails(updateDoc(doc(db('bia'), 'mesas/m1/membros', 'caio'), { presenca: { sessao: 5, resposta: 'sim' } }))
+    await assertFails(updateDoc(doc(db('davi'), 'mesas/m1/membros', 'caio'), { presenca: { sessao: 5, resposta: 'sim' } }))
+    await assertSucceeds(updateDoc(doc(db('bia'), 'mesas', 'm1'), { sessao: null }))
+  })
   test('só o Mestre muda a mesa e o combate', async () => {
     await contas(); await mesa()
     await assertFails(updateDoc(doc(db('caio'), 'mesas', 'm1'), { nome: 'Minha' }))

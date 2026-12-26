@@ -17,6 +17,7 @@ import { comPrazo, db, ErroNuvem, ID_VALIDO, iniciar, traduzirErro, usuarioAtual
 import { Vigia } from './vigia'
 import { mesclarEstado, mesclarEvolucao } from '../sync'
 import type { Ficha } from '../motor/tipos'
+import { MAX_NOTA_SESSAO, RESPOSTAS, type Resposta, type Sessao } from '../agenda'
 import { apagarMapasDaMesa } from './mapa'
 import { apagarPublicacao, atualizarNomeNoAnuncio } from './mesasPublicas'
 import { conferirAnexo, dividir, imagensDaMensagem, MAX_IMAGENS, VALIDADE_DIAS, type ImagemMensagem, type TipoImagem } from '../anexos'
@@ -24,8 +25,9 @@ import { conferirAnexo, dividir, imagensDaMensagem, MAX_IMAGENS, VALIDADE_DIAS, 
 const LETRAS_CONVITE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sem 0/O, 1/I/L
 const DIA = 24 * 60 * 60 * 1000
 
-interface MesaDoc { nome: string; mestre: string; convite: string; criada: number }
-interface MembroDoc { uid: string; usuario: string }
+interface MesaDoc { nome: string; mestre: string; convite: string; criada: number; sessao?: Sessao | null }
+/** presenca: a resposta desta pessoa para a sessão marcada (vale só para o id dela) */
+interface MembroDoc { uid: string; usuario: string; presenca?: { sessao: number; resposta: Resposta } }
 interface VigiasDaMesa { doc: Vigia<DocumentSnapshot>; membros: Vigia<QuerySnapshot>; pacotes: Vigia<QuerySnapshot> }
 interface Sala {
   souMestre: boolean
@@ -197,8 +199,18 @@ async function mesaParaCliente(id: string) {
     convite: souMestre ? dados.convite : undefined,
     mapaAtivo: (dados as MesaDoc & { mapaAtivo?: string | null }).mapaAtivo ?? null,
     membros: [...membros.values()],
+    sessao: dados.sessao ?? null, presencas: presencasDe(id, dados.sessao),
     pessoas: await pessoasDe(id),
   }
+}
+/** usuário → resposta, só das que são para a sessão marcada agora. */
+function presencasDe(id: string, s: Sessao | null | undefined): Record<string, Resposta> {
+  const r: Record<string, Resposta> = {}
+  if (s) for (const d of mesas.get(id)?.membros.atual?.docs ?? []) {
+    const x = d.data() as MembroDoc
+    if (x.presenca?.sessao === s.id) r[x.usuario] = x.presenca.resposta
+  }
+  return r
 }
 async function mesaOuErro(id: string) {
   const m = await mesaParaCliente(id)
@@ -369,6 +381,31 @@ async function renomear(id: string, corpo: Corpo) {
   await comPrazo(updateDoc(doc(db, 'mesas', id), { nome }), 10000)
   await atualizarNomeNoAnuncio(id, nome)
   return { ok: true, nome }
+}
+
+/** O mestre marca a próxima sessão (ou muda). Mudar só o recado mantém as respostas. */
+async function marcarSessao(id: string, corpo: Corpo) {
+  const m = await pegarMesa(id, true)
+  const quando = Number(corpo?.quando)
+  if (!Number.isInteger(quando) || quando < Date.now() - 3600_000) throw new ErroNuvem(400, 'Escolha um dia e uma hora que ainda não passaram.')
+  if (quando > Date.now() + 2 * 366 * DIA) throw new ErroNuvem(400, 'Essa data está longe demais.')
+  const nota = String(corpo?.nota ?? '').trim().slice(0, MAX_NOTA_SESSAO)
+  const sessao: Sessao = { id: m.sessao?.quando === quando ? m.sessao.id : Date.now(), quando, nota }
+  await comPrazo(updateDoc(doc(db, 'mesas', id), { sessao }), 10000)
+  return { sessao }
+}
+async function desmarcarSessao(id: string) {
+  await pegarMesa(id, true)
+  await comPrazo(updateDoc(doc(db, 'mesas', id), { sessao: null }), 10000)
+  return { sessao: null }
+}
+async function responderSessao(id: string, corpo: Corpo) {
+  const m = await pegarMesa(id, false)
+  const resposta = corpo?.resposta as Resposta
+  if (!RESPOSTAS.some((r) => r.id === resposta)) throw new ErroNuvem(400, 'Resposta inválida.')
+  if (!m.sessao) throw new ErroNuvem(409, 'Não há sessão marcada nesta mesa.')
+  await comPrazo(updateDoc(doc(db, 'mesas', id, 'membros', meuUid!), { presenca: { sessao: m.sessao.id, resposta } }), 10000)
+  return { ok: true }
 }
 
 async function trocarConvite(id: string) {
@@ -747,6 +784,9 @@ export async function rotaMesa(metodo: string, rota: string, corpo: Corpo): Prom
   if (metodo === 'POST' && resto === '/sair') return sair(id)
   if (metodo === 'POST' && resto === '/convite') return trocarConvite(id)
   if (metodo === 'PUT' && resto === '/nome') return renomear(id, corpo)
+  if (metodo === 'PUT' && resto === '/sessao') return marcarSessao(id, corpo)
+  if (metodo === 'DELETE' && resto === '/sessao') return desmarcarSessao(id)
+  if (metodo === 'PUT' && resto === '/presenca') return responderSessao(id, corpo)
   if (metodo === 'GET' && resto === '/estado') return estadoDaMesa(id)
   if (metodo === 'POST' && resto === '/rolagens') return rolar(id, corpo)
   if (metodo === 'POST' && resto === '/mensagens') return enviarMensagem(id, corpo)
