@@ -11,7 +11,7 @@
 import {
   collection, deleteDoc, doc, documentId, getDoc, getDocs, limit, orderBy, query, setDoc, updateDoc, where, writeBatch, type QuerySnapshot,
 } from 'firebase/firestore'
-import { comPrazo, db, ErroNuvem, iniciar, uidDe, usuarioAtual, type Corpo, type PerfilDoc } from './base'
+import { comPrazo, db, ErroNuvem, iniciar, UID, uidDe, usuarioAtual, type Corpo, type PerfilDoc } from './base'
 import { Vigia } from './vigia'
 
 export const MAX_TEXTO_DM = 2000
@@ -213,7 +213,7 @@ export async function apagarAmizades(uid: string) {
   }
 }
 
-const PAR = '([A-Za-z0-9]{1,128}_[A-Za-z0-9]{1,128})'
+const PAR = `(${UID}_${UID})`
 
 export async function rotaAmigos(metodo: string, rota: string, c: Corpo): Promise<unknown | undefined> {
   let r: RegExpExecArray | null

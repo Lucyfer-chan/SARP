@@ -12,6 +12,12 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.17.2 — 26/12/2026
+Correção nos pedidos de amizade.
+
+- **Amigos:** contas criadas antes da mudança para a nuvem não conseguiam aceitar nem recusar pedidos de amizade, conversar ou bloquear, e quem fazia amizade com elas também não. Os pedidos que estavam esperando agora podem ser aceitos.
+- **Mesas:** o mesmo erro impedia o mestre de aceitar o pedido dessas contas para entrar na mesa.
+
 ## 0.17.1 — 26/12/2026
 Um menu mais enxuto.
 

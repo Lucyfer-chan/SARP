@@ -13,7 +13,7 @@ import {
   collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, setDoc, where, writeBatch,
   type QuerySnapshot,
 } from 'firebase/firestore'
-import { comPrazo, db, ErroNuvem, usuarioAtual, type Corpo, type PerfilDoc } from './base'
+import { UID, comPrazo, db, ErroNuvem, usuarioAtual, type Corpo, type PerfilDoc } from './base'
 import { uidsDosAmigos } from './amigos'
 import { Vigia } from './vigia'
 
@@ -178,9 +178,11 @@ export async function apagarPublicacao(id: string) {
   await b.commit().catch(() => { /* não estava publicada */ })
 }
 
+const ROTA = new RegExp(`^/api/mesas/([A-Za-z0-9_-]{1,64})/(publicacao|entrar-direto|pedidos)(?:/(${UID}))?(?:/(aceitar))?$`)
+
 export async function rotaMesasPublicas(metodo: string, rota: string, c: Corpo): Promise<unknown | undefined> {
   if (metodo === 'GET' && rota === '/api/mesas/vitrine') return listarVitrine()
-  const m = /^\/api\/mesas\/([A-Za-z0-9_-]{1,64})\/(publicacao|entrar-direto|pedidos)(?:\/([A-Za-z0-9]{1,128}))?(?:\/(aceitar))?$/.exec(rota)
+  const m = ROTA.exec(rota)
   if (!m) return undefined
   const [, id, parte, outro, aceitar] = m
   if (parte === 'publicacao') {
