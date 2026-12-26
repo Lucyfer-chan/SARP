@@ -66,6 +66,18 @@ em todos estes lugares:
 Para publicar a Release com os instaladores, ponha `[compilar]` na mensagem do
 commit ou no título do Pull Request (o título vai para a mensagem do merge).
 
+O programa de computador e o Android se atualizam sozinhos, então a frente do
+App não espera juntar mudanças para lançar:
+
+- Quando um PR muda algo que chega ao programa ou ao APK, ele mesmo traz a
+  versão nova (todos os lugares da lista acima) e `[compilar]` no título.
+- **Correção** sobe o último número (0.16.0 → 0.16.1); **recurso novo** sobe o
+  do meio (0.16.0 → 0.17.0).
+- Mudanças que não chegam aos instaladores (regras da nuvem, testes,
+  documentação, ferramentas) não mudam a versão: o site recebe sozinho no merge.
+- Vários PRs seguidos no mesmo dia podem ir numa versão só, para não disparar
+  uma atualização a cada PR.
+
 O site (https://sarp-openproject.web.app), as regras e os índices do Firestore
 são publicados sozinhos a cada merge no `main` que mexe em `app/`, `pacotes/`
 ou `firebase/` (workflow "Publicar no Firebase"). Uma mudança num pacote chega
