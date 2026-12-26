@@ -1,4 +1,4 @@
-// Testes de tela sem conta: lista de fichas, ficha de exemplo, rolador de dados e Novidades.
+// Testes de tela sem conta: lista de fichas (em lista e em grade), ficha de exemplo, rolador de dados e Novidades.
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
@@ -15,6 +15,19 @@ test('abre uma ficha de exemplo, e ela fica na lista de fichas @celular', async 
   await page.goto('/#/')
   await expect(page.getByRole('heading', { name: 'Fichas', level: 1 })).toBeVisible()
   await expect(page.getByText(nome).first()).toBeVisible()
+})
+
+test('a lista de fichas vira grade, e a escolha fica guardada @celular', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Abrir a ficha de exemplo: / }).first().click()
+  await page.goto('/#/')
+  const grade = page.getByRole('radio', { name: /Grade/ })
+  await expect(page.getByRole('radio', { name: /Lista/ })).toHaveAttribute('aria-checked', 'true')
+  await grade.click()
+  await expect(grade).toHaveAttribute('aria-checked', 'true')
+  await expect(page.locator('ul.grade')).toBeVisible()
+  await page.reload()
+  await expect(page.locator('ul.grade')).toBeVisible()
 })
 
 test('rola uma fórmula no rolador de dados @celular', async ({ page }) => {

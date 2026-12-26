@@ -1,4 +1,6 @@
 <script lang="ts">
+  import AlternarExibicao from './AlternarExibicao.svelte'
+  import { exibicao } from '../lib/exibicao.svelte'
   // Oficina: explorar o que outras pessoas publicaram, as suas inscrições e as suas publicações.
   import { estado } from '../lib/estado.svelte'
   import { nomeTipo, quando, TIPOS, type ItemOficina } from '../lib/oficina'
@@ -110,13 +112,16 @@
   {#if abaAtual === 'inscricoes'}
     <div class="barra">
       <p class="mudo pequeno">Tudo aqui fica no aparelho e funciona sem conexão. As versões novas chegam sozinhas na sincronização.</p>
-      <button onclick={atualizarAgora} disabled={atualizando}>{atualizando ? 'Procurando…' : 'Procurar versões novas'}</button>
+      <span class="botoes-barra">
+        <button onclick={atualizarAgora} disabled={atualizando}>{atualizando ? 'Procurando…' : 'Procurar versões novas'}</button>
+        {#if estado.inscricoes.length}<AlternarExibicao tela="oficina" />{/if}
+      </span>
     </div>
     {#if avisoInscricoes}<p class="pequeno" role="status">{avisoInscricoes}</p>{/if}
     {#if !estado.inscricoes.length}
       <p class="mudo vazio">Você ainda não se inscreveu em nada. Explore a Oficina e toque em <strong>Inscrever</strong>.</p>
     {:else}
-      <ul class="grade">
+      <ul class="grade" class:em-lista={exibicao.oficina === 'lista'}>
         {#each estado.inscricoes as i (i.id)}
           <li class="cartao">
             <a class="capa t-{i.tipo}" href="#/oficina/item/{i.id}"><span>{nomeTipo(i.tipo)}</span></a>
@@ -153,13 +158,14 @@
         <option value="atualizados">Atualizados há pouco</option>
         <option value="novos">Mais novos</option>
       </select>
+      <AlternarExibicao tela="oficina" />
     </div>
 
     {#if erro}<p class="erro">{erro}</p>{/if}
     {#if !carregando && !itens.length && !erro}
       <p class="mudo vazio">{abaAtual === 'minhas' ? 'Você ainda não publicou nada. Toque em Publicar.' : busca || tipo || sistema ? 'Nada encontrado com esses filtros.' : 'A Oficina está vazia. Seja a primeira pessoa a publicar algo!'}</p>
     {/if}
-    <ul class="grade">
+    <ul class="grade" class:em-lista={exibicao.oficina === 'lista'}>
       {#each itens as it (it.id)}
         <li class="cartao" class:oculto={it.oculto}>
           <a class="capa t-{it.tipo}" href="#/oficina/item/{it.id}"><span>{nomeTipo(it.tipo)}</span>
@@ -191,6 +197,8 @@
   .colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
   .colunas ul { padding-left: 1.1rem; margin: 0.3rem 0 0; display: grid; gap: 0.25rem; }
   .abas { display: flex; gap: 0.25rem; flex-wrap: wrap; border-bottom: 1px solid var(--linha); margin-bottom: 1rem; }
+  .filtros :global(.alternar) { margin-left: auto; }
+  .botoes-barra { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
   .abas a { padding: 0.5rem 0.75rem; text-decoration: none; color: var(--tinta-2); border-bottom: 3px solid transparent; margin-bottom: -1px; }
   .abas a.ativa { color: var(--tinta); border-bottom-color: var(--tinta); font-weight: 700; }
   .barra { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
@@ -216,4 +224,14 @@
   .autor { display: flex; align-items: center; gap: 0.35rem; }
   .estrelas { color: #b8860b; letter-spacing: 0.05em; }
   .mais { margin: 1rem auto; display: block; }
+  /* em lista: uma linha por item, com a faixa do tipo à esquerda */
+  .grade.em-lista { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+  .em-lista .cartao { grid-template-columns: 6.5rem minmax(0, 1fr); grid-template-rows: auto; }
+  .em-lista .capa { height: auto; align-items: center; font-size: 0.82rem; padding: 0.4rem 0.6rem; }
+  .em-lista .selo { top: auto; bottom: 0.3rem; right: auto; left: 0.6rem; font-size: 0.68rem; }
+  /* depois do nome, os detalhes correm na mesma linha */
+  .em-lista .corpo { padding: 0.45rem 0.75rem; display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.9rem; row-gap: 0.05rem; }
+  .em-lista .corpo > a { flex-basis: 100%; }
+  .em-lista .corpo p { margin: 0; }
+  @media (max-width: 480px) { .em-lista .cartao { grid-template-columns: 5.25rem minmax(0, 1fr); } .em-lista .capa { font-size: 0.72rem; } }
 </style>

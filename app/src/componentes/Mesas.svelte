@@ -7,6 +7,8 @@
   import Avatar from './Avatar.svelte'
   import MandarParaAmigo from './MandarParaAmigo.svelte'
   import LinkPerfil from './LinkPerfil.svelte'
+  import AlternarExibicao from './AlternarExibicao.svelte'
+  import { exibicao } from '../lib/exibicao.svelte'
   import VitrineMesas from './VitrineMesas.svelte'
   import { avisoVez, ligarAvisoDoAparelho } from '../lib/avisoVez.svelte'
 
@@ -58,7 +60,7 @@
 {:else}
   <nav class="abas" aria-label="Mesas">
     <a href="#/mesas/encontrar" aria-current={aba === 'encontrar' ? 'page' : undefined}>Encontrar mesas</a>
-    <a href="#/mesas" aria-current={aba === 'minhas' ? 'page' : undefined}>Minhas mesas{#if estado.mesas.length} <span class="mudo pequeno">({estado.mesas.length})</span>{/if}</a>
+    <a href="#/mesas" aria-current={aba === 'minhas' ? 'page' : undefined}>Minhas mesas{#if estado.mesas.length}{' '}<span class="mudo pequeno">({estado.mesas.length})</span>{/if}</a>
   </nav>
 
   {#if aba === 'encontrar'}
@@ -90,8 +92,41 @@
   {#if erro}<p class="erro" role="alert">{erro}</p>{/if}
   {#if aviso}<p class="ok" aria-live="polite">{aviso}</p>{/if}
 
+  {#if estado.mesas.length}
+    <div class="ver">
+      <h2 class="pequeno mudo">Suas mesas</h2>
+      <AlternarExibicao tela="mesas" />
+    </div>
+  {/if}
   {#if estado.mesas.length === 0}
     <p class="mudo vazio">Você ainda não está em nenhuma mesa.</p>
+  {:else if exibicao.mesas === 'grade'}
+    <!-- grade: um cartão curto por mesa; o resto fica na mesa e nas Configurações -->
+    <ul class="grade">
+      {#each estado.mesas as m (m.id)}
+        {@const minhas = fichasNaMesa(m.id)}
+        <li class="painel cartao">
+          <h2><a href="#/mesa/{m.id}">{m.nome}</a></h2>
+          <p class="mudo pequeno">{m.souMestre ? 'Você é o mestre' : `Mestre: ${estado.pessoa(m.mestre, m.id).nome}`}</p>
+          <div class="rostos" aria-label="{m.membros.length} na mesa">
+            {#each m.membros.slice(0, 6) as u (u)}
+              {@const pe = estado.pessoa(u, m.id)}
+              <LinkPerfil usuario={u} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={26} texto={false} />
+            {/each}
+            {#if m.membros.length > 6}<span class="mudo pequeno">+{m.membros.length - 6}</span>{/if}
+          </div>
+          <p class="pequeno">{minhas.length ? minhas.map((f) => f.dados.ficha.nome).join(', ') : ''}<span class="mudo">{minhas.length ? '' : 'Nenhuma ficha sua aqui'}</span></p>
+          {#if m.souMestre}
+            <p class="pequeno mudo">Vitrine: {publicacoes[m.id] === undefined ? '…' : publicacoes[m.id] ? INGRESSO[publicacoes[m.id]!].nome : 'não publicada'}
+              {#if pedidosPorMesa[m.id]} · <a class="pedidos" href="#/mesas/{m.id}/configuracoes">{pedidosPorMesa[m.id]} {pedidosPorMesa[m.id] === 1 ? 'pedido' : 'pedidos'}</a>{/if}</p>
+          {/if}
+          <div class="acoes-cartao">
+            <button class="primario" onclick={() => irPara(`#/mesa/${m.id}`)}>{m.souMestre ? 'Painel do mestre' : 'Abrir a mesa'}</button>
+            {#if m.souMestre}<a class="botao-config" href="#/mesas/{m.id}/configuracoes" title="Configurações" aria-label="Configurações de {m.nome}">⚙</a>{/if}
+          </div>
+        </li>
+      {/each}
+    </ul>
   {:else}
     <ul>
       {#each estado.mesas as m (m.id)}
@@ -186,6 +221,19 @@
   .botao-config { margin-left: auto; display: inline-flex; align-items: center; padding: 0.4rem 0.85rem; border-radius: var(--raio);
                   border: 1px solid var(--linha); text-decoration: none; color: var(--tinta); background: var(--papel); }
   .abas { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--linha); margin-bottom: 1rem; }
+  .ver { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin: 0.5rem 0 0.6rem; }
+  .ver h2 { margin: 0; font-weight: 600; }
+  .grade { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+  .cartao { display: flex; flex-direction: column; gap: 0.4rem; }
+  .cartao h2 { margin: 0; font-size: 1.1rem; }
+  .cartao h2 a { color: inherit; text-decoration: none; }
+  .cartao h2 a:hover { text-decoration: underline; }
+  .cartao p { margin: 0; }
+  .cartao .pedidos { font-weight: 700; color: var(--acento); }
+  .rostos { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; }
+  .acoes-cartao { display: flex; gap: 0.5rem; align-items: center; margin-top: auto; padding-top: 0.35rem; }
+  .acoes-cartao button { flex: 1; }
+  .acoes-cartao .botao-config { margin-left: 0; padding: 0.4rem 0.7rem; }
   .abas a { padding: 0.55rem 0.9rem; color: var(--tinta-2); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
   .abas a[aria-current='page'] { color: var(--tinta); border-bottom-color: var(--tinta); }
   header { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 0; }

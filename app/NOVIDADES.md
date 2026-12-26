@@ -12,6 +12,14 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.17.0 — 26/12/2026
+Lista ou grade nas Fichas, nas Mesas e na Oficina.
+
+- **Lista ou grade:** os botões **Lista** e **Grade**, junto da lista, mudam como os itens aparecem. Cada tela lembra a sua escolha no aparelho.
+- **Fichas em grade:** cartões compactos, com o retrato em cima, o nome e o sistema. Cabem duas fichas por linha no celular.
+- **Mesas em grade:** um cartão curto por mesa, com o mestre, quem joga, as suas fichas e o botão de abrir. O código de convite, os pacotes e o botão de sair continuam na lista, e o mestre encontra tudo em **Configurações**.
+- **Oficina em lista:** uma linha por item, com a cor do tipo à esquerda, para ver mais coisas de uma vez.
+
 ## 0.16.2 — 26/12/2026
 O aviso de versão nova chega mais rápido, e a versão aparece no menu.
 
