@@ -434,6 +434,18 @@ service cloud.firestore {
         }
       }
 
+      // encontros/{id}: grupos de NPCs que o Mestre prepara antes da sessão. Os jogadores não leem.
+      match /encontros/{eid} {
+        allow read, delete: if ativo() && mestre(mid);
+        allow create, update: if ativo() && mestre(mid) && idValido(eid)
+          && request.resource.data.keys().hasOnly(['nome', 'nota', 'mapa', 'grupos', 'criado', 'atualizado'])
+          && texto(request.resource.data.nome, 80) && request.resource.data.nome.size() > 0
+          && texto(request.resource.data.nota, 1000)
+          && (request.resource.data.mapa == null || texto(request.resource.data.mapa, 64))
+          && request.resource.data.grupos is list && request.resource.data.grupos.size() > 0 && request.resource.data.grupos.size() <= 12
+          && request.resource.data.criado is int && request.resource.data.atualizado is int;
+      }
+
       // combate (um documento: rodada, vez, ordem)
       match /combate/{doc} {
         allow read: if ativo() && membro(mid);

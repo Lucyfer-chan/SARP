@@ -522,6 +522,12 @@ O mestre manda só a diferença ("+300 de dano no tronco"), nunca a ficha inteir
 
 Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cenário acrescenta os itens. Dá para criar os seus no editor de sistemas. "Duplicar" continua fazendo cópias numeradas com a saúde cheia.
 
+**Encontros preparados:** no painel, **Encontros** guarda grupos de NPCs montados antes da sessão. Só o mestre vê a lista.
+- **Montar:** um nome, anotações, um mapa da mesa (opcional) e até 12 tipos de NPC, com a quantidade de cada um (40 no total). Os NPCs vêm dos modelos do sistema (com nível e espécie), do cenário, das inscrições na Oficina ou das fichas do mestre.
+- **Trazer à mesa:** cria as fichas e, se houver mapa, põe os tokens em casas livres perto do meio, escondidos dos jogadores até o mestre mostrar. Dá para abrir o mapa para os jogadores junto.
+- **Recolher:** tira da mesa as fichas daquele encontro, os tokens e a vez deles no combate. O encontro continua guardado para outra vez.
+- **Por dentro:** os encontros ficam em `mesas/{mid}/encontros/{id}`, que as regras só deixam o mestre ler. Cada ficha criada leva `ficha.encontro`, que é como o Recolher acha as dele. O código fica em `app/src/lib/encontros.ts` (com testes), `app/src/lib/nuvem/encontros.ts` e `Encontros.svelte`.
+
 **NPCs do cenário:** o botão **NPCs do cenário**, ao lado de **Novo NPC**, mostra os NPCs prontos que o cenário e os módulos dele trazem (`assets.npcs`), separados por grupo, com busca e filtro. **Trazer à mesa** cria uma cópia da ficha como NPC do mestre, com a saúde cheia. Se já houver um com o mesmo nome, o app pergunta e numera o novo ("Viktor Drakul 2"). A cópia não muda quando o cenário muda. Só o mestre vê a lista. **NPCs do cenário** e **Novo NPC** usam o sistema da mesa: o das fichas dos jogadores (sem jogadores, o das fichas do mestre; sem fichas, o dos pacotes enviados à mesa). Só aparece a escolha de sistema se a mesa ainda não tiver nenhum, ou se as fichas forem de sistemas diferentes.
 
 **Diário:** o botão **Diário** na tela da mesa abre as notas da campanha. Todos da mesa leem e escrevem; quem escreveu ou o mestre editam e apagam. O mestre pode marcar uma nota como **privada** (só ele vê) e **fixar** notas no topo. Se duas pessoas editarem a mesma nota, quem salvar por último é avisado e escolhe se fica com o próprio texto. Sem conexão, o diário mostra a última cópia guardada.

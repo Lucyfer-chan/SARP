@@ -345,7 +345,7 @@ async function apagar(id: string) {
   await desligarFichas(id)
   // primeiro o que está dentro da mesa (as regras pedem a mesa ainda existindo)…
   await apagarMapasDaMesa(id)
-  const dentro = (await Promise.all(['rolagens', 'notas', 'pacotes', 'combate', 'acoes', 'mensagens']
+  const dentro = (await Promise.all(['rolagens', 'notas', 'pacotes', 'combate', 'acoes', 'mensagens', 'encontros']
     .map((sub) => getDocs(collection(db, 'mesas', id, sub))))).flatMap((r) => r.docs)
   // as imagens do chat: os pedaços antes do cabeçalho (a regra dos pedaços olha o cabeçalho)
   const anexos = (await getDocs(collection(db, 'mesas', id, 'anexos'))).docs

@@ -240,6 +240,21 @@ describe('mesas', () => {
     await assertFails(deleteDoc(doc(db('davi'), 'mesas/m1/membros', 'bia')))
     await assertSucceeds(deleteDoc(doc(db('bia'), 'mesas/m1/membros', 'davi')))
   })
+  test('encontros preparados: só o Mestre lê e grava', async () => {
+    await contas(); await mesa()
+    const e = { nome: 'Emboscada', nota: '', mapa: null, grupos: [{ tipo: 'modelo', sistema: 'x', origem: 'capanga', nome: 'Capanga', qtd: 3 }], criado: 1, atualizado: 1 }
+    const ref = (u, id = 'e1') => doc(db(u), 'mesas/m1/encontros', id)
+    await assertSucceeds(setDoc(ref('bia'), e))
+    await assertSucceeds(getDocs(collection(db('bia'), 'mesas/m1/encontros')))
+    await assertFails(getDoc(ref('caio')))
+    await assertFails(getDocs(collection(db('caio'), 'mesas/m1/encontros')))
+    await assertFails(setDoc(ref('caio', 'e2'), e))
+    await assertFails(setDoc(ref('bia'), { ...e, grupos: [] }))
+    await assertFails(setDoc(ref('bia'), { ...e, grupos: Array(13).fill(e.grupos[0]) }))
+    await assertFails(setDoc(ref('bia'), { ...e, nome: '' }))
+    await assertFails(deleteDoc(ref('caio')))
+    await assertSucceeds(deleteDoc(ref('bia')))
+  })
   test('agenda: só o Mestre marca a sessão; cada um responde por si, e só para a sessão marcada', async () => {
     await contas(); await mesa()
     const s = { id: 5, quando: 2000, nota: 'Online, pelo Discord' }

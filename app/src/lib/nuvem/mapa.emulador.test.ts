@@ -62,6 +62,36 @@ describe('mapas da mesa', () => {
   })
 })
 
+describe('encontros preparados', () => {
+  it('o mestre guarda, põe os tokens no mapa e recolhe; o jogador não vê a lista', async () => {
+    const { gravarEncontro, ouvirEncontros, porTokens, tirarTokens } = await import('./encontros')
+    await criar('Caio', 'caio@exemplo.com')
+    await nuvem('POST', '/api/sair', {})
+    await criar('Bia', 'bia@exemplo.com')
+    const m = await nuvem<{ id: string; convite: string }>('POST', '/api/mesas', { nome: 'Mesa' })
+    const mapa = await criarMapa(m.id, 'Cais', { tipo: 'quadrado', colunas: 12, linhas: 8 })
+    const grupos = [{ tipo: 'modelo' as const, sistema: 'cybervamp-2277', origem: 'capanga', nome: 'Capanga', qtd: 2 }]
+    await gravarEncontro(m.id, { nome: 'Emboscada', nota: '', mapa, grupos })
+    const l = await esperar<{ nome: string }[]>((cb) => ouvirEncontros(m.id, cb), (x) => x.length === 1)
+    expect(l[0]).toMatchObject({ nome: 'Emboscada', mapa, grupos: [{ nome: 'Capanga', qtd: 2 }] })
+    const npc = (id: string) => ({ id, dono: 'Bia', ficha: { ficha: { sistema: 'x', nome: id, retrato_original: 'data:image/webp;base64,AAAA' }, atributos: {} } })
+    expect(await porTokens(m.id, mapa, [npc('n1'), npc('n2')], true)).toBe(2)
+    await gravarToken(m.id, mapa, { id: 'outro', x: 0.5, y: 0.5, nome: 'Mara', cor: '#000', tamanho: 1, npc: false, ficha: null })
+    const tokens = () => esperar<Token[]>((cb) => ouvirMapa(m.id, mapa, { mapa: () => {}, tokens: cb }), (t) => t.length > 0)
+    const ts = await tokens()
+    expect(ts.filter((t) => t.oculto).map((t) => t.nome).sort()).toEqual(['n1', 'n2'])
+    expect(await lerOriginal(m.id, mapa, ts.find((t) => t.nome === 'n1')!.id)).toBe('data:image/webp;base64,AAAA')
+    await tirarTokens(m.id, ['n1', 'n2'])
+    expect((await tokens()).map((t) => t.nome)).toEqual(['Mara'])
+    await como('caio@exemplo.com')
+    await nuvem('POST', '/api/mesas/entrar', { convite: m.convite })
+    expect(await new Promise((ok) => ouvirEncontros(m.id, () => ok('leu'), () => ok('recusado')))).toBe('recusado')
+    await expect(gravarEncontro(m.id, { nome: 'Meu', nota: '', mapa: null, grupos })).rejects.toBeTruthy()
+    await como('bia@exemplo.com')
+    await nuvem('DELETE', `/api/mesas/${m.id}`)                      // apagar a mesa leva os encontros junto
+  })
+})
+
 describe('Meus mapas', () => {
   it('a imagem original do retrato fica à parte: o jogador lê ao tocar; some com o token e com o mapa', async () => {
     await criar('Caio', 'caio@exemplo.com')
