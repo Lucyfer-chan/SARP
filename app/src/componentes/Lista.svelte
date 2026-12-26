@@ -149,19 +149,20 @@
   .sistemas button { display: grid; gap: 0.15rem; text-align: left; padding: 0.75rem 0.9rem; }
   ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
   li a {
-    display: grid; grid-template-columns: auto 1fr auto; column-gap: 1rem; row-gap: 0.1rem; align-items: center;
+    display: grid; grid-template-columns: auto 1fr; column-gap: 1rem; row-gap: 0.1rem; align-items: center;
     padding: 0.85rem 1rem; background: var(--papel); border: 1px solid var(--linha);
     border-radius: var(--raio); color: inherit; text-decoration: none;
     border-left: 6px solid var(--tinta);
   }
   li a:hover { border-color: var(--tinta-2); border-left-color: var(--tinta); }
   li a strong { font-size: 1.15rem; }
-  .data { grid-row: 1 / span 2; grid-column: 3; align-self: center; }
-  li a > :global(.retrato), li a > .lugar-retrato { grid-row: 1 / span 2; grid-column: 1; }
+  /* a data da última edição fica embaixo, discreta, sem ocupar uma coluna só para ela */
+  .data { grid-column: 2; font-size: 0.78rem; margin-top: 0.1rem; }
+  li a > :global(.retrato), li a > .lugar-retrato { grid-row: 1 / span 3; grid-column: 1; }
   li { position: relative; }
   .lugar-retrato { width: 52px; height: 52px; }
   .retrato-sobre { position: absolute; left: calc(6px + 1rem); top: 50%; transform: translateY(-50%); display: flex; }
-  li a > strong, li a > .mudo:not(.data) { grid-column: 2; }
+  li a > strong, li a > .mudo { grid-column: 2; }
   .ok { color: var(--g-moderado); font-weight: 700; margin-bottom: 0.75rem; }
   .guia-check { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; margin: 0.25rem 0 0.75rem; }
   .backup { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.5rem; }
