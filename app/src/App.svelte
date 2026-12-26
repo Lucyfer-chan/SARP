@@ -23,7 +23,7 @@
   import Admin from './componentes/Admin.svelte'
   import JanelaDados from './componentes/JanelaDados.svelte'
   import Relatar from './componentes/Relatar.svelte'
-  import { relatosAbertos, telaAtual } from './lib/relatos.svelte'
+  import { telaAtual } from './lib/relatos'
   import Novidades from './componentes/Novidades.svelte'
   import AvisoVersaoNova from './componentes/AvisoVersaoNova.svelte'
   import { vigiarVersoesNovas } from './lib/atualizador.svelte'
@@ -76,7 +76,7 @@
   $effect(() => {
     if (!estado.conta || !estado.perfil?.admin || contouRelatos) return
     contouRelatos = true
-    estado.admin.contarRelatos().then((n) => (relatosAbertos.quantos = n)).catch(() => {})
+    estado.admin.contarRelatos().then((n) => (estado.relatosAbertos = n)).catch(() => {})
   })
   const nomeConta = $derived(estado.perfil?.nome ?? estado.conta?.usuario ?? '')
   const statusSync = $derived(!estado.conta ? 'Entre para sincronizar as fichas entre aparelhos'
@@ -160,7 +160,7 @@
               <span class="ponto" aria-hidden="true"></span>
             </span>
             <span class="largo nome">{nomeConta}</span>
-            {#if estado.perfil?.admin && relatosAbertos.quantos}<span class="ponto-novo" title="Relatos de problema esperando" aria-label="({relatosAbertos.quantos} relatos de problema)"></span>{/if}
+            {#if estado.perfil?.admin && estado.relatosAbertos}<span class="ponto-novo" title="Relatos de problema esperando" aria-label="({estado.relatosAbertos} relatos de problema)"></span>{/if}
             <span class="sr">{statusSync}</span>
           {:else}
             Entrar

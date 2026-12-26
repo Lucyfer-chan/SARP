@@ -3,7 +3,7 @@
   import { onMount } from 'svelte'
   import { estado, type ConviteCadastro, type UsoNuvem, type UsuarioAdmin } from '../lib/estado.svelte'
   import { copiarTexto } from '../lib/copiar'
-  import { relatoEmTexto, relatosAbertos, type Relato } from '../lib/relatos.svelte'
+  import { relatoEmTexto, type Relato } from '../lib/relatos'
   import type { DenunciaOficina } from '../lib/oficina'
 
   let { irPara }: { irPara: (rota: string) => void } = $props()
@@ -18,7 +18,7 @@
   let relatos = $state<Relato[]>([])
   let verResolvidos = $state(false)
   const abertos = $derived(relatos.filter((r) => !r.resolvido))
-  $effect(() => { if (carregou) relatosAbertos.quantos = abertos.length })
+  $effect(() => { if (carregou) estado.relatosAbertos = abertos.length })
   let uso = $state<UsoNuvem | null>(null)
   const n = (x: number) => x.toLocaleString('pt-BR')
   const mb = (b: number) => (b / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })

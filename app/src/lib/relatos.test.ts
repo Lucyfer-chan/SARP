@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { anotarErro, descreverAparelho, errosVistos, esquecerErros, semDadosPessoais, telaAtual } from './relatos.svelte'
+import { anotarErro, descreverAparelho, errosVistos, esquecerErros, semDadosPessoais, telaAtual } from './relatos'
 
 describe('relatar um problema', () => {
   beforeEach(esquecerErros)

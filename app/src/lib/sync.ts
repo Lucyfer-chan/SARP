@@ -3,7 +3,7 @@
 // Esta parte é pura (sem rede), para poder ser testada.
 import type { Ficha, Melhoria } from './motor/tipos'
 import { NUVEM } from './nuvem/config'
-import { anotarErro } from './relatos.svelte'
+import { anotarErro } from './relatos'
 
 export { NUVEM }
 

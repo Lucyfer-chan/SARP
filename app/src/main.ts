@@ -3,7 +3,7 @@ import { mount } from 'svelte'
 import './app.css'
 import App from './App.svelte'
 import { plataforma } from './lib/plataforma'
-import { vigiarErros } from './lib/relatos.svelte'
+import { vigiarErros } from './lib/relatos'
 import { vigiarAtualizacoes } from './lib/atualizacao.svelte'
 
 aplicarTema()

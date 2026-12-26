@@ -60,6 +60,3 @@ export const relatoEmTexto = (r: NovoRelato & { usuario?: string; quando?: numbe
   `Relato de problema${r.usuario ? ` de ${r.usuario}` : ''}${r.quando ? `, ${new Date(r.quando).toLocaleString('pt-BR')}` : ''}`,
   r.texto || '(sem descrição)', '', `SARP ${r.versao}`, r.aparelho, `Tela: ${r.tela}`, '', 'Erros recentes:', r.erros || 'nenhum',
 ].join('\n')
-
-/** Quantos relatos esperam a administração (para o ponto na conta). Lido uma vez por abertura do app. */
-export const relatosAbertos = $state({ quantos: 0 })

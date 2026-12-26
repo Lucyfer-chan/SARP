@@ -6,7 +6,7 @@
 //  - não há último acesso nem contagem de fichas (as fichas dos outros não podem ser lidas).
 import { sendPasswordResetEmail } from 'firebase/auth'
 import { collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore'
-import type { NovoRelato, Relato } from '../relatos.svelte'
+import type { NovoRelato, Relato } from '../relatos'
 import { auth, comPrazo, db, ErroNuvem, pessoaDe, souAdmin, uidDe, usuarioAtual, type Corpo, type PerfilDoc } from './base'
 
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'

@@ -2,7 +2,7 @@
   // Relatar um problema: a pessoa conta o que houve e vê exatamente o que vai junto antes de mandar.
   import { copiarTexto } from '../lib/copiar'
   import { estado } from '../lib/estado.svelte'
-  import { MAX_RELATO, montarRelato, relatoEmTexto } from '../lib/relatos.svelte'
+  import { MAX_RELATO, montarRelato, relatoEmTexto } from '../lib/relatos'
 
   // `de`: a tela em que a pessoa estava antes de abrir esta
   let { de = '', irPara }: { de?: string; irPara: (r: string) => void } = $props()
