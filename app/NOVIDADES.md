@@ -12,6 +12,23 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.16.0 — 26/12/2026
+Amigos, vitrine de mesas, perfil, guia de criação e regras a um toque.
+
+- **Amigos:** uma aba nova para adicionar amigos, conversar em particular (com rolagens de dados no chat) e mandar convites de mesa e criações da Oficina.
+- **Vitrine de mesas:** o mestre publica a mesa com o sistema, a data de início e a frequência, e escolhe como se entra: só por convite, só amigos, por pedido ou aberta. Na aba **Encontrar mesa**, os jogadores veem as mesas abertas e entram ou pedem para entrar.
+- **Configurações da mesa:** o mestre muda o nome, troca o código de convite, cuida da publicação e dos pedidos, remove jogadores ou apaga a mesa, tudo num lugar só.
+- **Perfil:** o nome e a foto de cada pessoa levam ao perfil dela, com pronomes, bio, até três itens em destaque (personagens com retrato, mapas, sistemas e módulos) e as mesas em comum. Dali dá para adicionar como amigo com um toque. Preencha o seu em **Minha conta → Sobre você**.
+- **Botão Chat:** fica acima do botão Dados e abre as conversas com os amigos e o chat de cada mesa, de qualquer tela.
+- **Guia de criação:** um passo a passo para montar a ficha, com o trecho do livro de cada etapa.
+- **Regras a um toque:** termos das regras na ficha abrem a explicação do livro, sem sair da tela.
+- **Aviso de vez:** com o app aberto, ele avisa quando chega a sua vez no combate.
+- **Registro da sessão:** o diário da mesa pode juntar o que aconteceu na sessão (rolagens, combate e chat) numa anotação.
+- **Simulador de combate:** no editor de sistemas, testa custos, armaduras e dano antes de mudar os números.
+- **Cópia automática:** o app guarda sozinho uma cópia das suas fichas no aparelho, de tempos em tempos.
+- As imagens do chat da mesa somem depois de 30 dias, para a nuvem não encher.
+- **Android:** o app passou a ser assinado com uma chave nova. A atualização instala por cima, sem desinstalar e sem perder as fichas.
+
 ## 0.15.0 — 24/12/2026
 O programa de computador passa a se atualizar sozinho.
 
