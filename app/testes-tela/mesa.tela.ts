@@ -1,44 +1,10 @@
 // Teste de tela com a nuvem: duas pessoas criam conta, uma cria a mesa, a outra entra pelo
 // código, e a mensagem do mestre chega ao jogador. Usa os emuladores do Firebase (Auth e
 // Firestore). Sem eles ligados, o teste é pulado, menos no GitHub (SARP_EXIGIR_EMULADOR=1).
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { comNuvemVazia, novaPessoa } from './pessoas'
 
-const FS = 'http://127.0.0.1:8080'
-const AUTH = 'http://127.0.0.1:9099'
-const PROJETO = 'demo-sarp'
-
-async function emuladoresLigados() {
-  try { await fetch(FS, { signal: AbortSignal.timeout(2000) }); return true } catch { return false }
-}
-
-async function novaPessoa(browser: Browser, usuario: string): Promise<Page> {
-  const ctx = await browser.newContext()
-  const page = await ctx.newPage()
-  // o que o app escreve no console vai para o log do GitHub (ajuda quando o teste falha)
-  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(`[${usuario}] ${m.type()}: ${m.text()}`) })
-  page.on('pageerror', (e) => console.log(`[${usuario}] erro na página: ${e.message}`))
-  await page.goto('/#/conta')
-  await page.getByRole('button', { name: 'Não tenho conta: criar uma' }).click()
-  await page.getByRole('textbox', { name: /^Usuário/ }).fill(usuario)
-  await page.getByRole('textbox', { name: /^E-mail/ }).fill(`${usuario.toLowerCase()}@exemplo.com`)
-  await page.getByLabel('Senha', { exact: true }).fill('senha-de-teste')
-  await page.getByRole('button', { name: 'Criar conta' }).click()
-  // o cadastro só termina depois da primeira sincronização, e aí leva para Minha conta: sem
-  // esperar, a ida para Mesas seria desfeita por esse último passo
-  await expect(page.getByRole('link', { name: 'Mesas' }).first()).toBeVisible()
-  await expect(page.locator('.menu')).toContainText('Sincronizado')
-  await page.waitForTimeout(500)
-  await expect(page).toHaveURL(/#\/conta$/)
-  return page
-}
-
-test.beforeAll(async () => {
-  const ligados = await emuladoresLigados()
-  if (!ligados && process.env.SARP_EXIGIR_EMULADOR) throw new Error('Os emuladores do Firebase não estão ligados.')
-  test.skip(!ligados, 'Emuladores do Firebase desligados: rode com firebase emulators:exec.')
-  await fetch(`${FS}/emulator/v1/projects/${PROJETO}/databases/(default)/documents`, { method: 'DELETE' })
-  await fetch(`${AUTH}/emulator/v1/projects/${PROJETO}/accounts`, { method: 'DELETE' })
-})
+comNuvemVazia()
 
 test('o mestre cria a mesa, o jogador entra pelo código e vê a mensagem no chat', async ({ browser }) => {
   const mestre = await novaPessoa(browser, 'Bia')
