@@ -131,9 +131,11 @@ service cloud.firestore {
     }
 
     // perfis/{uid}: o que aparece para os outros (usuário, nome, cor, avatar).
-    // destaques do perfil: até 3 {tipo, titulo, detalhe, origem, oficina}
+    // destaques do perfil: até 3 {tipo, titulo, detalhe, origem, oficina, imagem (miniatura do retrato)}
     function destaqueOk(d) {
-      return d is map && d.keys().hasOnly(['tipo', 'titulo', 'detalhe', 'origem', 'oficina'])
+      return d is map && d.keys().hasOnly(['tipo', 'titulo', 'detalhe', 'origem', 'oficina', 'imagem'])
+        && (d.get('imagem', null) == null
+            || (texto(d.imagem, 20000) && d.imagem.matches('^data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$')))
         && d.tipo in ['personagem', 'mapa', 'sistema', 'modulo']
         && texto(d.titulo, 80) && d.titulo.size() > 0 && texto(d.get('detalhe', ''), 60)
         && texto(d.origem, 100) && (d.get('oficina', null) == null || texto(d.oficina, 64));

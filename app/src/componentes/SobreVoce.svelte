@@ -5,6 +5,7 @@
   import {
     contarCaracteres, MAX_BIO, MAX_DESTAQUES, MAX_PRONOMES, NOME_DESTAQUE, PRONOMES, type Destaque, type TipoDestaque,
   } from '../lib/perfil'
+  import { miniatura } from '../lib/imagem'
   import DestaquesPerfil from './DestaquesPerfil.svelte'
 
   const perfil = $derived(estado.perfil)
@@ -48,11 +49,25 @@
   let mapasErro = $state('')
   let minhasPublicacoes = $state<Map<string, string>>(new Map())   // pacoteId → item da Oficina
 
+  // a miniatura do retrato de cada ficha (96×96), feita uma vez por retrato
+  let miniaturas = $state<Record<string, string | null>>({})
+  const feitas = new Map<string, string>()
+  $effect(() => {
+    for (const f of estado.fichas) {
+      const r = f.dados.ficha.retrato
+      if (!r) { if (miniaturas[f.id] !== null) miniaturas[f.id] = null; continue }
+      if (feitas.get(f.id) === r) continue
+      feitas.set(f.id, r)
+      miniatura(r).then((m) => { miniaturas[f.id] = m })
+    }
+  })
+
   const nomeSistema = (id: string) => estado.sistemas.find((s) => s.pacote.pacote.id === id)?.pacote.pacote.nome ?? id
   const personagens = $derived<Opcao[]>(estado.fichas
     .filter((f) => f.dados.ficha.nome?.trim())
     .map((f) => ({ tipo: 'personagem' as const, titulo: f.dados.ficha.nome.trim(), detalhe: nomeSistema(f.dados.ficha.sistema),
-                   origem: `ficha:${f.id}`, oficina: f.dados.ficha.publicada ?? null }))
+                   origem: `ficha:${f.id}`, oficina: f.dados.ficha.publicada ?? null,
+                   imagem: f.id in miniaturas ? miniaturas[f.id] : undefined }))
     .sort((a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR')))
   const pacotes = $derived<Opcao[]>(estado.sistemas.map((s) => ({
     tipo: (s.pacote.pacote.tipo === 'modulo' ? 'modulo' : 'sistema') as TipoDestaque,
@@ -88,12 +103,17 @@
   }
   $effect(() => { if (perfil) void buscarFontes() })
 
-  // Quando as fontes chegam, os destaques ganham o link de itens publicados depois de escolhidos.
+  // Quando as fontes chegam, os destaques acompanham: o link de itens publicados depois de escolhidos
+  // e o retrato atual do personagem.
   $effect(() => {
     const todas = [...personagens, ...pacotes, ...(mapas ?? [])]
     const nova = destaques.map((d) => {
       const f = todas.find((o) => o.origem === d.origem)
-      return f && f.oficina && f.oficina !== d.oficina ? { ...d, oficina: f.oficina } : d
+      if (!f) return d
+      let n = d
+      if (f.oficina && f.oficina !== d.oficina) n = { ...n, oficina: f.oficina }
+      if (f.imagem !== undefined && f.imagem !== (d.imagem ?? null)) n = { ...n, imagem: f.imagem }
+      return n
     })
     if (nova.some((d, i) => d !== destaques[i])) destaques = nova
   })
@@ -101,7 +121,7 @@
   const escolhido = (o: Opcao) => destaques.some((d) => d.origem === o.origem)
   function adicionar(o: Opcao) {
     if (escolhido(o) || destaques.length >= MAX_DESTAQUES) return
-    destaques = [...destaques, { ...o }]
+    destaques = [...destaques, { ...o, imagem: o.imagem ?? null }]
     if (destaques.length >= MAX_DESTAQUES) escolhendo = false
   }
   const tirar = (i: number) => (destaques = destaques.filter((_, j) => j !== i))
