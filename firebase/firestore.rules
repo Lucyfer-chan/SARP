@@ -64,6 +64,17 @@ service cloud.firestore {
       return c == null || c.ordem.size() == 0
         || (c.vez < c.ordem.size() && c.ordem[c.vez].chave == ficha.dono + '/' + ficha.id);
     }
+    // mesa publicada na vitrine: como se entra ('convite', 'amigos', 'pedido' ou 'aberta'); sem publicação, só por convite
+    function ingresso(mid) {
+      let ref = /databases/$(db)/documents/mesasPublicas/$(mid);
+      return exists(ref) ? get(ref).data.ingresso : 'convite';
+    }
+    function amigoDoMestre(mid) {
+      let m = mesa(mid).mestre;
+      let par = eu() < m ? eu() + '_' + m : m + '_' + eu();
+      let ref = /databases/$(db)/documents/amizades/$(par);
+      return exists(ref) && get(ref).data.estado == 'aceita';
+    }
     function mestre(mid) {
       return exists(/databases/$(db)/documents/mesas/$(mid)) && mesa(mid).mestre == eu();
     }
@@ -148,6 +159,33 @@ service cloud.firestore {
         && texto(request.resource.data.dados, 300000)
         && request.resource.data.tipo in ['image/png', 'image/jpeg', 'image/webp'];
       allow delete: if (logado() && eu() == uid) || admin();
+    }
+
+    // ------------------------------ vitrine de mesas -------------------------------
+    // mesasPublicas/{mid}: o anúncio da mesa (nome, mestre, sistema, início, frequência, como se entra).
+    // Todo mundo com conta lê; só o Mestre da mesa publica, muda e tira; a moderação também tira.
+    match /mesasPublicas/{mid} {
+      allow read: if ativo();
+      allow create, update: if ativo() && mestre(mid)
+        && request.resource.data.mestre == eu()
+        && request.resource.data.mestreUsuario == get(/databases/$(db)/documents/perfis/$(eu())).data.usuario
+        && texto(request.resource.data.mestreNome, 60)
+        && texto(request.resource.data.nome, 80) && request.resource.data.nome.size() > 0
+        && request.resource.data.ingresso in ['convite', 'amigos', 'pedido', 'aberta']
+        && texto(request.resource.data.sistema, 64) && texto(request.resource.data.sistemaNome, 80)
+        && texto(request.resource.data.descricao, 600)
+        && texto(request.resource.data.inicio, 10)
+        && (request.resource.data.inicio == '' || request.resource.data.inicio.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+        && request.resource.data.frequencia in ['semanal', 'quinzenal', 'mensal', 'unica', 'combinar']
+        && texto(request.resource.data.horario, 60)
+        && request.resource.data.atualizada is int
+        && request.resource.data.keys().hasOnly(['mestre', 'mestreUsuario', 'mestreNome', 'nome', 'ingresso', 'sistema',
+             'sistemaNome', 'descricao', 'inicio', 'frequencia', 'horario', 'atualizada']);
+      allow delete: if ativo() && (resource.data.mestre == eu() || admin());
+    }
+    // os meus pedidos para entrar, em todas as mesas (para a vitrine mostrar "pedido enviado")
+    match /{caminho=**}/pedidos/{uid} {
+      allow read: if ativo() && resource.data.uid == eu();
     }
 
     // ------------------------------ amigos -------------------------------
@@ -270,17 +308,37 @@ service cloud.firestore {
       // uid e usuario repetem o dono do documento: servem para achar as mesas de alguém e mostrar o nome.
       match /membros/{uid} {
         allow read: if ativo() && membro(mid);
-        allow create: if ativo() && eu() == uid
+        allow create: if ativo()
           && request.resource.data.uid == uid
           && request.resource.data.usuario == get(/databases/$(db)/documents/perfis/$(uid)).data.usuario
-          && (
-          request.resource.data.convite == mesa(mid).convite
-          // o Mestre entra na própria mesa ao criá-la
-          || (getAfter(/databases/$(db)/documents/mesas/$(mid)).data.mestre == eu() && !exists(/databases/$(db)/documents/mesas/$(mid))));
+          && ((eu() == uid && (
+            request.resource.data.convite == mesa(mid).convite
+            // o Mestre entra na própria mesa ao criá-la
+            || (getAfter(/databases/$(db)/documents/mesas/$(mid)).data.mestre == eu() && !exists(/databases/$(db)/documents/mesas/$(mid)))
+            // mesa publicada aberta, ou aberta para os amigos do mestre (e é amigo)
+            || ingresso(mid) == 'aberta'
+            || (ingresso(mid) == 'amigos' && amigoDoMestre(mid))))
+          // o Mestre aceita um pedido para entrar (mesa aberta para solicitação)
+          || (mestre(mid) && uid != eu() && exists(/databases/$(db)/documents/mesas/$(mid)/pedidos/$(uid))));
         allow delete: if ativo() && (
           (eu() == uid && mesa(mid).mestre != eu())          // o jogador sai (o Mestre não)
           || (mestre(mid) && uid != eu())                     // o Mestre tira um jogador
           || (mestre(mid) && !existsAfter(/databases/$(db)/documents/mesas/$(mid))));  // a mesa acabou
+      }
+
+      // pedidos/{uid}: pedir para entrar numa mesa publicada "aberta para solicitação". Quem pediu e o
+      // Mestre leem; quem pediu cancela; o Mestre recusa (apaga) ou aceita (cria o membro e apaga o pedido).
+      match /pedidos/{uid} {
+        allow read: if ativo() && (eu() == uid || mestre(mid));
+        allow create: if ativo() && eu() == uid && !membro(mid)
+          && ingresso(mid) == 'pedido'
+          && request.resource.data.uid == uid
+          && request.resource.data.usuario == get(/databases/$(db)/documents/perfis/$(uid)).data.usuario
+          && texto(request.resource.data.get('mensagem', ''), 300)
+          && texto(request.resource.data.mesaNome, 80)
+          && request.resource.data.quando is int
+          && request.resource.data.keys().hasOnly(['uid', 'usuario', 'mensagem', 'mesaNome', 'quando']);
+        allow delete: if ativo() && (eu() == uid || mestre(mid));
       }
 
       // rolagens: as secretas, só o Mestre e quem rolou veem

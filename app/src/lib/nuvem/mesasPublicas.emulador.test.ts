@@ -1,0 +1,89 @@
+// Vitrine de mesas no SARP na nuvem, contra os emuladores do Firebase (regras de verdade).
+// Roda com: cd firebase && npm run test:app
+import { describe, expect, it } from 'vitest'
+import { criar, erro, nuvem, usarEmuladores } from './emulador'
+
+usarEmuladores()
+
+interface MesaPublica { id: string; nome: string; mestre: string; sistemaNome: string; ingresso: string; inicio: string
+  frequencia: string; souMestre: boolean; souMembro: boolean; pedidoEnviado: boolean; entraDireto: boolean }
+const como = async (email: string) => {
+  await nuvem('POST', '/api/sair', {})
+  await nuvem('POST', '/api/entrar', { usuario: email, senha: 'segredo1' })
+}
+const vitrine = async () => (await nuvem<{ mesas: MesaPublica[] }>('GET', '/api/mesas/vitrine')).mesas
+const minhas = async () => (await nuvem<{ mesas: { id: string }[] }>('GET', '/api/mesas')).mesas.map((m) => m.id)
+const anuncio = (ingresso: string) => ({ ingresso, sistema: 'cybervamp-2277', sistemaNome: 'Cybervamp 2277',
+  descricao: 'Vampiros em Neo-Recife.', inicio: '2027-02-06', frequencia: 'semanal', horario: 'sábados, 20h' })
+
+/** Bia cria e publica a mesa; Caio tem conta. Termina logado como Caio. */
+async function publicada(ingresso: string) {
+  await criar('Caio', 'caio@exemplo.com')
+  await nuvem('POST', '/api/sair', {})
+  await criar('Bia', 'bia@exemplo.com')
+  const m = await nuvem<{ id: string }>('POST', '/api/mesas', { nome: 'Noite em Neo-Recife' })
+  await nuvem('PUT', `/api/mesas/${m.id}/publicacao`, anuncio(ingresso))
+  await como('caio@exemplo.com')
+  return m.id
+}
+
+describe('vitrine de mesas', () => {
+  it('publicar: aparece para os outros, com mestre, sistema, início e frequência; tirar da vitrine', async () => {
+    const id = await publicada('aberta')
+    expect(await vitrine()).toMatchObject([{ id, nome: 'Noite em Neo-Recife', mestre: 'Bia', sistemaNome: 'Cybervamp 2277',
+      ingresso: 'aberta', inicio: '2027-02-06', frequencia: 'semanal', souMestre: false, souMembro: false, entraDireto: true }])
+    expect((await erro(nuvem('PUT', `/api/mesas/${id}/publicacao`, anuncio('aberta'))))?.status).toBe(403)   // o jogador não publica
+    await como('bia@exemplo.com')
+    expect((await vitrine())[0].souMestre).toBe(true)
+    await nuvem('DELETE', `/api/mesas/${id}/publicacao`)
+    expect(await vitrine()).toEqual([])
+  })
+
+  it('mesa aberta: entra direto, sem código', async () => {
+    const id = await publicada('aberta')
+    await nuvem('POST', `/api/mesas/${id}/entrar-direto`, {})
+    expect(await minhas()).toEqual([id])
+    expect((await vitrine())[0]).toMatchObject({ souMembro: true, entraDireto: false })
+  })
+
+  it('só por convite e só para amigos: quem não é amigo não entra direto', async () => {
+    const id = await publicada('convite')
+    expect((await erro(nuvem('POST', `/api/mesas/${id}/entrar-direto`, {})))?.status).toBe(403)
+    await como('bia@exemplo.com')
+    await nuvem('PUT', `/api/mesas/${id}/publicacao`, anuncio('amigos'))
+    await como('caio@exemplo.com')
+    expect((await vitrine())[0].entraDireto).toBe(false)
+    expect((await erro(nuvem('POST', `/api/mesas/${id}/entrar-direto`, {})))?.status).toBe(403)
+    // ficam amigos: agora entra
+    await nuvem('POST', '/api/amigos', { usuario: 'bia' })
+    const { amigos } = await nuvem<{ amigos: { par: string }[] }>('GET', '/api/amigos')
+    await como('bia@exemplo.com')
+    await nuvem('PUT', `/api/amigos/${amigos[0].par}`)
+    await como('caio@exemplo.com')
+    expect((await vitrine())[0].entraDireto).toBe(true)
+    await nuvem('POST', `/api/mesas/${id}/entrar-direto`, {})
+    expect(await minhas()).toEqual([id])
+  })
+
+  it('por solicitação: o jogador pede, o mestre vê e aceita, e a mesa aparece para o jogador', async () => {
+    const id = await publicada('pedido')
+    expect((await erro(nuvem('POST', `/api/mesas/${id}/entrar-direto`, {})))?.status).toBe(403)
+    await nuvem('POST', `/api/mesas/${id}/pedidos`, { mensagem: 'Quero jogar uma netrunner.' })
+    expect((await vitrine())[0].pedidoEnviado).toBe(true)
+    await como('bia@exemplo.com')
+    const { pedidos } = await nuvem<{ pedidos: { uid: string; usuario: string; mensagem: string }[] }>('GET', `/api/mesas/${id}/pedidos`)
+    expect(pedidos).toMatchObject([{ usuario: 'Caio', mensagem: 'Quero jogar uma netrunner.' }])
+    await nuvem('POST', `/api/mesas/${id}/pedidos/${pedidos[0].uid}/aceitar`, {})
+    expect((await nuvem<{ pedidos: unknown[] }>('GET', `/api/mesas/${id}/pedidos`)).pedidos).toEqual([])
+    await como('caio@exemplo.com')
+    expect(await minhas()).toEqual([id])
+  })
+
+  it('apagar a mesa tira da vitrine', async () => {
+    const id = await publicada('pedido')
+    await nuvem('POST', `/api/mesas/${id}/pedidos`, { mensagem: '' })
+    await como('bia@exemplo.com')
+    await nuvem('DELETE', `/api/mesas/${id}`)
+    expect(await vitrine()).toEqual([])
+  })
+})
