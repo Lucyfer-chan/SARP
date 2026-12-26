@@ -25,6 +25,8 @@
   import AvisoVersaoNova from './componentes/AvisoVersaoNova.svelte'
   import { vigiarVersoesNovas } from './lib/atualizador.svelte'
   import { vigiarBackups } from './lib/backupAutomatico.svelte'
+  import { avisosDeAmigos, vigiarAmigos } from './lib/amigos.svelte'
+  import Amigos from './componentes/Amigos.svelte'
   import { avisoVez, ligarAvisoDoAparelho, vigiarVez } from './lib/avisoVez.svelte'
   import { temNovidade } from './lib/novidades.svelte'
   import Avatar from './componentes/Avatar.svelte'
@@ -46,7 +48,7 @@
   let hash = $state(location.hash || '#/')
   const partes = $derived(hash.replace(/^#\/?/, '').split('/'))
   const irPara = (rota: string) => { location.hash = rota }
-  onMount(() => { estado.iniciarSync(); vigiarVersoesNovas(); vigiarBackups(); vigiarVez() })
+  onMount(() => { estado.iniciarSync(); vigiarVersoesNovas(); vigiarBackups(); vigiarVez(); vigiarAmigos() })
   let erroAviso = $state('')
   const hora = (t: number | null) => (t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
   /** Os editores de mapa ocupam a tela toda: lá o menu fica de fora (eles têm o seu botão de voltar). */
@@ -98,7 +100,9 @@
   <a href="#/" class:ativo={secao === 'fichas'} aria-current={secao === 'fichas' ? 'page' : undefined}>Fichas</a>
   {#if estado.conta}
     <a href="#/mesas" class:ativo={secao === 'mesas'} aria-current={secao === 'mesas' ? 'page' : undefined}>Mesas</a>
-    <a href="#/mapas" class:ativo={secao === 'mapas'} aria-current={secao === 'mapas' ? 'page' : undefined}>Meus mapas</a>
+    <a href="#/mapas" class:ativo={secao === 'mapas'} aria-current={secao === 'mapas' ? 'page' : undefined} title="Meus mapas">Mapas</a>
+    <a href="#/amigos" class:ativo={secao === 'amigos'} aria-current={secao === 'amigos' ? 'page' : undefined}>
+      Amigos{#if avisosDeAmigos()}<span class="contador" aria-label="({avisosDeAmigos()} novos)">{avisosDeAmigos()}</span>{/if}</a>
   {/if}
   <a href="#/oficina" class:ativo={secao === 'oficina'} aria-current={secao === 'oficina' ? 'page' : undefined}>Oficina</a>
   <a href="#/sistemas" class:ativo={secao === 'sistemas'} aria-current={secao === 'sistemas' ? 'page' : undefined}>Sistemas</a>
@@ -139,7 +143,7 @@
           {/if}
         </a>
         <button class="sutil abrir estreito" onclick={() => (menuAberto = !menuAberto)} aria-expanded={menuAberto} aria-controls="menu-gaveta">
-          <span aria-hidden="true">☰</span> Menu{#if temNovidade()}<span class="ponto-novo" aria-label="(versão nova)"></span>{/if}
+          <span aria-hidden="true">☰</span> Menu{#if temNovidade() || avisosDeAmigos()}<span class="ponto-novo" aria-label="(novidades)"></span>{/if}
         </button>
       </div>
     </nav>
@@ -178,6 +182,8 @@
     <Oficina aba={partes[1] ?? 'explorar'} {irPara} />
   {:else if partes[0] === 'mapas'}
     <MeusMapas aberto={partes[1] || null} {irPara} />
+  {:else if partes[0] === 'amigos'}
+    <Amigos usuario={partes[1] ? decodeURIComponent(partes[1]) : null} {irPara} />
   {:else if partes[0] === 'mesas'}
     <Mesas {irPara} />
   {:else if partes[0] === 'admin'}
@@ -237,6 +243,8 @@
   }
   .itens a:hover, .conta:hover { background: var(--hover-sutil); }
   .itens a:focus-visible, .conta:focus-visible, .marca:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .contador { display: inline-grid; place-items: center; min-width: 1.15rem; height: 1.15rem; padding: 0 0.3rem; margin-left: 0.3rem;
+              border-radius: 999px; background: var(--perigo); color: #fff; font-size: 0.72rem; font-weight: 700; line-height: 1; }
   .ponto-novo { width: 8px; height: 8px; border-radius: 50%; background: var(--perigo); display: inline-block; margin-left: -0.2rem; }
   .itens a.ativo, .conta.ativo { background: var(--forte); color: var(--sobre-forte); }
   .direita { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
@@ -256,7 +264,8 @@
   .status { margin: 0; font-size: 0.85rem; color: var(--tinta-2); }
   .status.est-erro { color: var(--perigo); }
   .estreito { display: none; }
-  @media (max-width: 1000px) {
+  /* com conta, o menu tem 8 itens: abaixo disto, ele vira o botão Menu */
+  @media (max-width: 1080px) {
     .largo { display: none; }
     .estreito { display: inline-flex; }
     .gaveta.estreito { display: grid; }

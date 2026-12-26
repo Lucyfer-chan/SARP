@@ -1,6 +1,7 @@
 <script lang="ts">
   // Página de um item da Oficina: inscrever, copiar, avaliar, versões, comentários e moderação.
   import { estado } from '../lib/estado.svelte'
+  import MandarParaAmigo from './MandarParaAmigo.svelte'
   import { calcular } from '../lib/motor/ficha'
   import { resumoOrigem } from '../lib/motor/origem'
   import {
@@ -208,6 +209,7 @@
           {#if local && local.versao < item.versao.numero}<p class="pequeno">Versão nova a caminho: chega na próxima sincronização.</p>{/if}
           {/if}
           {#if conflito}<p class="pequeno erro">{conflito}</p>{/if}
+          {#if estado.conta}<MandarParaAmigo mensagem={{ tipo: 'oficina', oficina: { id: item.id, titulo: item.titulo, tipo: item.tipo } }} />{/if}
         </section>
 
         {#if item.descricao}<section><p class="descricao">{item.descricao}</p></section>{/if}

@@ -469,6 +469,11 @@ class Estado {
   // -------------------------------------------------------------------
   // Mesas
   // -------------------------------------------------------------------
+  /** Amigos e conversas privadas (lib/amigos.svelte.ts). */
+  apiAmigos<T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
+    if (!caminho.startsWith('/api/amigos')) return Promise.reject(new Error('Rota inválida.'))
+    return this.api<T>(metodo, caminho, corpo)
+  }
   private api<T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
     const c = this.conta
     if (!c) throw new ErroServidor(401, 'Entre na sua conta para usar mesas.')

@@ -25,6 +25,8 @@ import {
 import { rotaAdmin } from './admin'
 import { pararVigiasDaMesa, rotaMesa, sairDeTodasAsMesas } from './mesa'
 export { vigiarCombates } from './mesa'
+export { quandoAmizadesMudarem, quandoConversaMudar } from './amigos'
+import { apagarAmizades, pararVigiasDosAmigos, rotaAmigos } from './amigos'
 import { pararVigiasDaOficina, rotaOficina } from './oficina'
 import { Vigia } from './vigia'
 
@@ -177,6 +179,7 @@ function pararVigias() {
   esquecerAdmin()
   esquecerPessoas()
   pararVigiasDaMesa()
+  pararVigiasDosAmigos()
 }
 
 async function listarFichas() {
@@ -309,6 +312,8 @@ async function excluirConta(corpo: Corpo) {
   pararVigias()
   // sai das mesas (e apaga as de que é Mestre) antes de tudo: as regras pedem a conta ativa
   await sairDeTodasAsMesas()
+  // desfaz as amizades e os bloqueios (as mensagens já enviadas ficam com a outra pessoa)
+  await apagarAmizades(u.uid)
   // apaga os dados e, por último, o login
   const fichas = await getDocs(collection(db, 'fichas', u.uid, 'lista'))
   for (let i = 0; i < fichas.docs.length; i += 400) {
@@ -402,6 +407,10 @@ export async function chamarNuvem<T>(metodo: string, caminho: string, corpo?: un
 
     if (caminho.startsWith('/api/oficina')) {
       const r = await rotaOficina(metodo, caminho, c)
+      if (r !== undefined) return r
+    }
+    if (rota.startsWith('/api/amigos')) {
+      const r = await rotaAmigos(metodo, rota, c)
       if (r !== undefined) return r
     }
     if (rota.startsWith('/api/admin/')) {

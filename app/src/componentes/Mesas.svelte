@@ -2,6 +2,7 @@
   import { copiarTexto, selecionar } from '../lib/copiar'
   import { estado, lerArquivo } from '../lib/estado.svelte'
   import Avatar from './Avatar.svelte'
+  import MandarParaAmigo from './MandarParaAmigo.svelte'
   import { avisoVez, ligarAvisoDoAparelho } from '../lib/avisoVez.svelte'
 
   let { irPara }: { irPara: (rota: string) => void } = $props()
@@ -88,6 +89,7 @@
               <strong class="codigo" id="convite-{m.id}">{m.convite}</strong>
               <button class="sutil" onclick={() => copiar(m.convite!, document.getElementById(`convite-${m.id}`))}>Copiar</button>
               <button class="sutil" onclick={() => fazer(() => estado.novoConvite(m.id), 'Código trocado. O anterior não funciona mais.')}>Trocar código</button>
+              <MandarParaAmigo rotulo="Convidar um amigo" mensagem={{ tipo: 'convite', convite: { mesa: m.id, nome: m.nome, codigo: m.convite } }} />
             </div>
           {/if}
 

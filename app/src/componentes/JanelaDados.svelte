@@ -2,9 +2,10 @@
   // Rolador de dados: um botão fixo no canto de todas as telas abre esta janela. Rola fórmulas
   // (2d6+3, 6d4dl1-1), o d20 por nível na Tabela de Acerto, o local do golpe e os atributos da
   // criação. Dentro de uma mesa, cada rolagem também vai para o chat da mesa (o mestre pode
-  // rolar em segredo). A janela não cobre a tela: dá para continuar usando a página por trás.
+  // rolar em segredo); numa conversa com um amigo (Amigos), vai para a conversa. A janela não cobre a tela: dá para continuar usando a página por trás.
   import { tick } from 'svelte'
   import { estado } from '../lib/estado.svelte'
+  import { amigoPorUsuario, enviarMensagem } from '../lib/amigos.svelte'
   import { detalhe, ErroFormula, FORMULA_ATRIBUTO, lerFormula, rolarFormula, rolarTexto, somarDado } from '../lib/dados'
   import { limitarNivel, nomeGrau, rolar, type ModoRolagem } from '../lib/motor/acerto'
   import type { Sistema } from '../lib/motor/tipos'
@@ -21,6 +22,8 @@
     linhas: string[]          // detalhe
     dadosDe?: string[]        // os dados de cada parte, recolhidos (atributos)
     mesa?: string; secreta?: boolean
+    /** foi para a conversa com este amigo */
+    amigo?: string
   }
 
   let aberto = $state(false)
@@ -47,6 +50,16 @@
     || (mesa && !mesa.souMestre && minhasNaMesa.length === 1 ? minhasNaMesa[0].ficha.nome : '')
     || estado.perfil?.nome || estado.conta?.usuario || 'Eu')
   const vaiParaMesa = $derived(!!mesa && !!estado.conta && paraMesa)
+  // numa conversa privada (#/amigos/<usuario>), a rolagem vai para a conversa
+  const amigo = $derived(rota[0] === 'amigos' && rota[1] && estado.conta ? amigoPorUsuario(rota[1]) : undefined)
+  let paraAmigo = $state(true)
+  const vaiParaAmigo = $derived(!!amigo && amigo.estado === 'aceita' && paraAmigo)
+  // a conversa pede para abrir a janela (botão Dados dela)
+  $effect(() => {
+    const abrirDeFora = () => abrir()
+    window.addEventListener('sarp:abrir-dados', abrirDeFora)
+    return () => window.removeEventListener('sarp:abrir-dados', abrirDeFora)
+  })
   $effect(() => { if (!mesa?.souMestre) secreta = false })
 
   async function abrir() {
@@ -63,6 +76,12 @@
     historico = [{ ...r, id: ++seq, quando: Date.now() }, ...historico].slice(0, 30)
   }
   function enviar(r: Parameters<typeof estado.publicarRolagem>[1]) {
+    if (vaiParaAmigo && amigo) {
+      const { teste, escolhido, personagem, nivel, grau, grauNome, dados, modo, detalhe } = r
+      enviarMensagem(amigo.par, { tipo: 'rolagem', rolagem: { teste, escolhido, personagem, nivel, grau, grauNome, dados, modo, detalhe } })
+        .catch((e) => (erro = (e as Error).message))
+      return { amigo: amigo.nome }
+    }
     if (!vaiParaMesa || !mesa) return {}
     estado.publicarRolagem(mesa.id, r, secreta)
     return { mesa: mesa.nome, secreta }
@@ -148,7 +167,11 @@
       <button class="sutil" onclick={fechar} aria-label="Fechar o rolador">✕</button>
     </div>
 
-    {#if mesa && estado.conta}
+    {#if amigo && amigo.estado === 'aceita'}
+      <div class="mesa">
+        <label><input type="checkbox" bind:checked={paraAmigo} /> Mandar para a conversa com <strong>{amigo.nome}</strong></label>
+      </div>
+    {:else if mesa && estado.conta}
       <div class="mesa">
         <label><input type="checkbox" bind:checked={paraMesa} /> Mandar para o chat de <strong>{mesa.nome}</strong></label>
         {#if mesa.souMestre && paraMesa}
@@ -201,7 +224,7 @@
         {#if historico.length}<button class="sutil pequeno" onclick={() => (historico = [])}>Limpar</button>{/if}
       </div>
       {#if !historico.length}
-        <p class="pequeno mudo">{mesa && estado.conta && paraMesa ? 'As rolagens também aparecem no chat da mesa.' : 'As rolagens aparecem aqui.'}</p>
+        <p class="pequeno mudo">{vaiParaAmigo ? 'As rolagens também aparecem na conversa.' : mesa && estado.conta && paraMesa ? 'As rolagens também aparecem no chat da mesa.' : 'As rolagens aparecem aqui.'}</p>
       {/if}
       <ol aria-live="polite">
         {#each historico as h (h.id)}
@@ -211,7 +234,7 @@
               <strong>{h.titulo}</strong>
               {#each h.linhas as l, i (i)}<span class="pequeno" class:mudo={i > 0}>{l}</span>{/each}
               {#if h.dadosDe}<details class="pequeno mudo"><summary>ver os dados</summary>{#each h.dadosDe as l, i (i)}<div>{l}</div>{/each}</details>{/if}
-              <span class="pequeno mudo">{hora(h.quando)}{h.mesa ? ` · no chat de ${h.mesa}` : ''}{h.secreta ? ' · secreta' : ''}</span>
+              <span class="pequeno mudo">{hora(h.quando)}{h.mesa ? ` · no chat de ${h.mesa}` : ''}{h.amigo ? ` · na conversa com ${h.amigo}` : ''}{h.secreta ? ' · secreta' : ''}</span>
             </span>
           </li>
         {/each}

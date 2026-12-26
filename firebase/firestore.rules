@@ -150,6 +150,78 @@ service cloud.firestore {
       allow delete: if (logado() && eu() == uid) || admin();
     }
 
+    // ------------------------------ amigos -------------------------------
+    // amizades/{par}: par = os dois uids em ordem, ligados por "_". Um pede, o outro aceita;
+    // qualquer um dos dois desfaz (recusar, cancelar o pedido ou deixar de ser amigo).
+    function perfilDe(uid) { return get(/databases/$(db)/documents/perfis/$(uid)).data; }
+    function bloqueado(quem, por) { return exists(/databases/$(db)/documents/bloqueios/$(por + '_' + quem)); }
+    match /amizades/{par} {
+      allow read: if ativo() && eu() in resource.data.uids;
+      allow create: if ativo()
+        && request.resource.data.de == eu()
+        && request.resource.data.para != eu()
+        && request.resource.data.estado == 'pedido'
+        && request.resource.data.uids == (eu() < request.resource.data.para
+             ? [eu(), request.resource.data.para] : [request.resource.data.para, eu()])
+        && par == request.resource.data.uids[0] + '_' + request.resource.data.uids[1]
+        && exists(/databases/$(db)/documents/contas/$(request.resource.data.para))
+        && request.resource.data.usuarios[eu()] == perfilDe(eu()).usuario
+        && request.resource.data.usuarios[request.resource.data.para] == perfilDe(request.resource.data.para).usuario
+        && request.resource.data.criada is int
+        && request.resource.data.lido is map && request.resource.data.lido.size() == 0
+        && request.resource.data.keys().hasOnly(['uids', 'de', 'para', 'estado', 'usuarios', 'criada', 'lido'])
+        && !bloqueado(eu(), request.resource.data.para);
+      // quem recebeu aceita
+      allow update: if ativo() && resource.data.para == eu() && resource.data.estado == 'pedido'
+        && so(['estado', 'aceita']) && request.resource.data.estado == 'aceita' && request.resource.data.aceita is int;
+      // a última mensagem (quem acabou de escrever) e até onde cada um leu (só a sua marca)
+      allow update: if ativo() && eu() in resource.data.uids && resource.data.estado == 'aceita'
+        && so(['ultima', 'lido'])
+        && request.resource.data.lido.diff(resource.data.lido).affectedKeys().hasOnly([eu()])
+        && request.resource.data.lido[eu()] is int
+        && (request.resource.data.get('ultima', null) == resource.data.get('ultima', null)
+            || (request.resource.data.ultima.autor == eu() && request.resource.data.ultima.quando is int
+                && texto(request.resource.data.ultima.resumo, 120)
+                && request.resource.data.ultima.keys().hasOnly(['autor', 'quando', 'resumo'])));
+      allow delete: if ativo() && eu() in resource.data.uids;
+    }
+
+    // conversas/{par}/mensagens/{id}: só os dois leem; só amigos escrevem; cada um apaga as suas.
+    // Um convite de mesa só sai do mestre dela, com o código de verdade.
+    match /conversas/{par}/mensagens/{mid} {
+      function amizade() { return get(/databases/$(db)/documents/amizades/$(par)).data; }
+      function parte() { return eu() in par.split('_'); }
+      allow read: if ativo() && parte();
+      allow create: if ativo() && parte()
+        && exists(/databases/$(db)/documents/amizades/$(par)) && amizade().estado == 'aceita'
+        && request.resource.data.autor == eu()
+        && request.resource.data.id is int && string(request.resource.data.id) == mid
+        && request.resource.data.quando is int
+        && request.resource.data.keys().hasOnly(['id', 'autor', 'quando', 'tipo', 'texto', 'rolagem', 'convite', 'oficina'])
+        && texto(request.resource.data.get('texto', ''), 2000)
+        && ((request.resource.data.tipo == 'texto' && request.resource.data.texto.size() > 0)
+            || (request.resource.data.tipo == 'rolagem' && request.resource.data.rolagem is map
+                && request.resource.data.rolagem.size() <= 16 && texto(request.resource.data.rolagem.teste, 200))
+            || (request.resource.data.tipo == 'convite' && request.resource.data.convite is map
+                && request.resource.data.convite.keys().hasOnly(['mesa', 'nome', 'codigo', 'sistema'])
+                && request.resource.data.convite.mesa is string && mestre(request.resource.data.convite.mesa)
+                && request.resource.data.convite.codigo == mesa(request.resource.data.convite.mesa).convite
+                && texto(request.resource.data.convite.nome, 80) && texto(request.resource.data.convite.get('sistema', ''), 80))
+            || (request.resource.data.tipo == 'oficina' && request.resource.data.oficina is map
+                && request.resource.data.oficina.keys().hasOnly(['id', 'titulo', 'tipo'])
+                && request.resource.data.oficina.id is string
+                && exists(/databases/$(db)/documents/oficina/$(request.resource.data.oficina.id))
+                && texto(request.resource.data.oficina.titulo, 100) && texto(request.resource.data.oficina.tipo, 20)));
+      allow delete: if ativo() && resource.data.autor == eu();
+    }
+
+    // bloqueios/{quem}_{bloqueado}: quem bloqueou não recebe mais pedidos de amizade dessa pessoa.
+    match /bloqueios/{id} {
+      allow read, delete: if ativo() && id.split('_')[0] == eu();
+      allow create: if ativo() && id.split('_')[0] == eu() && id.split('_').size() == 2
+        && id.split('_')[1] != eu() && request.resource.data.criado is int;
+    }
+
     // ------------------------------ fichas -------------------------------
     // fichas/{uid}/lista/{id}: {dados, atualizada, apagada, mesa}. A mais nova vence.
     match /fichas/{uid}/lista/{fid} {
