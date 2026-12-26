@@ -19,7 +19,7 @@ Evolução na ficha, agenda da mesa, encontros preparados e ficha em PDF.
 - **Próxima sessão:** o mestre marca dia e hora, e cada jogador responde se vai. O horário aparece no fuso de cada um.
 - **Encontros preparados:** o mestre monta os NPCs do encontro antes da sessão e põe todos na mesa com um toque. Só ele vê os encontros guardados.
 - **Ficha em PDF:** o botão PDF, na ficha, gera um arquivo para imprimir ou mandar para alguém.
-- **Relatar um problema:** no menu. O app junta a versão, o aparelho e os últimos erros, e você vê tudo antes de enviar.
+- **Relatar um problema:** no menu do celular, nesta página e em Minha conta. O app junta a versão, o aparelho e os últimos erros, e você vê tudo antes de enviar.
 - **Celular:** o topo da mesa não passa mais da largura da tela.
 
 ## 0.17.2 — 26/12/2026
