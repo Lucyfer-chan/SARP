@@ -5,6 +5,8 @@
   import { estado, type MesaPublica } from '../lib/estado.svelte'
   import { dataDeInicio, filtrarVitrine, FREQUENCIA, INGRESSO } from '../lib/vitrine'
   import LinkPerfil from './LinkPerfil.svelte'
+  import { exibicao } from '../lib/exibicao.svelte'
+  import AlternarExibicao from './AlternarExibicao.svelte'
 
   let { irPara }: { irPara: (rota: string) => void } = $props()
 
@@ -46,6 +48,7 @@
         {#each sistemas as [id, nome] (id)}<option value={id}>{nome}</option>{/each}
       </select></label>
     <label class="check"><input type="checkbox" bind:checked={filtro.soQueEntro} /> Só as que aceitam jogadores agora</label>
+    <span class="alternar-vitrine"><AlternarExibicao tela="mesas" /></span>
   </div>
 
   {#if erro}<p class="erro" role="alert">{erro}</p>{/if}
@@ -61,7 +64,7 @@
   {:else if !lista.length}
     <p class="mudo">Nenhuma mesa com esse filtro.</p>
   {:else}
-    <ul class="cartoes">
+    <ul class="cartoes" class:em-lista={exibicao.mesas === 'lista'}>
       {#each lista as m (m.id)}
         <li class="painel cartao">
           <div class="cabeca">
@@ -119,9 +122,13 @@
   .vitrine { display: grid; gap: 1rem; }
   .filtros { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
   .filtros .busca { flex: 1 1 14rem; }
+  .alternar-vitrine { margin-left: auto; padding-bottom: 0.35rem; }
   .filtros .check { display: flex; gap: 0.45rem; align-items: center; padding-bottom: 0.55rem; }
   .cartoes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0.75rem; }
   .cartao { display: grid; gap: 0.6rem; align-content: start; }
+  /* em lista: uma mesa por linha, com os dados lado a lado */
+  .cartoes.em-lista { grid-template-columns: minmax(0, 1fr); }
+  .em-lista .dados { grid-template-columns: repeat(3, minmax(0, 12rem)); }
   .cabeca { display: flex; justify-content: space-between; align-items: start; gap: 0.5rem; }
   .cabeca h2 { margin: 0; font-size: 1.15rem; }
   .selo { flex: none; font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 999px; border: 1px solid var(--linha); white-space: nowrap; }

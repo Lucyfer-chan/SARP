@@ -1,5 +1,7 @@
 <script lang="ts">
   import Retrato from './Retrato.svelte'
+  import AlternarExibicao from './AlternarExibicao.svelte'
+  import { exibicao } from '../lib/exibicao.svelte'
   import { estado, lerArquivo, salvarArquivo } from '../lib/estado.svelte'
   import { adiarLembrete, backup, INTERVALO_DIAS, marcarBackup, mostrarLembrete } from '../lib/backupAutomatico.svelte'
   import { ehNativo } from '../lib/plataforma'
@@ -122,19 +124,25 @@
     {/each}
   </div>
 {:else}
-  <ul>
+  {@const grade = exibicao.fichas === 'grade'}
+  {@const lado = grade ? 88 : 52}
+  <div class="ver">
+    <span class="mudo pequeno">{estado.fichas.length === 1 ? '1 ficha' : `${estado.fichas.length} fichas`}</span>
+    <AlternarExibicao tela="fichas" />
+  </div>
+  <ul class:grade>
     {#each estado.fichas as f (f.id)}
       <li>
         <a href="#/ficha/{f.id}/personagem">
-          {#if f.dados.ficha.retrato}<span class="lugar-retrato" aria-hidden="true"></span>
-          {:else}<Retrato src={null} nome={f.dados.ficha.nome} tamanho={52} />{/if}
+          {#if f.dados.ficha.retrato}<span class="lugar-retrato" style:width="{lado}px" style:height="{lado}px" aria-hidden="true"></span>
+          {:else}<Retrato src={null} nome={f.dados.ficha.nome} tamanho={lado} />{/if}
           <strong>{f.dados.ficha.nome || 'Sem nome'}</strong>
           <span class="mudo">{[nomeSistema(f.dados.ficha.sistema), especieDe(f)].filter(Boolean).join(' · ')}</span>
           <span class="mudo pequeno data">Editada em {data(f.atualizada)}</span>
         </a>
         <!-- o retrato fica fora do link (um botão dentro de um link não vale): toque abre grande -->
         {#if f.dados.ficha.retrato}
-          <span class="retrato-sobre"><Retrato src={f.dados.ficha.retrato} nome={f.dados.ficha.nome} tamanho={52} ampliar={f.dados.ficha.retrato_original ?? true} /></span>
+          <span class="retrato-sobre"><Retrato src={f.dados.ficha.retrato} nome={f.dados.ficha.nome} tamanho={lado} ampliar={f.dados.ficha.retrato_original ?? true} /></span>
         {/if}
       </li>
     {/each}
@@ -164,6 +172,18 @@
   .retrato-sobre { position: absolute; left: calc(6px + 1rem); top: 50%; transform: translateY(-50%); display: flex; }
   li a > strong, li a > .mudo { grid-column: 2; }
   .ok { color: var(--g-moderado); font-weight: 700; margin-bottom: 0.75rem; }
+  .ver { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin: 0.25rem 0 0.6rem; }
+  /* grade: cartões compactos, com o retrato em cima */
+  ul.grade { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.6rem; }
+  ul.grade li a { height: 100%; box-sizing: border-box; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start;
+                  text-align: center; row-gap: 0.2rem; padding: 0.85rem 0.7rem 0.75rem; border-left-width: 1px; border-top: 5px solid var(--tinta); }
+  ul.grade li a:hover { border-top-color: var(--tinta); }
+  ul.grade li a > :global(.retrato), ul.grade li a > .lugar-retrato { grid-row: auto; margin-bottom: 0.3rem; }
+  ul.grade li a > :global(.retrato), ul.grade li a > .lugar-retrato, ul.grade li a > strong, ul.grade li a > .mudo { grid-column: 1; }
+  ul.grade li a strong { font-size: 1.02rem; overflow-wrap: anywhere; }
+  ul.grade li a > .mudo:not(.data) { font-size: 0.82rem; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  ul.grade .data { margin-top: auto; padding-top: 0.15rem; }
+  ul.grade .retrato-sobre { top: calc(5px + 0.85rem); left: 50%; transform: translateX(-50%); }
   .guia-check { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; margin: 0.25rem 0 0.75rem; }
   .backup { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.5rem; }
   .automatico { text-align: right; margin: 0.25rem 0 0; }
