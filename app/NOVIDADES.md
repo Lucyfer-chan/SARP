@@ -12,6 +12,11 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.16.1 — 26/12/2026
+A lista de fichas mais limpa.
+
+- **Fichas:** a data da última edição saiu da coluna da direita e fica embaixo do sistema, menor, sem ocupar espaço ao lado do personagem.
+
 ## 0.16.0 — 26/12/2026
 Amigos, vitrine de mesas, perfil, guia de criação e regras a um toque.
 
