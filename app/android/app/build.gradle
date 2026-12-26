@@ -16,7 +16,10 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Assinatura fixa: sem ela, cada APK novo exigiria desinstalar o anterior (e apagaria as fichas do aparelho).
+    // Assinatura: o APK da Release é assinado no GitHub (workflow Compilar), com as chaves que
+    // ficam nos secrets, fora do repositório. Quem compila no próprio computador pode criar um
+    // assinatura.properties (que o git ignora) apontando para uma chave sua; sem ele, o APK de
+    // release sai sem assinatura, e para testar no celular use o de debug.
     def assinatura = new Properties()
     def arqAssinatura = file('assinatura.properties')
     if (arqAssinatura.exists()) arqAssinatura.withInputStream { assinatura.load(it) }
@@ -32,7 +35,7 @@ android {
     }
     buildTypes {
         release {
-            signingConfig arqAssinatura.exists() ? signingConfigs.release : signingConfigs.debug
+            signingConfig arqAssinatura.exists() ? signingConfigs.release : null
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

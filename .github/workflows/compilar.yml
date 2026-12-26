@@ -81,7 +81,34 @@ jobs:
       - name: Compilar APK
         working-directory: app/android
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
-      - run: mv app/android/app/build/outputs/apk/release/app-release.apk SARP-android.apk
+      # Assinatura com rotação de chave (APK Signature Scheme v3): a chave antiga assina para o
+      # Android 7 e 8 e prova a troca; a chave nova assina para o Android 9 em diante. Assim o APK
+      # novo instala por cima do antigo, sem desinstalar, e depois disso o Android 9+ não aceita
+      # mais um APK assinado só com a chave antiga. As chaves ficam nos secrets (ver LEIAME).
+      - name: Assinar o APK
+        env:
+          ANDROID_CHAVE_ANTIGA: ${{ secrets.ANDROID_CHAVE_ANTIGA }}
+          ANDROID_CHAVE_ANTIGA_SENHA: ${{ secrets.ANDROID_CHAVE_ANTIGA_SENHA }}
+          ANDROID_CHAVE_NOVA: ${{ secrets.ANDROID_CHAVE_NOVA }}
+          ANDROID_CHAVE_NOVA_SENHA: ${{ secrets.ANDROID_CHAVE_NOVA_SENHA }}
+        run: |
+          set -euo pipefail
+          for v in ANDROID_CHAVE_ANTIGA ANDROID_CHAVE_ANTIGA_SENHA ANDROID_CHAVE_NOVA ANDROID_CHAVE_NOVA_SENHA; do
+            [ -n "${!v}" ] || { echo "::error::Falta o secret $v (ver 'Chave de assinatura do Android' no LEIAME)."; exit 1; }
+          done
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          K="$RUNNER_TEMP/chaves"; mkdir -p "$K"
+          echo "$ANDROID_CHAVE_ANTIGA" | base64 -d > "$K/antiga.jks"
+          echo "$ANDROID_CHAVE_NOVA" | base64 -d > "$K/nova.jks"
+          ANTIGA=(--ks "$K/antiga.jks" --ks-key-alias sarp --ks-pass env:ANDROID_CHAVE_ANTIGA_SENHA --key-pass env:ANDROID_CHAVE_ANTIGA_SENHA)
+          NOVA=(--ks "$K/nova.jks" --ks-key-alias sarp --ks-pass env:ANDROID_CHAVE_NOVA_SENHA --key-pass env:ANDROID_CHAVE_NOVA_SENHA)
+          "$BT/zipalign" -p -f 4 app/android/app/build/outputs/apk/release/app-release-unsigned.apk "$K/alinhado.apk"
+          # a linhagem: a chave antiga assina a nova (sem "rollback": depois da troca, a antiga sozinha não vale)
+          "$BT/apksigner" rotate --out "$K/linhagem" --old-signer "${ANTIGA[@]}" --new-signer "${NOVA[@]}"
+          "$BT/apksigner" sign --rotation-min-sdk-version 28 --lineage "$K/linhagem" \
+            "${ANTIGA[@]}" --next-signer "${NOVA[@]}" --out SARP-android.apk "$K/alinhado.apk"
+          "$BT/apksigner" verify -v --print-certs --min-sdk-version 24 SARP-android.apk
+          rm -rf "$K"
       - name: Mandar para a Release
         env: { GH_TOKEN: '${{ github.token }}' }
         run: gh release upload "${{ needs.release.outputs.tag }}" SARP-android.apk --clobber
