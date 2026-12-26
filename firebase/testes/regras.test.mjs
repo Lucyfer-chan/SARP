@@ -722,6 +722,25 @@ describe('Oficina', () => {
     await assertSucceeds(getDoc(doc(db('ana'), 'oficina', 'i1')))
     await assertSucceeds(getDocs(query(collection(db('caio'), 'oficina'), where('oculto', '==', false))))
   })
+  test('relatos de problema: cada um escreve o seu; só a administração vê todos e resolve', async () => {
+    await contas()
+    const r = { autor: 'caio', texto: 'Não consigo aceitar.', versao: '0.18.0', aparelho: 'Android 14', tela: 'amigos', erros: 'PUT → 404', quando: 7, resolvido: false }
+    const ref = (u, id = 'caio-7') => doc(db(u), 'relatos', id)
+    await assertFails(setDoc(ref('caio', 'outro'), r))
+    await assertFails(setDoc(ref('davi', 'davi-7'), r))                          // em nome de outro
+    await assertFails(setDoc(ref('caio'), { ...r, texto: '' }))
+    await assertFails(setDoc(ref('caio'), { ...r, erros: 'x'.repeat(4001) }))
+    await assertFails(setDoc(ref('caio'), { ...r, resolvido: true }))
+    await assertSucceeds(setDoc(ref('caio'), r))
+    await assertFails(getDoc(ref('davi')))
+    await assertFails(getDocs(collection(db('caio'), 'relatos')))
+    await assertSucceeds(getDocs(query(collection(db('caio'), 'relatos'), where('autor', '==', 'caio'))))
+    await assertSucceeds(getDocs(collection(db('ana'), 'relatos')))
+    await assertFails(updateDoc(ref('caio'), { resolvido: true }))
+    await assertFails(updateDoc(ref('ana'), { texto: 'mudado' }))
+    await assertSucceeds(updateDoc(ref('ana'), { resolvido: true }))
+    await assertSucceeds(deleteDoc(ref('caio')))
+  })
   test('comentários e denúncias', async () => {
     await itemPronto()
     await assertSucceeds(setDoc(doc(db('caio'), 'oficina/i1/comentarios', 'c1'), { autor: 'caio', texto: 'Boa!', criado: 1, oculto: false }))

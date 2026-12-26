@@ -9,6 +9,7 @@
   //   #/pacote/<id>/<parte>    editor de sistemas: editar um pacote por formulário
   //   #/conta                  entrar / minha conta
   //   #/admin                  administração do SARP
+  //   #/relatar                relatar um problema
   //   #/mesas                  mesas da conta
   //   #/mesa/<id>              mesa ao vivo (iniciativa, rolagens; painel para o mestre)
   //   #/mesa/<id>/diario       notas da mesa
@@ -21,6 +22,8 @@
   import { onMount } from 'svelte'
   import Admin from './componentes/Admin.svelte'
   import JanelaDados from './componentes/JanelaDados.svelte'
+  import Relatar from './componentes/Relatar.svelte'
+  import { relatosAbertos, telaAtual } from './lib/relatos.svelte'
   import Novidades from './componentes/Novidades.svelte'
   import AvisoVersaoNova from './componentes/AvisoVersaoNova.svelte'
   import { vigiarVersoesNovas } from './lib/atualizador.svelte'
@@ -66,6 +69,15 @@
     return p
   })
   let menuAberto = $state(false)
+  /** de onde a pessoa veio ao abrir "Relatar um problema" (sem os ids) */
+  let telaAnterior = $state('')
+  // administração: quantos relatos esperam (uma leitura por abertura do app)
+  let contouRelatos = false
+  $effect(() => {
+    if (!estado.conta || !estado.perfil?.admin || contouRelatos) return
+    contouRelatos = true
+    estado.admin.contarRelatos().then((n) => (relatosAbertos.quantos = n)).catch(() => {})
+  })
   const nomeConta = $derived(estado.perfil?.nome ?? estado.conta?.usuario ?? '')
   const statusSync = $derived(!estado.conta ? 'Entre para sincronizar as fichas entre aparelhos'
     : estado.status === 'sincronizando' ? 'Sincronizando…'
@@ -74,7 +86,7 @@
     : estado.mensagemSync || 'Conectando…')
 </script>
 
-<svelte:window onhashchange={() => { hash = location.hash || '#/'; menuAberto = false; scrollTo(0, 0) }}
+<svelte:window onhashchange={() => { if (partes[0] !== 'relatar') telaAnterior = telaAtual(hash); hash = location.hash || '#/'; menuAberto = false; scrollTo(0, 0) }}
                onkeydown={(e) => { if (e.key === 'Escape') menuAberto = false }} />
 
 {#if atualizacao.disponivel}
@@ -148,6 +160,7 @@
               <span class="ponto" aria-hidden="true"></span>
             </span>
             <span class="largo nome">{nomeConta}</span>
+            {#if estado.perfil?.admin && relatosAbertos.quantos}<span class="ponto-novo" title="Relatos de problema esperando" aria-label="({relatosAbertos.quantos} relatos de problema)"></span>{/if}
             <span class="sr">{statusSync}</span>
           {:else}
             Entrar
@@ -161,7 +174,7 @@
     {#if menuAberto}
       <div class="gaveta estreito" id="menu-gaveta">
         <div class="itens">{@render itens()}</div>
-        <p class="status est-{estado.conta ? estado.status : 'fora'}">{statusSync}</p>
+        <p class="status est-{estado.conta ? estado.status : 'fora'}">{statusSync} · <a href="#/relatar">Relatar um problema</a></p>
       </div>
     {/if}
   </header>
@@ -206,6 +219,8 @@
     <Admin {irPara} />
   {:else if partes[0] === 'conta'}
     <Conta {irPara} />
+  {:else if partes[0] === 'relatar'}
+    <Relatar de={telaAnterior} {irPara} />
   {:else if partes[0] === 'novidades'}
     <Novidades />
   {:else if partes[0] === 'sistemas'}

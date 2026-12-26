@@ -1,5 +1,5 @@
 // Testes de tela com duas pessoas, uma delas com conta vinda do servidor antigo: amigos, vitrine,
-// mesa (agenda, XP e encontros) e Oficina. Usa os emuladores do Firebase, como mesa.tela.ts.
+// mesa (agenda, XP e encontros), Oficina e relatos de problema. Usa os emuladores do Firebase, como mesa.tela.ts.
 import { expect, test, type Page } from '@playwright/test'
 import { comNuvemVazia, novaPessoa, pessoaAntiga } from './pessoas'
 
@@ -118,6 +118,26 @@ test('mesa: vitrine, agenda, XP e encontros, com um jogador de conta antiga', as
     await bia.getByRole('button', { name: 'Recolher' }).click()
     await expect(bia.getByText('Emboscada saiu da mesa.')).toBeVisible()
   })
+})
+
+test('relatar um problema: o app junta o erro, e a administração vê e resolve', async ({ browser }) => {
+  const rui = await pessoaAntiga(browser, 'Rui', 41)
+  await rui.goto('/#/amigos')
+  await rui.getByRole('textbox', { name: /^Adicionar pelo nome/ }).fill('ninguem')
+  await rui.getByRole('button', { name: 'Adicionar', exact: true }).click()
+  await expect(rui.getByText('Ninguém usa o nome "ninguem".')).toBeVisible()
+  await rui.goto('/#/relatar')
+  await expect(rui.getByText(/POST \/api\/amigos → 404/)).toBeVisible()
+  await rui.getByRole('textbox', { name: 'O que aconteceu?' }).fill('Não acho minha amiga.')
+  await rui.getByRole('button', { name: 'Enviar relato' }).click()
+  await expect(rui.getByText('Relato enviado.')).toBeVisible()
+
+  const ana = await pessoaAntiga(browser, 'Ana', 42, true)
+  await ana.goto('/#/admin')
+  await expect(ana.getByRole('heading', { name: 'Problemas relatados (1)' })).toBeVisible()
+  await expect(ana.getByText('Não acho minha amiga.')).toBeVisible()
+  await ana.getByRole('button', { name: 'Marcar como resolvido' }).click()
+  await expect(ana.getByRole('heading', { name: 'Problemas relatados (0)' })).toBeVisible()
 })
 
 test('Oficina: uma conta antiga publica, e outra pessoa se inscreve e copia', async ({ browser }) => {
