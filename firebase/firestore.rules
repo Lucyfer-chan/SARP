@@ -309,6 +309,11 @@ service cloud.firestore {
     // ------------------------------- mesas -------------------------------
     // mesas/{id}: {nome, mestre, convite, criada}
     match /mesas/{mid} {
+      // a próxima sessão, que o Mestre marca: {id, quando, nota}. O id muda com a data.
+      function sessaoOk(s) {
+        return s == null || (s is map && s.keys().hasOnly(['id', 'quando', 'nota'])
+          && s.id is int && s.quando is int && texto(s.nota, 200));
+      }
       allow read: if ativo() && membro(mid);
       allow create: if ativo() && request.resource.data.mestre == eu()
         && texto(request.resource.data.nome, 80) && request.resource.data.nome.size() > 0
@@ -317,11 +322,12 @@ service cloud.firestore {
         && existsAfter(/databases/$(db)/documents/mesas/$(mid)/membros/$(eu()));
       allow update: if ativo() && mestre(mid) && request.resource.data.mestre == resource.data.mestre
         && texto(request.resource.data.nome, 80)
+        && sessaoOk(request.resource.data.get('sessao', null))
         && (request.resource.data.convite == resource.data.convite
             || getAfter(/databases/$(db)/documents/convitesMesa/$(request.resource.data.convite)).data.mesa == mid);
       allow delete: if ativo() && mestre(mid);
 
-      // membros/{uid}: {uid, usuario, convite?}. Entrar com o código de convite; sair; o Mestre tira alguém.
+      // membros/{uid}: {uid, usuario, convite?, presenca?}. Entrar com o código de convite; sair; o Mestre tira alguém.
       // uid e usuario repetem o dono do documento: servem para achar as mesas de alguém e mostrar o nome.
       match /membros/{uid} {
         allow read: if ativo() && membro(mid);
@@ -337,6 +343,11 @@ service cloud.firestore {
             || (ingresso(mid) == 'amigos' && amigoDoMestre(mid))))
           // o Mestre aceita um pedido para entrar (mesa aberta para solicitação)
           || (mestre(mid) && uid != eu() && exists(/databases/$(db)/documents/mesas/$(mid)/pedidos/$(uid))));
+        // cada um responde se vai à sessão marcada (só a própria presença, e só para ela)
+        allow update: if ativo() && eu() == uid && so(['presenca'])
+          && request.resource.data.presenca.keys().hasOnly(['sessao', 'resposta'])
+          && request.resource.data.presenca.resposta in ['sim', 'talvez', 'nao']
+          && request.resource.data.presenca.sessao == mesa(mid).sessao.id;
         allow delete: if ativo() && (
           (eu() == uid && mesa(mid).mestre != eu())          // o jogador sai (o Mestre não)
           || (mestre(mid) && uid != eu())                     // o Mestre tira um jogador

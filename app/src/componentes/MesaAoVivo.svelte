@@ -18,6 +18,7 @@
   import LinkPerfil from './LinkPerfil.svelte'
   import CartaoFicha from './CartaoFicha.svelte'
   import Rolador from './Rolador.svelte'
+  import SessaoMesa from './SessaoMesa.svelte'
 
   let { id, irPara }: { id: string; irPara: (rota: string) => void } = $props()
 
@@ -437,6 +438,8 @@
   {#if souMestre}<a class="botao" href="#/mesas/{id}/configuracoes" title="Configurações da mesa">⚙ Configurações</a>{/if}
 </header>
 {#if erro}<p class="erro" role="alert">{erro}</p>{/if}
+
+{#if mesa}<SessaoMesa {mesa} />{/if}
 
 {#if !souMestre && tokensNaMesa.length}
   <section class="na-mesa" aria-label="Na mesa">
