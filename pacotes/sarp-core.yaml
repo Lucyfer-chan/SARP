@@ -276,6 +276,22 @@ esquema_itens:
   escudo: [durabilidade, resistencia, mobilidade, proficiencia]
   condicoes_uso: [proficiencia]
 
+# ---------------------------------------------------------------------
+# EVOLUÇÃO — como o personagem melhora depois da criação
+# ---------------------------------------------------------------------
+# critico_natural: pontos que um Crítico Natural dá na perícia ou no atributo testado
+# treino: +1 ponto de perícia leva dias ÷ o atributo do papel (ex.: 50 ÷ APRENDIZADO)
+# xp (só nos cenários que usam Experiência): o contador que guarda o XP e o custo de
+#   cada melhoria, em número ou fórmula. NOVO é o valor (ou nível) a que se chega;
+#   CUSTO, os pontos do traço:
+#     xp: {contador: xp, pericia: 1, atributo: NOVO * 2,
+#          poder_novo: 10, poder_novo_fora: 15, poder: NOVO * 5, poder_fora: NOVO * 7,
+#          traco: CUSTO * 3, tirar_traco: CUSTO * 3,
+#          grupos: {antecedentes: NOVO * 2}, nao_compra: [id_de_traco]}
+evolucao:
+  critico_natural: 1
+  treino: {dias: 50, papel: aprendizado}
+
 raridades: [Comum, Incomum, Raro]   # cenário pode acrescentar
 
 # Modelos de NPC ficam nos cenários (dependem dos atributos e perícias deles).

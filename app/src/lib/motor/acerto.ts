@@ -74,6 +74,8 @@ export interface AlvoRolagem {
   extra?: { nome: string; nivel: number; falha: string }
   /** o que acontece se der falha (ex.: frenesi de fome) */
   seFalhar?: string
+  /** o que está sendo testado: um Crítico Natural pode melhorar (lib/motor/evolucao) */
+  evolui?: { tipo: 'pericia' | 'atributo'; id: string }
 }
 
 /** O grau alcançado chega ao mínimo? */
