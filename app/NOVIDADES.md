@@ -12,6 +12,11 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.16.2 — 26/12/2026
+O aviso de versão nova chega mais rápido.
+
+- **Atualizações:** o app também procura versão nova quando você volta para ele, se a última busca foi há mais de meia hora. Antes, no celular, era preciso fechar o app de vez para ele procurar.
+
 ## 0.16.1 — 26/12/2026
 A lista de fichas mais limpa.
 
