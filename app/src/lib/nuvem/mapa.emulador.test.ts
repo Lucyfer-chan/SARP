@@ -85,7 +85,9 @@ describe('encontros preparados', () => {
     expect((await tokens()).map((t) => t.nome)).toEqual(['Mara'])
     await como('caio@exemplo.com')
     await nuvem('POST', '/api/mesas/entrar', { convite: m.convite })
-    expect(await new Promise((ok) => ouvirEncontros(m.id, () => ok('leu'), () => ok('recusado')))).toBe('recusado')
+    // direto do servidor: neste teste, a cópia local ainda tem o que a Bia leu
+    const { collection, getDocsFromServer, getFirestore } = await import('firebase/firestore')
+    await expect(getDocsFromServer(collection(getFirestore(), 'mesas', m.id, 'encontros'))).rejects.toMatchObject({ code: 'permission-denied' })
     await expect(gravarEncontro(m.id, { nome: 'Meu', nota: '', mapa: null, grupos })).rejects.toBeTruthy()
     await como('bia@exemplo.com')
     await nuvem('DELETE', `/api/mesas/${m.id}`)                      // apagar a mesa leva os encontros junto
