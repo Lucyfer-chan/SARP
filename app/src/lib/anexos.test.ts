@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bytesDeBase64, conferirAnexo, dividir, imagensDaMensagem, MAX_BYTES, PEDACO, reduzir } from './anexos'
+import { bytesDeBase64, conferirAnexo, diasRestantes, dividir, imagensDaMensagem, MAX_BYTES, PEDACO, reduzir } from './anexos'
 
 const b64 = (bytes: number) => Buffer.alloc(bytes, 7).toString('base64')
 
@@ -37,5 +37,16 @@ describe('anexos do chat', () => {
     expect(reduzir(4000, 3000)).toEqual({ largura: 1600, altura: 1200 })
     expect(reduzir(1000, 3200)).toEqual({ largura: 500, altura: 1600 })
     expect(reduzir(800, 600)).toEqual({ largura: 800, altura: 600 })
+  })
+})
+
+describe('validade das imagens do chat', () => {
+  const DIA = 24 * 60 * 60 * 1000
+  it('conta os dias que faltam para os 30, arredondando para cima, sem passar de zero', () => {
+    const agora = Date.UTC(2027, 0, 31)
+    expect(diasRestantes(agora, agora)).toBe(30)
+    expect(diasRestantes(agora - 29.5 * DIA, agora)).toBe(1)
+    expect(diasRestantes(agora - 30 * DIA, agora)).toBe(0)
+    expect(diasRestantes(agora - 90 * DIA, agora)).toBe(0)
   })
 })

@@ -1,13 +1,25 @@
 <script lang="ts">
   // Uma imagem do chat da mesa: miniatura na mensagem; um toque abre grande. O arquivo é baixado
   // uma vez (estado.imagemDoChat guarda em memória) e só quando a mensagem aparece na tela.
+  // As imagens ficam 30 dias na nuvem; o Mestre pode fixar uma para ela ficar guardada.
   import { estado } from '../lib/estado.svelte'
-  import type { ImagemMensagem } from '../lib/anexos'
+  import { diasRestantes, type ImagemMensagem } from '../lib/anexos'
   import VerImagem from './VerImagem.svelte'
 
-  let { mesa, imagem, autor }: { mesa: string; imagem: ImagemMensagem; autor: string } = $props()
+  let { mesa, imagem, autor, souMestre = false }: { mesa: string; imagem: ImagemMensagem; autor: string; souMestre?: boolean } = $props()
 
   let url = $state('')
+  let quando = $state(0)
+  let fixa = $state(false)
+  let fixando = $state(false)
+  let erroFixar = $state('')
+  const dias = $derived(diasRestantes(quando))
+  async function alternarFixa() {
+    fixando = true; erroFixar = ''
+    try { await estado.fixarImagem(mesa, imagem.id, !fixa); fixa = !fixa }
+    catch (e) { erroFixar = (e as Error).message || 'Não deu certo.' }
+    finally { fixando = false }
+  }
   let erro = $state('')
   let aberta = $state(false)
   let caixa = $state<HTMLElement>()
@@ -16,7 +28,7 @@
   // só baixa quando a miniatura chega perto da tela
   $effect(() => {
     if (!caixa || url || erro) return
-    const carregar = () => estado.imagemDoChat(mesa, imagem.id).then((u) => (url = u)).catch((e) => (erro = (e as Error).message || 'Não carregou.'))
+    const carregar = () => estado.imagemDoChat(mesa, imagem.id).then((r) => { url = r.url; quando = r.quando; fixa = r.fixa }).catch((e) => (erro = (e as Error).message || 'Não carregou.'))
     if (typeof IntersectionObserver === 'undefined') { carregar(); return }
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); carregar() } }, { rootMargin: '200px' })
     io.observe(caixa)
@@ -36,7 +48,18 @@
 </button>
 
 {#if aberta}
-  <VerImagem src={url} titulo={nome} baixar="sarp-{imagem.id}.{imagem.tipo.split('/')[1]}" fechar={() => (aberta = false)} />
+  <VerImagem src={url} titulo={nome} baixar="sarp-{imagem.id}.{imagem.tipo.split('/')[1]}" fechar={() => (aberta = false)}>
+    {#snippet extra()}
+      <span class="pequeno mudo validade">
+        {#if erroFixar}{erroFixar}
+        {:else if fixa}Fixada pelo mestre: fica guardada.
+        {:else if quando}{dias === 0 ? 'Sai da nuvem hoje.' : `Fica na nuvem por mais ${dias} dia${dias > 1 ? 's' : ''}.`}{/if}
+      </span>
+      {#if souMestre}
+        <button type="button" onclick={alternarFixa} disabled={fixando}>{fixa ? 'Desafixar' : 'Fixar'}</button>
+      {/if}
+    {/snippet}
+  </VerImagem>
 {/if}
 
 <style>
@@ -46,5 +69,6 @@
     display: grid; place-items: center;
   }
   .miniatura:disabled { cursor: default; }
+  .validade { margin-right: 0.25rem; }
   .miniatura img { width: 100%; height: 100%; object-fit: cover; display: block; }
 </style>

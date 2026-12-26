@@ -9,16 +9,17 @@
 //    e, para o Mestre, as fichas da mesa. Desliga sozinha 60 s depois da última pergunta.
 // Gravação: direto no Firestore; as regras (firebase/firestore.rules) dizem quem pode o quê.
 import {
-  collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc,
+  collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, updateDoc,
   writeBatch, where, type DocumentData, type DocumentSnapshot, type QuerySnapshot, type WriteBatch,
 } from 'firebase/firestore'
 import { deFirestore, paraFirestore } from './codec'
-import { comPrazo, db, ErroNuvem, ID_VALIDO, traduzirErro, usuarioAtual, type Corpo, type PerfilDoc } from './base'
+import { comPrazo, db, ErroNuvem, ID_VALIDO, iniciar, traduzirErro, usuarioAtual, type Corpo, type PerfilDoc } from './base'
 import { Vigia } from './vigia'
 import { mesclarEstado } from '../sync'
 import type { Ficha } from '../motor/tipos'
 import { apagarMapasDaMesa } from './mapa'
-import { conferirAnexo, dividir, imagensDaMensagem, MAX_IMAGENS, type ImagemMensagem, type TipoImagem } from '../anexos'
+import { apagarPublicacao, atualizarNomeNoAnuncio } from './mesasPublicas'
+import { conferirAnexo, dividir, imagensDaMensagem, MAX_IMAGENS, VALIDADE_DIAS, type ImagemMensagem, type TipoImagem } from '../anexos'
 
 const LETRAS_CONVITE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sem 0/O, 1/I/L
 const DIA = 24 * 60 * 60 * 1000
@@ -57,8 +58,31 @@ function pararSala(id: string) {
   s.rolagens.parar(); s.combate.parar(); s.notas.parar(); s.mensagens.parar(); s.fichas?.parar()
   salas.delete(id)
 }
+// ---- aviso de vez: o combate das mesas onde a pessoa tem personagem, mesmo fora da tela da mesa ----
+const combates = new Map<string, Vigia<DocumentSnapshot>>()
+/**
+ * Vigia o combate destas mesas (um documento por mesa: só lê quando ele muda) e avisa a cada
+ * mudança. As mesas que saíram da lista param de ser vigiadas.
+ */
+export function vigiarCombates(ids: string[], aoMudar: (mesa: string, combate: { rodada: number; vez: number; ordem: { chave: string; nome: string; dono: string; npc: boolean }[] } | null) => void) {
+  for (const [id, v] of combates) if (!ids.includes(id)) { v.parar(); combates.delete(id) }
+  if (ids.length) iniciar()
+  for (const id of ids) {
+    if (combates.has(id)) continue
+    const v = new Vigia<DocumentSnapshot>(doc(db, 'mesas', id, 'combate', 'atual'))
+    v.aoMudar = () => {
+      const f = v.atual
+      if (!f || f.metadata.fromCache) return
+      aoMudar(id, f.exists() ? (f.data() as never) : null)
+    }
+    combates.set(id, v)
+  }
+}
+
 /** Desliga tudo (ao sair da conta). */
 export function pararVigiasDaMesa() {
+  for (const v of combates.values()) v.parar()
+  combates.clear()
   for (const id of [...mesas.keys()]) pararMesa(id)
   for (const id of [...salas.keys()]) pararSala(id)
   for (const p of perfis.values()) p.parar()
@@ -305,6 +329,7 @@ async function entrar(corpo: Corpo) {
 
 async function apagar(id: string) {
   const m = await pegarMesa(id, true)
+  await apagarPublicacao(id)          // sai da vitrine e os pedidos para entrar somem
   await desligarFichas(id)
   // primeiro o que está dentro da mesa (as regras pedem a mesa ainda existindo)…
   await apagarMapasDaMesa(id)
@@ -334,6 +359,16 @@ async function sair(id: string) {
   await comPrazo(deleteDoc(doc(db, 'mesas', id, 'membros', meuUid!)))
   pararMesa(id)
   return { ok: true }
+}
+
+/** O mestre muda o nome da mesa (e o do anúncio na vitrine, se ela estiver publicada). */
+async function renomear(id: string, corpo: Corpo) {
+  await pegarMesa(id, true)
+  const nome = String(corpo?.nome ?? '').trim().slice(0, 80)
+  if (!nome) throw new ErroNuvem(400, 'Dê um nome à mesa.')
+  await comPrazo(updateDoc(doc(db, 'mesas', id), { nome }), 10000)
+  await atualizarNomeNoAnuncio(id, nome)
+  return { ok: true, nome }
 }
 
 async function trocarConvite(id: string) {
@@ -382,6 +417,28 @@ async function fichasDaSala(id: string, s: Sala) {
     const dono = d.ref.parent.parent!.id
     return { id: d.id, dono: membros.get(dono) ?? usuarioPorUid.get(dono) ?? '?', atualizada: x.atualizada as number, dados: deFirestore(x.dados) }
   })
+}
+
+/**
+ * Para o registro da sessão: as rolagens e as mensagens desde uma hora (até 1000 de cada). Os ids
+ * nascem da hora (quando × 1000), então "id >= desde × 1000" é "desde aquela hora". Os jogadores
+ * só recebem as rolagens abertas, como na tela da mesa.
+ */
+async function registroDaSessao(id: string, desde: number) {
+  const m = await pegarMesa(id, false)
+  if (!Number.isFinite(desde) || desde <= 0) throw new ErroNuvem(400, 'Período inválido.')
+  const piso = Math.floor(desde) * 1000
+  const rol = collection(db, 'mesas', id, 'rolagens')
+  const qRol = m.mestre === meuUid
+    ? query(rol, where('id', '>=', piso), orderBy('id', 'desc'), limit(1000))
+    : query(rol, where('secreta', '==', false), where('id', '>=', piso), orderBy('id', 'desc'), limit(1000))
+  const qMsg = query(collection(db, 'mesas', id, 'mensagens'), where('id', '>=', piso), orderBy('id', 'desc'), limit(1000))
+  const [r, ms] = await Promise.all([comPrazo(getDocs(qRol), 30000), comPrazo(getDocs(qMsg), 30000)])
+  const membros = membrosDe(id)
+  return {
+    rolagens: r.docs.map((d) => rolagemParaCliente(d.data(), membros)).reverse(),
+    mensagens: ms.docs.map((d) => mensagemParaCliente(d.data(), membros)).reverse(),
+  }
 }
 
 async function estadoDaMesa(id: string) {
@@ -508,11 +565,18 @@ async function lerAnexo(id: string, aid: string) {
   await pegarMesa(id, false)
   const ref = doc(db, 'mesas', id, 'anexos', aid)
   const cab = await comPrazo(getDoc(ref), 20000)
-  if (!cab.exists()) throw new ErroNuvem(404, 'A imagem foi apagada.')
+  if (!cab.exists()) throw new ErroNuvem(404, `Imagem que não está mais guardada (as do chat ficam ${VALIDADE_DIAS} dias).`)
   const c = cab.data()
   const ps = await comPrazo(getDocs(collection(ref, 'pedacos')), 30000)
   const dados = ps.docs.sort((a, b) => Number(a.id) - Number(b.id)).map((p) => String(p.data().dados ?? '')).join('')
-  return { tipo: String(c.tipo), dados, largura: Number(c.largura), altura: Number(c.altura) }
+  return { tipo: String(c.tipo), dados, largura: Number(c.largura), altura: Number(c.altura), quando: Number(c.quando) || 0, fixa: c.fixa === true }
+}
+
+/** O Mestre fixa (a manutenção diária não apaga) ou desafixa uma imagem do chat. */
+async function fixarAnexo(id: string, aid: string, corpo: Corpo) {
+  await pegarMesa(id, true)
+  await comPrazo(updateDoc(doc(db, 'mesas', id, 'anexos', aid), { fixa: corpo?.fixa === true }), 10000)
+  return { ok: true }
 }
 
 async function mudarEstadoDaFicha(id: string, donoUsuario: string, fichaId: string, corpo: Corpo) {
@@ -680,11 +744,13 @@ export async function rotaMesa(metodo: string, rota: string, corpo: Corpo): Prom
   if (metodo === 'DELETE' && resto === '') return apagar(id)
   if (metodo === 'POST' && resto === '/sair') return sair(id)
   if (metodo === 'POST' && resto === '/convite') return trocarConvite(id)
+  if (metodo === 'PUT' && resto === '/nome') return renomear(id, corpo)
   if (metodo === 'GET' && resto === '/estado') return estadoDaMesa(id)
   if (metodo === 'POST' && resto === '/rolagens') return rolar(id, corpo)
   if (metodo === 'POST' && resto === '/mensagens') return enviarMensagem(id, corpo)
   if (metodo === 'DELETE' && (r = /^\/mensagens\/(\d+)$/.exec(resto))) return apagarMensagem(id, r[1])
   if (metodo === 'GET' && (r = /^\/anexos\/([\w-]{1,64})$/.exec(resto))) return lerAnexo(id, r[1])
+  if (metodo === 'PUT' && (r = /^\/anexos\/([\w-]{1,64})$/.exec(resto))) return fixarAnexo(id, r[1], corpo)
   if (metodo === 'PUT' && (r = /^\/fichas\/([^/]+)\/([^/]+)$/.exec(resto)))
     return gravarFichaPeloMestre(id, decodeURIComponent(r[1]), decodeURIComponent(r[2]), corpo)
   if (metodo === 'POST' && (r = /^\/fichas\/([^/]+)\/([^/]+)\/estado$/.exec(resto)))
@@ -693,6 +759,7 @@ export async function rotaMesa(metodo: string, rota: string, corpo: Corpo): Prom
   if (metodo === 'DELETE' && (r = /^\/membros\/([^/]+)$/.exec(resto))) return removerMembro(id, decodeURIComponent(r[1]))
   if (metodo === 'GET' && resto === '/fichas') return { agora: Date.now(), fichas: await fichasDaSala(id, await sala(id)) }
   if (metodo === 'GET' && resto === '/notas') return listarNotas(id)
+  if (metodo === 'GET' && (r = /^\/registro\/(\d{1,15})$/.exec(resto))) return registroDaSessao(id, Number(r[1]))
   if (metodo === 'POST' && resto === '/notas') return criarNota(id, corpo)
   if ((r = /^\/notas\/(\d+)$/.exec(resto)) && (metodo === 'PATCH' || metodo === 'DELETE')) return mudarNota(id, r[1], metodo, corpo)
   if (metodo === 'GET' && resto === '/pacotes') return listarPacotes(id)

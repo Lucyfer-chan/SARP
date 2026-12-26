@@ -24,6 +24,13 @@
   import Novidades from './componentes/Novidades.svelte'
   import AvisoVersaoNova from './componentes/AvisoVersaoNova.svelte'
   import { vigiarVersoesNovas } from './lib/atualizador.svelte'
+  import { vigiarBackups } from './lib/backupAutomatico.svelte'
+  import { avisosDeAmigos, vigiarAmigos } from './lib/amigos.svelte'
+  import Amigos from './componentes/Amigos.svelte'
+  import ChatFlutuante from './componentes/ChatFlutuante.svelte'
+  import ConfigMesa from './componentes/ConfigMesa.svelte'
+  import Perfil from './componentes/Perfil.svelte'
+  import { avisoVez, ligarAvisoDoAparelho, vigiarVez } from './lib/avisoVez.svelte'
   import { temNovidade } from './lib/novidades.svelte'
   import Avatar from './componentes/Avatar.svelte'
   import Conta from './componentes/Conta.svelte'
@@ -44,7 +51,8 @@
   let hash = $state(location.hash || '#/')
   const partes = $derived(hash.replace(/^#\/?/, '').split('/'))
   const irPara = (rota: string) => { location.hash = rota }
-  onMount(() => { estado.iniciarSync(); vigiarVersoesNovas() })
+  onMount(() => { estado.iniciarSync(); vigiarVersoesNovas(); vigiarBackups(); vigiarVez(); vigiarAmigos() })
+  let erroAviso = $state('')
   const hora = (t: number | null) => (t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
   /** Os editores de mapa ocupam a tela toda: lá o menu fica de fora (eles têm o seu botão de voltar). */
   const telaCheia = $derived((partes[0] === 'mesa' && partes[2] === 'mapa') || (partes[0] === 'mapas' && !!partes[1]))
@@ -76,12 +84,28 @@
   </div>
 {/if}
 <AvisoVersaoNova />
+{#if avisoVez.atual}
+  {@const v = avisoVez.atual}
+  <div class="vez" role="alert">
+    <span><strong>É a vez de {v.personagem}</strong> · rodada {v.rodada} em {v.nomeMesa}</span>
+    {#if !(partes[0] === 'mesa' && partes[1] === v.mesa && !partes[2])}
+      <a class="botao-vez" href="#/mesa/{v.mesa}">Abrir a mesa</a>
+    {/if}
+    {#if !avisoVez.doAparelho}
+      <button class="sutil" onclick={async () => { erroAviso = (await ligarAvisoDoAparelho(true)) ?? '' }}>Avisar também com o app escondido</button>
+    {/if}
+    <button onclick={() => (avisoVez.atual = null)}>OK</button>
+    {#if erroAviso}<span class="pequeno erro">{erroAviso}</span>{/if}
+  </div>
+{/if}
 
 {#snippet itens()}
   <a href="#/" class:ativo={secao === 'fichas'} aria-current={secao === 'fichas' ? 'page' : undefined}>Fichas</a>
   {#if estado.conta}
     <a href="#/mesas" class:ativo={secao === 'mesas'} aria-current={secao === 'mesas' ? 'page' : undefined}>Mesas</a>
-    <a href="#/mapas" class:ativo={secao === 'mapas'} aria-current={secao === 'mapas' ? 'page' : undefined}>Meus mapas</a>
+    <a href="#/mapas" class:ativo={secao === 'mapas'} aria-current={secao === 'mapas' ? 'page' : undefined} title="Meus mapas">Mapas</a>
+    <a href="#/amigos" class:ativo={secao === 'amigos'} aria-current={secao === 'amigos' ? 'page' : undefined}>
+      Amigos{#if avisosDeAmigos()}<span class="contador" aria-label="({avisosDeAmigos()} novos)">{avisosDeAmigos()}</span>{/if}</a>
   {/if}
   <a href="#/oficina" class:ativo={secao === 'oficina'} aria-current={secao === 'oficina' ? 'page' : undefined}>Oficina</a>
   <a href="#/sistemas" class:ativo={secao === 'sistemas'} aria-current={secao === 'sistemas' ? 'page' : undefined}>Sistemas</a>
@@ -122,7 +146,7 @@
           {/if}
         </a>
         <button class="sutil abrir estreito" onclick={() => (menuAberto = !menuAberto)} aria-expanded={menuAberto} aria-controls="menu-gaveta">
-          <span aria-hidden="true">☰</span> Menu{#if temNovidade()}<span class="ponto-novo" aria-label="(versão nova)"></span>{/if}
+          <span aria-hidden="true">☰</span> Menu{#if temNovidade() || avisosDeAmigos()}<span class="ponto-novo" aria-label="(novidades)"></span>{/if}
         </button>
       </div>
     </nav>
@@ -161,6 +185,14 @@
     <Oficina aba={partes[1] ?? 'explorar'} {irPara} />
   {:else if partes[0] === 'mapas'}
     <MeusMapas aberto={partes[1] || null} {irPara} />
+  {:else if partes[0] === 'amigos'}
+    <Amigos usuario={partes[1] ? decodeURIComponent(partes[1]) : null} {irPara} />
+  {:else if partes[0] === 'mesas' && partes[1] && partes[2] === 'configuracoes'}
+    <ConfigMesa id={partes[1]} {irPara} />
+  {:else if partes[0] === 'perfil' && partes[1]}
+    <Perfil usuario={decodeURIComponent(partes[1])} {irPara} />
+  {:else if partes[0] === 'mesas' && partes[1] === 'encontrar'}
+    <Mesas aba="encontrar" {irPara} />
   {:else if partes[0] === 'mesas'}
     <Mesas {irPara} />
   {:else if partes[0] === 'admin'}
@@ -178,6 +210,8 @@
 
 <JanelaDados rota={partes} />
 
+<ChatFlutuante />
+
 <style>
   .atualizacao {
     position: sticky; top: 0; z-index: 50;
@@ -186,6 +220,18 @@
     padding-top: max(0.5rem, env(safe-area-inset-top));
     background: var(--papel); border-bottom: 1px solid var(--linha);
   }
+  .vez {
+    position: sticky; top: 0; z-index: 51;
+    display: flex; gap: 0.75rem; align-items: center; justify-content: center; flex-wrap: wrap;
+    padding: 0.55rem max(1rem, env(safe-area-inset-left));
+    padding-top: max(0.55rem, env(safe-area-inset-top));
+    background: var(--forte); color: var(--sobre-forte);
+  }
+  .vez button { min-height: 2.2rem; background: transparent; color: var(--sobre-forte); border-color: var(--sobre-forte); }
+  .vez button.sutil { border-color: transparent; text-decoration: underline; }
+  .vez .erro { color: var(--sobre-forte); }
+  .botao-vez { display: inline-flex; align-items: center; min-height: 2.2rem; padding: 0.35rem 0.85rem; border-radius: var(--raio);
+               background: var(--papel); color: var(--tinta); text-decoration: none; font-weight: 700; }
   .pagina {
     max-width: 1040px;
     margin: 0 auto;
@@ -208,6 +254,8 @@
   }
   .itens a:hover, .conta:hover { background: var(--hover-sutil); }
   .itens a:focus-visible, .conta:focus-visible, .marca:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .contador { display: inline-grid; place-items: center; min-width: 1.15rem; height: 1.15rem; padding: 0 0.3rem; margin-left: 0.3rem;
+              border-radius: 999px; background: var(--perigo); color: #fff; font-size: 0.72rem; font-weight: 700; line-height: 1; }
   .ponto-novo { width: 8px; height: 8px; border-radius: 50%; background: var(--perigo); display: inline-block; margin-left: -0.2rem; }
   .itens a.ativo, .conta.ativo { background: var(--forte); color: var(--sobre-forte); }
   .direita { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
@@ -227,7 +275,8 @@
   .status { margin: 0; font-size: 0.85rem; color: var(--tinta-2); }
   .status.est-erro { color: var(--perigo); }
   .estreito { display: none; }
-  @media (max-width: 1000px) {
+  /* com conta, o menu tem 8 itens: abaixo disto, ele vira o botão Menu */
+  @media (max-width: 1080px) {
     .largo { display: none; }
     .estreito { display: inline-flex; }
     .gaveta.estreito { display: grid; }

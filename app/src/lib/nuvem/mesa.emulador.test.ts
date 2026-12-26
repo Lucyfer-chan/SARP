@@ -73,6 +73,24 @@ describe('mesa', () => {
     expect((await erro(nuvem('POST', `/api/mesas/${m.id}/rolagens`, r)))?.status).toBe(403)
   })
 
+  it('registro da sessão: rolagens e mensagens desde uma hora; o jogador não recebe as secretas', async () => {
+    type Registro = { rolagens: { teste: string; secreta: boolean }[]; mensagens: { texto: string; usuario: string }[] }
+    const m = await mesaPronta()
+    const antes = Date.now() - 2 * 3600_000
+    await nuvem('POST', `/api/mesas/${m.id}/rolagens`, rolagem('Velha', { quando: antes }))          // fica de fora
+    const inicio = Date.now() - 60_000
+    await nuvem('POST', `/api/mesas/${m.id}/rolagens`, rolagem('Furtividade'))
+    await nuvem('POST', `/api/mesas/${m.id}/mensagens`, { canal: 'mesa', texto: 'Entro devagar.' })
+    await como('bia@exemplo.com')
+    await nuvem('POST', `/api/mesas/${m.id}/rolagens`, rolagem('Percepção do NPC', { secreta: true }))
+    const doMestre = await nuvem<Registro>('GET', `/api/mesas/${m.id}/registro/${inicio}`)
+    expect(doMestre.rolagens.map((r) => r.teste)).toEqual(['Furtividade', 'Percepção do NPC'])
+    expect(doMestre.mensagens.map((x) => [x.usuario, x.texto])).toEqual([['Caio', 'Entro devagar.']])
+    await como('caio@exemplo.com')
+    const doJogador = await nuvem<Registro>('GET', `/api/mesas/${m.id}/registro/${inicio}`)
+    expect(doJogador.rolagens.map((r) => r.teste)).toEqual(['Furtividade'])
+  })
+
   it('chat: dois canais; cada um apaga a sua; o Mestre apaga qualquer uma', async () => {
     type ComChat = { mensagens: { id: number; canal: string; texto: string; usuario: string; minha: boolean }[] }
     const m = await mesaPronta()
@@ -117,6 +135,12 @@ describe('mesa', () => {
     const lido = await nuvem<{ tipo: string; dados: string }>('GET', `/api/mesas/${m.id}/anexos/${soGif.imagens![0].id}`)
     expect(lido).toMatchObject({ tipo: 'image/gif', largura: 480, altura: 270 })
     expect(lido.dados).toBe(gif.dados)
+    // fica 30 dias, a menos que a Mestre fixe
+    expect(lido).toMatchObject({ fixa: false })
+    expect((lido as unknown as { quando: number }).quando).toBeGreaterThan(0)
+    const outra = e.mensagens.find((x) => x.texto === 'Olha o mapa.')!.imagens![0].id
+    await nuvem('PUT', `/api/mesas/${m.id}/anexos/${outra}`, { fixa: true })
+    expect(await nuvem('GET', `/api/mesas/${m.id}/anexos/${outra}`)).toMatchObject({ fixa: true })
     // a Mestre apaga a mensagem do Caio: a imagem some junto
     await nuvem('DELETE', `/api/mesas/${m.id}/mensagens/${soGif.id}`)
     expect((await erro(nuvem('GET', `/api/mesas/${m.id}/anexos/${soGif.imagens![0].id}`)))?.status).toBe(404)

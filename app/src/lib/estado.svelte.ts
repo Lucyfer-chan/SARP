@@ -6,6 +6,7 @@ import { resolver } from './motor/pacotes'
 import type { Ficha, Pacote, Sistema } from './motor/tipos'
 import { validar } from './motor/validar'
 import { plataforma } from './plataforma'
+import { ligarDestaque, type Destaque } from './perfil'
 import {
   fichaParaPublicar, lerFicha, lerPacote, type ComentarioOficina, type DenunciaOficina, type InscricaoLocal, type ItemOficina,
   type TipoOficina, type VersaoOficina,
@@ -33,6 +34,7 @@ export interface Mesa {
 export interface Perfil {
   usuario: string; nome: string; cor: string | null; email: string | null; emailConfirmado: boolean
   avatar: number | null; admin: boolean; emailDisponivel: boolean
+  pronomes?: string; bio?: string; destaques?: Destaque[]
 }
 export interface SessaoAparelho { id: string; aparelho: string; criada: number; ultimoUso: number; expira: number; atual: boolean }
 export interface UsuarioAdmin {
@@ -43,7 +45,9 @@ export interface ConviteCadastro { codigo: string; criado: number; expira: numbe
 export interface PacoteMesa { mesa: string; id: string; nome: string; texto: string; atualizado: number }
 export interface FichaDaMesa { id: string; dono: string; atualizada: number; dados: Ficha }
 /** imagens do chat já baixadas (mesa/anexo → endereço do blob) */
-const imagensChat = new Map<string, Promise<string>>()
+/** Uma imagem do chat já baixada: o endereço local, quando foi enviada e se o Mestre a fixou. */
+export interface ImagemBaixada { url: string; quando: number; fixa: boolean }
+const imagensChat = new Map<string, Promise<ImagemBaixada>>()
 
 /** Uma mensagem do chat da mesa: canal 'mesa' (com as rolagens) ou 'off' (off topic). */
 export interface Mensagem {
@@ -58,6 +62,28 @@ export interface Rolagem {
   /** Só na rolagem livre (modo 'livre'): os dados de cada parte da fórmula. */
   detalhe?: string
 }
+/** O uso da nuvem, contado pela manutenção diária (firebase/manutencao.mjs). */
+export interface UsoNuvem {
+  imagens: number; imagensFixadas: number; bytesImagens: number; bytesImagensGuardados: number
+  contas: number; mesas: number; fichas: number; mensagens: number; rolagens: number; mapas: number; itensOficina: number
+  cotaBytes: number; validadeDias: number; apagadasHoje: number; bytesApagadosHoje: number; atualizado: number
+}
+export interface PerfilPublico { usuario: string; nome: string; cor: string | null; avatar: number | null
+  pronomes: string; bio: string; destaques: Destaque[] }
+export type Ingresso = 'convite' | 'amigos' | 'pedido' | 'aberta'
+export type Frequencia = 'semanal' | 'quinzenal' | 'mensal' | 'unica' | 'combinar'
+/** O anúncio de uma mesa na vitrine, como o mestre o preenche. */
+export interface NovaPublicacao {
+  ingresso: Ingresso; sistema: string; sistemaNome: string; descricao: string
+  /** aaaa-mm-dd, ou vazio */
+  inicio: string; frequencia: Frequencia; horario: string
+}
+export interface Publicacao extends NovaPublicacao { nome: string; mestreUsuario: string; mestreNome: string; atualizada: number }
+export interface MesaPublica extends NovaPublicacao {
+  id: string; nome: string; mestre: string; mestreNome: string; atualizada: number
+  souMestre: boolean; souMembro: boolean; amigoDoMestre: boolean; pedidoEnviado: boolean; entraDireto: boolean
+}
+export interface PedidoMesa { uid: string; usuario: string; mensagem: string; quando: number }
 export interface ParticipanteCombate {
   chave: string; nome: string; dono: string; npc: boolean; grau: string; grauNome: string; d20: number; nivel: number
 }
@@ -305,7 +331,14 @@ class Estado {
   // ---------------- minha conta ----------------
   private guardarPerfil(p: Perfil) { this.perfil = p; gravar(CHAVE_PERFIL, p) }
   async atualizarPerfil() { this.guardarPerfil(await this.api<Perfil>('GET', '/api/eu')) }
-  async salvarPerfil(dados: { nome?: string; cor?: string | null }) { this.guardarPerfil(await this.api<Perfil>('PATCH', '/api/eu', dados)) }
+  async salvarPerfil(dados: { nome?: string; cor?: string | null; pronomes?: string; bio?: string; destaques?: Destaque[] }) {
+    this.guardarPerfil(await this.api<Perfil>('PATCH', '/api/eu', dados))
+  }
+  /** Depois de publicar na Oficina: o destaque do perfil que veio daquele item ganha o link. */
+  async ligarDestaqueNaOficina(origem: string, oficina: string) {
+    const nova = ligarDestaque(this.perfil?.destaques ?? [], origem, oficina)
+    if (nova) await this.salvarPerfil({ destaques: nova }).catch(() => {})
+  }
   async mudarSenha(atual: string, nova: string) { await this.api('POST', '/api/eu/senha', { atual, nova }) }
   async mudarEmail(email: string, senha: string) { this.guardarPerfil(await this.api<Perfil>('POST', '/api/eu/email', { email, senha })) }
   async confirmarEmail(codigo: string) { this.guardarPerfil(await this.api<Perfil>('POST', '/api/eu/email/confirmar', { codigo })) }
@@ -325,6 +358,7 @@ class Estado {
   admin = {
     usuarios: async () => (await this.api<{ usuarios: UsuarioAdmin[] }>('GET', '/api/admin/usuarios')).usuarios,
     config: () => this.api<{ cadastro: 'aberto' | 'convite' | 'fechado'; emailDisponivel: boolean }>('GET', '/api/admin/config'),
+    uso: async () => (await this.api<{ uso: UsoNuvem | null }>('GET', '/api/admin/uso')).uso,
     definirCadastro: (cadastro: string) => this.api('PUT', '/api/admin/config', { cadastro }),
     convites: async () => (await this.api<{ convites: ConviteCadastro[] }>('GET', '/api/admin/convites')).convites,
     criarConvite: (dias: number, nota: string) => this.api<{ codigo: string; expira: number }>('POST', '/api/admin/convites', { dias, nota }),
@@ -460,6 +494,11 @@ class Estado {
   // -------------------------------------------------------------------
   // Mesas
   // -------------------------------------------------------------------
+  /** Amigos e conversas privadas (lib/amigos.svelte.ts). */
+  apiAmigos<T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
+    if (!caminho.startsWith('/api/amigos')) return Promise.reject(new Error('Rota inválida.'))
+    return this.api<T>(metodo, caminho, corpo)
+  }
   private api<T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
     const c = this.conta
     if (!c) throw new ErroServidor(401, 'Entre na sua conta para usar mesas.')
@@ -611,6 +650,27 @@ class Estado {
     await this.atualizarMesas()
     return m
   }
+  /** O perfil público de alguém (página Perfil). */
+  perfilDe(usuario: string) {
+    return this.api<PerfilPublico>('GET', `/api/perfis/${encodeURIComponent(usuario)}`)
+  }
+  async renomearMesa(id: string, nome: string) {
+    await this.api('PUT', `/api/mesas/${id}/nome`, { nome })
+    await this.atualizarMesas()
+  }
+  /** Vitrine de mesas: publicar, encontrar e entrar (lib/nuvem/mesasPublicas.ts). */
+  vitrine = {
+    listar: () => this.api<{ mesas: MesaPublica[] }>('GET', '/api/mesas/vitrine').then((r) => r.mesas),
+    publicacao: (id: string) => this.api<{ publicacao: Publicacao | null }>('GET', `/api/mesas/${id}/publicacao`).then((r) => r.publicacao),
+    publicar: (id: string, d: NovaPublicacao) => this.api<{ publicacao: Publicacao }>('PUT', `/api/mesas/${id}/publicacao`, d).then((r) => r.publicacao),
+    despublicar: (id: string) => this.api('DELETE', `/api/mesas/${id}/publicacao`),
+    entrar: async (id: string) => { await this.api('POST', `/api/mesas/${id}/entrar-direto`, {}); await this.atualizarMesas() },
+    pedir: (id: string, mensagem: string) => this.api('POST', `/api/mesas/${id}/pedidos`, { mensagem }),
+    cancelarPedido: (id: string) => this.api('DELETE', `/api/mesas/${id}/pedidos/meu`),
+    pedidos: (id: string) => this.api<{ pedidos: PedidoMesa[] }>('GET', `/api/mesas/${id}/pedidos`).then((r) => r.pedidos),
+    aceitar: async (id: string, uid: string) => { await this.api('POST', `/api/mesas/${id}/pedidos/${uid}/aceitar`, {}); await this.atualizarMesas() },
+    recusar: (id: string, uid: string) => this.api('DELETE', `/api/mesas/${id}/pedidos/${uid}`),
+  }
   async entrarMesa(convite: string) {
     const m = await this.api<Mesa>('POST', '/api/mesas/entrar', { convite })
     await this.atualizarMesas()
@@ -666,6 +726,10 @@ class Estado {
       return { notas: ler<Nota[]>(chave, []), offline: true }
     }
   }
+  /** As rolagens e as mensagens de uma mesa desde uma hora, para o registro da sessão. */
+  registroDaSessao(id: string, desde: number) {
+    return this.api<{ rolagens: Rolagem[]; mensagens: Mensagem[] }>('GET', `/api/mesas/${id}/registro/${Math.floor(desde)}`)
+  }
   async criarNota(id: string, n: NovaNota) {
     return (await this.api<{ nota: Nota }>('POST', `/api/mesas/${id}/notas`, n)).nota
   }
@@ -677,16 +741,22 @@ class Estado {
     await this.api('POST', `/api/mesas/${id}/mensagens`, { canal, texto, imagens })
   }
   /** Uma imagem do chat, como endereço para o <img>. Fica em memória: cada imagem é baixada uma vez. */
-  imagemDoChat(mesa: string, aid: string): Promise<string> {
+  imagemDoChat(mesa: string, aid: string): Promise<ImagemBaixada> {
     const chave = `${mesa}/${aid}`
     let p = imagensChat.get(chave)
     if (!p) {
-      p = this.api<{ tipo: string; dados: string }>('GET', `/api/mesas/${mesa}/anexos/${aid}`)
-        .then((r) => URL.createObjectURL(blobDeBase64(r.dados, r.tipo)))
+      p = this.api<{ tipo: string; dados: string; quando: number; fixa: boolean }>('GET', `/api/mesas/${mesa}/anexos/${aid}`)
+        .then((r) => ({ url: URL.createObjectURL(blobDeBase64(r.dados, r.tipo)), quando: r.quando, fixa: r.fixa }))
       p.catch(() => imagensChat.delete(chave))
       imagensChat.set(chave, p)
     }
     return p
+  }
+  /** O Mestre fixa uma imagem do chat (a manutenção não a apaga depois de 30 dias) ou desfaz. */
+  async fixarImagem(mesa: string, aid: string, fixa: boolean) {
+    await this.api('PUT', `/api/mesas/${mesa}/anexos/${aid}`, { fixa })
+    const p = imagensChat.get(`${mesa}/${aid}`)
+    if (p) imagensChat.set(`${mesa}/${aid}`, p.then((x) => ({ ...x, fixa })))
   }
   /** Uma ficha de jogador, vista pelo Mestre da mesa (vem do vigia da sala: não gasta leitura a cada pergunta). */
   async fichaDaMesa(mesa: string, dono: string, id: string): Promise<FichaDaMesa | null> {

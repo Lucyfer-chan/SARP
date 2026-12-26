@@ -1,11 +1,12 @@
 <script lang="ts">
-  // Minha conta: perfil (foto, nome, cor), e-mail, senha, sincronização,
+  // Minha conta: perfil (foto, nome, cor), sobre você (pronomes, bio, destaques), e-mail, senha, sincronização,
   // dados da conta e sair.
   import { onMount } from 'svelte'
   import { estado, salvarArquivo } from '../lib/estado.svelte'
   import { escolherImagem } from '../lib/imagem'
   import Avatar from './Avatar.svelte'
   import EnquadrarImagem from './EnquadrarImagem.svelte'
+  import SobreVoce from './SobreVoce.svelte'
 
   let { irPara }: { irPara: (rota: string) => void } = $props()
 
@@ -112,6 +113,8 @@
       {#if msgs[s]?.erro}<p class="erro">{msgs[s].erro}</p>{/if}
     {/each}
   </section>
+
+  <SobreVoce />
 
   <!-- E-MAIL -->
   <section class="painel">

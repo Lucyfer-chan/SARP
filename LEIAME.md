@@ -228,7 +228,13 @@ Onde fica cada coisa:
 
 As fichas ficam guardadas no navegador do aparelho. Use **Exportar** para tirar uma cópia em YAML, que também funciona com o `sarp.py`.
 
-**Menu do topo:** todas as telas têm, no topo, o menu **Fichas**, **Mesas** e **Meus mapas** (com conta), **Oficina**, **Sistemas**, **Novidades** e **Livros** (só no navegador), com o item da tela atual aceso, mais o tema e a conta (foto, nome e um ponto com a cor da sincronização). Em telas estreitas, até 1000 px, os itens ficam no botão **Menu**. Os editores de mapa ocupam a tela toda e ficam sem o menu. Fica tudo em `app/src/App.svelte`.
+**Guia de criação:** em **Nova ficha**, a opção **Criar com o guia passo a passo** (marcada no começo; o aparelho lembra a escolha) abre a ficha nova em cinco passos: Quem é o personagem, Atributos, Perícias, Equipamento e Pronto para jogar. Cada passo mostra a aba da ficha de sempre, com o que fazer em poucas frases, o que ainda falta (nome, origem, escolhas, pontos de atributo e de perícia) e os trechos do livro de regras sobre aquele assunto. O último passo junta tudo o que falta. O link **Guia de criação**, nas abas da ficha, reabre o guia. A lista dos passos, os textos e os títulos procurados nos livros ficam em `app/src/lib/guia.ts`.
+
+**Trechos dos livros:** o app traz os livros de `livros/` e mostra uma seção pelo título (`app/src/lib/livros.ts`, componente `TrechoLivro`). Cada sistema usa o livro de mesmo nome (`livros/<id do pacote>-livro-do-jogador.md`); o Core e os sistemas sem livro usam o Manuel do Jogador. O caminho `Criação de personagem>Atributos` acha o título "Atributos" dentro de "Criação de personagem", sem contar número, acento nem pontuação ("3. Atributos" também vale). Por isso, quem renomear um título num livro deve conferir se o guia ainda o acha: os testes (`livros.test.ts`) conferem os principais.
+
+**Regras com um toque:** na ficha, o nome de cada atributo e perícia, dos traços da origem e da condição de um membro (Inconsciente, Morrendo…) tem um sublinhado pontilhado. Um toque abre uma janela com a regra: a descrição do pacote, se houver, e o trecho do livro (o do sistema ou, se lá não tiver, o Manuel). O app procura um título igual ao nome, a linha de uma tabela que começa com ele (as colunas viram uma lista) ou um item em negrito que começa com ele (`verbete` em `app/src/lib/livros.ts`). Para uma perícia ou qualidade aparecer, basta o livro tê-la numa tabela ou num item **em negrito**, com o mesmo nome do pacote.
+
+**Menu do topo:** todas as telas têm, no topo, o menu **Fichas**, **Mesas**, **Mapas** (Meus mapas) e **Amigos** (com conta), **Oficina**, **Sistemas**, **Novidades** e **Livros** (só no navegador), com o item da tela atual aceso, mais o tema e a conta (foto, nome e um ponto com a cor da sincronização). **Amigos** mostra quantas conversas não lidas e pedidos de amizade esperam. Em telas estreitas, até 1080 px, os itens ficam no botão **Menu**. Os editores de mapa ocupam a tela toda e ficam sem o menu. Fica tudo em `app/src/App.svelte`.
 
 **Novidades:** a página `#/novidades`, no site e nos apps, mostra o que mudou em cada versão, da mais nova para a mais velha, e marca qual é a do aparelho.
 - **De onde vem:** do arquivo `app/NOVIDADES.md`, uma seção `## 1.2.3 — dd/mm/aaaa` por versão, com uma frase de resumo e os itens em lista (só **negrito** e `código`), escritos para quem joga.
@@ -289,6 +295,13 @@ Cada item mostra se é **herdado**, **novo**, **alterado** ou **removido**. O pa
 
 Os pacotes editados ficam no aparelho. **Baixar YAML** gera o arquivo, que pode ir para a pasta `pacotes/` ou para uma mesa. Editar um pacote que vem com o app cria uma cópia sua com o mesmo id; "Voltar ao original" apaga a cópia. A Tabela de Acerto e as anatomias ainda se editam só no YAML.
 
+**Simulador:** a aba **Simulador** do editor (em cenários, não em módulos) faz duelos entre dois lutadores com as regras do pacote, já com as mudanças salvas no aparelho. É a versão do navegador do `ferramentas/simulador.py`, para testar custos de Energia, armaduras e pesos sem o terminal.
+- **Os lutadores:** cada um pode ser o **Lutador padrão** (todos os atributos e as perícias de combate num valor só) ou uma ficha do aparelho ou de exemplo, deste sistema.
+- **O que dá para trocar:** a arma, as armaduras, os tipos de dano que chegam pela metade (o vampiro do Cybervamp contra balístico e perfurante) e a recuperação de Energia pela metade (Fome 4 ou mais).
+- **O teste:** a distância inicial, quantos duelos (de 500 a 10 mil) e a semente (o mesmo número repete o resultado). **Comparar** roda o teste com cada arma ou cada armadura do pacote na mão de A e ordena do melhor para o pior.
+- **O resultado:** quantas lutas cada um vence, os empates (ninguém caiu em 60 rodadas), a duração média em turnos e o membro que tirou o perdedor do combate.
+- **As regras do duelo** (`app/src/lib/simulador.ts`): cada lutador é a ficha calculada pelo motor (PV de cada membro, Energia e recuperação, dano da arma por grau, armaduras com o teto da classe). Quem tem arma de mão corre até o outro; cada ataque gasta a Energia da arma e precisa de Sucesso Parcial; o alvo apara (se tiver arma de mão e for melhor nisso) ou esquiva; o dano cai num membro sorteado pelo dado de localização da anatomia. A diferença para o `simulador.py`: o membro atingido sai do dado da anatomia (no Core, d6, um membro por face), e não dos pesos fixos do script.
+
 ## Apps instalados: Android, Windows e Linux
 
 O mesmo app vira programa de desktop (Tauri) e app de Android (Capacitor). Nas duas formas ele já vem dentro do instalador e funciona totalmente sem internet. As fichas ficam no aparelho; com uma conta, elas também ficam na nuvem do SARP.
@@ -311,6 +324,10 @@ O mesmo app vira programa de desktop (Tauri) e app de Android (Capacitor). Nas d
 - **Android:** salva em `Documentos/SARP`.
 
 **Backup:** "Fazer backup de tudo", no fim da lista de fichas, gera um arquivo só com todas as fichas e os pacotes importados. "Restaurar backup" traz tudo de volta em outro aparelho ou depois de reinstalar o app. Se uma ficha já existir, ela só é trocada pela do backup quando a do backup for mais nova.
+
+**Backup automático:**
+- **Windows, Linux e Android:** uma vez por semana, o app grava sozinho o mesmo arquivo do "Fazer backup de tudo" em `Documentos/SARP/backups` e guarda os 4 mais novos. A lista de fichas mostra a data do último.
+- **Site:** o navegador não deixa gravar arquivo sem perguntar. Para quem joga sem conta (as fichas só existem naquele navegador), a lista de fichas lembra de fazer o backup depois de 30 dias sem um. **Agora não** adia o lembrete por 7 dias.
 
 **Rolagens sem conexão:** numa ficha ligada a uma mesa, as rolagens feitas sem conexão ficam guardadas. Elas sobem para o histórico quando a internet voltar, com a hora em que foram roladas.
 
@@ -337,6 +354,14 @@ O programa de computador usa o atualizador do Tauri:
 - Para gerar (uma vez só): na pasta `app`, rode `npx tauri signer generate -w ~/.tauri/sarp.key`. Ele pede uma senha e cria `sarp.key` (privada) e `sarp.key.pub` (pública).
 - **Não perca a chave privada nem a senha.** Sem elas, os programas já instalados não aceitam mais atualizações, e todo mundo precisa reinstalar à mão.
 - Sem o secret, a compilação ainda gera os instaladores, mas sem assinatura e sem `latest.json`: essa versão não chega sozinha aos programas instalados.
+
+### Testes de tela
+
+Os testes em `app/testes-tela/*.tela.ts` abrem o app compilado num Chromium de verdade, no tamanho de computador e de celular:
+- **Sem conta:** abrir uma ficha de exemplo, rolar uma fórmula no rolador de dados (e ver o aviso de uma fórmula errada) e a versão no topo da página Novidades.
+- **Com a nuvem:** duas pessoas criam conta, o mestre cria uma mesa, o jogador entra pelo código e vê a mensagem do mestre no chat. Esse usa os emuladores do Firebase, com as regras de verdade.
+
+O workflow **Testes de tela** roda tudo em cada Pull Request que mexe em `app/` ou `firebase/`. Se um teste falhar, o relatório, com a foto da tela e o passo a passo, fica em *Artifacts*, na página da execução. No seu computador: `cd app && npx playwright install chromium && npm run test:tela` (o teste da mesa é pulado sem os emuladores; com eles: `cd firebase && npx firebase emulators:exec --only firestore,auth --project demo-sarp "cd ../app && npm run test:tela"`).
 
 ### Compilar no seu computador (opcional)
 
@@ -367,6 +392,10 @@ Como funciona por dentro:
 - **As regras de segurança** (`firebase/firestore.rules`) fazem o papel do servidor: dizem quem lê e quem escreve cada coisa. Elas têm testes no emulador (`firebase/testes/`).
 - **Leituras ao vivo:** a mesa, as fichas da conta e a vitrine da Oficina ficam em "vigias" (listeners) que recebem só o que muda. O plano gratuito dá 50 mil leituras e 20 mil gravações por dia; o uso aparece no console do Firebase, em Firestore → Uso.
 - **Publicação:** a cada merge no `main` que mexe em `app/`, `pacotes/` ou `firebase/`, o workflow **Publicar no Firebase** compila o app e publica o site, as regras e os índices. Ele usa o secret `FIREBASE_SERVICE_ACCOUNT` (a chave de serviço do projeto, que fica fora do git).
+- **Manutenção diária:** o plano grátis não tem funções agendadas nem apagamento automático (TTL), então o workflow **Manutenção da nuvem** roda todo dia às 03:17 (Brasília), com a mesma chave de serviço. Ele roda o `firebase/manutencao.mjs`, que:
+  - apaga as imagens do chat com mais de 30 dias, menos as fixadas pelo mestre;
+  - conta o uso da nuvem (imagens, contas, fichas, mesas, mapas, mensagens, rolagens) e grava em `config/uso`.
+  A página **Administração** mostra esses números em **Uso da nuvem**. As leituras e gravações do dia só aparecem no console do Firebase. Também dá para rodar a manutenção à mão em Actions.
 
 Testes da nuvem (precisam do Java, para os emuladores; o GitHub roda em cada PR):
 
@@ -424,13 +453,23 @@ A **Oficina** é a página de compartilhar, como a oficina da Steam. Ela fica no
 
 ### Mesas
 
-Com a conta conectada, o menu do topo ganha o item **Mesas**.
+Com a conta conectada, o menu do topo ganha o item **Mesas**. A página tem duas abas: **Encontrar mesas** (a vitrine, abaixo) e **Minhas mesas** (as mesas em que você está, **Criar uma mesa** e **Entrar numa mesa** com o código).
 
 1. **O mestre cria a mesa** e recebe um código de 6 letras (ex.: `P8KPPU`). O botão "Trocar código" invalida o anterior.
 2. **Os jogadores entram** com o código, cada um na própria conta.
 3. **Cada jogador liga a ficha à mesa** pelo campo Mesa, na aba Personagem.
 4. **Todos abrem a mesa** pelo botão em Mesas: o mestre vê o painel completo, e os jogadores veem a iniciativa e o histórico de rolagens. A tela se atualiza a cada 3 segundos.
 5. **Pacotes da mesa:** o mestre envia um pacote YAML (um homebrew, por exemplo) e ele chega nos aparelhos de todos da mesa na próxima sincronização, funcionando também sem conexão depois disso. Em Sistemas, aparece como "da mesa …".
+
+**Configurações da mesa:** o mestre abre pelo link **⚙ Configurações**, no cartão da mesa em Minhas mesas ou no topo da tela da mesa (`#/mesas/<id>/configuracoes`). Ali ficam: o **nome** da mesa (o anúncio da vitrine muda junto), o **código de convite** (copiar, trocar ou mandar para um amigo), a **publicação** na vitrine (com os pedidos para entrar), os **jogadores** (com **Remover**) e **Apagar a mesa**. O cartão da mesa mostra só um resumo: se está na vitrine, como se entra e quantos pedidos esperam. O código fica em `app/src/componentes/ConfigMesa.svelte`.
+
+**Vitrine de mesas:** o mestre publica a mesa para outros jogadores a encontrarem. Em **Configurações da mesa**, **Publicar na vitrine** pede:
+- **como os jogadores entram:** **Só por convite** (aparece, mas só entra quem tem o código), **Aberta para amigos** (os amigos do mestre, em Amigos, entram direto), **Por solicitação** (o jogador pede, com uma mensagem, e o mestre aceita ou recusa nas configurações da mesa) ou **Aberta** (qualquer pessoa com conta entra direto);
+- **o sistema**, a **data prevista de início**, a **frequência** (toda semana, a cada 15 dias, uma vez por mês, sessão única ou a combinar), o **dia e horário** e um texto **sobre a mesa** (até 600 caracteres).
+
+Em **Encontrar mesas**, cada mesa mostra o nome, o mestre, o sistema, o início, a frequência, o texto e como se entra, com o botão que vale para você: **Entrar na mesa**, **Pedir para entrar** (ou **Cancelar pedido**), **Abrir a mesa** (se você já está nela) ou a explicação de por que não dá para entrar direto. Dá para procurar por texto, filtrar por sistema e ver só as que aceitam jogadores agora. **Editar anúncio** e **Tirar da vitrine** ficam nas configurações da mesa; o código de convite nunca aparece na vitrine e continua valendo. Apagar a mesa tira o anúncio.
+
+Na nuvem: `mesasPublicas/{mid}` (o anúncio; todo mundo com conta lê, só o mestre grava) e `mesas/{mid}/pedidos/{uid}`. As regras dos membros aceitam a entrada direta só quando o anúncio diz **Aberta**, ou **Aberta para amigos** e há uma amizade aceita com o mestre, e o mestre só põe alguém na mesa se houver um pedido dessa pessoa. O código fica em `app/src/lib/nuvem/mesasPublicas.ts`.
 
 **Chat:** ao lado do painel, o chat da mesa tem duas abas. **Mesa** é a conversa do jogo, junto com as rolagens; **Off topic** é a conversa de fora do jogo. A aba que não está aberta mostra quantas mensagens novas chegaram. Enter envia, Shift+Enter quebra a linha, e cada mensagem tem até 1.000 caracteres. Cada pessoa apaga as próprias mensagens; o mestre apaga qualquer uma. Ninguém edita. A tela mostra as últimas 120 mensagens dos dois canais.
 
@@ -439,6 +478,7 @@ Com a conta conectada, o menu do topo ganha o item **Mesas**.
 - **Tamanho:** até 2,5 MB cada.
 - **GIF:** vai como veio, e continua animado. O GIF acima de 2,5 MB é recusado.
 - **Fotos:** as grandes são reduzidas no aparelho (lado maior até 1600 px) e viram WebP. As pequenas, de até 400 KB e dentro de 1600 px, vão como vieram.
+- **Validade:** cada imagem fica 30 dias na nuvem. A janela da imagem grande diz quantos dias faltam. O mestre pode **Fixar** uma imagem para ela ficar guardada (e **Desafixar** depois). A mensagem fica; no lugar de uma imagem vencida, o app avisa que ela não está mais guardada.
 
 Como o Firebase Storage agora exige o plano Blaze, as imagens ficam no Firestore, em base64:
 - o cabeçalho fica em `mesas/{mid}/anexos/{aid}` (`autor`, `mensagem`, `tipo`, `bytes`, `pedacos`, `largura` e `altura`);
@@ -473,7 +513,28 @@ Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cen�
 
 **Diário:** o botão **Diário** na tela da mesa abre as notas da campanha. Todos da mesa leem e escrevem; quem escreveu ou o mestre editam e apagam. O mestre pode marcar uma nota como **privada** (só ele vê) e **fixar** notas no topo. Se duas pessoas editarem a mesma nota, quem salvar por último é avisado e escolhe se fica com o próprio texto. Sem conexão, o diário mostra a última cópia guardada.
 
-**Meus mapas:** o editor de mapas livre, fora das mesas (item **Meus mapas** do menu do topo, com conta). Os mapas ficam na conta. Cada um abre no mesmo editor do mapa da mesa (sem tokens e sem jogadores), vai para a Oficina pelo botão **Publicar na Oficina** e serve de começo para o mapa de uma mesa: no mapa da mesa, **Novo mapa** → **Começar de** um dos seus mapas (a mesa recebe uma cópia). O caminho contrário também existe: **Este mapa** → **Salvar uma cópia em Meus mapas**. Os tokens nunca vão junto: eles são de cada mesa.
+**Registro da sessão:** no Diário, o botão **Registro da sessão** junta as rolagens e as falas do chat da mesa de um período (da última hora até as últimas 24) numa nota nova, em ordem de hora e com o dia separando quando passa da meia-noite. A nota abre no formulário, para a pessoa revisar e mudar antes de salvar.
+- **Opções:** incluir o off topic; para o mestre, incluir as rolagens secretas (a nota já vem marcada como privada).
+- **Imagens:** o registro diz quantas a mensagem tinha. As imagens não vão para a nota.
+- **Tamanho:** uma nota guarda até 50 mil caracteres. Um registro maior é cortado, com um aviso no fim.
+- **Como funciona:** a rota `GET /api/mesas/{id}/registro/{desde}` (`nuvem/mesa.ts`) busca até mil rolagens e mil mensagens desde aquela hora; os jogadores só recebem as rolagens abertas. O texto sai de `lib/registro.ts`.
+
+**Meus mapas:** o editor de mapas livre, fora das mesas (item **Mapas** do menu do topo, com conta). Os mapas ficam na conta. Cada um abre no mesmo editor do mapa da mesa (sem tokens e sem jogadores), vai para a Oficina pelo botão **Publicar na Oficina** e serve de começo para o mapa de uma mesa: no mapa da mesa, **Novo mapa** → **Começar de** um dos seus mapas (a mesa recebe uma cópia). O caminho contrário também existe: **Este mapa** → **Salvar uma cópia em Meus mapas**. Os tokens nunca vão junto: eles são de cada mesa.
+
+**Amigos:** a aba **Amigos** do menu (com conta) junta os amigos e as conversas privadas.
+- **Adicionar:** pelo nome de usuário. A outra pessoa vê o pedido em **Pedidos para você** e aceita ou recusa; quem pediu vê o pedido em **Esperando resposta** e pode cancelar. Se os dois pedirem, o segundo pedido já aceita o primeiro.
+- **Conversa:** texto (Enter envia, Shift+Enter quebra a linha), com o dia separando as mensagens. A lista mostra a última mensagem de cada amigo e marca as não lidas.
+- **Rolar dados na conversa:** com a conversa aberta, o rolador (botão **Dados**, no canto ou na própria conversa) manda cada rolagem para ela, como faz numa mesa. Dá para desmarcar e rolar só para si.
+- **Compartilhar:** o botão **Compartilhar** da conversa manda um convite de uma mesa de que você é mestre (o amigo entra com um toque) ou uma criação da Oficina (as suas e as em que você se inscreveu; abre na Oficina). O mesmo cartão sai do botão **Convidar um amigo**, ao lado do código de convite em Mesas, e do **Mandar para um amigo**, na página de cada criação da Oficina.
+- **Deixar de ser amigo e bloquear** (menu ⋯ da conversa): desfazer a amizade tira a conversa da lista dos dois. Bloquear também impede a pessoa de mandar pedidos de novo.
+- **Perfil:** o nome e a foto das pessoas são links para o perfil delas (`#/perfil/<usuario>`): nas mesas, no chat e nas rolagens da mesa, no diário, na vitrine, nos pedidos e nas conversas. Onde a tela não tem a foto da pessoa à mão (a vitrine, os pedidos para entrar), o link busca o perfil público e guarda por 5 minutos. O perfil mostra a foto, o nome, os pronomes, a bio, os itens em destaque, as mesas em comum e o botão que vale (**Adicionar como amigo**, **Aceitar**, **Cancelar pedido**, **Conversar**), para quem joga junto virar amigo com um toque. Na nuvem, a rota `GET /api/perfis/{usuario}` lê `perfis/{uid}`. O código fica em `app/src/componentes/Perfil.svelte` e `LinkPerfil.svelte`.
+- **Sobre você** (Minha conta): o que aparece no perfil além do nome e da foto.
+  - **Pronomes:** um da lista (ela/dela, ele/dele, elu/delu, ela/ele, qualquer pronome), personalizados (até 30 caracteres) ou nenhum.
+  - **Bio:** até 250 caracteres, com emojis (cada emoji conta 1) e quebras de linha (no máximo uma linha em branco seguida).
+  - **Em destaque:** até 3 itens, escolhidos entre as fichas, os mapas de Meus mapas, os sistemas e os módulos, na ordem que a pessoa quiser. O que está publicado na Oficina vira link para a página dele, e o personagem aparece com o retrato da ficha (uma miniatura de 96 × 96 guardada no perfil, atualizada ao abrir Minha conta). Um item publicado depois de escolhido ganha o link ao publicar (ou ao abrir Minha conta).
+  - Na nuvem, ficam em `perfis/{uid}` (`pronomes`, `bio` e `destaques`, cada destaque com `tipo`, `titulo`, `detalhe`, `origem`, `oficina` e `imagem`). As regras conferem o formato e os limites. O código fica em `app/src/lib/perfil.ts` (com testes), `SobreVoce.svelte` e `DestaquesPerfil.svelte`.
+- **Botão Chat:** com conta, o botão **Chat** fica no canto de baixo, logo acima do **Dados**, com o número de conversas não lidas e pedidos de amizade. Ele abre uma janela com as conversas (a conversa abre ali mesmo, com rolagens e Compartilhar), os pedidos esperando e um atalho para o chat de cada mesa. Com uma conversa aberta nessa janela, o rolador de dados manda as rolagens para ela. Esc fecha. O código fica em `app/src/componentes/ChatFlutuante.svelte`.
+- **Na nuvem:** `amizades/{par}` (o par são os dois uids em ordem), `conversas/{par}/mensagens` e `bloqueios/{quem}_{bloqueado}`. As regras deixam só os dois lerem a conversa e só amigos escreverem, e o convite de mesa só sai do mestre dela, com o código de verdade. Excluir a conta desfaz as amizades. O código fica em `app/src/lib/nuvem/amigos.ts` e `app/src/lib/amigos.svelte.ts`.
 
 **Mapa:** o botão **Mapa** na tela da mesa abre o mapa. Cada casa vale 1,5 m.
 - **O mestre** cria mapas (grid de quadrados ou hexágonos, até 120 × 120 casas) e desenha com a barra de ferramentas:
@@ -511,6 +572,12 @@ Os modelos ficam em `modelos_npc` nos pacotes: o Core define os papéis e o cen�
 - se ainda empatar, vence o maior nível.
 
 "Próxima vez" passa para o seguinte e, ao fim da ordem, começa a próxima rodada. Com "Recuperar energia no começo da vez" marcado, cada personagem recupera a energia de um turno quando chega a vez dele. Os jogadores veem a ordem e de quem é a vez.
+
+**Aviso de vez:** quando chega a vez de um personagem do jogador (não de um NPC), o app avisa em qualquer tela, não só na da mesa:
+- **Sempre:** uma faixa no topo ("É a vez de Mara · rodada 3 em…", com **Abrir a mesa**), um som curto e, no celular, uma vibração. A faixa some quando a vez passa.
+- **Com o app escondido:** uma notificação do sistema (navegador, Windows, Linux ou Android), se a pessoa marcou **Avisar no aparelho quando for a vez do meu personagem**, em Mesas, ou tocou em **Avisar também com o app escondido**, na faixa. Marcar pede a permissão do aparelho.
+- **Com o app fechado, não há aviso:** o plano grátis do Firebase não tem servidor para mandar notificações.
+- **Como funciona:** o app vigia o documento do combate de cada mesa em que a pessoa tem personagem e não é mestre. Ele só lê quando o combate muda (`vigiarCombates`, em `nuvem/mesa.ts`; `lib/avisoVez.svelte.ts`).
 
 Quem pode fazer o quê:
 - **Só o mestre:** o painel com os personagens, dano e energia nas fichas, NPCs, iniciativa, rolagens secretas, notas privadas, pacotes, código, remover jogadores e apagar a mesa.

@@ -36,8 +36,11 @@ textos do app.
    (`git log` e os Pull Requests abertos). Se algo mudou na sua área, leia
    antes de começar.
 2. **Um branch por tarefa**, criado a partir do `origin/main`, com um nome que
-   diga a frente e o assunto (ex.: `cybervamp-pesos`, `aerthe-catalogo`,
-   `app-mesa-online`).
+   comece pela frente e diga o assunto (ex.: `cybervamp-pesos`, `aerthe-catalogo`,
+   `app-mesa-online`). O começo do nome importa: a verificação **Frentes**
+   (`ferramentas/frentes.py`), que roda em cada Pull Request, usa ele para saber
+   de que frente é o PR. Ela falha quando uma frente de cenário mexe no Core, no
+   motor, no app ou em outro cenário, e avisa quando a frente do App mexe num cenário.
 3. **Nunca envie (push) direto para o `main`.** Entregue por Pull Request. Quem
    faz o merge é a pessoa dona do projeto.
 4. **Pull Requests pequenos e frequentes.** Um branch que fica dias aberto
@@ -81,6 +84,8 @@ ao site no merge, sem precisar de versão nova.
   testam no simulador antes de mudar:
   `python3 ferramentas/simular_cybervamp.py` (ou um script parecido para o
   Aerthe, usando `ferramentas/simulador.py`).
+  Também dá para testar no app, sem terminal: aba **Simulador** do editor de
+  sistemas (Sistemas → Editar), com as mudanças salvas no aparelho.
 
 ## Testes antes de entregar
 
@@ -91,6 +96,7 @@ python3 ferramentas/sarp.py validar sarp-core
 python3 ferramentas/sarp.py validar aerthe
 python3 ferramentas/sarp.py validar cybervamp-2277
 cd app && npx vitest run && npm run check && npm run build
+cd app && npm run test:tela                    # testes de tela (Playwright); o GitHub roda em cada PR, com a mesa
 cd firebase && npm test && npm run test:app   # precisam do Java; o GitHub roda em cada PR
 ```
 

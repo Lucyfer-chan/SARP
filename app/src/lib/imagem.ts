@@ -92,3 +92,18 @@ export function recortar(img: CanvasImageSource, r: { sx: number; sy: number; la
   const webp = canvas.toDataURL('image/webp', 0.85)
   return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.85)
 }
+
+/** Miniatura quadrada (ex.: o retrato de um personagem nos destaques do perfil), pequena para caber no perfil. */
+export async function miniatura(dataUrl: string, lado = 96): Promise<string | null> {
+  try {
+    const img = new Image()
+    img.src = dataUrl
+    await img.decode()
+    const c = document.createElement('canvas')
+    c.width = c.height = lado
+    const l = Math.min(img.naturalWidth, img.naturalHeight)
+    c.getContext('2d')!.drawImage(img, (img.naturalWidth - l) / 2, (img.naturalHeight - l) / 2, l, l, 0, 0, lado, lado)
+    const webp = c.toDataURL('image/webp', 0.82)
+    return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', 0.82)
+  } catch { return null }
+}

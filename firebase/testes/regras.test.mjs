@@ -110,6 +110,23 @@ describe('cadastro e contas', () => {
     await assertFails(updateDoc(doc(db('bia'), 'perfis', 'bia'), { usuario: 'outra' }))
     await assertSucceeds(updateDoc(doc(db('bia'), 'perfis', 'bia'), { nome: 'Bia Lobo', cor: '#aa0000' }))
   })
+  test('perfil: pronomes, bio e até 3 destaques bem formados', async () => {
+    await contas()
+    const ref = doc(db('bia'), 'perfis', 'bia')
+    const d = (n, extra = {}) => ({ tipo: 'personagem', titulo: `Mara ${n}`, detalhe: 'Cybervamp 2277', origem: `ficha:${n}`, oficina: null, ...extra })
+    await assertSucceeds(updateDoc(ref, { pronomes: 'ela/dela', bio: 'Mestra de terror 🧛\nSábados à noite.',
+      destaques: [d(1), d(2, { tipo: 'mapa', oficina: 'abc123' }), d(3, { tipo: 'modulo' })] }))
+    await assertFails(updateDoc(ref, { destaques: [d(1), d(2), d(3), d(4)] }))
+    await assertFails(updateDoc(ref, { destaques: [d(1, { tipo: 'npc' })] }))
+    await assertFails(updateDoc(ref, { destaques: [d(1, { titulo: '' })] }))
+    await assertFails(updateDoc(ref, { destaques: [d(1, { extra: 1 })] }))
+    await assertFails(updateDoc(ref, { destaques: 'muitos' }))
+    await assertSucceeds(updateDoc(ref, { destaques: [d(1, { imagem: 'data:image/webp;base64,UklGRg==' })] }))
+    await assertFails(updateDoc(ref, { destaques: [d(1, { imagem: 'https://exemplo.com/x.png' })] }))
+    await assertFails(updateDoc(ref, { destaques: [d(1, { imagem: 'data:image/png;base64,' + 'A'.repeat(20000) })] }))
+    await assertFails(updateDoc(ref, { bio: 'x'.repeat(1001) }))
+    await assertFails(updateDoc(doc(db('caio'), 'perfis', 'bia'), { bio: 'invasão' }))
+  })
   test('conta bloqueada não grava nada', async () => {
     await contas({ bloqueados: ['caio'] })
     await assertFails(setDoc(doc(db('caio'), 'fichas/caio/lista', 'f1'), ficha()))
@@ -509,6 +526,27 @@ describe('chat da mesa: imagens (anexos em pedaços)', () => {
     await assertSucceeds(apagar('caio', 'a1'))
     await assertSucceeds(apagar('bia', 'a2'))
   })
+  test('só o Mestre fixa e desafixa uma imagem (a manutenção não apaga as fixadas); nada mais muda', async () => {
+    await contas(); await mesa()
+    await assertSucceeds(enviar('caio'))
+    await assertFails(updateDoc(anexo('caio'), { fixa: true }))          // nem o autor
+    await assertSucceeds(updateDoc(anexo('bia'), { fixa: true }))
+    await assertSucceeds(updateDoc(anexo('bia'), { fixa: false }))
+    await assertFails(updateDoc(anexo('bia'), { fixa: 'sim' }))
+    await assertFails(updateDoc(anexo('bia'), { fixa: true, quando: 999 }))
+    await assertFails(updateDoc(pedaco('bia', 0), { dados: 'Q0ND' }))
+  })
+})
+
+describe('uso da nuvem (config/uso)', () => {
+  test('só a administração lê; ninguém grava pelo app', async () => {
+    await contas()
+    await semRegras((d) => setDoc(doc(d, 'config', 'uso'), { imagens: 1 }))
+    await assertSucceeds(getDoc(doc(db('ana'), 'config', 'uso')))
+    await assertFails(getDoc(doc(db('bia'), 'config', 'uso')))
+    await assertFails(getDoc(doc(db(), 'config', 'uso')))
+    await assertFails(setDoc(doc(db('ana'), 'config', 'uso'), { imagens: 0 }))
+  })
 })
 
 describe('ações no mapa', () => {
@@ -667,5 +705,154 @@ describe('Oficina', () => {
     await itemPronto()
     await assertFails(deleteDoc(doc(db('caio'), 'oficina', 'i1')))
     await assertSucceeds(deleteDoc(doc(db('ana'), 'oficina', 'i1')))
+  })
+})
+
+// ---------------------------------------------------------------------
+describe('amigos e conversas privadas', () => {
+  const PAR = 'bia_caio'
+  const pedido = (de = 'caio', para = 'bia', extra = {}) => ({
+    uids: ['bia', 'caio'], de, para, estado: 'pedido', usuarios: { bia: 'bia', caio: 'caio' }, criada: 1, lido: {}, ...extra })
+  const amizade = (uid) => doc(db(uid), 'amizades', PAR)
+  const msg = (uid, id, dados) => setDoc(doc(db(uid), 'conversas', PAR, 'mensagens', String(id)),
+    { id, autor: uid, quando: 1, tipo: 'texto', texto: 'oi', ...dados })
+  const amigos = () => semRegras((d) => setDoc(doc(d, 'amizades', PAR), pedido('caio', 'bia', { estado: 'aceita', aceita: 2 })))
+
+  test('pedir: só em nome próprio, com o par certo e os nomes de verdade', async () => {
+    await contas()
+    await assertFails(setDoc(amizade('davi'), pedido()))                                    // em nome de outro
+    await assertFails(setDoc(doc(db('caio'), 'amizades', 'caio_bia'), pedido()))            // par fora de ordem
+    await assertFails(setDoc(amizade('caio'), pedido('caio', 'bia', { usuarios: { bia: 'Rainha', caio: 'caio' } })))
+    await assertFails(setDoc(amizade('caio'), pedido('caio', 'bia', { estado: 'aceita' })))
+    await assertFails(setDoc(doc(db('caio'), 'amizades', 'caio_caio'), pedido('caio', 'caio', { uids: ['caio', 'caio'] })))
+    await assertSucceeds(setDoc(amizade('caio'), pedido()))
+  })
+
+  test('aceitar: só quem recebeu; ler e desfazer: só os dois', async () => {
+    await contas()
+    await assertSucceeds(setDoc(amizade('caio'), pedido()))
+    await assertFails(updateDoc(amizade('caio'), { estado: 'aceita', aceita: 2 }))          // quem pediu não aceita
+    await assertFails(getDoc(amizade('davi')))
+    await assertSucceeds(updateDoc(amizade('bia'), { estado: 'aceita', aceita: 2 }))
+    await assertSucceeds(getDoc(amizade('caio')))
+    await assertSucceeds(getDocs(query(collection(db('bia'), 'amizades'), where('uids', 'array-contains', 'bia'))))
+    await assertFails(deleteDoc(amizade('davi')))
+    await assertSucceeds(deleteDoc(amizade('bia')))
+  })
+
+  test('mensagens: só amigos escrevem, só os dois leem, cada um apaga as suas', async () => {
+    await contas()
+    await semRegras((d) => setDoc(doc(d, 'amizades', PAR), pedido()))                       // ainda é pedido
+    await assertFails(msg('caio', 1000, {}))
+    await amigos()
+    await assertSucceeds(msg('caio', 1000, {}))
+    await assertFails(msg('caio', 2000, { autor: 'bia' }))                                   // em nome do outro
+    await assertFails(msg('caio', 3000, { id: 4000 }))                                       // id diferente do documento
+    await assertFails(msg('caio', 5000, { texto: 'x'.repeat(2001) }))
+    await assertFails(msg('caio', 6000, { texto: '' }))
+    await assertFails(msg('caio', 7000, { extra: 1 }))
+    await assertFails(msg('davi', 8000, {}))                                                 // de fora
+    await assertSucceeds(msg('caio', 9000, { tipo: 'rolagem', texto: '', rolagem: { teste: '2d6+3', escolhido: 11 } }))
+    await assertSucceeds(getDoc(doc(db('bia'), 'conversas', PAR, 'mensagens', '1000')))
+    await assertFails(getDoc(doc(db('davi'), 'conversas', PAR, 'mensagens', '1000')))
+    await assertFails(deleteDoc(doc(db('bia'), 'conversas', PAR, 'mensagens', '1000')))
+    await assertSucceeds(deleteDoc(doc(db('caio'), 'conversas', PAR, 'mensagens', '1000')))
+  })
+
+  test('convite de mesa: só o mestre, com o código de verdade; Oficina: só item que existe', async () => {
+    await contas(); await mesa(); await amigos()
+    const convite = (uid, extra = {}) => msg(uid, uid === 'bia' ? 11000 : 12000,
+      { tipo: 'convite', texto: '', convite: { mesa: 'm1', nome: 'Mesa', codigo: 'ABC234', ...extra } })
+    await assertFails(convite('caio'))                                                       // jogador não convida
+    await assertFails(convite('bia', { codigo: 'ZZZ999' }))
+    await assertSucceeds(convite('bia'))
+    await semRegras((d) => setDoc(doc(d, 'oficina', 'o1'), { autor: 'bia', titulo: 'Katana', tipo: 'npc', oculto: false }))
+    await assertSucceeds(msg('caio', 13000, { tipo: 'oficina', texto: '', oficina: { id: 'o1', titulo: 'Katana', tipo: 'npc' } }))
+    await assertFails(msg('caio', 14000, { tipo: 'oficina', texto: '', oficina: { id: 'nao-existe', titulo: 'X', tipo: 'npc' } }))
+  })
+
+  test('a última mensagem e o "lido": cada um só a sua marca', async () => {
+    await contas(); await amigos()
+    await assertSucceeds(updateDoc(amizade('caio'), { ultima: { autor: 'caio', quando: 5, resumo: 'oi' }, 'lido.caio': 5 }))
+    await assertFails(updateDoc(amizade('caio'), { 'lido.bia': 9 }))
+    await assertFails(updateDoc(amizade('caio'), { ultima: { autor: 'bia', quando: 6, resumo: 'oi' }, 'lido.caio': 6 }))
+    await assertSucceeds(updateDoc(amizade('bia'), { 'lido.bia': 9 }))
+    await assertFails(updateDoc(amizade('bia'), { estado: 'pedido', 'lido.bia': 10 }))
+  })
+
+  test('bloquear: quem foi bloqueado não consegue pedir amizade', async () => {
+    await contas()
+    await assertFails(setDoc(doc(db('bia'), 'bloqueios', 'caio_bia'), { criado: 1 }))       // em nome de outro
+    await assertSucceeds(setDoc(doc(db('bia'), 'bloqueios', 'bia_caio'), { criado: 1 }))
+    await assertFails(setDoc(amizade('caio'), pedido()))
+    await assertFails(getDoc(doc(db('caio'), 'bloqueios', 'bia_caio')))
+  })
+})
+
+// ---------------------------------------------------------------------
+describe('vitrine de mesas: publicar, entrar e pedir', () => {
+  const anuncio = (extra = {}) => ({ mestre: 'bia', mestreUsuario: 'bia', mestreNome: 'Bia', nome: 'Mesa', ingresso: 'pedido',
+    sistema: 'cybervamp-2277', sistemaNome: 'Cybervamp 2277', descricao: '', inicio: '2027-02-06', frequencia: 'semanal',
+    horario: 'sábados, 20h', atualizada: 1, ...extra })
+  const pub = (uid) => doc(db(uid), 'mesasPublicas', 'm1')
+  const publicada = (extra) => semRegras((d) => setDoc(doc(d, 'mesasPublicas', 'm1'), anuncio(extra)))
+  const membroDavi = (uid = 'davi', extra = {}) => setDoc(doc(db(uid), 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi', ...extra })
+  const pedido = (extra = {}) => ({ uid: 'davi', usuario: 'davi', mensagem: 'Posso?', mesaNome: 'Mesa', quando: 1, ...extra })
+
+  test('só o mestre publica, com os campos certos; todo mundo com conta lê', async () => {
+    await contas(); await mesa()
+    await assertFails(setDoc(pub('caio'), anuncio({ mestre: 'caio', mestreUsuario: 'caio' })))   // jogador não publica
+    await assertFails(setDoc(pub('bia'), anuncio({ ingresso: 'livre' })))
+    await assertFails(setDoc(pub('bia'), anuncio({ inicio: '06/02/2027' })))
+    await assertFails(setDoc(pub('bia'), anuncio({ mestreUsuario: 'rainha' })))
+    await assertFails(setDoc(pub('bia'), anuncio({ convite: 'ABC234' })))                          // o código não vai para a vitrine
+    await assertSucceeds(setDoc(pub('bia'), anuncio()))
+    await assertSucceeds(getDoc(pub('davi')))
+    await assertFails(getDoc(doc(db(), 'mesasPublicas', 'm1')))
+    await assertFails(deleteDoc(pub('caio')))
+    await assertSucceeds(deleteDoc(pub('bia')))
+  })
+
+  test('entrar direto: só em mesa aberta, ou para amigos sendo amigo do mestre', async () => {
+    await contas(); await mesa()
+    await assertFails(membroDavi())                                      // sem publicação: só com o código
+    await publicada({ ingresso: 'convite' })
+    await assertFails(membroDavi())
+    await publicada({ ingresso: 'amigos' })
+    await assertFails(membroDavi())
+    await semRegras((d) => setDoc(doc(d, 'amizades', 'bia_davi'), { uids: ['bia', 'davi'], de: 'davi', para: 'bia', estado: 'aceita' }))
+    await assertSucceeds(membroDavi())
+    await semRegras((d) => deleteDoc(doc(d, 'mesas/m1/membros', 'davi')))
+    await semRegras((d) => deleteDoc(doc(d, 'amizades', 'bia_davi')))
+    await publicada({ ingresso: 'aberta' })
+    await assertFails(membroDavi('davi', { usuario: 'bia' }))           // com o nome de outro
+    await assertSucceeds(membroDavi())
+  })
+
+  test('pedir para entrar: só em mesa por solicitação; o mestre lê, aceita (cria o membro) ou recusa', async () => {
+    await contas(); await mesa()
+    const ref = (uid) => doc(db(uid), 'mesas/m1/pedidos', 'davi')
+    await publicada({ ingresso: 'aberta' })
+    await assertFails(setDoc(ref('davi'), pedido()))                     // mesa aberta não tem pedido
+    await publicada({ ingresso: 'pedido' })
+    await assertFails(setDoc(ref('caio'), pedido()))                     // em nome de outro
+    await assertFails(setDoc(ref('davi'), pedido({ mensagem: 'x'.repeat(301) })))
+    await assertSucceeds(setDoc(ref('davi'), pedido()))
+    await assertSucceeds(getDoc(ref('bia')))
+    await assertFails(getDoc(ref('caio')))
+    await assertSucceeds(getDocs(query(collectionGroup(db('davi'), 'pedidos'), where('uid', '==', 'davi'))))
+    await assertFails(membroDavi('caio'))                                 // só o mestre aceita
+    const dBia = db('bia')
+    const b = writeBatch(dBia)
+    b.set(doc(dBia, 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi', via: 'pedido' })
+    b.delete(doc(dBia, 'mesas/m1/pedidos', 'davi'))
+    await assertSucceeds(b.commit())
+    await assertFails(setDoc(ref('davi'), pedido()))                     // já é membro
+  })
+
+  test('sem pedido, nem o mestre põe alguém na mesa', async () => {
+    await contas(); await mesa()
+    await publicada({ ingresso: 'pedido' })
+    await assertFails(setDoc(doc(db('bia'), 'mesas/m1/membros', 'davi'), { uid: 'davi', usuario: 'davi' }))
   })
 })

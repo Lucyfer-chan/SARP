@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# testes de tela (Playwright)
+dist-tela
+relatorio-tela
+test-results

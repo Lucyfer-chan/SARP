@@ -1,0 +1,44 @@
+// Testes de tela sem conta: lista de fichas, ficha de exemplo, rolador de dados e Novidades.
+import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+const versao = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version as string
+
+test('abre uma ficha de exemplo, e ela fica na lista de fichas @celular', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Fichas', level: 1 })).toBeVisible()
+  const exemplo = page.getByRole('button', { name: /^Abrir a ficha de exemplo: / }).first()
+  const nome = /^Abrir a ficha de exemplo: (.+?)(?: \(|$)/.exec((await exemplo.textContent())!.trim())![1]
+  await exemplo.click()
+  await expect(page).toHaveURL(/#\/ficha\/[^/]+\/atributos$/)
+  await expect(page.getByText(nome).first()).toBeVisible()
+  await page.goto('/#/')
+  await expect(page.getByRole('heading', { name: 'Fichas', level: 1 })).toBeVisible()
+  await expect(page.getByText(nome).first()).toBeVisible()
+})
+
+test('rola uma fórmula no rolador de dados @celular', async ({ page }) => {
+  await page.goto('/')
+  await page.getByTitle('Rolar dados').click()
+  const janela = page.getByRole('dialog')
+  await expect(janela).toBeVisible()
+  await janela.getByRole('textbox', { name: 'Fórmula' }).fill('2d6+3')
+  await janela.getByRole('button', { name: 'Rolar', exact: true }).click()
+  const valor = janela.locator('.historico li .valor').first()
+  await expect(valor).toBeVisible()
+  const n = Number((await valor.textContent())!.trim())
+  expect(n).toBeGreaterThanOrEqual(5)
+  expect(n).toBeLessThanOrEqual(15)
+  // fórmula inválida avisa, sem rolar
+  await janela.getByRole('textbox', { name: 'Fórmula' }).fill('2d6 3')
+  await janela.getByRole('button', { name: 'Rolar', exact: true }).click()
+  await expect(janela.getByRole('alert')).toBeVisible()
+  await expect(janela.locator('.historico li')).toHaveCount(1)
+})
+
+test('a página Novidades mostra a versão do app no topo', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Novidades' }).first().click()
+  await expect(page).toHaveURL(/#\/novidades$/)
+  await expect(page.getByRole('heading', { name: new RegExp(versao.replace(/\./g, '\\.')) }).first()).toBeVisible()
+})

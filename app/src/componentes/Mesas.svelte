@@ -1,9 +1,16 @@
 <script lang="ts">
+  // Mesas: Encontrar mesas (a vitrine, com as mesas publicadas pelos mestres) e Minhas mesas (as que
+  // você já faz parte, criar uma mesa e entrar com o código de convite).
   import { copiarTexto, selecionar } from '../lib/copiar'
-  import { estado, lerArquivo } from '../lib/estado.svelte'
+  import { estado, lerArquivo, type Ingresso } from '../lib/estado.svelte'
+  import { INGRESSO } from '../lib/vitrine'
   import Avatar from './Avatar.svelte'
+  import MandarParaAmigo from './MandarParaAmigo.svelte'
+  import LinkPerfil from './LinkPerfil.svelte'
+  import VitrineMesas from './VitrineMesas.svelte'
+  import { avisoVez, ligarAvisoDoAparelho } from '../lib/avisoVez.svelte'
 
-  let { irPara }: { irPara: (rota: string) => void } = $props()
+  let { irPara, aba = 'minhas' }: { irPara: (rota: string) => void; aba?: 'minhas' | 'encontrar' } = $props()
 
   let nomeNova = $state('')
   let convite = $state('')
@@ -21,6 +28,16 @@
     const t = await lerArquivo()
     if (t) await fazer(async () => { aviso = `Pacote "${await estado.enviarPacoteMesa(id, t)}" enviado para a mesa.` })
   }
+  // o estado da publicação e os pedidos de cada mesa minha (para o cartão)
+  let publicacoes = $state<Record<string, Ingresso | null | undefined>>({})
+  let pedidosPorMesa = $state<Record<string, number>>({})
+  $effect(() => {
+    if (aba !== 'minhas') return
+    for (const m of estado.mesas.filter((x) => x.souMestre)) {
+      estado.vitrine.publicacao(m.id).then((p) => (publicacoes[m.id] = p?.ingresso ?? null)).catch(() => (publicacoes[m.id] = null))
+      estado.vitrine.pedidos(m.id).then((ps) => (pedidosPorMesa[m.id] = ps.length)).catch(() => {})
+    }
+  })
   async function copiar(texto: string, el: Element | null) {
     erro = ''; aviso = ''
     if (await copiarTexto(texto)) aviso = `Código ${texto} copiado.`
@@ -39,6 +56,14 @@
     <button class="primario" onclick={() => irPara('#/conta')}>Entrar</button>
   </div>
 {:else}
+  <nav class="abas" aria-label="Mesas">
+    <a href="#/mesas/encontrar" aria-current={aba === 'encontrar' ? 'page' : undefined}>Encontrar mesas</a>
+    <a href="#/mesas" aria-current={aba === 'minhas' ? 'page' : undefined}>Minhas mesas{#if estado.mesas.length} <span class="mudo pequeno">({estado.mesas.length})</span>{/if}</a>
+  </nav>
+
+  {#if aba === 'encontrar'}
+    <VitrineMesas {irPara} />
+  {:else}
   <div class="formularios">
     <form class="painel" onsubmit={(e) => { e.preventDefault(); fazer(async () => { await estado.criarMesa(nomeNova); nomeNova = '' }) }}>
       <h2>Criar uma mesa</h2>
@@ -55,6 +80,12 @@
       <button disabled={ocupado}>Entrar na mesa</button>
     </form>
   </div>
+
+  <label class="check aviso-vez">
+    <input type="checkbox" checked={avisoVez.doAparelho}
+           onchange={async (e) => { erro = (await ligarAvisoDoAparelho(e.currentTarget.checked)) ?? ''; e.currentTarget.checked = avisoVez.doAparelho }} />
+    <span>Avisar no aparelho quando for a vez do meu personagem <span class="mudo pequeno">(com o app aberto, mesmo escondido)</span></span>
+  </label>
 
   {#if erro}<p class="erro" role="alert">{erro}</p>{/if}
   {#if aviso}<p class="ok" aria-live="polite">{aviso}</p>{/if}
@@ -81,6 +112,14 @@
               <strong class="codigo" id="convite-{m.id}">{m.convite}</strong>
               <button class="sutil" onclick={() => copiar(m.convite!, document.getElementById(`convite-${m.id}`))}>Copiar</button>
               <button class="sutil" onclick={() => fazer(() => estado.novoConvite(m.id), 'Código trocado. O anterior não funciona mais.')}>Trocar código</button>
+              <MandarParaAmigo rotulo="Convidar um amigo" mensagem={{ tipo: 'convite', convite: { mesa: m.id, nome: m.nome, codigo: m.convite } }} />
+            </div>
+          {/if}
+          {#if m.souMestre}
+            <div class="config">
+              <span class="pequeno">Vitrine: <strong>{publicacoes[m.id] === undefined ? '…' : publicacoes[m.id] ? INGRESSO[publicacoes[m.id]!].nome : 'não publicada'}</strong></span>
+              {#if pedidosPorMesa[m.id]}<a class="pequeno pedidos" href="#/mesas/{m.id}/configuracoes">{pedidosPorMesa[m.id]} {pedidosPorMesa[m.id] === 1 ? 'pedido' : 'pedidos'} para entrar</a>{/if}
+              <a class="botao-config" href="#/mesas/{m.id}/configuracoes">⚙ Configurações</a>
             </div>
           {/if}
 
@@ -90,8 +129,8 @@
               <ul class="nomes">
                 {#each m.membros as u}
                   {@const pe = estado.pessoa(u, m.id)}
-                  <li><Avatar usuario={u} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={22} />
-                    {pe.nome}{pe.nome !== u ? ` (${u})` : ''}{u === m.mestre ? ' · mestre' : ''}
+                  <li><LinkPerfil usuario={u} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={22} rotulo={pe.nome !== u ? `${pe.nome} (${u})` : u} />
+                    {u === m.mestre ? ' · mestre' : ''}
                     {#if m.souMestre && u !== m.mestre}
                       <button class="sutil pequeno" onclick={() => fazer(() => estado.removerMembro(m.id, u), `${u} saiu da mesa.`)}>Remover</button>
                     {/if}
@@ -138,9 +177,17 @@
       {/each}
     </ul>
   {/if}
+  {/if}
 {/if}
 
 <style>
+  .config { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+  .config .pedidos { font-weight: 700; color: var(--acento); }
+  .botao-config { margin-left: auto; display: inline-flex; align-items: center; padding: 0.4rem 0.85rem; border-radius: var(--raio);
+                  border: 1px solid var(--linha); text-decoration: none; color: var(--tinta); background: var(--papel); }
+  .abas { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--linha); margin-bottom: 1rem; }
+  .abas a { padding: 0.55rem 0.9rem; color: var(--tinta-2); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
+  .abas a[aria-current='page'] { color: var(--tinta); border-bottom-color: var(--tinta); }
   header { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 0; }
   .voltar { font-size: 1.3rem; padding: 0.3rem 0.7rem; }
   .formularios { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
@@ -162,4 +209,5 @@
   .nomes button { min-height: 1.8rem; padding: 0.1rem 0.5rem; }
   .rodape { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--linha); padding-top: 0.75rem; }
   .vazio { padding: 2rem 0; display: grid; gap: 1rem; justify-items: start; }
+  .aviso-vez { display: flex; gap: 0.5rem; align-items: baseline; margin: 1rem 0 0.5rem; }
 </style>

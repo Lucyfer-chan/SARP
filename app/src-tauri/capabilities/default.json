@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissões do SARP: janela, salvar arquivo escolhido pela pessoa, falar com o servidor da mesa, atualizar o programa",
+  "description": "Permissões do SARP: janela, salvar arquivo escolhido pela pessoa, backup automático em Documentos/SARP, falar com o servidor da mesa, atualizar o programa, avisar quando é a vez do personagem",
   "windows": [
     "main"
   ],
@@ -10,8 +10,23 @@
     "dialog:allow-save",
     "dialog:allow-open",
     "fs:allow-write-text-file",
+    "fs:allow-mkdir",
+    "fs:allow-read-dir",
+    "fs:allow-remove",
+    {
+      "identifier": "fs:scope",
+      "allow": [
+        {
+          "path": "$DOCUMENT/SARP"
+        },
+        {
+          "path": "$DOCUMENT/SARP/**"
+        }
+      ]
+    },
     "updater:default",
     "process:allow-restart",
+    "notification:default",
     {
       "identifier": "http:default",
       "allow": [

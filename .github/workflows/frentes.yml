@@ -1,0 +1,22 @@
+# Confere, em cada Pull Request, se ele respeita a divisão entre as frentes (CLAUDE.md):
+# a frente vem do começo do nome do branch (app-, aerthe-, cybervamp-) e cada arquivo
+# mudado tem uma frente dona (ferramentas/frentes.py).
+#  - Falha quando uma frente de cenário mexe no Core, no motor, no app ou em outro cenário.
+#  - Só avisa quando a frente do App mexe num cenário (vale para acompanhar uma mudança do
+#    Core) ou quando um arquivo não tem dono conhecido.
+name: Frentes
+on:
+  pull_request:
+jobs:
+  frentes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Testes da conferência
+        run: python3 -m unittest ferramentas/test_frentes.py
+      - name: Arquivos de cada frente
+        env:
+          BASE: ${{ github.base_ref }}
+          BRANCH: ${{ github.head_ref }}
+        run: git diff --name-only "origin/$BASE...HEAD" | python3 ferramentas/frentes.py "$BRANCH" -

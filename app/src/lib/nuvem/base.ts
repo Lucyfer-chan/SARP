@@ -1,8 +1,8 @@
 // Base do SARP na nuvem: o Firebase ligado, os erros no formato do servidor antigo
 // e ajudantes usados por contas, fichas e mesas.
 import { initializeApp, type FirebaseApp } from 'firebase/app'
-import { getAuth, type Auth, type User } from 'firebase/auth'
-import { doc, getDoc, initializeFirestore, type Firestore } from 'firebase/firestore'
+import { connectAuthEmulator, getAuth, type Auth, type User } from 'firebase/auth'
+import { connectFirestoreEmulator, doc, getDoc, initializeFirestore, type Firestore } from 'firebase/firestore'
 import { firebaseConfig } from './config'
 
 /** Erro no mesmo formato do servidor antigo (status HTTP + mensagem). */
@@ -22,6 +22,15 @@ export let db: Firestore
 export function iniciar(outro?: { app: FirebaseApp; auth: Auth; db: Firestore }) {
   if (outro) { ({ app, auth, db } = outro); return }
   if (app) return
+  if (import.meta.env.VITE_EMULADORES === '1') {
+    // testes de tela (app/testes-tela): o app compilado fala com os emuladores do Firebase
+    app = initializeApp({ apiKey: 'demo', projectId: 'demo-sarp', authDomain: 'demo-sarp.firebaseapp.com' })
+    auth = getAuth(app)
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+    db = initializeFirestore(app, { ignoreUndefinedProperties: true })
+    connectFirestoreEmulator(db, '127.0.0.1', 8080)
+    return
+  }
   app = initializeApp(firebaseConfig)
   auth = getAuth(app)
   db = initializeFirestore(app, { ignoreUndefinedProperties: true })
@@ -61,7 +70,9 @@ export function traduzirErro(e: unknown): ErroNuvem {
 }
 
 export type Corpo = Record<string, unknown> | undefined
-export interface PerfilDoc { usuario: string; nome: string; cor: string | null; avatar: number | null }
+export interface PerfilDoc { usuario: string; nome: string; cor: string | null; avatar: number | null
+  pronomes?: string; bio?: string; destaques?: Destaque[] }
+import type { Destaque } from '../perfil'
 export const ID_VALIDO = /^[A-Za-z0-9_-]{1,64}$/
 
 export async function usuarioAtual(): Promise<User> {

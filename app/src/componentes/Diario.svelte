@@ -4,6 +4,8 @@
   import { estado, type Nota } from '../lib/estado.svelte'
   import { ErroServidor } from '../lib/sync'
   import Avatar from './Avatar.svelte'
+  import LinkPerfil from './LinkPerfil.svelte'
+  import { montarRegistro, tituloDoRegistro } from '../lib/registro'
 
   let { id, irPara }: { id: string; irPara: (rota: string) => void } = $props()
 
@@ -47,6 +49,25 @@
     aviso = ''
     form = { id: null, titulo: '', texto: '', privada: false, fixada: false }
   }
+  // ---- registro da sessão: as rolagens e as falas de um período viram uma nota (que dá para editar antes de salvar)
+  let registro = $state<{ horas: number; secretas: boolean; offTopic: boolean } | null>(null)
+  let gerando = $state(false)
+  async function gerarRegistro() {
+    if (!registro) return
+    gerando = true; erro = ''; aviso = ''
+    const desde = Date.now() - registro.horas * 3600_000
+    try {
+      const r = await estado.registroDaSessao(id, desde)
+      const m = montarRegistro(r.rolagens, r.mensagens, {
+        nome: (u) => estado.pessoa(u, id).nome, secretas: souMestre && registro.secretas, offTopic: registro.offTopic })
+      if (!m.itens) { erro = `Nada aconteceu na mesa nas últimas ${registro.horas} horas.`; return }
+      const inicio = Math.min(...r.rolagens.map((x) => x.quando ?? Infinity), ...r.mensagens.map((x) => x.quando))
+      form = { id: null, titulo: tituloDoRegistro(inicio), texto: m.texto, privada: souMestre && registro.secretas, fixada: false }
+      aviso = `${m.itens} ${m.itens === 1 ? 'item' : 'itens'} da mesa. Revise, mude o que quiser e salve.${m.cortado ? ' O texto foi cortado no tamanho máximo de uma nota.' : ''}`
+      registro = null
+    } catch (e) { erro = (e as Error).message } finally { gerando = false }
+  }
+
   function editar(n: Nota) {
     aviso = ''
     form = { id: n.id, titulo: n.titulo, texto: n.texto, privada: n.privada, fixada: n.fixada, base: n.atualizada }
@@ -92,8 +113,31 @@
     <h1>Diário</h1>
     <p class="mudo pequeno">{mesa?.nome ?? 'Mesa'}</p>
   </div>
-  <button class="primario" onclick={nova} disabled={offline || !!form}>Nova nota</button>
+  <div class="acoes-topo">
+    <button onclick={() => (registro = registro ? null : { horas: 4, secretas: false, offTopic: false })} disabled={offline || !!form}
+            aria-expanded={!!registro}>Registro da sessão</button>
+    <button class="primario" onclick={nova} disabled={offline || !!form}>Nova nota</button>
+  </div>
 </header>
+
+{#if registro && !form}
+  <form class="painel form" onsubmit={(e) => { e.preventDefault(); gerarRegistro() }}>
+    <h2>Registro da sessão</h2>
+    <p class="mudo">Junta as rolagens e as falas do chat da mesa numa nota, em ordem de hora. Você revisa o texto antes de salvar.</p>
+    <label class="campo"><span>De quanto tempo para cá</span>
+      <select bind:value={registro.horas}>
+        {#each [1, 2, 3, 4, 6, 8, 12, 24] as h}<option value={h}>últimas {h} hora{h > 1 ? 's' : ''}</option>{/each}
+      </select></label>
+    <label class="check"><input type="checkbox" bind:checked={registro.offTopic} /> Incluir o off topic</label>
+    {#if souMestre}
+      <label class="check"><input type="checkbox" bind:checked={registro.secretas} /> Incluir as rolagens secretas (a nota fica privada)</label>
+    {/if}
+    <div class="botoes">
+      <button class="primario" type="submit" disabled={gerando}>{gerando ? 'Juntando…' : 'Montar a nota'}</button>
+      <button class="sutil" type="button" onclick={() => (registro = null)}>Cancelar</button>
+    </div>
+  </form>
+{/if}
 
 {#if offline}<p class="aviso">Sem conexão: mostrando a última cópia guardada neste aparelho. Para escrever, conecte-se à internet.</p>{/if}
 {#if erro}<p class="erro">{erro}</p>{/if}
@@ -144,7 +188,7 @@
         </div>
       </div>
       <p class="pequeno mudo meta">
-        {#if autor && n.autor}<Avatar usuario={n.autor} nome={autor.nome} cor={autor.cor} versao={autor.avatar} tamanho={18} />{autor.nome}{:else}conta excluída{/if}
+        {#if autor && n.autor}<LinkPerfil usuario={n.autor} nome={autor.nome} cor={autor.cor} versao={autor.avatar} tamanho={18} />{:else}conta excluída{/if}
         · {quando(n.atualizada)}{n.atualizada - n.criada > 60_000 ? ' (editada)' : ''}
       </p>
       {#if n.texto.trim()}
@@ -186,4 +230,5 @@
   .etiquetas { display: flex; gap: 0.3rem; }
   .etiqueta { font-size: 0.75rem; border: 1px solid var(--linha); border-radius: 999px; padding: 0 0.45rem; color: var(--tinta-2); }
   .e-privada { border-color: var(--g-excepcional); color: var(--g-excepcional); }
+  .acoes-topo { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 </style>
