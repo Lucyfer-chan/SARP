@@ -8,12 +8,15 @@
   import Avatar from './Avatar.svelte'
   import Retrato from './Retrato.svelte'
 
-  let { f, s, c, vez = false, npc = false, dono, rolar, mudarEstado, editar, duplicar }: {
+  let { f, s, c, vez = false, npc = false, dono, rolar, mudarEstado, editar, duplicar, mostrado = false, mostrar }: {
     f: FichaDaMesa; s: Sistema; c: FichaCalc; vez?: boolean; npc?: boolean; dono?: Pessoa
     rolar: (teste: string, nivel: number, extra?: Partial<AlvoRolagem>) => void
     mudarEstado: (delta: DeltaEstado) => Promise<void>
     editar?: () => void
     duplicar?: () => void
+    /** NPC: os jogadores veem o nome, o retrato e o estado dele? E como mudar isso. */
+    mostrado?: boolean
+    mostrar?: (sim: boolean) => Promise<void>
   } = $props()
 
   let membro = $state('')
@@ -77,6 +80,15 @@
       </div>
     {/if}
   </div>
+
+  {#if npc && mostrar}
+    <label class="check pequeno"><input type="checkbox" checked={mostrado} disabled={ocupado}
+        onchange={async (e) => {
+          const el = e.currentTarget
+          ocupado = true; erro = ''
+          try { await mostrar(el.checked) } catch (err) { erro = (err as Error).message; el.checked = mostrado } finally { ocupado = false }
+        }} /> Mostrar aos jogadores (nome, retrato e estado)</label>
+  {/if}
 
   <div class="saude">
     {#each c.saude as m (m.id)}

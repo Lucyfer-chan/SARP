@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AtualizarResumos from './AtualizarResumos.svelte'
   import Retrato from './Retrato.svelte'
   // Tela do mapa da mesa. O Mestre cria mapas, desenha (paredes, portas, janelas, formas,
   // itens), põe tokens e escolhe qual mapa os jogadores veem. Os jogadores veem o mapa ativo,
@@ -631,6 +632,7 @@
   {/if}
 {/snippet}
 
+{#if souMestre && !pessoal}<AtualizarResumos {id} />{/if}
 <div class="tela">
   <header>
     <button class="sutil voltar" onclick={() => irPara(pessoal ? '#/mapas' : `#/mesa/${id}`)} aria-label={pessoal ? 'Voltar para Meus mapas' : 'Voltar para a mesa'}>←</button>

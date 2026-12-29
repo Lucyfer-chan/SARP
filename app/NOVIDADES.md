@@ -12,6 +12,13 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.20.0 — 29/12/2026
+Os jogadores veem como está o grupo.
+
+- **Personagens da mesa:** a tela da mesa mostra aos jogadores um cartão de cada personagem, com retrato, nome, origem e estado: ileso, ferido, grave, inconsciente, morrendo ou morto.
+- **O mestre escolhe:** nas configurações da mesa, dá para mostrar também os números de vida e Energia, ou não mostrar nada. As fichas continuam privadas.
+- **NPCs:** ficam escondidos, até o mestre marcar **Mostrar aos jogadores** no cartão de cada um.
+
 ## 0.19.0 — 29/12/2026
 O ataque já dá o dano.
 

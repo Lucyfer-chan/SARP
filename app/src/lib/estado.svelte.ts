@@ -7,6 +7,7 @@ import type { Ficha, Pacote, Sistema } from './motor/tipos'
 import { validar } from './motor/validar'
 import { plataforma } from './plataforma'
 import type { Resposta, Sessao } from './agenda'
+import type { ModoResumo } from './resumos'
 import type { NovoRelato, Relato } from './relatos'
 import { ligarDestaque, type Destaque } from './perfil'
 import {
@@ -32,6 +33,8 @@ export interface Mesa {
   pessoas?: Record<string, Pessoa>
   /** o mapa que os jogadores veem (na nuvem) */
   mapaAtivo?: string | null
+  /** o que os jogadores veem dos personagens uns dos outros (lib/resumos) */
+  resumo?: ModoResumo
   /** a próxima sessão marcada pelo mestre, e a resposta de cada um (usuário → resposta) */
   sessao?: Sessao | null
   presencas?: Record<string, Resposta>
@@ -675,6 +678,7 @@ class Estado {
     await this.atualizarMesas()
   }
   /** Agenda: o mestre marca a próxima sessão; cada jogador responde se vai (lib/agenda.ts). */
+  async mudarResumo(id: string, modo: ModoResumo) { await this.api('PUT', `/api/mesas/${id}/resumo`, { modo }); await this.atualizarMesas() }
   async marcarSessao(id: string, quando: number, nota: string) { await this.api('PUT', `/api/mesas/${id}/sessao`, { quando, nota }); await this.atualizarMesas() }
   async desmarcarSessao(id: string) { await this.api('DELETE', `/api/mesas/${id}/sessao`); await this.atualizarMesas() }
   async responderSessao(id: string, resposta: Resposta) { await this.api('PUT', `/api/mesas/${id}/presenca`, { resposta }); await this.atualizarMesas() }

@@ -10,7 +10,7 @@
   import { imagensDe, MAX_IMAGENS, prepararAnexo, type AnexoPronto } from '../lib/anexos'
   import { estado, type Combate, type DeltaEstado, type FichaDaMesa, type Mensagem, type Pessoa, type Rolagem } from '../lib/estado.svelte'
   import { nomeGrau, rolar as rolarD20, type AlvoRolagem } from '../lib/motor/acerto'
-  import { calcular, gastaParaIniciarCombate } from '../lib/motor/ficha'
+  import { calcular, gastaParaIniciarCombate, type FichaCalc } from '../lib/motor/ficha'
   import { gerarNpc, modelosNpc, nomesEmGrupo, NIVEIS_NPC } from '../lib/motor/npc'
   import { lerFicha } from '../lib/oficina'
   import type { Ficha, NpcDoCenario, Sistema } from '../lib/motor/tipos'
@@ -19,6 +19,9 @@
   import CartaoFicha from './CartaoFicha.svelte'
   import Rolador from './Rolador.svelte'
   import Encontros from './Encontros.svelte'
+  import AtualizarResumos from './AtualizarResumos.svelte'
+  import ResumoPersonagens from './ResumoPersonagens.svelte'
+  import { chaveResumo, modoDe, resumir, type Resumo } from '../lib/resumos'
   import SessaoMesa from './SessaoMesa.svelte'
 
   let { id, irPara }: { id: string; irPara: (rota: string) => void } = $props()
@@ -158,6 +161,21 @@
     })
     return () => { vivo = false; parar(); pararMapa() }
   })
+  // ---- resumo dos personagens: o que os jogadores veem uns dos outros (lib/resumos.ts) ----
+  let resumos = $state<Resumo[]>([])
+  $effect(() => {
+    if (!estado.conta) return
+    let parar = () => {}
+    let vivo = true
+    import('../lib/nuvem/resumos').then((n) => { if (vivo) parar = n.ouvirResumos(id, (l) => (resumos = l)) })
+    return () => { vivo = false; parar() }
+  })
+  const comResumo = $derived(new Set(resumos.map((r) => r.id)))
+  async function mostrarNpc(f: FichaDaMesa, c: FichaCalc, sim: boolean) {
+    const n = await import('../lib/nuvem/resumos')
+    if (sim) await n.gravarResumo(id, resumir($state.snapshot(f) as FichaDaMesa, c, true, modoDe(mesa)))
+    else await n.apagarResumo(id, chaveResumo(f))
+  }
   const tokensNaMesa = $derived.by(() => {
     const eu = estado.conta?.usuario ?? ''
     const visiveis = tokensMapa.filter((t) => !t.oculto)
@@ -166,6 +184,8 @@
     const v = calcularVisao(mapaDoc, mapaDoc.visaoCompartilhada ? olhos : olhos.filter((t) => t.ficha?.dono === eu))
     return visiveis.filter((t) => t.ficha?.dono === eu || pontoVisivel(v, [t.x, t.y], t.tamanho))
   })
+  /** quem está no mapa e não tem cartão no resumo */
+  const semResumo = $derived(tokensNaMesa.filter((t) => !t.ficha || !comResumo.has(chaveResumo(t.ficha))))
   async function originalDoToken(t: Token): Promise<string | null> {
     if (!t.original || !mapaAtivo) return t.imagem ?? null
     return (await (await import('../lib/nuvem/mapa')).lerOriginal(id, mapaAtivo, t.id)) ?? t.imagem ?? null
@@ -458,11 +478,13 @@
 
 {#if mesa}<SessaoMesa {mesa} />{/if}
 
-{#if !souMestre && tokensNaMesa.length}
+{#if souMestre}<AtualizarResumos {id} />{:else if resumos.length}<ResumoPersonagens {resumos} {pessoa} vez={daVez} />{/if}
+
+{#if !souMestre && semResumo.length}
   <section class="na-mesa" aria-label="Na mesa">
-    <h2 class="pequeno mudo">Na mesa</h2>
+    <h2 class="pequeno mudo">{resumos.length ? 'Também no mapa' : 'Na mesa'}</h2>
     <ul>
-      {#each tokensNaMesa as t (t.id)}
+      {#each semResumo as t (t.id)}
         <li>
           <Retrato src={t.imagem ?? null} nome={t.nome} tamanho={40} ampliar={t.imagem ? () => originalDoToken(t) : undefined} />
           <span class="nome-token"><strong>{t.nome}</strong>
@@ -644,7 +666,8 @@
               mudarEstado={(d) => mudarEstado(f, d)}
               editar={local ? () => irPara(`#/ficha/${local.id}/atributos`)
                 : !npc ? () => irPara(`#/mesa/${id}/ficha/${encodeURIComponent(f.dono)}/${encodeURIComponent(f.id)}/personagem`) : undefined}
-              duplicar={npc ? () => duplicar(f) : undefined} />
+              duplicar={npc ? () => duplicar(f) : undefined}
+              mostrado={comResumo.has(chaveResumo(f))} mostrar={npc ? (sim) => mostrarNpc(f, c, sim) : undefined} />
           {:else}
             <article class="painel"><h2>{f.dados.ficha.nome}</h2>
               <p class="erro pequeno">Usa o sistema "{f.dados.ficha.sistema}", que não está instalado neste aparelho.</p></article>

@@ -3,6 +3,7 @@
   // jogadores e apagar a mesa.
   import { copiarTexto, selecionar } from '../lib/copiar'
   import { estado } from '../lib/estado.svelte'
+  import { MODOS_RESUMO, modoDe } from '../lib/resumos'
   import LinkPerfil from './LinkPerfil.svelte'
   import MandarParaAmigo from './MandarParaAmigo.svelte'
   import PublicarMesa from './PublicarMesa.svelte'
@@ -74,6 +75,19 @@
     </section>
 
     <section class="painel">
+      <h2>O que os jogadores veem uns dos outros</h2>
+      <fieldset class="opcoes" disabled={ocupado}>
+        <legend class="visivel-so-leitor">Resumo dos personagens</legend>
+        {#each MODOS_RESUMO as m (m.id)}
+          <label><input type="radio" name="resumo" value={m.id} checked={modoDe(mesa) === m.id}
+              onchange={() => fazer(() => estado.mudarResumo(mesa.id, m.id), 'Salvo.')} />
+            <span><strong>{m.nome}</strong><br /><span class="pequeno mudo">{m.explica}</span></span></label>
+        {/each}
+      </fieldset>
+      <p class="pequeno mudo">As fichas continuam privadas. O resumo se atualiza com a mesa ou o mapa abertos no seu app. Os NPCs ficam de fora, menos os que você mostrar, um a um, no painel da mesa.</p>
+    </section>
+
+    <section class="painel">
       <h2>Jogadores ({mesa.membros.length})</h2>
       <ul class="nomes">
         {#each mesa.membros as u (u)}
@@ -116,6 +130,9 @@
   .codigo { font-size: 1.4rem; letter-spacing: 0.15em; }
   .nomes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
   .nomes li { display: flex; align-items: center; gap: 0.6rem; }
+  .visivel-so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .opcoes { border: 0; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+  .opcoes label { display: flex; gap: 0.6rem; align-items: baseline; }
   .ok { color: var(--g-moderado); font-weight: 700; }
   .perigo-zona { border-color: color-mix(in srgb, var(--perigo) 45%, var(--linha)); }
 </style>

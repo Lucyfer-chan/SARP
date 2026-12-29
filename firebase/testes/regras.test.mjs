@@ -255,6 +255,24 @@ describe('mesas', () => {
     await assertFails(deleteDoc(ref('caio')))
     await assertSucceeds(deleteDoc(ref('bia')))
   })
+  test('resumo dos personagens: o Mestre grava, quem é da mesa lê; NPC nunca leva números', async () => {
+    await contas(); await mesa()
+    const r = { dono: 'caio', npc: false, nome: 'Mara', origem: 'Mortal', retrato: null, estado: 'ferido', saude: [{ nome: 'Tronco', atual: 5, base: 10 }], energia: { atual: 3, maxima: 9 } }
+    const ref = (u, id = 'caio~f1') => doc(db(u), 'mesas/m1/resumos', id)
+    await assertSucceeds(setDoc(ref('bia'), r))
+    await assertSucceeds(getDocs(collection(db('caio'), 'mesas/m1/resumos')))
+    await assertFails(getDoc(ref('davi')))                               // não é da mesa
+    await assertFails(setDoc(ref('caio'), { ...r, estado: 'ileso' }))    // nem o dono muda o próprio
+    await assertFails(setDoc(ref('bia'), { ...r, senha: 1 }))
+    await assertFails(setDoc(ref('bia', 'bia~n1'), { ...r, npc: true }))
+    const { saude, energia, ...npc } = r
+    await assertSucceeds(setDoc(ref('bia', 'bia~n1'), { ...npc, npc: true }))
+    await assertFails(deleteDoc(ref('caio')))
+    await assertSucceeds(deleteDoc(ref('bia')))
+    await assertFails(updateDoc(doc(db('bia'), 'mesas', 'm1'), { resumo: 'tudo' }))
+    await assertFails(updateDoc(doc(db('caio'), 'mesas', 'm1'), { resumo: 'numeros' }))
+    await assertSucceeds(updateDoc(doc(db('bia'), 'mesas', 'm1'), { resumo: 'numeros' }))
+  })
   test('agenda: só o Mestre marca a sessão; cada um responde por si, e só para a sessão marcada', async () => {
     await contas(); await mesa()
     const s = { id: 5, quando: 2000, nota: 'Online, pelo Discord' }
