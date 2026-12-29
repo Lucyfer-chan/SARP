@@ -282,6 +282,10 @@ O sistema usado é o da ficha aberta, o das suas fichas na mesa ou, fora disso, 
 
 **Ver o retrato grande:** um toque no retrato abre a imagem original (ou o recorte, numa ficha sem original). Isso vale na própria ficha, na lista de fichas, no cartão da mesa (para o mestre), no token do mapa e na faixa **Na mesa**.
 - **Token do mapa:** o jogador toca no token de outro personagem ou de um NPC e vê o nome e o retrato; o seu aparece no painel dele.
+- **Resumo dos personagens:** na tela da mesa, os jogadores veem um cartão de cada personagem, com retrato, nome, origem e estado (Ileso, Ferido, Grave, Inconsciente, Morrendo, Morto).
+  - O mestre escolhe em **⚙ Configurações**: só o estado (o padrão), também os números de vida e Energia, ou nada. Esconder vale na hora.
+  - **NPCs** ficam de fora. Para mostrar um (nome, retrato e estado, nunca os números), marque **Mostrar aos jogadores** no cartão dele.
+  - As fichas continuam privadas: o app do mestre, com a mesa ou o mapa abertos, publica só o resumo em `mesas/{id}/resumos` (`app/src/lib/resumos.ts`). Com o app do mestre fechado, o resumo fica como estava.
 - **Faixa Na mesa:** na tela da mesa, os jogadores veem os personagens e os NPCs do mapa ativo, com o nome e o retrato. A faixa respeita a névoa e os tokens escondidos.
 
 Como os jogadores não leem as fichas dos outros, o app do mestre copia o retrato da ficha para o token. A original vai à parte, em `mesas/{mid}/mapas/{mapa}/originais/{token}`, e o token guarda só a marca dela (`original`). A original só é baixada quando alguém toca no retrato. As regras deixam o mestre gravar e todos da mesa ler; ela some com o token e com o mapa.

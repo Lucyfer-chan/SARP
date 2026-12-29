@@ -323,6 +323,7 @@ service cloud.firestore {
       allow update: if ativo() && mestre(mid) && request.resource.data.mestre == resource.data.mestre
         && texto(request.resource.data.nome, 80)
         && sessaoOk(request.resource.data.get('sessao', null))
+        && request.resource.data.get('resumo', 'estado') in ['nao', 'estado', 'numeros']
         && (request.resource.data.convite == resource.data.convite
             || getAfter(/databases/$(db)/documents/convitesMesa/$(request.resource.data.convite)).data.mesa == mid);
       allow delete: if ativo() && mestre(mid);
@@ -432,6 +433,22 @@ service cloud.firestore {
           allow delete: if ativo() && membro(mid)
             && (get(/databases/$(db)/documents/mesas/$(mid)/anexos/$(aid)).data.autor == eu() || mestre(mid));
         }
+      }
+
+      // resumos/{dono}~{ficha}: o que os jogadores veem dos personagens uns dos outros (nome, retrato,
+      // estado e, se o Mestre deixar, os números). O app do Mestre grava; as fichas seguem privadas.
+      match /resumos/{rid} {
+        allow read: if ativo() && membro(mid);
+        allow create, update: if ativo() && mestre(mid)
+          && request.resource.data.keys().hasOnly(['dono', 'npc', 'nome', 'origem', 'retrato', 'estado', 'saude', 'energia'])
+          && texto(request.resource.data.dono, 80) && request.resource.data.npc is bool
+          && texto(request.resource.data.nome, 120) && texto(request.resource.data.origem, 200)
+          && (request.resource.data.retrato == null || texto(request.resource.data.retrato, 400000))
+          && texto(request.resource.data.estado, 20)
+          && request.resource.data.get('saude', []) is list && request.resource.data.get('saude', []).size() <= 40
+          && request.resource.data.get('energia', {}) is map
+          && (request.resource.data.npc == false || !request.resource.data.keys().hasAny(['saude', 'energia']));
+        allow delete: if ativo() && mestre(mid);
       }
 
       // encontros/{id}: grupos de NPCs que o Mestre prepara antes da sessão. Os jogadores não leem.

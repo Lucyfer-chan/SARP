@@ -8,8 +8,9 @@
 //  - a "sala" (só enquanto a tela da mesa ou o diário estão abertos): rolagens, chat, combate, notas
 //    e, para o Mestre, as fichas da mesa. Desliga sozinha 60 s depois da última pergunta.
 // Gravação: direto no Firestore; as regras (firebase/firestore.rules) dizem quem pode o quê.
+import { MODOS_RESUMO, type ModoResumo } from '../resumos'
 import {
-  collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, updateDoc,
+  collection, collectionGroup, deleteDoc, deleteField, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, updateDoc,
   writeBatch, where, type DocumentData, type DocumentSnapshot, type QuerySnapshot, type WriteBatch,
 } from 'firebase/firestore'
 import { deFirestore, paraFirestore } from './codec'
@@ -25,7 +26,7 @@ import { conferirAnexo, dividir, imagensDaMensagem, MAX_IMAGENS, VALIDADE_DIAS, 
 const LETRAS_CONVITE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // sem 0/O, 1/I/L
 const DIA = 24 * 60 * 60 * 1000
 
-interface MesaDoc { nome: string; mestre: string; convite: string; criada: number; sessao?: Sessao | null }
+interface MesaDoc { nome: string; mestre: string; convite: string; criada: number; sessao?: Sessao | null; resumo?: ModoResumo }
 /** presenca: a resposta desta pessoa para a sessão marcada (vale só para o id dela) */
 interface MembroDoc { uid: string; usuario: string; presenca?: { sessao: number; resposta: Resposta } }
 interface VigiasDaMesa { doc: Vigia<DocumentSnapshot>; membros: Vigia<QuerySnapshot>; pacotes: Vigia<QuerySnapshot> }
@@ -199,6 +200,7 @@ async function mesaParaCliente(id: string) {
     convite: souMestre ? dados.convite : undefined,
     mapaAtivo: (dados as MesaDoc & { mapaAtivo?: string | null }).mapaAtivo ?? null,
     membros: [...membros.values()],
+    resumo: dados.resumo ?? 'estado',
     sessao: dados.sessao ?? null, presencas: presencasDe(id, dados.sessao),
     pessoas: await pessoasDe(id),
   }
@@ -345,7 +347,7 @@ async function apagar(id: string) {
   await desligarFichas(id)
   // primeiro o que está dentro da mesa (as regras pedem a mesa ainda existindo)…
   await apagarMapasDaMesa(id)
-  const dentro = (await Promise.all(['rolagens', 'notas', 'pacotes', 'combate', 'acoes', 'mensagens', 'encontros']
+  const dentro = (await Promise.all(['rolagens', 'notas', 'pacotes', 'combate', 'acoes', 'mensagens', 'encontros', 'resumos']
     .map((sub) => getDocs(collection(db, 'mesas', id, sub))))).flatMap((r) => r.docs)
   // as imagens do chat: os pedaços antes do cabeçalho (a regra dos pedaços olha o cabeçalho)
   const anexos = (await getDocs(collection(db, 'mesas', id, 'anexos'))).docs
@@ -381,6 +383,22 @@ async function renomear(id: string, corpo: Corpo) {
   await comPrazo(updateDoc(doc(db, 'mesas', id), { nome }), 10000)
   await atualizarNomeNoAnuncio(id, nome)
   return { ok: true, nome }
+}
+
+/**
+ * O que os jogadores veem dos personagens uns dos outros. Esconder vale na hora: o que já estava na
+ * nuvem e não pode mais aparecer sai aqui mesmo; o resto o app do Mestre completa com a mesa aberta.
+ */
+async function mudarResumo(id: string, corpo: Corpo) {
+  await pegarMesa(id, true)
+  const modo = corpo?.modo as ModoResumo
+  if (!MODOS_RESUMO.some((x) => x.id === modo)) throw new ErroNuvem(400, 'Escolha inválida.')
+  await comPrazo(updateDoc(doc(db, 'mesas', id), { resumo: modo }), 10000)
+  if (modo !== 'numeros') {
+    const de = (await getDocs(collection(db, 'mesas', id, 'resumos'))).docs.filter((d) => d.data().npc !== true)
+    await emLotes(de, (lote, d) => (modo === 'nao' ? lote.delete(d.ref) : lote.update(d.ref, { saude: deleteField(), energia: deleteField() })))
+  }
+  return { ok: true }
 }
 
 /** O mestre marca a próxima sessão (ou muda). Mudar só o recado mantém as respostas. */
@@ -785,6 +803,7 @@ export async function rotaMesa(metodo: string, rota: string, corpo: Corpo): Prom
   if (metodo === 'POST' && resto === '/sair') return sair(id)
   if (metodo === 'POST' && resto === '/convite') return trocarConvite(id)
   if (metodo === 'PUT' && resto === '/nome') return renomear(id, corpo)
+  if (metodo === 'PUT' && resto === '/resumo') return mudarResumo(id, corpo)
   if (metodo === 'PUT' && resto === '/sessao') return marcarSessao(id, corpo)
   if (metodo === 'DELETE' && resto === '/sessao') return desmarcarSessao(id)
   if (metodo === 'PUT' && resto === '/presenca') return responderSessao(id, corpo)

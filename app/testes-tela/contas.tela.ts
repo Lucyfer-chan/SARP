@@ -38,7 +38,7 @@ test('amigos: pedir, aceitar e conversar, com uma conta antiga', async ({ browse
 })
 
 test('mesa: vitrine, agenda, XP e encontros, com um jogador de conta antiga', async ({ browser }) => {
-  test.setTimeout(120_000)
+  test.setTimeout(240_000)
   const bia = await novaPessoa(browser, 'Beatriz')
   const nina = await pessoaAntiga(browser, 'Nina', 12)
   bia.on('dialog', (d) => d.accept())
@@ -117,6 +117,39 @@ test('mesa: vitrine, agenda, XP e encontros, com um jogador de conta antiga', as
     await expect(bia.getByText('2 NPCs entraram na mesa.')).toBeVisible()
     await bia.getByRole('button', { name: 'Recolher' }).click()
     await expect(bia.getByText('Emboscada saiu da mesa.')).toBeVisible()
+  })
+
+  await test.step('o jogador vê o resumo dos personagens, e só o NPC que o mestre mostrar', async () => {
+    const mesa = bia.url().replace(/^.*#/, '/#')
+    await nina.goto(mesa)
+    const resumos = nina.getByRole('region', { name: 'Personagens da mesa' })
+    await expect(resumos.getByText('Mara Lobo')).toBeVisible({ timeout: 30_000 })
+    await expect(resumos.getByText('Ileso')).toBeVisible()
+
+    const cartao = (nome: string) => bia.getByRole('article').filter({ hasText: nome })
+    await cartao('Mara Lobo').getByRole('button', { name: /^Tronco/ }).click()
+    await cartao('Mara Lobo').getByRole('spinbutton', { name: /^Dano ou cura/ }).fill('10')
+    await cartao('Mara Lobo').getByRole('button', { name: 'Dano', exact: true }).click()
+    await expect(resumos.getByText('Ferido')).toBeVisible({ timeout: 30_000 })
+    await expect(resumos.getByText('Tronco')).toHaveCount(0)              // sem números
+
+    await bia.getByRole('button', { name: 'Novo NPC' }).click()
+    await bia.getByRole('textbox', { name: 'Nome do NPC' }).fill('Capanga Zé')
+    await bia.getByRole('button', { name: 'Criar NPC' }).click()
+    await bia.goto(mesa)
+    await cartao('Capanga Zé').getByRole('checkbox', { name: /^Mostrar aos jogadores/ }).check({ timeout: 30_000 })
+    await expect(resumos.getByText('Capanga Zé')).toBeVisible({ timeout: 30_000 })
+    await cartao('Capanga Zé').getByRole('checkbox', { name: /^Mostrar aos jogadores/ }).uncheck()
+    await expect(resumos.getByText('Capanga Zé')).toHaveCount(0, { timeout: 30_000 })
+
+    await bia.goto(`${mesa.replace('/mesa/', '/mesas/')}/configuracoes`)
+    await bia.getByRole('radio', { name: /^Estado e números/ }).check()
+    await expect(bia.getByText('Salvo.')).toBeVisible()
+    await bia.goto(mesa)
+    await expect(resumos.getByText('Tronco')).toBeVisible({ timeout: 30_000 })
+    await bia.goto(`${mesa.replace('/mesa/', '/mesas/')}/configuracoes`)
+    await bia.getByRole('radio', { name: /^Não mostrar/ }).check()
+    await expect(resumos).toHaveCount(0, { timeout: 30_000 })
   })
 })
 
