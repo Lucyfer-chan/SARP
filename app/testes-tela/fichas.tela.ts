@@ -39,6 +39,23 @@ test('baixa a ficha em PDF @celular', async ({ page }) => {
   expect(readFileSync(await arquivo.path()).subarray(0, 5).toString()).toBe('%PDF-')
 })
 
+test('um Crítico Natural soma +1 na ficha sozinho, e dá para desfazer @celular', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Abrir a ficha de exemplo: / }).first().click()
+  await expect(page).toHaveURL(/\/atributos$/)
+  await page.evaluate(() => { Math.random = () => 0.999 })             // todo d20 dá 20
+  await page.getByRole('button', { name: /^Rolar / }).first().click()
+  const janela = page.getByRole('dialog')
+  await expect(janela.getByText(/Crítico Natural!.* ganhou \+1 na ficha/)).toBeVisible()
+  await janela.getByRole('button', { name: 'Desfazer o +1' }).click()
+  await expect(janela.getByText('O +1 foi desfeito.')).toBeVisible()
+  await janela.getByRole('button', { name: 'Pôr +1 na ficha' }).click()
+  await janela.getByRole('button', { name: 'Fechar' }).click()
+  await page.goto(page.url().replace(/atributos$/, 'evolucao'))
+  await expect(page.locator('.historico li')).toHaveCount(1)
+  await expect(page.locator('.historico li')).toContainText('Crítico Natural')
+})
+
 test('rola uma fórmula no rolador de dados @celular', async ({ page }) => {
   await page.goto('/')
   await page.getByTitle('Rolar dados').click()

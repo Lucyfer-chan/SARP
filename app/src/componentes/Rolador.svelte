@@ -13,22 +13,35 @@
     aoRolar?: (r: Rolagem, info: { modo: ModoRolagem; secreta: boolean; grauNome: string }) => void
     /** Mostra a opção de rolagem secreta (só para o mestre). */
     podeSegredo?: boolean
-    /** Crítico Natural (20 no d20): quantos pontos dá, por que não dá, e como registrar na ficha. */
+    /** Crítico Natural (20 no d20): quantos pontos dá, por que não dá, e como registrar na ficha (devolve o id da melhoria) e desfazer. */
     critico?: { pontos: number; impede: (e: NonNullable<AlvoRolagem['evolui']>) => string | undefined
-                registrar: (e: NonNullable<AlvoRolagem['evolui']>) => void }
+                registrar: (e: NonNullable<AlvoRolagem['evolui']>) => string | undefined
+                desfazer: (id: string) => void }
   } = $props()
 
   let modo = $state<ModoRolagem>('normal')
   let resultado = $state<Rolagem | null>(null)
   let secreta = $state(false)
   let extra = $state<Rolagem | null>(null)
-  let evoluiu = $state(false)      // o +1 deste Crítico Natural já foi para a ficha
+  // o Crítico Natural desta rolagem: o +1 entra na ficha na hora; aqui fica o id, para desfazer
+  let natural = $state<{ id?: string; impede?: string } | null>(null)
 
   function jogar() {
     if (!alvo) return
-    extra = null; evoluiu = false
+    extra = null; natural = null
     resultado = rolar(sistema, alvo.nivel, modo)
+    if (critico?.pontos && alvo.evolui && resultado.escolhido === 20) registrarNatural()
     aoRolar?.(resultado, { modo, secreta, grauNome: nomeGrau(sistema, resultado.grau) })
+  }
+  function registrarNatural() {
+    const e = alvo?.evolui
+    if (!e || !critico) return
+    const impede = critico.impede(e)
+    natural = impede ? { impede } : { id: critico.registrar(e) }
+  }
+  function desfazerNatural() {
+    if (natural?.id) critico?.desfazer(natural.id)
+    natural = {}
   }
   function jogarExtra() {
     if (!alvo?.extra) return
@@ -63,17 +76,16 @@
         {/if}
       </div>
       <Regua {sistema} nivel={alvo.nivel} destaque={resultado.escolhido} />
-      {#if critico?.pontos && alvo.evolui && resultado.escolhido === 20}
-        {@const e = alvo.evolui}
-        {@const impede = evoluiu ? undefined : critico.impede(e)}
+      {#if critico && natural && alvo.evolui}
         <div class="natural" role="status">
-          {#if evoluiu}
-            <p><strong>Registrado.</strong> +{critico.pontos} na ficha, no histórico da aba Evolução.</p>
-          {:else if impede}
-            <p><strong>Crítico Natural!</strong> Mas não sobe: {impede.charAt(0).toLowerCase() + impede.slice(1)}.</p>
+          {#if natural.id}
+            <p><strong>Crítico Natural!</strong> {alvo.evolui.tipo === 'pericia' ? 'A perícia' : 'O atributo'} ganhou +{critico.pontos} na ficha.</p>
+            <button class="sutil" onclick={desfazerNatural}>Desfazer o +{critico.pontos}</button>
+          {:else if natural.impede}
+            <p><strong>Crítico Natural!</strong> Mas não sobe: {natural.impede.charAt(0).toLowerCase() + natural.impede.slice(1)}.</p>
           {:else}
-            <p><strong>Crítico Natural!</strong> {e.tipo === 'pericia' ? 'A perícia' : 'O atributo'} ganha +{critico.pontos}.</p>
-            <button onclick={() => { critico!.registrar(e); evoluiu = true }}>Pôr +{critico.pontos} na ficha</button>
+            <p><strong>Crítico Natural!</strong> O +{critico.pontos} foi desfeito.</p>
+            <button onclick={registrarNatural}>Pôr +{critico.pontos} na ficha</button>
           {/if}
         </div>
       {/if}

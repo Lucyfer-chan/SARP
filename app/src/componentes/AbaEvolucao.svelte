@@ -154,7 +154,7 @@
 <section>
   <h2>Histórico</h2>
   {#if regras(sistema).critico_natural}
-    <p class="mudo pequeno">Um Crítico Natural (20 no d20) rolado nesta ficha oferece o +{regras(sistema).critico_natural} na própria rolagem.</p>
+    <p class="mudo pequeno">Um Crítico Natural (20 no d20) rolado nesta ficha soma +{regras(sistema).critico_natural} na hora. Dá para desfazer na rolagem ou aqui.</p>
   {/if}
   {#if historico.length}
     <ol class="historico">

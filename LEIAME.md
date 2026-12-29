@@ -245,7 +245,7 @@ As fichas ficam guardadas no navegador do aparelho. Use **Exportar** para tirar 
 
 **Evolução:** a aba **Evolução** da ficha cuida do que muda depois da criação.
 - **Gastar XP** (nos cenários com `evolucao.xp`): mostra tudo o que o XP compra, com o custo, e o que está no teto. O jogador compra na hora, com uma anotação opcional de como aconteceu.
-- **Crítico Natural:** um 20 no d20, numa perícia, num atributo, num ataque ou num poder rolado pela ficha, oferece o +1 na própria janela da rolagem.
+- **Crítico Natural:** um 20 no d20, numa perícia, num atributo, num ataque ou num poder rolado pela ficha, soma +1 na hora e entra no histórico. Dá para desfazer na janela da rolagem ou no histórico.
 - **Treinar:** calcula os dias (50 ÷ o atributo do aprendizado) e soma os pontos, até o teto.
 - **Histórico:** toda melhoria fica registrada, e a última de cada coisa pode ser desfeita (o XP volta). O mestre abre a ficha do jogador pela mesa e desfaz do mesmo jeito.
 - **Dar XP:** na tela da mesa, o mestre soma o XP da sessão para os personagens marcados, e o chat da mesa avisa.

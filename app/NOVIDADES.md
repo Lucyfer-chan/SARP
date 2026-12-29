@@ -12,6 +12,11 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.18.1 — 29/12/2026
+O ponto do Crítico Natural entra sozinho.
+
+- **Crítico Natural:** um 20 no d20, rolado pela ficha, soma +1 à perícia ou ao atributo na hora, sem precisar tocar em nada. Dá para desfazer na própria rolagem ou no histórico da aba Evolução.
+
 ## 0.18.0 — 26/12/2026
 Evolução na ficha, agenda da mesa, encontros preparados e ficha em PDF.
 
