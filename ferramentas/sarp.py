@@ -277,6 +277,12 @@ def validar(sistema):
                 avaliar(m.group(1), teste_testes)
             except ValueError as e:
                 erros.append(f"Teste {t['id']}, texto_falha: {e}")
+    des = sistema.get("desarmado")
+    if des:
+        if not isinstance(des.get("mod_dano"), (int, float)):
+            erros.append("desarmado.mod_dano precisa ser um número")
+        if des.get("tipo_dano") and des["tipo_dano"] not in {t["id"] for t in sistema.get("tipos_dano", [])}:
+            erros.append(f"desarmado.tipo_dano: '{des['tipo_dano']}' não existe")
     # Evolução: Crítico Natural, treino e custos em XP
     ev = sistema.get("evolucao") or {}
     if ev:
@@ -1241,9 +1247,13 @@ def calcular_dados(dados, sistema=None):
     base_mod = sistema["dano"]["base_por_mod"]
     graus = {g["id"]: g["multiplicador"] for g in sistema["graus"]}
     print("  " + " " * 22 + "Base    25%   50%   75%  100%  CRIT")
-    for eq in dados.get("equipamento", []):
-        it = itens[eq["item"]]
-        if it.get("tipo") == "arma" and not eq.get("guardado"):
+    # o golpe desarmado, que todo personagem tem: o item "desarmado" do cenário ou o do sistema
+    punho = itens.get("desarmado") or (sistema.get("desarmado") and {"nome": "Desarmado", "tipo": "arma", **sistema["desarmado"]})
+    ataques = [itens[eq["item"]] for eq in dados.get("equipamento", []) if not eq.get("guardado")]
+    if punho and not any(it.get("id") == "desarmado" for it in ataques):
+        ataques.append(punho)
+    for it in ataques:
+        if it.get("tipo") == "arma":
             mod = it["mod_dano"]
             nota = ""
             mp = derivados.get("modificador_porte")

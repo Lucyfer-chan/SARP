@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { aplicarDano, descansar, gastaParaIniciarCombate, regraDescanso, tracosDoDescanso, type FichaCalc, type Linha, type PoderCalc } from '../lib/motor/ficha'
+  import { aplicarDano, ataquesDaFicha, descansar, gastaParaIniciarCombate, ID_DESARMADO, type ArmaCalc, regraDescanso, tracosDoDescanso, type FichaCalc, type Linha, type PoderCalc } from '../lib/motor/ficha'
   import type { Ficha, Item, NivelPoder, Sistema } from '../lib/motor/tipos'
+  import { armaDeDistancia, custoDoAtaque, periciaDaArma } from '../lib/motor/ataque'
   import { nomeGrau, type AlvoRolagem } from '../lib/motor/acerto'
 
   let { sistema, ficha, calc, mudar, substituir, rolar, publicarLocal, verRegra }: {
@@ -104,19 +105,21 @@
   }
 
   // ações cujo custo vem da arma e não têm custo desarmado (ex.: recarregar) ficam na tabela de armas
-  const acoes = $derived(sistema.acoes.filter((a) => a.custo !== 0 && !(a.custo === 'arma' && a.custo_desarmado === undefined)))
+  const acoes = $derived(sistema.acoes.filter((a) => a.custo !== 0 && !(a.custo === 'arma' && (a.custo_desarmado === undefined || ataques.some((x) => x.item.id === ID_DESARMADO)))))
   const custoAcao = (a: (typeof sistema.acoes)[number]) => (a.custo === 'arma' ? a.custo_desarmado ?? 0 : a.custo)
   const nomeAcao = (a: (typeof sistema.acoes)[number]) => (a.custo === 'arma' ? `${a.nome} desarmado` : a.nome)
 
-  function atacar(it: Item) {
-    const distancia = it.alcance_efetivo_m !== undefined
-    const p = pericia(distancia ? 'mira' : 'combate')
-    if (it.energia) gastar(it.energia)
+  const ataques = $derived(ataquesDaFicha(calc))
+  const custoArma = (it: Item) => custoDoAtaque(sistema, it)
+  function atacar(a: ArmaCalc) {
+    const it = a.item
+    const p = pericia(String(periciaDaArma(it)))
+    if (custoArma(it)) gastar(custoArma(it))
     // arma que exige proficiência que o personagem não tem: ataca com Desvantagem
-    const a = calc.armas.find((x) => x.item.id === it.id)
-    const motivos = [a?.semProficiencia ? 'sem proficiência' : '', a?.coice ? 'coice' : ''].filter(Boolean)
+    const motivos = [a.semProficiencia ? 'sem proficiência' : '', a.coice ? 'coice' : ''].filter(Boolean)
     if (p) rolar({ nome: `${it.nome} (${p.nome})${motivos.length ? ` — ${motivos.join(', ')}` : ''}`, nivel: p.total,
-                   evolui: { tipo: 'pericia', id: p.id }, modo: motivos.length ? 'desvantagem' : 'normal' })
+                   evolui: { tipo: 'pericia', id: p.id }, modo: motivos.length ? 'desvantagem' : 'normal',
+                   dano: { porGrau: a.porGrau.map((v) => v * multSurpresa), tipo: it.tipo_dano, distancia: armaDeDistancia(it), surpresa } })
   }
   // ---- descanso: as horas dormidas curam conforme a origem ----
   let descanso = $state<{ horas: number; condicao: boolean; ressalvas: string[] } | null>(null)
@@ -319,7 +322,7 @@
     <h2>Armas</h2>
     <label class="check pequeno"><input type="checkbox" bind:checked={surpresa} /> Ataque surpresa (dano ×{sistema.dano.ataque_surpresa ?? 2}, sem reação)</label>
   </div>
-  {#if calc.armas.length === 0}
+  {#if ataques.length === 0}
     <p class="mudo">Nenhuma arma no equipamento. Adicione na aba Itens.</p>
   {:else}
     <div class="rolagem-h">
@@ -328,16 +331,16 @@
           <tr><th>Arma</th><th>25%</th><th>50%</th><th>75%</th><th>100%</th><th>Crít.</th><th>Energia</th><th></th></tr>
         </thead>
         <tbody>
-          {#each calc.armas as a (a.item.id)}
+          {#each ataques as a (a.item.id)}
             <tr>
               <td><strong>{a.item.nome}</strong>
-                <span class="pequeno mudo">{a.item.tipo_dano ?? ''}{a.item.alcance_efetivo_m !== undefined ? ` · ${fmt(a.item.alcance_efetivo_m)}/${fmt(a.item.alcance_maximo_m ?? 0)} m` : ''}</span>
+                <span class="pequeno mudo">{sistema.tipos_dano.find((t) => t.id === a.item.tipo_dano)?.nome ?? ''}{a.item.alcance_efetivo_m !== undefined ? ` · ${fmt(a.item.alcance_efetivo_m)}/${fmt(a.item.alcance_maximo_m ?? 0)} m` : ''}</span>
                 {#if a.limitadaPeloMP}<span class="pequeno aviso-arma">Mod {fmt(a.item.mod_dano ?? 0)} acima do seu MP: conta como {fmt(a.mod)}</span>{/if}
                 {#if a.semProficiencia}<span class="pequeno aviso-arma">Sem proficiência: ataque com Desvantagem</span>{/if}
                 {#if a.coice}<span class="pequeno aviso-arma">MP {fmt(calc.mp)} abaixo do mínimo {fmt(a.item.mp_minimo ?? 0)}: o coice dá Desvantagem</span>{/if}</td>
               {#each a.porGrau as v}<td class="n">{fmt(v * multSurpresa)}</td>{/each}
-              <td class="n">{a.item.energia ?? '—'}</td>
-              <td class="botoes-arma"><button onclick={() => atacar(a.item)} disabled={(a.item.energia ?? 0) > calc.energia.restante}>Atacar</button>
+              <td class="n">{custoArma(a.item)}</td>
+              <td class="botoes-arma"><button onclick={() => atacar(a)} disabled={custoArma(a.item) > calc.energia.restante}>Atacar</button>
                 {#if a.item.energia_recarga}<button class="sutil" onclick={() => gastar(a.item.energia_recarga ?? 0)}
                   disabled={(a.item.energia_recarga ?? 0) > calc.energia.restante}>Recarregar −{a.item.energia_recarga}</button>{/if}</td>
             </tr>
@@ -345,7 +348,7 @@
         </tbody>
       </table>
     </div>
-    <p class="pequeno mudo">Atacar gasta a energia da arma e rola Combate (corpo a corpo) ou Mira (à distância).</p>
+    <p class="pequeno mudo">Atacar gasta a energia da arma e rola Combate (corpo a corpo) ou Mira (à distância). A rolagem já mostra o dano.</p>
   {/if}
 </section>
 

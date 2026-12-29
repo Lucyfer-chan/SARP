@@ -12,6 +12,12 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.19.0 — 29/12/2026
+O ataque já dá o dano.
+
+- **Dano na rolagem:** ao atacar pela aba Combate, a janela mostra o dano do grau que saiu e quanto sobra se o alvo esquivar sem igualar. O ataque surpresa já vem em dobro. Na mesa, o dano aparece junto da rolagem.
+- **Golpe desarmado:** todo personagem pode atacar sem arma, na aba Combate e no mapa. O golpe tem Mod 0,5, causa Impacto e custa 10 de Energia; no Aerthe, custa 5.
+
 ## 0.18.1 — 29/12/2026
 O ponto do Crítico Natural entra sozinho.
 

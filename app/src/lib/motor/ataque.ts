@@ -36,6 +36,13 @@ export function danoDoGrau(porGrau: number[], g: string): number {
   return i >= 0 ? porGrau[Math.min(i, porGrau.length - 1)] ?? 0 : 0
 }
 
+/** O dano de um ataque pelo grau, e quanto sobra se o alvo esquivar com cada grau menor. */
+export function danoDoAtaque(porGrau: number[], g: string): { dano: number; esquiva: { grau: string; dano: number }[] } {
+  const dano = danoDoGrau(porGrau, g)
+  const i = (ORDEM_GRAUS as readonly string[]).indexOf(g)
+  return { dano, esquiva: ORDEM_GRAUS.slice(2, Math.max(2, i)).map((x) => ({ grau: x, dano: Math.max(0, dano - danoDoGrau(porGrau, x)) })) }
+}
+
 export interface PlanoAtaque {
   ok: boolean
   motivo?: string

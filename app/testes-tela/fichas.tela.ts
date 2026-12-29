@@ -56,6 +56,25 @@ test('um Crítico Natural soma +1 na ficha sozinho, e dá para desfazer @celular
   await expect(page.locator('.historico li')).toContainText('Crítico Natural')
 })
 
+test('atacar com uma arma ou desarmado mostra o dano do grau @celular', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Abrir a ficha de exemplo: Mara/ }).click()
+  await expect(page).toHaveURL(/\/atributos$/)
+  await page.goto(page.url().replace(/atributos$/, 'combate'))
+  await page.evaluate(() => { Math.random = () => 0.999 })             // Sucesso Crítico
+  const linha = (nome: string) => page.getByRole('row').filter({ hasText: nome })
+  const janela = page.getByRole('dialog')
+  await linha('Machado').getByRole('button', { name: 'Atacar' }).click()
+  await expect(janela.getByText('1.600 de dano (cortante)')).toBeVisible()
+  await expect(janela.getByText(/Se esquivar sem igualar/)).toBeVisible()
+  await janela.getByRole('button', { name: 'Fechar' }).click()
+  await linha('Desarmado').getByRole('button', { name: 'Atacar' }).click()
+  await expect(janela.getByText('200 de dano (impacto)')).toBeVisible()
+  await page.evaluate(() => { Math.random = () => 0 })                 // Falha Catastrófica
+  await janela.getByRole('button', { name: /Rolar/ }).first().click()
+  await expect(janela.getByText('Errou.')).toBeVisible()
+})
+
 test('rola uma fórmula no rolador de dados @celular', async ({ page }) => {
   await page.goto('/')
   await page.getByTitle('Rolar dados').click()

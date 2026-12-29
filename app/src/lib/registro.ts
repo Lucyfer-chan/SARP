@@ -23,7 +23,7 @@ export function linhaDaRolagem(r: Rolagem, nome: (u: string) => string): string 
   if (r.modo === 'local') return `${segredo}${quem} rolou o local do golpe: ${r.grauNome || r.escolhido}`
   const modo = r.modo === 'vantagem' ? ', com vantagem' : r.modo === 'desvantagem' ? ', com desvantagem' : ''
   const dados = r.dados?.length > 1 ? ` (${r.dados.join(' e ')})` : ''
-  return `${segredo}${quem} rolou ${r.teste} (nível ${r.nivel}${modo}): ${r.escolhido}${dados}, ${r.grauNome || r.grau}`
+  return `${segredo}${quem} rolou ${r.teste} (nível ${r.nivel}${modo}): ${r.escolhido}${dados}, ${r.grauNome || r.grau}${r.dano ? `, ${r.dano}` : ''}`
 }
 
 /** O texto do registro, em ordem de hora, com o dia separando quando a sessão passa da meia-noite. */

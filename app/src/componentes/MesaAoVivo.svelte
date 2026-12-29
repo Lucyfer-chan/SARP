@@ -681,7 +681,7 @@
               {#if r.modo === 'livre'}
               <span class="pequeno detalhe">{r.detalhe || r.grauNome}</span>
               {:else}
-              <span class="pequeno">{r.grauNome}{r.dados.length > 1 ? ` · ${r.modo}: ${r.dados.join(' e ')}` : r.modo && r.modo !== 'normal' ? ` · com ${r.modo}` : ''}</span>
+              <span class="pequeno">{r.grauNome}{#if r.dano} · <strong>{r.dano}</strong>{/if}{r.dados.length > 1 ? ` · ${r.modo}: ${r.dados.join(' e ')}` : r.modo && r.modo !== 'normal' ? ` · com ${r.modo}` : ''}</span>
               {/if}
               <span class="pequeno mudo quem"><LinkPerfil usuario={r.usuario ?? ''} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={16} />
                 · {hora(r.quando)}{r.secreta ? ' · secreta' : ''}</span>

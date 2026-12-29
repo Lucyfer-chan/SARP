@@ -511,6 +511,7 @@ async function rolar(id: string, corpo: Corpo) {
     nivel: livre ? 0 : Number(d.nivel) || 0, dados: livre ? [] : d.dados as number[], escolhido: d.escolhido as number,
     grau: livre ? 'livre' : String(d.grau ?? '').slice(0, 40), grauNome: String(d.grauNome ?? '').slice(0, 40),
     modo: ['normal', 'vantagem', 'desvantagem', 'local', 'livre'].includes(d.modo as string) ? d.modo as string : 'normal',
+    ...(!livre && d.dano ? { dano: String(d.dano).slice(0, 60) } : {}),
     ...(livre ? { detalhe: String(d.detalhe ?? '').slice(0, 400) } : {}),
   }
   const secreta = d.secreta === true && m.mestre === meuUid

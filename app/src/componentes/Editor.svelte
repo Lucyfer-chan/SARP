@@ -124,11 +124,11 @@
   // Ficha numa mesa (e conectada): as rolagens vão para o histórico da mesa.
   const mesaDaFicha = $derived(estado.conta && (daMesa?.id ?? ficha?.ficha.mesa) ? estado.mesas.find((m) => m.id === (daMesa?.id ?? ficha?.ficha.mesa)) : undefined)
   const souMestreDaMesa = $derived(!!mesaDaFicha?.souMestre)
-  function publicar(r: { dados: number[]; escolhido: number; grau: string }, info: { modo: string; secreta: boolean; grauNome: string }) {
+  function publicar(r: { dados: number[]; escolhido: number; grau: string }, info: { modo: string; secreta: boolean; grauNome: string; dano?: string }) {
     if (!mesaDaFicha || !ficha || !alvo) return
     estado.publicarRolagem(mesaDaFicha.id, {
       personagem: ficha.ficha.nome, teste: alvo.nome, nivel: alvo.nivel, dados: r.dados, escolhido: r.escolhido,
-      grau: r.grau, grauNome: info.grauNome, modo: info.modo,
+      grau: r.grau, grauNome: info.grauNome, modo: info.modo, ...(info.dano ? { dano: info.dano } : {}),
     }, info.secreta)
   }
 

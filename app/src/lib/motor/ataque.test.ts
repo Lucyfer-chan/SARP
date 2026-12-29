@@ -2,8 +2,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { danoDoGrau, deltaDoEstado, escolherReacao, planejarAtaque, resolverAtaque, type DadosDoAtaque } from './ataque'
-import { calcular } from './ficha'
+import { custoDoAtaque, danoDoAtaque, danoDoGrau, deltaDoEstado, escolherReacao, planejarAtaque, resolverAtaque, type DadosDoAtaque } from './ataque'
+import { ataquesDaFicha, calcular } from './ficha'
 import { resolver } from './pacotes'
 import type { Ficha, Pacote } from './tipos'
 
@@ -32,6 +32,27 @@ const dadosD6 = (d20: number[], d6: number) => {
 }
 const ataque = (grau: string, extra: Partial<DadosDoAtaque> = {}): DadosDoAtaque =>
   ({ arma: 'Machado', tipoDano: 'cortante', distancia: false, porGrau: machado.porGrau, grau, minimo: 'parcial', ...extra })
+
+describe('dano pelo grau e golpe desarmado', () => {
+  it('o dano sai do grau, e a esquiva que não iguala deixa passar a diferença', () => {
+    expect(danoDoAtaque(machado.porGrau, 'sucesso')).toEqual({ dano: 600, esquiva: [{ grau: 'parcial', dano: 400 }, { grau: 'moderado', dano: 200 }] })
+    expect(danoDoAtaque(machado.porGrau, 'falha')).toEqual({ dano: 0, esquiva: [] })
+    expect(danoDoAtaque(machado.porGrau, 'parcial').esquiva).toEqual([])
+  })
+  it('todo personagem ataca desarmado: os números do Core, ou os do item "desarmado" do cenário', () => {
+    const d = calcMara.desarmado!
+    expect(d).toMatchObject({ base: 100, porGrau: [25, 50, 75, 100, 200] })
+    expect(custoDoAtaque(cyber, d.item)).toBe(10)
+    expect(ataquesDaFicha(calcMara).at(-1)).toBe(d)
+    expect(calcMara.armas).not.toContain(d)                    // não conta como arma para aparar
+    const semArma = calcular(cyber, { ...mara, equipamento: [] })
+    expect(escolherReacao(cyber, { ...semArma, pericias: semArma.pericias.filter((p) => p.id !== 'esquiva') }, false, null)).toMatchObject({ modo: 'desvantagem' })
+    const aerthe = resolver('aerthe', catalogo)
+    const kael = { ...mara, ficha: { nome: 'x', sistema: 'aerthe' }, equipamento: [] } as unknown as Ficha
+    expect(custoDoAtaque(aerthe, calcular(aerthe, kael).desarmado!.item)).toBe(5)
+    expect(calcular(aerthe, { ...kael, equipamento: [{ item: 'desarmado', equipado: true }] }).desarmado).toBeNull()
+  })
+})
 
 describe('planejar o ataque', () => {
   it('corpo a corpo só até o alcance da arma', () => {

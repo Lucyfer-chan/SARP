@@ -5,7 +5,8 @@ import type { jsPDF as JsPDF } from 'jspdf'
 import { GRAUS_LIMIAR, nomeGrau } from './motor/acerto'
 import type { FichaCalc, Linha } from './motor/ficha'
 import { resumoOrigem } from './motor/origem'
-import { nivelDoTraco } from './motor/ficha'
+import { ataquesDaFicha, nivelDoTraco } from './motor/ficha'
+import { custoDoAtaque } from './motor/ataque'
 import { comEvolucao } from './motor/comEvolucao'
 import type { Ficha, Sistema } from './motor/tipos'
 
@@ -156,7 +157,7 @@ export async function gerarFichaPdf(s: Sistema, f: Ficha, c: FichaCalc, op: Opco
   }
   const nomeDano = (id?: string) => s.tipos_dano.find((t) => t.id === id)?.nome ?? ''
   tabela('Armas', [['', 0], ['Energia', 15], ['Alcance', 26], ...GRAUS_LIMIAR.map((g): [string, number] => [GRAUS_CURTO[g] ?? g, 12]), ['Dano', 27]],
-    c.armas.map((a) => [a.item.nome, String(a.item.energia ?? '-'),
+    ataquesDaFicha(c).map((a) => [a.item.nome, String(custoDoAtaque(s, a.item)),
       a.item.alcance_efetivo_m ? `${num(a.item.alcance_efetivo_m)}${a.item.alcance_maximo_m ? ` a ${num(a.item.alcance_maximo_m)}` : ''} m` : a.item.alcance_m ? `${num(a.item.alcance_m)} m` : 'corpo a corpo',
       ...a.porGrau.map(String), nomeDano(a.item.tipo_dano)]), 'dano por grau')
   tabela('Armaduras', [['', 0], ['Durabilidade', 24], ['Absorve até', 22], ['Protege', 80]],

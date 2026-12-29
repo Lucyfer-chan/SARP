@@ -147,6 +147,8 @@ O dano depende do Modificador de Dano (Mod) da arma e do grau de sucesso do ataq
 | 6 | Pesada | 300 | 600 | 900 | 1.200 | 2.400 |
 | 8 | Muito pesada | 400 | 800 | 1.200 | 1.600 | 3.200 |
 
+**Golpe desarmado.** Socos, chutes e cabeçadas têm Mod 0,5 e causam Impacto: 25, 50, 75 e 100 de dano, e 200 num Crítico. Atacar desarmado custa 10 de Energia. Um módulo pode mudar esses números, para todos ou para uma origem (garras, por exemplo).
+
 **Local do golpe.** Para saber onde um golpe acerta, role 1d6:
 
 | 1d6 | Parte do corpo |
@@ -417,12 +419,13 @@ Cada linha é um nível de habilidade (ou uma faixa de níveis com os mesmos nú
 
 ## O que mudou da versão 1.8
 
-A versão 1.9 não muda nenhuma regra da 1.8. Ela relê os Livros do Jogador do Aerthe e do Cybervamp 2277 e traz para o manual as peças que os dois cenários já usam, para que um módulo novo encontre aqui tudo o que pode usar.
+A versão 1.9 não muda nenhuma regra da 1.8, só completa o dano desarmado. Ela relê os Livros do Jogador do Aerthe e do Cybervamp 2277 e traz para o manual as peças que os dois cenários já usam, para que um módulo novo encontre aqui tudo o que pode usar.
 
 - **Testes de perícia e de atributo:** o nível é o total da perícia, ou o total do atributo; o atributo não entra no teste de perícia.
 - **Perícias:** como aprimorar pelo treino; o **teto pelo atributo** (o maior atributo ligado × um número do módulo, até 100), que os dois módulos usam com × 5; e as **especializações**.
 - **Energia:** um módulo pode mexer na recuperação por um contador, devolver Energia por um poder e somar Fadiga por esforço.
 - **Dano:** armas de mecanismo, **coice** (MP mínimo), itens e traços que mudam o MP, os **tipos de dano** e as **resistências e fraquezas da origem**.
+- **Golpe desarmado** (acrescentado em 29/12/2026): o manual dizia só o custo; agora diz também o dano, com Mod 0,5, o mesmo que o Aerthe já usava.
 - **Armaduras:** conjunto completo ou peças avulsas, conforme o módulo; a proficiência que o módulo pode dispensar; a **armadura natural**, que sem classe absorve no máximo metade do golpe.
 - **Origem e traços:** camadas que mudam as regras para o personagem; traços de origem ruins (a Perdição); traços com níveis; traços só de algumas origens.
 - **Poderes:** separados em poderes com níveis (as Disciplinas) e **poderes sem níveis** (a magia do Aerthe, por degraus de improbabilidade); o custo de aprender. Os exemplos deixam de usar os números dos Campos arcanos, que o livro do Aerthe está revendo.

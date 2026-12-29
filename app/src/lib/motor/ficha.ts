@@ -54,6 +54,10 @@ export interface MembroCalc {
   ao_zerar?: string; ao_destruir?: string
 }
 
+export const ID_DESARMADO = 'desarmado'
+/** Tudo com que o personagem pode atacar: as armas e, por último, o golpe desarmado. */
+export const ataquesDaFicha = (c: FichaCalc): ArmaCalc[] => (c.desarmado ? [...c.armas, c.desarmado] : c.armas)
+
 export interface ArmaCalc {
   item: Item; base: number; porGrau: number[]
   mod: number               // o Mod que conta (limitado pelo MP)
@@ -124,6 +128,8 @@ export interface FichaCalc {
   saude: MembroCalc[]
   energia: { inicial: number; maxima: number; gasta: number; restante: number; porTurno: number }
   armas: ArmaCalc[]
+  /** o golpe desarmado, se o sistema tem um (null também quando ele já está no equipamento) */
+  desarmado: ArmaCalc | null
   poderes: PoderCalc[]
   contadores: ContadorCalc[]
   armaduras: ArmaduraCalc[]
@@ -482,17 +488,23 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
   let mp = dv('modificador_porte')
   for (const it of equipados) mp += Number(it?.mp_bonus ?? 0)
   mp = Math.round(mp * 100) / 100
+  const comoArma = (it: Item, modArma: number): ArmaCalc => {
+    const limitadaPeloMP = temMP && !it.ignora_mp && modArma > mp
+    const mod = limitadaPeloMP ? mp : modArma
+    const base = Math.round(s.dano.base_por_mod * mod)
+    return { item: it, base, porGrau: mult.map((m) => Math.round(base * m)), mod, limitadaPeloMP,
+             semProficiencia: !!it.proficiencia && !profs.has(it.proficiencia),
+             coice: !!s.mp?.coice && !!it.ignora_mp && temMP && it.mp_minimo !== undefined && mp < it.mp_minimo }
+  }
   const armas: ArmaCalc[] = []
   for (const e of f.equipamento ?? []) {
     const it = itens.get(e.item)
     if (!it || e.guardado || it.tipo !== 'arma' || it.mod_dano === undefined || armas.some((a) => a.item.id === it.id)) continue
-    const limitadaPeloMP = temMP && !it.ignora_mp && it.mod_dano > mp
-    const mod = limitadaPeloMP ? mp : it.mod_dano
-    const base = Math.round(s.dano.base_por_mod * mod)
-    armas.push({ item: it, base, porGrau: mult.map((m) => Math.round(base * m)), mod, limitadaPeloMP,
-                 semProficiencia: !!it.proficiencia && !profs.has(it.proficiencia),
-                 coice: !!s.mp?.coice && !!it.ignora_mp && temMP && it.mp_minimo !== undefined && mp < it.mp_minimo })
+    armas.push(comoArma(it, it.mod_dano))
   }
+  // O golpe desarmado fica à parte das armas: quem só tem ele apara com Desvantagem.
+  const punho = itens.get(ID_DESARMADO) ?? (s.desarmado && { id: ID_DESARMADO, nome: 'Desarmado', tipo: 'arma', ...s.desarmado } as Item)
+  const desarmado = punho?.mod_dano !== undefined && !armas.some((a) => a.item.id === ID_DESARMADO) ? comoArma(punho, punho.mod_dano) : null
 
 
   // Traços comprados: custo positivo gasta pontos; negativo (Defeito) dá pontos, até o limite
@@ -564,7 +576,7 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
 
   const cores = calcularCores(s, f, origem, pericias)
 
-  return { especie, origem, atributos, pericias, totais, derivados, anatomia, saude, energia, armas,
+  return { especie, origem, atributos, pericias, totais, derivados, anatomia, saude, energia, armas, desarmado,
            poderes, contadores, armaduras, tracosComprados, criacao, testes, limitePoderes, pesoTotal, pesoGuardado, carga,
            fadiga, mp, mobilidade, proficiencias: profs, esquivaComDesvantagem, cores, implantes, erros }
 }
