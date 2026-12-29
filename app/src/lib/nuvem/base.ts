@@ -1,7 +1,7 @@
 // Base do SARP na nuvem: o Firebase ligado, os erros no formato do servidor antigo
 // e ajudantes usados por contas, fichas e mesas.
 import { initializeApp, type FirebaseApp } from 'firebase/app'
-import { connectAuthEmulator, getAuth, type Auth, type User } from 'firebase/auth'
+import { browserLocalPersistence, browserSessionPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, type Auth, type User } from 'firebase/auth'
 import { connectFirestoreEmulator, doc, getDoc, initializeFirestore, type Firestore } from 'firebase/firestore'
 import { firebaseConfig } from './config'
 
@@ -18,6 +18,14 @@ let app: FirebaseApp | null = null
 export let auth: Auth
 export let db: Firestore
 
+/**
+ * O login, sem a parte de entrar por janela ou redirecionamento (o SARP só usa e-mail e senha).
+ * Com getAuth, no WebKit (o motor do programa no Linux), o Firebase abre antes de tudo uma página do
+ * Google para essas janelas; no endereço tauri://localhost ela não responde, e o login não termina.
+ */
+const ligarAuth = (a: FirebaseApp) =>
+  initializeAuth(a, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] })
+
 /** Liga o Firebase (uma vez). Os testes passam outro app, ligado aos emuladores. */
 export function iniciar(outro?: { app: FirebaseApp; auth: Auth; db: Firestore }) {
   if (outro) { ({ app, auth, db } = outro); return }
@@ -25,14 +33,14 @@ export function iniciar(outro?: { app: FirebaseApp; auth: Auth; db: Firestore })
   if (import.meta.env.VITE_EMULADORES === '1') {
     // testes de tela (app/testes-tela): o app compilado fala com os emuladores do Firebase
     app = initializeApp({ apiKey: 'demo', projectId: 'demo-sarp', authDomain: 'demo-sarp.firebaseapp.com' })
-    auth = getAuth(app)
+    auth = ligarAuth(app)
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
     db = initializeFirestore(app, { ignoreUndefinedProperties: true })
     connectFirestoreEmulator(db, '127.0.0.1', 8080)
     return
   }
   app = initializeApp(firebaseConfig)
-  auth = getAuth(app)
+  auth = ligarAuth(app)
   db = initializeFirestore(app, { ignoreUndefinedProperties: true })
 }
 
