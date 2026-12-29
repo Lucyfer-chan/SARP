@@ -114,7 +114,8 @@ papeis: {agilidade: AGI, folego: VIG, vida: VIG, forca: FOR, aprendizado: INT}
 Sem `papeis`, vale AGI, CON (fôlego e vida), FOR, INT e SOC. As fórmulas também podem usar `FADIGA` e `PESO` (o peso carregado), que o app calcula a partir do equipamento. `agilidade`, `vida` e `forca` são obrigatórios quando o cenário tem atributos. O papel `vida` é o atributo que multiplica a saúde dos membros.
 
 Regras do Core 1.7 (Manual do Jogador beta 1.7):
-- **Dano** = 200 × Mod × grau; ataque surpresa dobra o dano e o alvo não reage.
+- **Dano** = 200 × Mod × grau; ataque surpresa dobra o dano e o alvo não reage. **Atacar**, na aba Combate, já mostra o dano do grau que saiu, e quanto sobra se o alvo esquivar sem igualar; na mesa, o dano vai junto da rolagem.
+- **Golpe desarmado:** todo personagem tem, sem item (`desarmado: {nome, mod_dano, tipo_dano, alcance_m}`, no Core com Mod 0,5 e Impacto; a Energia é o `custo_desarmado` da ação Atacar). Um cenário troca os números na mesma chave ou com um item de id `desarmado`, como o Aerthe.
 - **Modificador de Porte** (FORÇA ÷ 5 + 1): com uma arma de Mod acima do MP, o dano é calculado como se o Mod fosse o MP. Armas com `ignora_mp: true` (bestas e armas de fogo) não têm esse limite. Com `mp: {coice: true}` no cenário, uma arma assim com `mp_minimo` acima do MP ataca com Desvantagem (coice). `mp_bonus` num item equipado soma ao MP (exoesqueleto +2).
 - **Energia:** inicial `20 + AGILIDADE`, sem recuperar na primeira rodada; máxima `20 + AGILIDADE × 2`; recuperação `5 + (AGILIDADE + FÔLEGO) ÷ 4 − Fadiga`, nunca menos que 2. Quem passa o turno sem gastar Energia recupera o dobro (botão "Recuperar o fôlego").
 - **Fadiga** = peso carregado (kg) ÷ FORÇA, com uma casa decimal. O que está guardado não conta, nem itens com `sem_fadiga: true` (implantes, exoesqueleto motorizado), que também não pesam na carga. Um poder com `fadiga_mult` multiplica a Fadiga (a Potência do Cybervamp, 0,5).

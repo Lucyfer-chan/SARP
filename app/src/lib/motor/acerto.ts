@@ -72,6 +72,8 @@ export interface AlvoRolagem {
   minimo?: string
   /** teste a mais depois deste (ex.: o preço do prodígio); `falha` é o lembrete se der falha */
   extra?: { nome: string; nivel: number; falha: string }
+  /** ataque com uma arma: o dano sai do grau (Parcial a Crítico, já com o ataque surpresa) */
+  dano?: { porGrau: number[]; tipo?: string; distancia: boolean; surpresa: boolean }
   /** o que acontece se der falha (ex.: frenesi de fome) */
   seFalhar?: string
   /** o que está sendo testado: um Crítico Natural pode melhorar (lib/motor/evolucao) */

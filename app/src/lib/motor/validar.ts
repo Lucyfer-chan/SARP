@@ -244,6 +244,10 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     for (const m of (t.texto_falha ?? '').matchAll(/\{([^{}]+)\}/g))
       try { avaliar(m[1], testeTestes) } catch (e) { erros.push(`Teste ${t.id}, texto_falha: ${(e as Error).message}`) }
   }
+  if (s.desarmado) {
+    if (typeof s.desarmado.mod_dano !== 'number') erros.push('desarmado.mod_dano precisa ser um número')
+    if (s.desarmado.tipo_dano && !s.tipos_dano.some((t) => t.id === s.desarmado!.tipo_dano)) erros.push(`desarmado.tipo_dano: '${s.desarmado.tipo_dano}' não existe`)
+  }
   // Evolução: Crítico Natural, treino e custos em XP
   const ev = s.evolucao
   if (ev) {

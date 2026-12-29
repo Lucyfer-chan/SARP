@@ -26,7 +26,7 @@
   import {
     calcularVisao, caminhoReveladas, contornoReveladas, gravarRevelado, lerRevelado, pintarCasas, pontoVisivel, preencherCasas,
   } from '../lib/mapa/visao'
-  import { calcular } from '../lib/motor/ficha'
+  import { ataquesDaFicha, calcular, ID_DESARMADO } from '../lib/motor/ficha'
   import { nomeGrau, rolar } from '../lib/motor/acerto'
   import { custoDoAtaque, planejarAtaque } from '../lib/motor/ataque'
   import { casaDoToken } from '../lib/mapa/movimento'
@@ -331,7 +331,7 @@
   }
   const doAtor = $derived(ator ? fichaCalc(ator) : null)
   let armaEscolhida = $state<string | null>(null)
-  const nomeArma = $derived(doAtor?.calc.armas.find((a) => a.item.id === armaEscolhida)?.item.nome ?? '')
+  const nomeArma = $derived((doAtor && ataquesDaFicha(doAtor.calc).find((a) => a.item.id === armaEscolhida)?.item.nome) ?? '')
   let interacaoVista = $state<{ nome: string; texto: string } | null>(null)
   $effect(() => { if (!ator) armaEscolhida = null })
 
@@ -357,7 +357,7 @@
   async function atacar(alvoT: Token) {
     const t = ator, fc = ator ? fichaCalc(ator) : null
     if (!t || !fc || !rascunho || !aberto) return
-    const arma = fc.calc.armas.find((a) => a.item.id === armaEscolhida)
+    const arma = ataquesDaFicha(fc.calc).find((a) => a.item.id === armaEscolhida)
     if (!arma) return
     if (alvoT.id === t.id) { aviso = 'Escolha outro token como alvo.'; return }
     const g = rascunho.grade
@@ -595,12 +595,12 @@
 {#snippet painelAcoes()}
   {#if ator && doAtor}
     {#if armaEscolhida}
-      <p class="escolhendo">Clique no mapa em quem {ator.nome} ataca com {nomeArma}.
+      <p class="escolhendo">Clique no mapa em quem {ator.nome} ataca{armaEscolhida === ID_DESARMADO ? ' desarmado' : ` com ${nomeArma}`}.
         <button class="sutil" onclick={() => (armaEscolhida = null)}>Cancelar</button></p>
     {:else}
       <div class="acoes-ator">
-        {#each doAtor.calc.armas as a (a.item.id)}
-          <button onclick={() => { aviso = ''; armaEscolhida = a.item.id }}>Atacar com {a.item.nome}{emCombate ? ` (${custoDoAtaque(doAtor.s, a.item)} de Energia)` : ''}</button>
+        {#each ataquesDaFicha(doAtor.calc) as a (a.item.id)}
+          <button onclick={() => { aviso = ''; armaEscolhida = a.item.id }}>{a.item.id === ID_DESARMADO ? 'Atacar desarmado' : `Atacar com ${a.item.nome}`}{emCombate ? ` (${custoDoAtaque(doAtor.s, a.item)} de Energia)` : ''}</button>
         {:else}
           <span class="pequeno mudo">{ator.nome} não tem armas no equipamento.</span>
         {/each}

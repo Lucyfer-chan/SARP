@@ -2,6 +2,7 @@
   // Painel de rolagem: mostra o d20, o grau e a régua com o resultado marcado.
   import { untrack } from 'svelte'
   import { alcancaGrau, falhou, nomeGrau, rolar, type AlvoRolagem, type ModoRolagem, type Rolagem } from '../lib/motor/acerto'
+  import { danoDoAtaque } from '../lib/motor/ataque'
   import type { Sistema } from '../lib/motor/tipos'
   import Regua from './Regua.svelte'
 
@@ -10,7 +11,7 @@
     alvo: AlvoRolagem | null
     fechar: () => void
     /** Chamado a cada rolagem (ex.: para mandar ao histórico da mesa). */
-    aoRolar?: (r: Rolagem, info: { modo: ModoRolagem; secreta: boolean; grauNome: string }) => void
+    aoRolar?: (r: Rolagem, info: { modo: ModoRolagem; secreta: boolean; grauNome: string; dano?: string }) => void
     /** Mostra a opção de rolagem secreta (só para o mestre). */
     podeSegredo?: boolean
     /** Crítico Natural (20 no d20): quantos pontos dá, por que não dá, e como registrar na ficha (devolve o id da melhoria) e desfazer. */
@@ -26,12 +27,18 @@
   // o Crítico Natural desta rolagem: o +1 entra na ficha na hora; aqui fica o id, para desfazer
   let natural = $state<{ id?: string; impede?: string } | null>(null)
 
+  // ataque com uma arma: o dano que o grau dá, e o que sobra se o alvo esquivar
+  const golpe = $derived(alvo?.dano && resultado ? danoDoAtaque(alvo.dano.porGrau, resultado.grau) : null)
+  const fmt = (n: number) => n.toLocaleString('pt-BR')
+  const tipoDano = $derived(sistema.tipos_dano.find((t) => t.id === alvo?.dano?.tipo)?.nome.toLowerCase())
+  const textoDano = $derived(`${fmt(golpe?.dano ?? 0)} de dano${tipoDano ? ` (${tipoDano})` : ''}`)
+
   function jogar() {
     if (!alvo) return
     extra = null; natural = null
     resultado = rolar(sistema, alvo.nivel, modo)
     if (critico?.pontos && alvo.evolui && resultado.escolhido === 20) registrarNatural()
-    aoRolar?.(resultado, { modo, secreta, grauNome: nomeGrau(sistema, resultado.grau) })
+    aoRolar?.(resultado, { modo, secreta, grauNome: nomeGrau(sistema, resultado.grau), ...(golpe?.dano ? { dano: textoDano } : {}) })
   }
   function registrarNatural() {
     const e = alvo?.evolui
@@ -75,6 +82,19 @@
           <span class="dados">o dado deu {nomeGrau(sistema, resultado.grauDoDado)}; com {modo} {modo === 'vantagem' ? 'subiu' : 'desceu'} um grau</span>
         {/if}
       </div>
+      {#if golpe && alvo.dano}
+        <div class="golpe" role="status">
+          {#if golpe.dano}
+            <p><strong class="valor">{fmt(golpe.dano)}</strong> de dano{tipoDano ? ` (${tipoDano})` : ''}{alvo.dano.surpresa ? ', já em dobro pela surpresa' : ''}</p>
+            {#if alvo.dano.distancia}<p class="pequeno">Se o tiro alcançou a dificuldade do Mestre.</p>{/if}
+            {#if alvo.dano.surpresa}<p class="pequeno">O alvo não reage.</p>
+            {:else if golpe.esquiva.length}
+              <p class="pequeno">{alvo.dano.distancia ? '' : 'Se o alvo aparar sem igualar o grau, o dano é inteiro. '}Se esquivar sem igualar, sobra a diferença:
+                {golpe.esquiva.map((e) => `${nomeGrau(sistema, e.grau)}, ${fmt(e.dano)}`).join('; ')}.</p>
+            {/if}
+          {:else}<p><strong>Errou.</strong> Sem dano.</p>{/if}
+        </div>
+      {/if}
       <Regua {sistema} nivel={alvo.nivel} destaque={resultado.escolhido} />
       {#if critico && natural && alvo.evolui}
         <div class="natural" role="status">
@@ -161,7 +181,9 @@
   .extra { display: grid; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--linha); border-radius: var(--raio); }
   .natural { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.6rem 0.75rem;
              border: 1px solid var(--g-critico); border-radius: var(--raio); }
-  .natural p { margin: 0; }
+  .natural p, .golpe p { margin: 0; }
+  .golpe { display: grid; gap: 0.25rem; }
+  .golpe .valor { font-size: 1.6rem; line-height: 1.1; }
   .extra p { margin: 0; }
   .extra button { justify-self: start; }
   .acoes { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: space-between; }

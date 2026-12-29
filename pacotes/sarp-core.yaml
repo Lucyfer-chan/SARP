@@ -194,6 +194,10 @@ dano:
   base_por_mod: 200     # dano = 200 × Mod × grau; Crítico = 2 × 100%
   ataque_surpresa: 2    # alvo desprevenido: dano × 2 e não reage
 
+# O golpe desarmado: todo personagem tem, sem precisar de item. O custo é o custo_desarmado da ação
+# Atacar. Um cenário troca os números aqui, ou com um item de id "desarmado".
+desarmado: {nome: Desarmado, mod_dano: 0.5, tipo_dano: impacto, alcance_m: 1.5}
+
 tipos_dano:
   - {id: cortante,   nome: Cortante}
   - {id: perfurante, nome: Perfurante}

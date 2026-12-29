@@ -304,6 +304,8 @@ export interface Sistema {
   implantes?: RegrasImplantes
   /** Crítico Natural, treino e XP */
   evolucao?: RegrasEvolucao
+  /** o golpe desarmado, que todo personagem tem (um item de id "desarmado" vale no lugar) */
+  desarmado?: Partial<Item>
   derivados: Derivado[]
   anatomias: Anatomia[]
   acoes: Acao[]
