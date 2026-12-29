@@ -40,7 +40,7 @@ export { ErroNuvem, iniciar, traduzirErro, uidDe } from './base'
 interface ContaDoc { email: string | null; admin: boolean; bloqueado: boolean; convite?: string; criada: number }
 
 async function lerConta(uid: string): Promise<ContaDoc> {
-  const c = await getDoc(doc(db, 'contas', uid))
+  const c = await comPrazo(getDoc(doc(db, 'contas', uid)))
   if (!c.exists()) throw new ErroNuvem(401, 'Esta conta não terminou o cadastro. Crie a conta de novo.')
   const d = c.data() as ContaDoc
   if (d.bloqueado) throw new ErroNuvem(403, 'Esta conta está bloqueada. Fale com a administração do SARP.')
@@ -87,11 +87,11 @@ const NOME_USUARIO = /^[A-Za-z0-9_.-]{3,32}$/
 /** "Continuar conectada": guarda a sessão no aparelho ou só até fechar o app. */
 async function lembrarSessao(lembrar: boolean) {
   // fora do navegador (testes) não há onde guardar: fica na memória
-  await setPersistence(auth, lembrar ? browserLocalPersistence : browserSessionPersistence).catch(() => {})
+  await comPrazo(setPersistence(auth, lembrar ? browserLocalPersistence : browserSessionPersistence)).catch(() => {})
 }
 
 async function saude() {
-  const c = await getDoc(doc(db, 'config', 'geral')).catch(() => null)
+  const c = await comPrazo(getDoc(doc(db, 'config', 'geral'))).catch(() => null)
   const cadastro = (c?.exists() ? c.data().cadastro : null) ?? 'aberto'
   return { nome: 'SARP', nuvem: true, cadastro, emailDisponivel: true }
 }
@@ -111,7 +111,7 @@ async function cadastrar(corpo: Corpo) {
     throw new ErroNuvem(409, 'Esse nome de usuário já está em uso.')
 
   await lembrarSessao(corpo?.lembrar !== false)
-  const { user } = await createUserWithEmailAndPassword(auth, email, senha)
+  const { user } = await comPrazo(createUserWithEmailAndPassword(auth, email, senha), 30000)
   try {
     const lote = writeBatch(db)
     const conta: ContaDoc = { email, admin: false, bloqueado: false, criada: Date.now() }
@@ -139,7 +139,7 @@ async function entrar(corpo: Corpo) {
   const email = String(corpo?.usuario ?? '').trim()
   if (!email.includes('@')) throw new ErroNuvem(400, 'Na nuvem, entre com o e-mail da conta.')
   await lembrarSessao(corpo?.lembrar !== false)
-  const { user } = await signInWithEmailAndPassword(auth, email, String(corpo?.senha ?? ''))
+  const { user } = await comPrazo(signInWithEmailAndPassword(auth, email, String(corpo?.senha ?? '')), 30000)
   try {
     await lerConta(user.uid)
     const perfil = await lerPerfil(user.uid)

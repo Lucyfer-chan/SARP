@@ -12,6 +12,12 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.20.1 — 29/12/2026
+Correção no login do programa para Linux.
+
+- **Entrar no Linux:** no programa instalado, o login ficava parado em "Aguarde…". Agora entra normalmente.
+- **Sem resposta da nuvem:** se a conexão falhar no meio do login, em qualquer aparelho, aparece um aviso em vez de esperar sem fim.
+
 ## 0.20.0 — 29/12/2026
 Os jogadores veem como está o grupo.
 
