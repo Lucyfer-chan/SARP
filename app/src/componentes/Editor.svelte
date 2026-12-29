@@ -6,7 +6,7 @@
   import { estado, salvarArquivo } from '../lib/estado.svelte'
   import { calcular, type Linha } from '../lib/motor/ficha'
   import type { Ficha } from '../lib/motor/tipos'
-  import { impedeSubir, registrar as registrarMelhoria } from '../lib/motor/evolucao'
+  import { desfazer as desfazerMelhoria, impedeSubir, registrar as registrarMelhoria } from '../lib/motor/evolucao'
   import AbaCombate from './AbaCombate.svelte'
   import AbaEvolucao from './AbaEvolucao.svelte'
   import AbaItens from './AbaItens.svelte'
@@ -368,7 +368,12 @@
     critico={sistema.evolucao?.critico_natural ? {
       pontos: sistema.evolucao.critico_natural,
       impede: (e) => (sistema && calc ? impedeSubir(sistema, calc, e.tipo, e.id) : undefined),
-      registrar: (e) => mudar((f) => { registrarMelhoria(sistema!, f, { tipo: e.tipo, alvo: e.id, valor: sistema!.evolucao!.critico_natural!, meio: 'critico' }) }),
+      registrar: (e) => {
+        let feita: string | undefined
+        mudar((f) => { feita = registrarMelhoria(sistema!, f, { tipo: e.tipo, alvo: e.id, valor: sistema!.evolucao!.critico_natural!, meio: 'critico' }).id })
+        return feita
+      },
+      desfazer: (id) => mudar((f) => { desfazerMelhoria(sistema!, f, id) }),
     } : undefined} />
 {/if}
 
