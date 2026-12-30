@@ -965,7 +965,7 @@ Escolha a coalizão (ou nenhuma: os Avulsos) e o Status, se comprou a Qualidade.
 
 ### 9. Equipamento
 
-Escolha o equipamento de acordo com a classe e os Recursos. O capítulo Equipamento e Implantes tem as armas, armaduras, itens e implantes, com preços, pesos e raridade. Lembre que o peso carregado gera Fadiga.
+Todo personagem começa com o kit básico e o kit da sua origem. Role os créditos iniciais (base da classe + 1d10 × 1.000 × o multiplicador dos Recursos) e compre o resto no catálogo ou num dos kits prontos. O que sobrar fica como Créditos na ficha. As regras e as tabelas estão em Créditos e equipamento inicial, no fim do capítulo Equipamento e Implantes. Lembre que o peso carregado gera Fadiga.
 
 ### 10. Os contadores
 
@@ -2118,6 +2118,80 @@ O operário fecha todo mês devendo à corporação. A classe média só fecha a
 - **Itens Ilegais:** o preço já é o do mercado negro. Comprar exige um contato (Malandragem, Aliados ou a Feira).
 - **Armas de fogo industriais** são de uso das polícias privadas e dos exércitos executivos. Um civil quase sempre as compra no mercado negro ou de um lote desviado. As improvisadas são baratas e fáceis de achar.
 - **Revenda:** 40% do preço; itens Ilegais, 25%, nas mãos de um receptador.
+
+### Créditos e equipamento inicial
+
+Todo personagem começa com o kit básico, o kit da sua origem e os créditos iniciais. Com os créditos, compra o resto no catálogo, item por item, ou num kit pronto. O que sobrar fica como Créditos na ficha.
+
+#### Créditos iniciais
+
+Os créditos iniciais somam a base da classe e uma rolagem pelos Recursos: **base da classe + 1d10 × 1.000 × o multiplicador dos Recursos**. A classe é a vida oficial: o salário e o lugar na Pirâmide. Os Recursos são a riqueza que o personagem tem de fato, do tipo que o jogador escolheu. Um traficante com Recursos 3 pode muito bem viver como operário.
+
+| Classe | Base (Cr) |
+| --- | --- |
+| Operário | 5.000 |
+| Classe média | 20.000 |
+| Executivo júnior | 75.000 |
+| Alto executivo | 400.000 |
+| Elite das arcologias | 1.500.000 |
+
+| Recursos | Rolagem | Faixa (Cr) |
+| --- | --- | --- |
+| 0 | 1d10 × 1.000 | 1.000 a 10.000 |
+| 1 | 1d10 × 5.000 | 5.000 a 50.000 |
+| 2 | 1d10 × 15.000 | 15.000 a 150.000 |
+| 3 | 1d10 × 50.000 | 50.000 a 500.000 |
+| 4 | 1d10 × 200.000 | 200.000 a 2.000.000 |
+| 5 | 1d10 × 800.000 | 800.000 a 8.000.000 |
+
+*Exemplo:* uma operária com Recursos 1 rola 6 no d10. Ela começa com 5.000 + 6 × 5.000 = 35.000 Cr.
+
+#### O tipo de Recursos
+
+O tipo de riqueza escolhido no Antecedente Recursos diz onde os créditos iniciais valem:
+
+- **Créditos corporativos:** compram no mercado regular e em clínicas registradas. Itens Ilegais pedem um contato, como qualquer um.
+- **Caixa e estoque do submundo:** compram itens Ilegais sem precisar de contato. Não compram em lojas registradas, e os implantes só saem com um cirurgião do mercado negro (+50%).
+- **Dados e informação:** valem cheios na Feira e entre hackers e corretores. Fora deles, trocar dados por Créditos rende só a metade.
+
+#### Limites na criação
+
+- **Comum e Incomum:** livres.
+- **Raro:** pede Recursos 3 ou mais, ou a aprovação do Mestre.
+- **Ilegal:** pede um contato: Malandragem 15 ou mais, ou o Antecedente Contatos ou Aliados. Quem tem Recursos do submundo não precisa.
+- **Implantes:** comprados na criação, já vêm instalados, sem o custo da instalação. Num vampiro, seguem as regras de Implantes: prendem Vontade, salvo os que vieram com a forma do Abraço.
+- **Sobra:** o que não for gasto fica como Créditos na ficha.
+
+#### Kit básico
+
+Todo personagem tem **Roupa reforçada**, **Terminal pessoal** e uma arma simples à escolha: **Faca ou canivete**, **Taco ou cano** ou **Porrete**.
+
+#### Kit da origem
+
+| Origem | Itens |
+| --- | --- |
+| Vampiro, de qualquer clã | Maquiagem vital e 1 Bolsa de sangue |
+| Casa Drakul | O kit de vampiro e mais uma Cápsula de terra natal |
+| Mortal comum | ID biométrico e Máscara de filtragem |
+| Caçador | ID biométrico, 3 Estacas de madeira e Gargantilha antimordida |
+| Carniçal | ID biométrico e Kit médico |
+| Cyberdroid | Os até 2 implantes Comuns ou Incomuns de graça, além da Interface neural de nascença |
+
+#### Kits prontos
+
+Para quem não quer montar o equipamento item por item. Cada kit tem preço fechado, cerca de 10% abaixo do catálogo, e só tem itens Comuns e Incomuns.
+
+| Kit | Preço (Cr) | Itens |
+| --- | --- | --- |
+| Clínico | 13.000 | Kit médico, 3 Coagulantes, 2 Morfas, Taser e Óculos de realidade aumentada |
+| Rua | 20.000 | Revólver, 2 Munições comuns, Jaqueta de couro sintético e Kit médico |
+| Infiltrador | 23.500 | Pistola de agulhas, 2 Munições: Dardo sedativo, Jaqueta de fibra, Kit de disfarce e Ferramentas de arrombamento |
+| Executivo | 25.000 | Pistola leve, 1 Munição comum, Sobretudo blindado e Óculos de realidade aumentada |
+| Hacker | 41.000 | Deck de hacking, Óculos de realidade aumentada e Ferramentas de arrombamento |
+| Segurança | 42.000 | Pistola pesada, 3 Munições comuns, Colete balístico e Capacete balístico |
+| Caçador de vampiros | 44.000 | Escopeta, 2 Munições comuns, Facão, 5 Estacas de madeira, Colete anticorte e Gargantilha antimordida |
+
+**No app:** role o d10 no rolador de dados, anote o total no campo Créditos da aba Itens e acrescente os itens dos kits com Adicionar item do sistema. O preço de um kit pronto sai dos Créditos à mão.
 
 ## Experiência
 

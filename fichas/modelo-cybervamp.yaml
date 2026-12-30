@@ -15,7 +15,9 @@ atributos: {FOR: 5, AGI: 5, VIG: 5, INT: 5, CAR: 5, VON: 5}
 # 120 pontos de perícia (cada uma começa em 1 e vai até 25 na criação).
 pericias: {}
 
-# Um kit simples de quem mora na periferia. Troque à vontade, com o Mestre.
+# O kit básico (Roupa reforçada, Terminal pessoal e uma arma simples). Some o kit
+# da origem e compre o resto com os créditos iniciais (Livro do Jogador, Créditos e
+# equipamento inicial).
 equipamento:
 - {item: roupa_reforcada, equipado: true}
 - {item: faca_ou_canivete, equipado: true}
@@ -32,6 +34,6 @@ anotacoes: |-
   6. Disciplinas (vampiros e carniçais): veja o livro.
   7. Qualidades, Defeitos e Antecedentes: 7 pontos de Qualidade, mais até 7 vindos de Defeitos, e 7 só para Antecedentes (o nível 5 custa 2).
   8. Coalizão: escolha uma, ou nenhuma (os Avulsos), e anote o Juramento.
-  9. Equipamento: o kit acima é só um começo.
+  9. Equipamento: o kit básico já está aqui. Some o kit da origem (vampiro: Maquiagem vital e 1 Bolsa de sangue; Drakul: e uma Cápsula de terra natal; mortal: ID biométrico e mais o da subespécie). Role os créditos: base da classe (Operário 5.000) + 1d10 × 1.000 × o multiplicador dos Recursos (0: ×1, 1: ×5, 2: ×15, 3: ×50, 4: ×200, 5: ×800). Anote em Créditos e compre o resto, item por item ou num kit pronto.
   10. Os contadores: o app calcula sozinho.
   11. Toques finais: aparência, história e o que você quer. Depois, apague este passo a passo.
