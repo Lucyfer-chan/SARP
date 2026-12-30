@@ -12,12 +12,12 @@ itens_iniciais:
 - {item: terminal_pessoal}
 - {um_de: [faca_ou_canivete, taco_ou_cano, porrete], equipado: true}
 especies:
-- {id: casa_drakul, itens: [{item: bolsa_de_sangue}]}
+- {id: casa_drakul, itens: [{item: bolsa_de_sangue}]}          # troca a lista que o Cybervamp der ao clã
 posicoes:
 - {id: operario, dinheiro: 5000}
 kits:
-- {id: rua, nome: Rua, preco: 20000, itens: [{item: revolver}, {item: kit_medico}]}
-- {id: clinico, nome: Clínico, preco: 6000, itens: [{item: kit_medico, quantidade: 2}]}
+- {id: teste_caro, nome: Teste caro, preco: 20000, itens: [{item: revolver}, {item: kit_medico}]}
+- {id: teste_barato, nome: Teste barato, preco: 6000, itens: [{item: kit_medico, quantidade: 2}]}
 `
 
 test('a ficha nova recebe os itens, o dinheiro do dado e compra um kit @celular', async ({ page }) => {
@@ -45,10 +45,10 @@ test('a ficha nova recebe os itens, o dinheiro do dado e compra um kit @celular'
   await page.getByRole('button', { name: 'Usar' }).click()
   await expect(cr).toHaveValue('9000')
 
-  await page.getByText('Kits prontos (2)').click()
-  await expect(page.getByRole('button', { name: 'Comprar o kit Rua' })).toBeDisabled()
-  await expect(page.getByText('Faltam 11.000')).toBeVisible()
-  await page.getByRole('button', { name: 'Comprar o kit Clínico' }).click()
+  await page.getByText(/^Kits prontos/).click()
+  await expect(page.getByRole('button', { name: 'Comprar o kit Teste caro' })).toBeDisabled()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Teste caro' }).getByText('Faltam 11.000')).toBeVisible()
+  await page.getByRole('button', { name: 'Comprar o kit Teste barato' }).click()
   await expect(cr).toHaveValue('3000')
   await expect(linha('Kit médico')).toHaveCount(1)
   await page.getByRole('status').getByRole('button', { name: 'Desfazer' }).click()
