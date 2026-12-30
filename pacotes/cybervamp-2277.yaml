@@ -1928,8 +1928,8 @@ itens:
 - {id: municao_foguete, nome: 'Munição: Foguete', tipo: municao, raridade: Ilegal, preco: 19097, descricao: Lança-foguetes.
     Um disparo., peso_kg: 2.5}
 - {id: interface_neural, nome: Interface neural, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Comum,
-  preco: 24503, descricao: 'Liga o cérebro à Rede, sem aparelho. Requisito do Chip de perícia, do Smartlink e da
-    Qualidade Interface Direta.', peso_kg: 0.05, sem_fadiga: true}
+  preco: 24503, descricao: 'Liga o cérebro à Rede, sem aparelho. Requisito do Chip de perícia, do Smartlink, dos
+    membros extras e da Qualidade Interface Direta.', peso_kg: 0.05, sem_fadiga: true}
 - {id: olhos_ciberneticos, nome: Olhos cibernéticos, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Incomum,
   preco: 66332, descricao: 'Visão noturna, zoom de 10 vezes e gravação. Vantagem em Percepção visual.', peso_kg: 0.1,
   sem_fadiga: true}
@@ -1998,6 +1998,20 @@ itens:
   preco: 233910, descricao: 'Muda a cor e o padrão da pele: Vantagem em Furtividade parado ou andando devagar. Depende de células vivas.', peso_kg: 0.1, sem_fadiga: true}
 - {id: tatuagem_viva, nome: Tatuagem viva, tipo: implante, onde: Pele, para_no_abraco: true, raridade: Comum,
   preco: 6420, descricao: 'Tatuagens que se movem e brilham sob comando. Moda nas Feiras e nos Elísios.', peso_kg: 0.01, sem_fadiga: true}
+- {id: par_de_bracos_extras, nome: Par de braços extras, tipo: implante, onde: Membros extras, para_no_abraco: false, raridade: Raro,
+  preco: 289400, descricao: 'Dois braços a mais, abaixo dos originais. Trocar entre as armas que eles seguram custa 0 de Energia, um escudo neles deixa as mãos principais livres, e há Vantagem para agarrar e escalar. Não dão ataques a mais. Durabilidade 3.000 cada. Desvantagem para passar por humano sem um casaco largo. Requer Interface neural.', peso_kg: 8, sem_fadiga: true}
+- {id: braco_de_servico, nome: Braço de serviço, tipo: implante, onde: Membros extras, para_no_abraco: false, raridade: Incomum,
+  preco: 61250, descricao: 'Braço fino nas costas, para objetos leves. Uma vez por turno, Usar um objeto (pegar munição, aplicar um injetor, apertar um botão) custa 0 de Energia. Não segura armas. Durabilidade 1.500.', peso_kg: 2, sem_fadiga: true}
+- {id: par_de_pernas_extras, nome: Par de pernas extras, tipo: implante, onde: Membros extras, para_no_abraco: false, raridade: Raro,
+  preco: 312800, descricao: 'Quatro pernas, como uma aranha ou um centauro. Vantagem contra ser derrubado ou empurrado; levantar do chão custa 4 de Energia; mover 1,5 m custa 1 (não soma com Pernas cibernéticas). Não cabe em veículos comuns: Desvantagem em Condução neles e para passar por humano. Durabilidade 3.000 cada. Requer Interface neural.', peso_kg: 24, sem_fadiga: true}
+- {id: cabeca_extra, nome: Cabeça extra, tipo: implante, onde: Membros extras, para_no_abraco: false, raridade: Raro,
+  preco: 405600, descricao: 'Só cyberdroids. Um segundo processador com sensores próprios: não pode ser surpreendido por trás, tem Vantagem em Percepção, e uma ação de perícia por turno com Hacking, Tecnologia ou pilotando um drone custa metade da Energia. Se a cabeça principal for destruída, a extra assume: o cyberdroid fica Inconsciente em vez de morrer, até ser reparado.', peso_kg: 5, sem_fadiga: true}
+- {id: cauda_preensil, nome: Cauda preênsil, tipo: implante, onde: Membros extras, para_no_abraco: false, raridade: Incomum,
+  preco: 72480, descricao: 'Segura um objeto leve (pistola leve, faca, ferramenta) ou o corpo pendurado. Vantagem em Acrobacia e em Atletismo para se equilibrar e escalar. Durabilidade 1.500. Requer Interface neural.', peso_kg: 3, sem_fadiga: true}
+- {id: cauda_de_combate, nome: Cauda de combate, tipo: implante, onde: Membros extras, para_no_abraco: false, raridade: Ilegal,
+  preco: 158900, descricao: 'Cauda articulada com lâmina na ponta: arma embutida Mod 2, Perfuração, alcance de 2 m, que acerta quem está atrás. O golpe custa 10 de Energia. Durabilidade 3.000. Requer Interface neural.', peso_kg: 4, sem_fadiga: true}
+- {id: asas_de_planar, nome: Asas de planar, tipo: implante, onde: Membros extras, para_no_abraco: false, raridade: Raro,
+  preco: 264300, descricao: 'Membranas retráteis nas costas. Plana 3 m na horizontal por metro de queda, sem dano de queda. Não voa. Abertas, dão Desvantagem em Furtividade e em lugares apertados. Requer Interface neural.', peso_kg: 9, sem_fadiga: true}
 - {id: terminal_pessoal, nome: Terminal pessoal, tipo: equipamento, raridade: Comum, preco: 1774, descricao: Comunicação
     e acesso básico à Rede., peso_kg: 0.2}
 - {id: oculos_de_realidade_aumentada, nome: Óculos de realidade aumentada, tipo: equipamento, raridade: Comum, preco: 4193,

@@ -2029,13 +2029,14 @@ Em 2277, quase todo vivo tem um implante, nem que seja o ID biométrico que a em
 - **PEM e choque:** um PEM desliga todos os implantes por 1 turno.
 - **Requisitos:** alguns implantes pedem outro antes (a Interface neural, os Olhos cibernéticos). O cyberdroid já tem a Interface neural de nascença.
 - **Peso:** implantes fazem parte do corpo e não contam na Fadiga.
+- **Membros extras:** braços, pernas, caudas, asas e a cabeça extra dos cyberdroids não ganham lugar no dado de localização. A critério do Mestre, um golpe no membro do mesmo lado pode acertar o extra, que tem Durabilidade no lugar de pontos de vida. Eles não dão ações a mais: a Energia continua decidindo quantas ações cabem no turno.
 - **Na ficha do app:** os implantes têm uma seção própria na aba Itens, pelo lugar do corpo. Num vampiro, marque **Antes do Abraço** nos implantes que vieram com a forma do Abraço (Cromado Antes do Abraço ou Cyberdroid Abraçado) e **Funcionando** num implante que parou e foi reativado. O app desconta da Vontade o que os implantes prendem, com Rejeição Violenta e Implante Ancorado.
 
 #### Cabeça, olhos e ouvidos
 
 | Implante | Para no Abraço? | Raridade | Preço | Efeito |
 | --- | --- | --- | --- | --- |
-| Interface neural | Não | Comum | 24.503 | Liga o cérebro à Rede, sem aparelho. Requisito do Chip de perícia, do Smartlink e da Qualidade Interface Direta. |
+| Interface neural | Não | Comum | 24.503 | Liga o cérebro à Rede, sem aparelho. Requisito do Chip de perícia, do Smartlink, dos membros extras e da Qualidade Interface Direta. |
 | Olhos cibernéticos | Não | Incomum | 66.332 | Visão noturna, zoom de 10 vezes e gravação. Vantagem em Percepção visual. |
 | Ouvido cibernético | Não | Incomum | 49.039 | Filtra e amplifica sons. Vantagem em Percepção auditiva. |
 | Rádio subvocal | Não | Comum | 10.413 | Comunicação silenciosa com quem tem o mesmo implante. |
@@ -2087,6 +2088,18 @@ Em 2277, quase todo vivo tem um implante, nem que seja o ID biométrico que a em
 | --- | --- | --- | --- | --- |
 | Camuflagem dérmica | Sim | Raro | 233.910 | Muda a cor e o padrão da pele: Vantagem em Furtividade parado ou andando devagar. Depende de células vivas. |
 | Tatuagem viva | Sim | Comum | 6.420 | Tatuagens que se movem e brilham sob comando. Moda nas Feiras e nos Elísios. |
+
+#### Membros extras
+
+| Implante | Para no Abraço? | Raridade | Preço | Efeito |
+| --- | --- | --- | --- | --- |
+| Par de braços extras | Não | Raro | 289.400 | Dois braços a mais, abaixo dos originais. Trocar entre as armas que eles seguram custa 0 de Energia, um escudo neles deixa as mãos principais livres, e há Vantagem para agarrar e escalar. Não dão ataques a mais. Durabilidade 3.000 cada. Desvantagem para passar por humano sem um casaco largo. Requer Interface neural. |
+| Braço de serviço | Não | Incomum | 61.250 | Braço fino nas costas, para objetos leves. Uma vez por turno, Usar um objeto (pegar munição, aplicar um injetor, apertar um botão) custa 0 de Energia. Não segura armas. Durabilidade 1.500. |
+| Par de pernas extras | Não | Raro | 312.800 | Quatro pernas, como uma aranha ou um centauro. Vantagem contra ser derrubado ou empurrado; levantar do chão custa 4 de Energia; mover 1,5 m custa 1 (não soma com Pernas cibernéticas). Não cabe em veículos comuns: Desvantagem em Condução neles e para passar por humano. Durabilidade 3.000 cada. Requer Interface neural. |
+| Cabeça extra | Não | Raro | 405.600 | Só cyberdroids. Um segundo processador com sensores próprios: não pode ser surpreendido por trás, tem Vantagem em Percepção, e uma ação de perícia por turno com Hacking, Tecnologia ou pilotando um drone custa metade da Energia. Se a cabeça principal for destruída, a extra assume: o cyberdroid fica Inconsciente em vez de morrer, até ser reparado. |
+| Cauda preênsil | Não | Incomum | 72.480 | Segura um objeto leve (pistola leve, faca, ferramenta) ou o corpo pendurado. Vantagem em Acrobacia e em Atletismo para se equilibrar e escalar. Durabilidade 1.500. Requer Interface neural. |
+| Cauda de combate | Não | Ilegal | 158.900 | Cauda articulada com lâmina na ponta: arma embutida Mod 2, Perfuração, alcance de 2 m, que acerta quem está atrás. O golpe custa 10 de Energia. Durabilidade 3.000. Requer Interface neural. |
+| Asas de planar | Não | Raro | 264.300 | Membranas retráteis nas costas. Plana 3 m na horizontal por metro de queda, sem dano de queda. Não voa. Abertas, dão Desvantagem em Furtividade e em lugares apertados. Requer Interface neural. |
 
 ### Dinheiro
 
