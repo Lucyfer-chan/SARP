@@ -234,6 +234,29 @@ raridades: [Comum, Incomum, Raro, Ilegal]
 moedas:
   nome: Créditos
   unidades: [Créditos (Cr)]
+  # Créditos iniciais: base da Classe (campo `dinheiro` das posições) + 1d10 × 1.000 × o multiplicador dos Recursos.
+  inicial: {dado: 1d10, formula: "BASE + DADO * 1000 * RECURSOS", tracos: {recursos: [1, 5, 15, 50, 200, 800]}}
+# Kit básico: todo personagem. Os kits da origem ficam nos clãs e nas subespécies (Livro do Jogador,
+# Créditos e equipamento inicial).
+itens_iniciais:
+- {item: roupa_reforcada, equipado: true}
+- {item: terminal_pessoal}
+- {um_de: [faca_ou_canivete, taco_ou_cano, porrete], equipado: true}
+# Kits prontos: preço fechado, cerca de 10% abaixo do catálogo, só itens Comuns e Incomuns.
+kits:
+- {id: clinico, nome: Clínico, preco: 13000, itens: [{item: kit_medico}, {item: droga_coagulante, quantidade: 3}, {item: droga_morfa,
+      quantidade: 2}, {item: taser}, {item: oculos_de_realidade_aumentada}]}
+- {id: rua, nome: Rua, preco: 20000, itens: [{item: revolver}, {item: municao_comum, quantidade: 2}, {item: jaqueta_de_couro_sintetico},
+    {item: kit_medico}]}
+- {id: infiltrador, nome: Infiltrador, preco: 23500, itens: [{item: pistola_de_agulhas}, {item: municao_dardo_sedativo, quantidade: 2},
+    {item: jaqueta_de_fibra}, {item: kit_de_disfarce}, {item: ferramentas_de_arrombamento}]}
+- {id: executivo, nome: Executivo, preco: 25000, itens: [{item: pistola_leve}, {item: municao_comum}, {item: sobretudo_blindado},
+    {item: oculos_de_realidade_aumentada}]}
+- {id: hacker, nome: Hacker, preco: 41000, itens: [{item: deck_de_hacking}, {item: oculos_de_realidade_aumentada}, {item: ferramentas_de_arrombamento}]}
+- {id: seguranca, nome: Segurança, preco: 42000, itens: [{item: pistola_pesada}, {item: municao_comum, quantidade: 3}, {item: colete_balistico},
+    {item: capacete_balistico}]}
+- {id: cacador_de_vampiros, nome: Caçador de vampiros, preco: 44000, itens: [{item: escopeta}, {item: municao_comum, quantidade: 2},
+    {item: facao}, {item: estaca_de_madeira, quantidade: 5}, {item: colete_anticorte}, {item: gargantilha_antimordida}]}
 mp: {coice: true}
 armadura: {exige_proficiencia: false}
 esquema_itens:
@@ -292,6 +315,7 @@ regras_especiais:
 especies:
 - id: casa_drakul
   nome: Casa Drakul
+  itens: [{item: maquiagem_vital}, {item: bolsa_de_sangue, quantidade: 1}, {item: capsula_de_terra_natal}]
   bonus: {CAR: 2, VON: 2, AGI: -2}
   pericias: {politica: 5, intimidacao: 5}
   tracos: [perdicao_terra_natal_e_limiar]
@@ -299,6 +323,7 @@ especies:
     exclusiva de outro clã).'
 - id: linhagem_karnstein
   nome: Linhagem Karnstein
+  itens: [{item: maquiagem_vital}, {item: bolsa_de_sangue, quantidade: 1}]
   bonus: {VIG: 2, CAR: 2, VON: -2}
   pericias: {atuacao: 5, seducao: 5}
   tracos: [perdicao_anagrama_e_obsessao]
@@ -306,6 +331,7 @@ especies:
     de outro clã).'
 - id: os_orlok
   nome: Os Orlok
+  itens: [{item: maquiagem_vital}, {item: bolsa_de_sangue, quantidade: 1}]
   bonus: {FOR: 2, VIG: 2, CAR: -2}
   pericias: {furtividade: 5, sobrevivencia: 5}
   tracos: [perdicao_fome_sem_fundo_e_rosto_da_morte]
@@ -315,6 +341,7 @@ especies:
     outro clã).'
 - id: os_varcolac
   nome: Os Vârcolac
+  itens: [{item: maquiagem_vital}, {item: bolsa_de_sangue, quantidade: 1}]
   bonus: {FOR: 2, AGI: 2, INT: -2}
   pericias: {combate: 5, intimidacao: 5}
   tracos: [perdicao_sangue_quente]
@@ -322,6 +349,7 @@ especies:
     de outro clã).'
 - id: casa_mammon
   nome: Casa Mammon
+  itens: [{item: maquiagem_vital}, {item: bolsa_de_sangue, quantidade: 1}]
   bonus: {INT: 2, VON: 2, CAR: -2}
   pericias: {investigacao: 5, malandragem: 5}
   tracos: [perdicao_mania_de_contar]
@@ -329,6 +357,7 @@ especies:
     de outro clã).'
 - id: os_sem_reflexo
   nome: Os Sem-Reflexo
+  itens: [{item: maquiagem_vital}, {item: bolsa_de_sangue, quantidade: 1}]
   bonus: {AGI: 2, CAR: 2, VIG: -2}
   pericias: {furtividade: 5, hacking: 5}
   tracos: [perdicao_sem_reflexo]
@@ -336,6 +365,7 @@ especies:
     clã).'
 - id: os_letargicos
   nome: Os Letárgicos
+  itens: [{item: maquiagem_vital}, {item: bolsa_de_sangue, quantidade: 1}]
   bonus: {VIG: 2, INT: 2, AGI: -2}
   pericias: {hacking: 5, conhecimento: 5}
   tracos: [perdicao_sono_profundo]
@@ -343,6 +373,7 @@ especies:
     de outro clã).'
 - id: mortal
   nome: Mortal
+  itens: [{item: id_biometrico}]
   geracoes: [7]
   descanso: {modo: por_hora, formula: VIG, descricao: 'VIGOR pontos de vida por hora em cada parte do corpo; o dano
       agravado só sara com Medicina, hospital ou cirurgia.'}
@@ -353,11 +384,11 @@ especies:
   - {id: atributo, nome: +2 num atributo à escolha, tipo: atributo, valor: 2}
   - {id: pericias, nome: +5 em duas perícias à escolha, tipo: pericia, valor: 5, quantidade: 2}
   subespecies:
-  - {id: comum, nome: Comum, pontos_tracos: 7, descricao: 'Paga a falta de Disciplinas com talentos e manhas
+  - {id: comum, nome: Comum, itens: [{item: mascara_de_filtragem}], pontos_tracos: 7, descricao: 'Paga a falta de Disciplinas com talentos e manhas
       (+7 pontos de Qualidades e Defeitos).'}
-  - {id: cacador, nome: Caçador, pontos_tracos: 4, tracos: [olhar_do_cacador], descricao: 'Serve à Auditoria, à
+  - {id: cacador, nome: Caçador, itens: [{item: estaca_de_madeira, quantidade: 3}, {item: gargantilha_antimordida}], pontos_tracos: 4, tracos: [olhar_do_cacador], descricao: 'Serve à Auditoria, à
       Ordem do Sétimo Selo ou a ninguém. +4 pontos de Qualidades e o Olhar do Caçador.'}
-  - {id: carnical, nome: Carniçal, tracos: [sangue_do_regente], descricao: 'Bebe o sangue de um vampiro, o seu regente:
+  - {id: carnical, nome: Carniçal, itens: [{item: kit_medico}], tracos: [sangue_do_regente], descricao: 'Bebe o sangue de um vampiro, o seu regente:
       1 Disciplina no nível 1 (Potência, Resiliência ou Celeridade), sem envelhecer enquanto beber, preso por um laço
       de sangue.'}
 - id: cyberdroid
@@ -406,15 +437,15 @@ culturas:
   escolhas:
   - {id: pericia, nome: +5 numa perícia à escolha, tipo: pericia, valor: 5}
 posicoes:
-- {id: operario, nome: Operário, recursos: Recursos 0 ou mais, descricao: '85% da população. Renda de 13.466 Cr por mês,
+- {id: operario, nome: Operário, dinheiro: 5000, recursos: Recursos 0 ou mais, descricao: '85% da população. Renda de 13.466 Cr por mês,
     que não cobre nem os preços do dia do pagamento.'}
-- {id: classe_media, tracos_minimos: {recursos: 1}, nome: Classe média, recursos: Recursos 1 ou mais, descricao: 13% da população. Renda de 46.176 Cr por
+- {id: classe_media, tracos_minimos: {recursos: 1}, nome: Classe média, dinheiro: 20000, recursos: Recursos 1 ou mais, descricao: 13% da população. Renda de 46.176 Cr por
     mês.}
-- {id: executivo_junior, tracos_minimos: {recursos: 2}, nome: Executivo júnior, recursos: Recursos 2 ou mais, descricao: '1,9% da população. Renda de 165.481
+- {id: executivo_junior, tracos_minimos: {recursos: 2}, nome: Executivo júnior, dinheiro: 75000, recursos: Recursos 2 ou mais, descricao: '1,9% da população. Renda de 165.481
     Cr por mês.'}
-- {id: alto_executivo, tracos_minimos: {recursos: 3}, nome: Alto executivo, recursos: Recursos 3 ou mais, descricao: '0,09% da população. Renda de
+- {id: alto_executivo, tracos_minimos: {recursos: 3}, nome: Alto executivo, dinheiro: 400000, recursos: Recursos 3 ou mais, descricao: '0,09% da população. Renda de
     3.017.219 Cr por mês.'}
-- {id: elite, tracos_minimos: {recursos: 4}, nome: Elite das arcologias, recursos: Recursos 4 ou mais, descricao: '0,01% da população. Donos dos cartéis
+- {id: elite, tracos_minimos: {recursos: 4}, nome: Elite das arcologias, dinheiro: 1500000, recursos: Recursos 4 ou mais, descricao: '0,01% da população. Donos dos cartéis
     e o Conselho Administrativo Central.'}
 tracos:
 - {id: ambidestro, nome: Ambidestro, categoria: Qualidades físicas, custo: 1, descricao: Usa as duas mãos sem Desvantagem.}

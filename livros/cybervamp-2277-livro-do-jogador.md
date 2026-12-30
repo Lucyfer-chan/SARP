@@ -2191,7 +2191,7 @@ Para quem não quer montar o equipamento item por item. Cada kit tem preço fech
 | Segurança | 42.000 | Pistola pesada, 3 Munições comuns, Colete balístico e Capacete balístico |
 | Caçador de vampiros | 44.000 | Escopeta, 2 Munições comuns, Facão, 5 Estacas de madeira, Colete anticorte e Gargantilha antimordida |
 
-**No app:** role o d10 no rolador de dados, anote o total no campo Créditos da aba Itens e acrescente os itens dos kits com Adicionar item do sistema. O preço de um kit pronto sai dos Créditos à mão.
+**No app:** a ficha nova já nasce com o kit básico, e o kit da origem entra ao escolher o clã ou a subespécie (a arma simples se troca na própria lista). O app rola o d10 dos créditos iniciais e faz a conta com a classe e os Recursos. Os kits prontos ficam na aba Itens: **Comprar** põe os itens e desconta o preço dos Créditos. Os limites de Raro e de Ilegal e o que cada tipo de Recursos compra continuam com o Mestre.
 
 ## Experiência
 
