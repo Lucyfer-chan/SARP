@@ -83,7 +83,23 @@ export interface Concessao {
   pontos_tracos?: number
   /** nível mínimo de traços compráveis (ex.: a Classe pede {recursos: 3}); em níveis, não em custo */
   tracos_minimos?: Record<string, number>
+  /** itens com que quem é desta origem começa (só nas camadas da origem, não nos traços) */
+  itens?: ItemInicial[]
+  /** quanto esta camada soma à BASE do dinheiro inicial (moedas.inicial) */
+  dinheiro?: number
 }
+/** Um item do começo: um id, ou "um_de" para o jogador escolher (ex.: a arma simples do kit). */
+export interface ItemInicial { item?: string; um_de?: string[]; quantidade?: number; equipado?: boolean }
+/** A conta do dinheiro inicial. Variáveis: BASE (soma do "dinheiro" das camadas), DADO e cada traço, com o id em maiúsculas. */
+export interface DinheiroInicial {
+  dado: string                         // ex.: 1d10
+  formula: string                      // ex.: "BASE + DADO * 1000 * RECURSOS"
+  /** traço → valor por nível; o primeiro é o de quem não tem o traço */
+  tracos?: Record<string, number[]>
+  moeda?: string                       // uma das unidades; sem isto, a primeira
+}
+/** Conjunto de itens com preço fechado, comprado na aba Itens. */
+export interface KitPronto { id: string; nome: string; preco: number; itens: ItemInicial[]; descricao?: string; moeda?: string }
 export interface GrupoTracos { id: string; nome: string; categorias: string[]; pontos: number; maximo_negativos?: number }
 export interface PontosPericia { pontos: number; pericias: string[]; livres?: number }
 
@@ -328,7 +344,10 @@ export interface Sistema {
   adocao?: { descricao?: string; linguas_da_origem?: number; beneficios_da_origem?: number }
   povos?: string[]
   itens?: Item[]
-  moedas?: { nome?: string; unidades: string[] }
+  moedas?: { nome?: string; unidades: string[]; inicial?: DinheiroInicial }
+  /** itens com que todo personagem começa */
+  itens_iniciais?: ItemInicial[]
+  kits?: KitPronto[]
   raridades?: string[]
   poderes?: Poder[]
   /** nome dos poderes neste cenário (ex.: Disciplinas) e regras da criação */
@@ -490,6 +509,8 @@ export interface Ficha {
     /** efeitos colaterais das fontes de cor (falha no teste de toxicidade) */
     intoxicacao?: { fonte: string; permanente?: boolean }[]
   }
+  /** o que o personagem já recebeu no começo (motor/comeco.ts); sem "itens", eles ainda não foram dados */
+  inicio?: { itens?: { item: string; quantidade: number }[]; escolhas?: Record<string, string>; dinheiro?: { dado: number; total: number } }
   /** melhorias depois da criação, da mais velha para a mais nova (motor/evolucao.ts) */
   evolucao?: Melhoria[]
   anotacoes?: string

@@ -212,6 +212,90 @@ def interpolar(texto, vars_):
     return re.sub(r"\{([^{}]+)\}", troca, texto)
 
 
+def validar_comeco(sistema):
+    """Itens iniciais, dinheiro inicial e kits prontos (mesmas checagens de app/src/lib/motor/comeco.ts)."""
+    erros = []
+    itens = {i["id"] for i in sistema.get("itens") or []}
+    numero = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
+
+    def lista(onde, l):
+        if l is None:
+            return
+        if not isinstance(l, list):
+            erros.append(f"{onde}: itens precisa ser uma lista")
+            return
+        for x in l:
+            x = x if isinstance(x, dict) else {}
+            ids = x.get("um_de") or ([x["item"]] if x.get("item") else [])
+            if not ids:
+                erros.append(f"{onde}: cada item inicial precisa de item ou um_de")
+            for i in ids:
+                if i not in itens:
+                    erros.append(f"{onde}: o item '{i}' não existe")
+            q = x.get("quantidade", 1)
+            if not (isinstance(q, int) and not isinstance(q, bool) and q >= 1):
+                erros.append(f"{onde}: quantidade precisa ser um inteiro de 1 para cima")
+
+    def camada(onde, c):
+        lista(onde, c.get("itens"))
+        if "dinheiro" in c and not numero(c["dinheiro"]):
+            erros.append(f"{onde}: dinheiro precisa ser um número")
+
+    lista("itens_iniciais", sistema.get("itens_iniciais"))
+    for e in sistema.get("especies") or []:
+        camada(f"Espécie {e['id']}", e)
+        for x in e.get("subespecies") or []:
+            camada(f"Espécie {x['id']}", x)
+        for x in e.get("variantes") or []:
+            camada(f"Variante {e['id']}/{x['id']}", x)
+    for c in sistema.get("culturas") or []:
+        camada(f"Cultura {c['id']}", c)
+        for x in c.get("opcoes") or []:
+            camada(f"Cultura {c['id']}/{x['id']}", x)
+    for p in sistema.get("posicoes") or []:
+        camada(f"Posição {p['id']}", p)
+
+    m = sistema.get("moedas") or {}
+    moedas = m.get("unidades") or []
+    r = m.get("inicial")
+    if r:
+        if "moeda" in r and r["moeda"] not in moedas:
+            erros.append(f"moedas.inicial: a moeda '{r['moeda']}' não está em unidades")
+        if not moedas:
+            erros.append("moedas.inicial: faltam as unidades da moeda")
+        d = re.fullmatch(r"(\d*)[dD](\d+)", str(r.get("dado", "")).strip())
+        if not d or not 1 <= int(d.group(1) or 1) <= 100 or int(d.group(2)) < 2:
+            erros.append(f"moedas.inicial.dado: '{r.get('dado')}' não é um dado (ex.: 1d10)")
+        nomes = {"BASE": 0, "DADO": 1}
+        for k, v in (r.get("tracos") or {}).items():
+            t = next((x for x in sistema.get("tracos") or [] if x["id"] == k), None)
+            nomes[k.upper()] = 1
+            if t is None:
+                erros.append(f"moedas.inicial.tracos cita o traço '{k}', que não existe")
+            if not isinstance(v, list) or not v or not all(numero(x) for x in v):
+                erros.append(f"moedas.inicial.tracos.{k} precisa ser uma lista de números (a primeira é sem o traço)")
+            elif t and t.get("custos_por_nivel") and len(v) != len(t["custos_por_nivel"]) + 1:
+                erros.append(f"moedas.inicial.tracos.{k}: esperava {len(t['custos_por_nivel']) + 1} valores (sem o traço e um por nível), achei {len(v)}")
+        try:
+            avaliar(str(r.get("formula", "")), nomes)
+        except Exception as e:
+            erros.append(f"moedas.inicial.formula: {e}")
+    for k in sistema.get("kits") or []:
+        onde = f"Kit {k['id']}"
+        if not k.get("nome"):
+            erros.append(f"{onde}: falta o nome")
+        if not (numero(k.get("preco")) and k["preco"] >= 0):
+            erros.append(f"{onde}: preco precisa ser um número de 0 para cima")
+        if not k.get("itens"):
+            erros.append(f"{onde}: não tem itens")
+        if "moeda" in k and k["moeda"] not in moedas:
+            erros.append(f"{onde}: a moeda '{k['moeda']}' não está em moedas.unidades")
+        if k.get("preco") and not moedas:
+            erros.append(f"{onde}: tem preço, mas o sistema não tem moedas")
+        lista(onde, k.get("itens"))
+    return erros
+
+
 def validar(sistema):
     erros, avisos = [], []
     siglas = {a["sigla"] for a in sistema["atributos"]}
@@ -283,6 +367,7 @@ def validar(sistema):
             erros.append("desarmado.mod_dano precisa ser um número")
         if des.get("tipo_dano") and des["tipo_dano"] not in {t["id"] for t in sistema.get("tipos_dano", [])}:
             erros.append(f"desarmado.tipo_dano: '{des['tipo_dano']}' não existe")
+    erros.extend(validar_comeco(sistema))
     # Evolução: Crítico Natural, treino e custos em XP
     ev = sistema.get("evolucao") or {}
     if ev:

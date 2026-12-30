@@ -1,0 +1,57 @@
+// O começo do personagem (itens iniciais, dinheiro e kits), com um cenário de teste feito aqui.
+import { expect, test } from '@playwright/test'
+
+const PACOTE = `
+pacote: {id: teste-comeco, nome: Teste do Começo, versao: '1', tipo: cenario, herda: cybervamp-2277}
+moedas:
+  nome: Créditos
+  unidades: [Cr]
+  inicial: {dado: 1d10, formula: BASE + DADO * 1000 * RECURSOS, tracos: {recursos: [1, 5, 15, 50, 200, 800]}}
+itens_iniciais:
+- {item: roupa_reforcada, equipado: true}
+- {item: terminal_pessoal}
+- {um_de: [faca_ou_canivete, taco_ou_cano, porrete], equipado: true}
+especies:
+- {id: casa_drakul, itens: [{item: bolsa_de_sangue}]}
+posicoes:
+- {id: operario, dinheiro: 5000}
+kits:
+- {id: rua, nome: Rua, preco: 20000, itens: [{item: revolver}, {item: kit_medico}]}
+- {id: clinico, nome: Clínico, preco: 6000, itens: [{item: kit_medico, quantidade: 2}]}
+`
+
+test('a ficha nova recebe os itens, o dinheiro do dado e compra um kit @celular', async ({ page }) => {
+  await page.addInitScript((texto) => {
+    if (!localStorage.getItem('sarp.pacotes.v1')) localStorage.setItem('sarp.pacotes.v1', JSON.stringify([{ texto, importado: 1 }]))
+    localStorage.setItem('sarp-criar-com-guia', 'nao')
+  }, PACOTE)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Nova ficha' }).click()
+  await page.getByRole('button', { name: /Teste do Começo/ }).click()
+  await expect(page).toHaveURL(/personagem$/)
+  await page.getByRole('combobox', { name: 'Origem', exact: true }).selectOption('casa_drakul')
+  await page.getByRole('combobox', { name: 'Classe', exact: true }).selectOption('operario')
+  await page.goto(page.url().replace(/personagem$/, 'itens'))
+
+  const linha = (nome: string) => page.getByRole('listitem').filter({ has: page.getByRole('button', { name: `Remover ${nome}` }) })
+  for (const x of ['Roupa reforçada', 'Terminal pessoal', 'Faca ou canivete', 'Bolsa de sangue']) await expect(linha(x)).toHaveCount(1)
+  await page.getByRole('combobox', { name: /^Item à escolha/ }).selectOption('porrete')
+  await expect(linha('Porrete')).toHaveCount(1)
+  await expect(linha('Faca ou canivete')).toHaveCount(0)
+
+  const cr = page.getByRole('spinbutton', { name: 'Cr', exact: true })
+  await expect(page.getByText('De 6.000 a 15.000 Cr.')).toBeVisible()
+  await page.getByRole('spinbutton', { name: /digite o dado/ }).fill('4')
+  await page.getByRole('button', { name: 'Usar' }).click()
+  await expect(cr).toHaveValue('9000')
+
+  await page.getByText('Kits prontos (2)').click()
+  await expect(page.getByRole('button', { name: 'Comprar o kit Rua' })).toBeDisabled()
+  await expect(page.getByText('Faltam 11.000')).toBeVisible()
+  await page.getByRole('button', { name: 'Comprar o kit Clínico' }).click()
+  await expect(cr).toHaveValue('3000')
+  await expect(linha('Kit médico')).toHaveCount(1)
+  await page.getByRole('status').getByRole('button', { name: 'Desfazer' }).click()
+  await expect(cr).toHaveValue('9000')
+  await expect(linha('Kit médico')).toHaveCount(0)
+})

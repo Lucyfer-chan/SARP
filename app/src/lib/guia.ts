@@ -94,6 +94,8 @@ export function pendencias(passo: Passo['id'], s: Sistema, f: Ficha, c: FichaCal
     if (resto < 0) r.push(`As perícias passaram ${plural(-resto, 'ponto', 'pontos')} do limite.`)
     for (const a of cr.avisos) if (c.pericias.some((l) => a.startsWith(l.nome + ':'))) r.push(a)
   }
+  if ((passo === 'itens' || passo === 'pronto') && s.moedas?.inicial && f.inicio?.itens && !f.inicio.dinheiro)
+    r.push('Falta rolar o dinheiro inicial, em Itens, Começo do personagem.')
   if (passo === 'pronto') r.push(...c.erros)
   return r
 }

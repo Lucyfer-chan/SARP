@@ -12,6 +12,13 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.21.0 — 30/12/2026
+O app fica pronto para dar o equipamento e o dinheiro iniciais.
+
+- **Começo do personagem:** na aba Itens, os cenários podem dar os itens iniciais de todos e os da origem, que já entram na ficha nova, e o dinheiro inicial, rolado no app ou com o seu dado.
+- **Kits prontos:** conjuntos de itens com preço fechado. Comprar põe tudo na ficha e desconta o dinheiro.
+- **Cybervamp 2277:** será o primeiro cenário a usar, assim que os números dele entrarem no app.
+
 ## 0.20.1 — 29/12/2026
 Correção no login do programa para Linux.
 

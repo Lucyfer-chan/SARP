@@ -139,6 +139,24 @@ Regras do Core 1.7 (Manual do Jogador beta 1.7):
   - `pontos_tracos: N` numa camada de origem (espécie, subespécie, cultura, posição, traço) soma N pontos ao total geral.
   - `custos_por_nivel: [1, 2, 3, 4, 6]` num traço: o custo acumulado de cada nível. A tela mostra Nível 1 a 5 e grava o custo; um custo fora da lista vira aviso.
   - `tracos_minimos: {recursos: 3}` numa camada de origem: o nível mínimo daquele traço (em níveis, não em custo). Sem ele, a ficha recebe um aviso; ao escolher a posição, a tela já preenche o mínimo. O maior mínimo entre as camadas vale.
+- **Começo do personagem** (`app/src/lib/motor/comeco.ts`): itens iniciais, dinheiro inicial e kits prontos. O pacote que não usa nada disto continua igual.
+  - **Itens iniciais:** `itens_iniciais` no sistema (todo personagem) e `itens` em qualquer camada da origem (espécie, subespécie, variante, cultura, opção de cultura, posição). Cada linha é `{item, quantidade, equipado}`, ou `{um_de: [a, b, c]}` para o jogador escolher (sem escolha, vale o primeiro). Os `itens` da espécie e os da subespécie se somam. Implante entra instalado.
+  - A ficha nova já nasce com os itens de todos, e os da origem entram ao escolhê-la; ao trocar de origem, só os dela trocam. Numa ficha que já existia, nada muda sozinho: há o botão **Pôr na ficha**, que não repete o que ela já tem.
+  - **Dinheiro inicial:** `moedas.inicial: {dado, formula, tracos, moeda}`. As variáveis da fórmula são `BASE` (a soma do campo `dinheiro` das camadas da origem), `DADO` e uma por traço de `tracos`, com o id em maiúsculas. Em `tracos`, a lista traz o valor de quem não tem o traço e depois o de cada nível. Sem `moeda`, vale a primeira das `unidades`.
+  - **Kits prontos:** `kits: [{id, nome, preco, itens, descricao, moeda}]`, com `itens` no mesmo formato. **Comprar** põe os itens e desconta o preço; sem dinheiro, o botão fica desligado.
+  - Exemplo:
+    ```yaml
+    moedas:
+      unidades: [Créditos (Cr)]
+      inicial: {dado: 1d10, formula: "BASE + DADO * 1000 * RECURSOS", tracos: {recursos: [1, 5, 15, 50, 200, 800]}}
+    itens_iniciais:
+    - {item: roupa_reforcada, equipado: true}
+    - {um_de: [faca_ou_canivete, taco_ou_cano, porrete], equipado: true}
+    posicoes:
+    - {id: operario, dinheiro: 5000}
+    kits:
+    - {id: clinico, nome: Clínico, preco: 13000, itens: [{item: kit_medico}, {item: taser}]}
+    ```
 - **Evolução** (`evolucao`): como o personagem melhora depois da criação. O Core traz `critico_natural: 1` (o ponto que um 20 natural dá na perícia ou no atributo testado) e `treino: {dias: 50, papel: aprendizado}`. Um cenário com Experiência acrescenta `xp: {contador, pericia, atributo, poder_novo, poder_novo_fora, poder, poder_fora, traco, tirar_traco, grupos, nao_compra}`: o contador que guarda o XP e o custo de cada melhoria, em número ou fórmula. `NOVO` é o valor (ou nível) a que se chega, e `CUSTO`, os pontos do traço (ex.: `atributo: NOVO * 2`). "Fora" é o poder que não é da origem do personagem (campo `de`), e `nao_compra` lista os traços que só mudam pela história.
 - **Gerações** (`geracoes: {rotulo, padrao, niveis}`): cada nível (`valor`, `nome`) pode trocar `pontos_atributos` (do método de compra), `maximo_atributo` (vale na criação e depois; conta a origem e os bônus da ficha, não o equipamento), `pontos_pericias`, `maximo_pericia` (na criação), `pontos_tracos`, os pontos de cada grupo de traços (`grupos: {antecedentes: 9}`) e `niveis_poderes` (níveis de poder de graça, acima dos iniciais). O que faltar segue `criacao` e `regras_tracos`. Na ficha, `ficha.geracao`; sem ela, vale a `padrao`. Uma espécie ou subespécie com `geracoes: [7]` só aceita essas, e as outras viram aviso.
 - **Teto de perícia** (`criacao.pericias.teto_atributo: 5`): o teto de cada perícia é o maior atributo ligado a ela (sem o equipamento) × esse número, até o nível máximo (100). Contra o teto contam os pontos e os bônus da origem (espécie, cultura, posição, traços); os bônus de poderes, de equipamento e a Mobilidade não. Passar dele dá o aviso "Acima do teto". Uma perícia sem `atributos` não tem teto. Sem o campo no pacote, não há teto.
@@ -297,6 +315,7 @@ Na aba **Itens** da ficha:
 - Cada item fica **Equipado**, **Carregando** ou **Guardado**. Guardado (baú, carroça, casa) não pesa na carga e não aparece no combate; armadura guardada não muda a AGI.
 - A barra de **carga** compara o peso carregado com o derivado `carga_kg` (FOR × 5 no Core). Acima do limite, aparece o aviso "Sobrecarregado"; a penalidade fica com o mestre.
 - **Dinheiro:** se o cenário tem `moedas` (Aerthe: Koronan), aparece um campo para cada moeda.
+- **Começo do personagem** e **Kits prontos:** aparecem se o cenário os tiver. O dinheiro inicial se rola no app ou se digita o dado; dá para desfazer, e se a origem mudar depois, o app oferece ajustar a conta com o mesmo dado.
 - Cada item tem uma **nota** livre (ex.: "7 virotes", "emprestado do Bob").
 
 Na ficha YAML, isso vira `itens_proprios`, `dinheiro` e os campos `guardado` e `nota` no `equipamento`.
