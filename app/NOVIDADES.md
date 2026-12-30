@@ -12,6 +12,15 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.22.0 — 30/12/2026
+O Cybervamp 2277 ganha créditos, equipamento inicial e membros extras.
+
+- **Começo do personagem:** uma ficha nova do Cybervamp já vem com o kit básico, e o kit da origem entra quando você a escolhe. Os créditos iniciais saem da Classe, dos Recursos e de 1d10, rolado no app ou com o seu dado.
+- **Kits prontos:** Clínico, Rua, Infiltrador, Executivo, Hacker, Segurança e Caçador de vampiros, com preço fechado, na aba Itens.
+- **Membros extras:** sete implantes novos, como braços e pernas extras, caudas, asas de planar e, só para cyberdroids, uma segunda cabeça.
+- **Correção:** a Qualidade Domínio não se compra mais com XP. A Disciplina Domínio continua à venda.
+- **Fichas que já existem:** não mudam sozinhas. Para receber os itens iniciais, use **Pôr na ficha**, em Itens, Começo do personagem.
+
 ## 0.21.0 — 30/12/2026
 O app fica pronto para dar o equipamento e o dinheiro iniciais.
 
