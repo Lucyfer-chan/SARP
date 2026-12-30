@@ -143,6 +143,8 @@ Regras do Core 1.7 (Manual do Jogador beta 1.7):
   - **Itens iniciais:** `itens_iniciais` no sistema (todo personagem) e `itens` em qualquer camada da origem (espécie, subespécie, variante, cultura, opção de cultura, posição). Cada linha é `{item, quantidade, equipado}`, ou `{um_de: [a, b, c]}` para o jogador escolher (sem escolha, vale o primeiro). Os `itens` da espécie e os da subespécie se somam. Implante entra instalado.
   - A ficha nova já nasce com os itens de todos, e os da origem entram ao escolhê-la; ao trocar de origem, só os dela trocam. Numa ficha que já existia, nada muda sozinho: há o botão **Pôr na ficha**, que não repete o que ela já tem.
   - **Dinheiro inicial:** `moedas.inicial: {dado, formula, tracos, moeda}`. As variáveis da fórmula são `BASE` (a soma do campo `dinheiro` das camadas da origem), `DADO` e uma por traço de `tracos`, com o id em maiúsculas. Em `tracos`, a lista traz o valor de quem não tem o traço e depois o de cada nível. Sem `moeda`, vale a primeira das `unidades`.
+  - **Preço dos itens** (`app/src/lib/motor/comercio.ts`): um item com `preco` pode ser comprado com o dinheiro da ficha, na moeda do cenário (`moedas.inicial.moeda` ou a primeira das `unidades`). O que vem entre parênteses no nome da moeda é a abreviação (`Créditos (Cr)` → `554 Cr`). Item sem `preco` só se adiciona.
+  - **Revenda:** `moedas.revenda: {padrao: 0.4, raridades: {Ilegal: 0.25}}` é a fração do preço que o personagem recebe ao vender (de 0 a 1), com exceções por raridade. Sem ela, não há botão Vender. A compra arredonda para cima, e a venda, para baixo.
   - **Kits prontos:** `kits: [{id, nome, preco, itens, descricao, moeda}]`, com `itens` no mesmo formato. **Comprar** põe os itens e desconta o preço; sem dinheiro, o botão fica desligado.
   - Exemplo:
     ```yaml
@@ -315,6 +317,7 @@ Na aba **Itens** da ficha:
 - Cada item fica **Equipado**, **Carregando** ou **Guardado**. Guardado (baú, carroça, casa) não pesa na carga e não aparece no combate; armadura guardada não muda a AGI.
 - A barra de **carga** compara o peso carregado com o derivado `carga_kg` (FOR × 5 no Core). Acima do limite, aparece o aviso "Sobrecarregado"; a penalidade fica com o mestre.
 - **Dinheiro:** se o cenário tem `moedas` (Aerthe: Koronan), aparece um campo para cada moeda.
+- **Comprar** põe o item (ou instala o implante) e desconta o preço; sem dinheiro, o botão mostra quanto falta. **Adicionar** e **Instalar** continuam de graça, para o que foi achado, roubado ou dado pelo mestre. **Vender** aparece se o cenário tiver `revenda`, vende uma unidade por vez e não vale para implantes nem itens próprios. Os dois têm **Desfazer**.
 - **Começo do personagem** e **Kits prontos:** aparecem se o cenário os tiver. O dinheiro inicial se rola no app ou se digita o dado; dá para desfazer, e se a origem mudar depois, o app oferece ajustar a conta com o mesmo dado.
 - Cada item tem uma **nota** livre (ex.: "7 virotes", "emprestado do Bob").
 

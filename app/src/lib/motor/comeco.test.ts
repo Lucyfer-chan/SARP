@@ -126,10 +126,11 @@ print("\\n".join(sarp.validar_comeco(sarp.resolver("teste-comeco"))))`, join(RAI
   })
   it('aponta item, moeda, dado, traço e fórmula errados', () => {
     const ruim = { itens_iniciais: [{ item: 'nada' }], posicoes: [{ id: 'operario', dinheiro: 'muito' }],
-      moedas: { unidades: [CR], inicial: { moeda: 'Ouro', dado: 'dez', formula: 'BASE + X', tracos: { recursos: [1, 5] } } },
+      moedas: { unidades: [CR], inicial: { moeda: 'Ouro', dado: 'dez', formula: 'BASE + X', tracos: { recursos: [1, 5] } }, revenda: { padrao: 40, raridades: { Lendário: 0.1 } } },
+      itens: [{ id: 'porrete', preco: 'caro' }],
       kits: [{ id: 'k', nome: 'K', preco: -1, itens: [{ quantidade: 2 }] }] }
     const erros = validarComeco(mesclar(resolver('cybervamp-2277', catalogo), ruim) as Sistema)
-    expect(erros).toHaveLength(8)
+    expect(erros).toHaveLength(11)
     const saida = py(pacote(ruim))
     for (const e of erros.filter((x) => !x.startsWith('moedas.inicial.formula'))) expect(saida).toContain(e)
     expect(saida).toContain('moedas.inicial.formula')

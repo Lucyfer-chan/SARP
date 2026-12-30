@@ -12,6 +12,14 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.23.0 — 30/12/2026
+Compre e venda itens com o dinheiro da ficha.
+
+- **Preços à vista:** a lista de itens e de implantes mostra quanto cada um custa, e o preço aparece também no cartão do item.
+- **Comprar:** põe o item na ficha e desconta o preço. Se faltar dinheiro, o app diz quanto. **Adicionar** continua de graça, para o que foi achado, roubado ou dado pelo mestre.
+- **Vender:** nos cenários que definem a revenda, cada item ganha o botão Vender, com o valor que o personagem recebe. O Cybervamp 2277 vai definir a dele em breve.
+- **Desfazer:** depois de comprar ou vender, um toque volta atrás.
+
 ## 0.22.0 — 30/12/2026
 O Cybervamp 2277 ganha créditos, equipamento inicial e membros extras.
 

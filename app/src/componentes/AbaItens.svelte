@@ -1,6 +1,7 @@
 <script lang="ts">
   import Comeco from './Comeco.svelte'
   import KitsProntos from './KitsProntos.svelte'
+  import { comprarItem, custoDaCompra, desfazerNegocio, emMoeda, precoDe, saldo, valorDaVenda, venderItem, type Negocio } from '../lib/motor/comercio'
   import { itensDaFicha, tipoImplante, type FichaCalc } from '../lib/motor/ficha'
   import type { Ficha, Item, ItemEquipado, Sistema } from '../lib/motor/tipos'
 
@@ -46,6 +47,8 @@
     if (it.resistencia) partes.push('resiste ' + Object.entries(it.resistencia).map(([k, v]) => `${k} ${v}`).join(', '))
     if (it.raridade) partes.push(it.raridade)
     if (it.peso_kg) partes.push(`${fmt(it.peso_kg)} kg`)
+    const preco = precoDe(sistema, it)
+    if (preco !== undefined) partes.push(emMoeda(sistema, preco))
     return partes.join(' · ')
   }
 
@@ -112,6 +115,29 @@
       if (e.item.startsWith('proprio-') && !f.equipamento!.some((x) => x.item === e.item))
         f.itens_proprios = (f.itens_proprios ?? []).filter((x) => x.id !== e.item)
     })
+  }
+
+  // ---------- comprar e vender (motor/comercio.ts) ----------
+  /** o cenário tem itens à venda? Sem preços, os botões de compra nem aparecem */
+  const haPrecos = $derived((sistema.itens ?? []).some((it) => precoDe(sistema, it) !== undefined))
+  const doSistema = (id: string) => sistema.itens?.find((it) => it.id === id)
+  const comPreco = (it: Item) => { const p = precoDe(sistema, it); return p === undefined ? it.nome : `${it.nome} (${emMoeda(sistema, p)})` }
+  let ultimo = $state<Negocio | null>(null)
+  function comprar(id: string) {
+    let n: Negocio | null = null
+    mudar((f) => { n = comprarItem(sistema, f, id) })
+    if (n) ultimo = n
+    return !!n
+  }
+  function vender(i: number) {
+    let n: Negocio | null = null
+    mudar((f) => { n = venderItem(sistema, f, i) })
+    if (n) ultimo = n
+  }
+  function desfazer() {
+    const n = $state.snapshot(ultimo) as Negocio | null
+    if (n) mudar((f) => desfazerNegocio(sistema, f, n))
+    ultimo = null
   }
 
   // ---------- adicionar do sistema ----------
@@ -204,6 +230,15 @@
   </section>
 {/if}
 
+{#snippet botaoComprar(id: string, limpar: () => void)}
+  {@const custo = custoDaCompra(sistema, doSistema(id))}
+  {@const falta = Math.max(0, (custo ?? 0) - saldo(sistema, ficha))}
+  {#if haPrecos && (!id || custo !== undefined)}
+    <button disabled={!id || falta > 0} onclick={() => { if (comprar(id)) limpar() }}>{custo === undefined ? 'Comprar' : `Comprar por ${emMoeda(sistema, custo)}`}</button>
+    {#if falta > 0}<span class="pequeno mudo falta">Faltam {emMoeda(sistema, falta)}</span>{/if}
+  {/if}
+{/snippet}
+
 {#if mostrarImplantes}
   <section class="implantes" aria-labelledby="titulo-implantes">
     <div class="cabeca">
@@ -223,11 +258,12 @@
         <option value="">Instalar implante…</option>
         {#each catalogoImplantes as [onde, lista] (onde)}
           <optgroup label={onde}>
-            {#each lista as it (it.id)}<option value={it.id}>{it.nome}</option>{/each}
+            {#each lista as it (it.id)}<option value={it.id}>{comPreco(it)}</option>{/each}
           </optgroup>
         {/each}
       </select>
       <button class="primario" disabled={!novoImplante} onclick={instalar}>Instalar</button>
+      {@render botaoComprar(novoImplante, () => (novoImplante = ''))}
     </div>
 
     {#if !imp.lista.length}
@@ -247,6 +283,7 @@
                   <span class="etiqueta" class:prende={x.preso > 0}>{x.preso ? `prende ${x.preso} de ${nomeContador}` : `não prende ${nomeContador}`}</span>
                 {/if}
               </div>
+              {#if precoDe(sistema, x.item) !== undefined}<p class="pequeno mudo">{emMoeda(sistema, precoDe(sistema, x.item)!)}</p>{/if}
               {#if x.item.descricao}<p class="pequeno">{x.item.descricao}</p>{/if}
               {#if x.para && !x.funciona}
                 <p class="pequeno mudo">Este implante para na sua origem. Se ele foi reativado, marque “Funcionando”.</p>
@@ -284,11 +321,12 @@
       <option value="">Adicionar item do sistema…</option>
       {#each porTipo as [tipo, lista]}
         <optgroup label={NOMES_TIPO[tipo] ?? tipo}>
-          {#each lista as it}<option value={it.id}>{it.nome}</option>{/each}
+          {#each lista as it}<option value={it.id}>{comPreco(it)}</option>{/each}
         </optgroup>
       {/each}
     </select>
     <button class="primario" disabled={!novo} onclick={adicionar}>Adicionar</button>
+    {@render botaoComprar(novo, () => (novo = ''))}
     <button onclick={() => (rascunho = vazio())}>Criar item</button>
   </div>
   <KitsProntos {sistema} {ficha} {mudar} />
@@ -373,6 +411,9 @@
                   <option value="guardado">Guardado</option>
                 </select>
                 {#if proprio && it}<button class="sutil" onclick={() => editar(it)}>Editar</button>{/if}
+                {#if !proprio && valorDaVenda(sistema, it) !== undefined}
+                  <button class="sutil" aria-label="Vender {it?.nome} por {emMoeda(sistema, valorDaVenda(sistema, it)!)}" onclick={() => vender(i)}>Vender por {emMoeda(sistema, valorDaVenda(sistema, it)!)}</button>
+                {/if}
                 <button class="sutil perigo" aria-label="Remover {it?.nome ?? e.item}" onclick={() => remover(i)}>Remover</button>
               </div>
             </li>
@@ -384,8 +425,13 @@
   <p class="pequeno mudo">Itens guardados (baú, carroça, casa) não pesam na carga nem aparecem no combate.</p>
 {/if}
 
+{#if ultimo}
+  <p class="painel negocio" role="status">{doSistema(ultimo.item)?.nome ?? ultimo.item}: {ultimo.tipo === 'compra' ? 'comprado' : 'vendido'} por {emMoeda(sistema, ultimo.valor)}.
+    <button class="sutil" onclick={desfazer}>Desfazer</button></p>
+{/if}
+
 <style>
-  section { display: grid; gap: 0.6rem; margin-bottom: 1.5rem; }
+  section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; margin-bottom: 1.5rem; }
   .carga { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.75rem 0.9rem; gap: 0.45rem; }
   .carga.sobre { border-color: var(--perigo); }
   .linha1 { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
@@ -394,8 +440,11 @@
   .sobre .barra span { background: var(--perigo); }
   .aviso { color: var(--perigo); }
   .moedas { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.6rem; }
+  /* preso no pé da tela, acima do botão Dados: o Desfazer fica à vista de quem vende lá embaixo */
+  .negocio { position: sticky; bottom: 5rem; z-index: 3; margin: 0 0 1rem; box-shadow: 0 2px 10px rgb(0 0 0 / 0.25); }
+  .falta { align-self: center; }
   .adicionar { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  .adicionar select { flex: 1 1 16rem; width: auto; }
+  .adicionar select { flex: 1 1 16rem; width: auto; min-width: 0; max-width: 100%; }
   .form { display: grid; gap: 0.75rem; }
   .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.6rem; }
   .largo { grid-column: 1 / -1; }

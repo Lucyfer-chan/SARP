@@ -280,6 +280,19 @@ def validar_comeco(sistema):
             avaliar(str(r.get("formula", "")), nomes)
         except Exception as e:
             erros.append(f"moedas.inicial.formula: {e}")
+    rv = m.get("revenda")
+    if rv:
+        fracao = lambda x: numero(x) and 0 <= x <= 1
+        if not fracao(rv.get("padrao")):
+            erros.append("moedas.revenda.padrao precisa ser um número de 0 a 1")
+        for k, v in (rv.get("raridades") or {}).items():
+            if sistema.get("raridades") and k not in sistema["raridades"]:
+                erros.append(f"moedas.revenda.raridades: a raridade '{k}' não existe")
+            if not fracao(v):
+                erros.append(f"moedas.revenda.raridades.{k} precisa ser um número de 0 a 1")
+    for i in sistema.get("itens") or []:
+        if "preco" in i and not (numero(i["preco"]) and i["preco"] >= 0):
+            erros.append(f"Item {i['id']}: preco precisa ser um número de 0 para cima")
     for k in sistema.get("kits") or []:
         onde = f"Kit {k['id']}"
         if not k.get("nome"):

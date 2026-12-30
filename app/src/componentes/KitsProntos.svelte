@@ -1,6 +1,7 @@
 <script lang="ts">
   // Kits prontos do cenário: um conjunto de itens com preço fechado, pago com o dinheiro da ficha.
   import { comprarKit, devolverKit, faltaParaKit, itensDoKit, moedaDoKit } from '../lib/motor/comeco'
+  import { emMoeda } from '../lib/motor/comercio'
   import type { Ficha, KitPronto, Sistema } from '../lib/motor/tipos'
 
   let { sistema, ficha, mudar }: { sistema: Sistema; ficha: Ficha; mudar: (fn: (f: Ficha) => void) => void } = $props()
@@ -31,7 +32,7 @@
         {@const falta = faltaParaKit(sistema, ficha, k)}
         <li>
           <div class="info">
-            <p><strong>{k.nome}</strong> <span class="mudo">{n(k.preco)} {moedaDoKit(sistema, k) ?? ''}</span></p>
+            <p><strong>{k.nome}</strong> <span class="mudo">{emMoeda(sistema, k.preco, moedaDoKit(sistema, k))}</span></p>
             {#if k.descricao}<p class="pequeno">{k.descricao}</p>{/if}
             <p class="pequeno mudo">{itensDoKit(k).filter((x) => x.opcoes.length === 1).map((x) => (x.quantidade > 1 ? `${x.quantidade} × ` : '') + nome(x.item)).join(', ')}</p>
             {#each itensDoKit(k, escolhas).filter((x) => x.opcoes.length > 1) as x (x.chave)}
@@ -52,11 +53,11 @@
 
 <style>
   summary { cursor: pointer; font-weight: 700; padding: 0.2rem 0; }
-  ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+  ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
   li { display: flex; justify-content: space-between; gap: 0.5rem 1rem; align-items: center; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.65rem 0.85rem; }
   p { margin: 0; }
   .info { display: grid; gap: 0.2rem; min-width: 0; }
-  .info select { width: auto; justify-self: start; }
+  .info select { width: auto; max-width: 100%; justify-self: start; }
   .acao { display: grid; gap: 0.2rem; justify-items: end; flex: none; }
   .comprado { margin-top: 0.5rem; }
 </style>
