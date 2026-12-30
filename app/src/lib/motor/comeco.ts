@@ -38,7 +38,7 @@ const contar = (l: { item: string; quantidade?: number }[]) => {
   for (const x of l) m.set(x.item, (m.get(x.item) ?? 0) + (x.quantidade ?? 1))
   return m
 }
-function por(s: Sistema, f: Ficha, item: string, quantidade: number, equipado: boolean) {
+export function por(s: Sistema, f: Ficha, item: string, quantidade: number, equipado: boolean) {
   if (quantidade <= 0) return
   const eq = (f.equipamento ??= [])
   // cada implante é uma linha, já instalado
@@ -50,7 +50,7 @@ function por(s: Sistema, f: Ficha, item: string, quantidade: number, equipado: b
   if (ja) ja.quantidade = (ja.quantidade ?? 1) + quantidade
   else eq.push({ item, ...(quantidade > 1 ? { quantidade } : {}), ...(equipado ? { equipado: true } : {}) })
 }
-function tirar(f: Ficha, item: string, quantidade: number) {
+export function tirar(f: Ficha, item: string, quantidade: number) {
   const eq = f.equipamento ?? []
   for (let i = eq.length - 1; i >= 0 && quantidade > 0; i--) {
     if (eq[i].item !== item) continue
@@ -116,7 +116,7 @@ export function dinheiroDoComeco(s: Sistema, f: Ficha, dado: number): number | n
   if (!r) return null
   try { return Math.max(0, Math.round(avaliar(r.formula, variaveisDoDinheiro(s, f, r, dado)))) } catch { return null }
 }
-const somar = (f: Ficha, moeda: string, n: number) => {
+export const somar = (f: Ficha, moeda: string, n: number) => {
   f.dinheiro = { ...f.dinheiro, [moeda]: Math.max(0, (f.dinheiro?.[moeda] ?? 0) + n) }
 }
 /** Dá o dinheiro inicial, ou refaz a conta com outro dado ou outra origem (só a diferença entra). */
@@ -201,6 +201,17 @@ export function validarComeco(s: Sistema): string[] {
     }
     try { avaliar(String(r.formula ?? ''), vars) } catch (e) { erros.push(`moedas.inicial.formula: ${(e as Error).message}`) }
   }
+  const rv = s.moedas?.revenda
+  if (rv) {
+    const fracao = (x: unknown) => typeof x === 'number' && x >= 0 && x <= 1
+    if (!fracao(rv.padrao)) erros.push('moedas.revenda.padrao precisa ser um número de 0 a 1')
+    for (const [k, v] of Object.entries(rv.raridades ?? {})) {
+      if (s.raridades?.length && !s.raridades.includes(k)) erros.push(`moedas.revenda.raridades: a raridade '${k}' não existe`)
+      if (!fracao(v)) erros.push(`moedas.revenda.raridades.${k} precisa ser um número de 0 a 1`)
+    }
+  }
+  for (const i of s.itens ?? [])
+    if (i.preco !== undefined && !(typeof i.preco === 'number' && i.preco >= 0)) erros.push(`Item ${i.id}: preco precisa ser um número de 0 para cima`)
   for (const k of s.kits ?? []) {
     if (!k.nome) erros.push(`Kit ${k.id}: falta o nome`)
     if (!(typeof k.preco === 'number' && k.preco >= 0)) erros.push(`Kit ${k.id}: preco precisa ser um número de 0 para cima`)

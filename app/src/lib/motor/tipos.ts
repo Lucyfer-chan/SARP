@@ -30,6 +30,7 @@ export interface Acao { id: string; nome: string; custo: number | 'arma'; custo_
 export interface TipoDano { id: string; nome: string }
 export interface Item {
   id: string; nome: string; tipo?: string
+  preco?: number              // na moeda do cenário; sem ele, o item não se compra nem se vende
   peso_kg?: number; raridade?: string; descricao?: string
   mod_dano?: number; tipo_dano?: string; energia?: number
   alcance_m?: number; alcance_efetivo_m?: number; alcance_maximo_m?: number
@@ -344,7 +345,9 @@ export interface Sistema {
   adocao?: { descricao?: string; linguas_da_origem?: number; beneficios_da_origem?: number }
   povos?: string[]
   itens?: Item[]
-  moedas?: { nome?: string; unidades: string[]; inicial?: DinheiroInicial }
+  moedas?: { nome?: string; unidades: string[]; inicial?: DinheiroInicial
+    /** fração do preço que a venda de um item devolve (0 a 1), com exceções por raridade; sem isto, não há Vender */
+    revenda?: { padrao: number; raridades?: Record<string, number> } }
   /** itens com que todo personagem começa */
   itens_iniciais?: ItemInicial[]
   kits?: KitPronto[]

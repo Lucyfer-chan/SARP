@@ -81,11 +81,11 @@
 <style>
   details { margin-bottom: 1.5rem; }
   summary { cursor: pointer; font-weight: 700; }
-  .bloco { display: grid; gap: 0.5rem; justify-items: start; margin-top: 0.9rem; }
+  .bloco { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; justify-items: start; margin-top: 0.9rem; }
   h3, p { margin: 0; }
   h3 { font-size: 1rem; }
   .linha { display: flex; flex-wrap: wrap; gap: 0.25rem 0.4rem; align-items: center; }
-  .linha select { width: auto; }
+  .linha select { width: auto; max-width: 100%; }
   .botoes, form { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; }
   .digitar { display: inline-flex; gap: 0.5rem; align-items: center; }
   .digitar input { width: 5rem; }

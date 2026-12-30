@@ -199,7 +199,9 @@ jobs:
         with: { python-version: '3.12' }
       - name: Ferramentas dos livros (pandoc, poppler, Chrome)
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq pandoc poppler-utils fonts-liberation
+          # o servidor de pacotes às vezes para de responder: desiste em 3 minutos e tenta de novo
+          instalar() { sudo timeout 180 apt-get update -qq && sudo timeout 180 apt-get install -y -qq pandoc poppler-utils fonts-liberation; }
+          instalar || instalar || instalar
           pip install -q playwright
           if command -v google-chrome >/dev/null; then echo "CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
           else python -m playwright install --with-deps chromium; fi
