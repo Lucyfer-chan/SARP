@@ -15,7 +15,8 @@ atributos: {FOR: 5, AGI: 5, VIG: 5, INT: 5, CAR: 5, VON: 5}
 # 120 pontos de perícia (cada uma começa em 1 e vai até 25 na criação).
 pericias: {}
 
-# Um kit simples de quem mora na periferia. Troque à vontade, com o Mestre.
+# O kit básico (Roupa reforçada, Terminal pessoal e uma arma simples). O kit da origem
+# e os créditos iniciais vêm do app (Livro do Jogador, Créditos e equipamento inicial).
 equipamento:
 - {item: roupa_reforcada, equipado: true}
 - {item: faca_ou_canivete, equipado: true}
@@ -32,6 +33,6 @@ anotacoes: |-
   6. Disciplinas (vampiros e carniçais): veja o livro.
   7. Qualidades, Defeitos e Antecedentes: 7 pontos de Qualidade, mais até 7 vindos de Defeitos, e 7 só para Antecedentes (o nível 5 custa 2).
   8. Coalizão: escolha uma, ou nenhuma (os Avulsos), e anote o Juramento.
-  9. Equipamento: o kit acima é só um começo.
+  9. Equipamento: o kit básico já está aqui. Ao escolher a origem, o app põe o kit dela (se não puser, use Pôr na ficha, na aba Itens). Os créditos iniciais saem sozinhos: base da classe + 1d10 × 1.000 × o multiplicador dos Recursos. Compre o resto item por item ou num kit pronto (botão Comprar, na aba Itens).
   10. Os contadores: o app calcula sozinho.
   11. Toques finais: aparência, história e o que você quer. Depois, apague este passo a passo.
