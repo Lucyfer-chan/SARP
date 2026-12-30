@@ -1,5 +1,6 @@
 // Validação de um sistema. Mesmas checagens do ferramentas/sarp.py.
 import { GRAUS_LIMIAR } from './acerto'
+import { validarComeco } from './comeco'
 import { avaliar } from './formula'
 import { PAPEIS_PADRAO, siglaDoPapel, variaveisDeFormula } from './ficha'
 import { modelosNpc } from './npc'
@@ -248,6 +249,7 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     if (typeof s.desarmado.mod_dano !== 'number') erros.push('desarmado.mod_dano precisa ser um número')
     if (s.desarmado.tipo_dano && !s.tipos_dano.some((t) => t.id === s.desarmado!.tipo_dano)) erros.push(`desarmado.tipo_dano: '${s.desarmado.tipo_dano}' não existe`)
   }
+  erros.push(...validarComeco(s))
   // Evolução: Crítico Natural, treino e custos em XP
   const ev = s.evolucao
   if (ev) {

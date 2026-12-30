@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Comeco from './Comeco.svelte'
+  import KitsProntos from './KitsProntos.svelte'
   import { itensDaFicha, tipoImplante, type FichaCalc } from '../lib/motor/ficha'
   import type { Ficha, Item, ItemEquipado, Sistema } from '../lib/motor/tipos'
 
@@ -183,6 +185,8 @@
   {/if}
 </section>
 
+<Comeco {sistema} {ficha} {mudar} />
+
 {#if sistema.moedas?.unidades?.length}
   <section class="dinheiro">
     <h2>{sistema.moedas.nome ? `Dinheiro (${sistema.moedas.nome})` : 'Dinheiro'}</h2>
@@ -287,6 +291,7 @@
     <button class="primario" disabled={!novo} onclick={adicionar}>Adicionar</button>
     <button onclick={() => (rascunho = vazio())}>Criar item</button>
   </div>
+  <KitsProntos {sistema} {ficha} {mudar} />
 
   {#if rascunho}
     <form class="painel form" onsubmit={(ev) => { ev.preventDefault(); salvarRascunho() }}>

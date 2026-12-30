@@ -6,6 +6,7 @@ import { resolver } from './motor/pacotes'
 import type { Ficha, Pacote, Sistema } from './motor/tipos'
 import { validar } from './motor/validar'
 import { plataforma } from './plataforma'
+import { acertarItens, temItensDoComeco } from './motor/comeco'
 import type { Resposta, Sessao } from './agenda'
 import type { ModoResumo } from './resumos'
 import type { NovoRelato, Relato } from './relatos'
@@ -212,6 +213,7 @@ class Estado {
       atributos: Object.fromEntries((s?.atributos ?? []).map((a) => [a.sigla, baseDeCompra(s) - (s?.atributo_valor_inicial ?? 1)])),
       bonus: [], pericias: {}, equipamento: [], estado: { dano: {}, agravado: {}, energia_gasta: 0 }, anotacoes: '',
     }
+    if (s && temItensDoComeco(s)) acertarItens(s, dados)        // os itens com que todo personagem começa; os da origem entram ao escolhê-la
     this.fichas = [{ id, atualizada: Date.now(), dados, pendente: true }, ...this.fichas]
     this.salvarFichas()
     return id
