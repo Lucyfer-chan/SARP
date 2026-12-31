@@ -197,7 +197,6 @@ test('mesa: vitrine, agenda, XP e encontros, com um jogador de conta antiga', as
     await bia.getByRole('article').getByRole('button', { name: 'Mara Lobo', exact: true }).click()
     await expect(bia.getByText('aberta por você, mestre da mesa')).toBeVisible()
     await bia.getByRole('button', { name: 'Voltar para a mesa' }).click()
-    bia.on('dialog', (d) => d.accept())
     await bia.getByRole('button', { name: 'Tirar Mara Lobo da mesa' }).click()
     await expect(bia.getByRole('article').filter({ hasText: 'Mara Lobo' })).toHaveCount(0)
     await nina.goto(nina.url().replace(/evolucao$/, 'personagem'))
