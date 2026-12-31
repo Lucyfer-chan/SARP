@@ -2132,6 +2132,8 @@ O operário fecha todo mês devendo à corporação. A classe média só fecha a
 - **Armas de fogo industriais** são de uso das polícias privadas e dos exércitos executivos. Um civil quase sempre as compra no mercado negro ou de um lote desviado. As improvisadas são baratas e fáceis de achar.
 - **Revenda:** 40% do preço; itens Ilegais, 25%, nas mãos de um receptador.
 
+**No app:** na aba Itens, **Comprar** fica ao lado de Adicionar (nos implantes, ao lado de Instalar) e desconta o preço dos Créditos; Adicionar continua de graça, para o item achado, roubado ou dado pelo Mestre. O implante comprado já entra instalado, e o app cobra só o preço de tabela: os +25% da clínica ou os +50% do mercado negro saem dos Créditos à mão (na criação, não há custo de instalação). **Vender** devolve 40% do preço, ou 25% num item Ilegal, uma unidade por vez; não aparece nos implantes nem nos itens criados na ficha. A compra arredonda para cima e a venda para baixo: uma Estaca de madeira custa 71 e rende 28. Comprar e Vender têm Desfazer. O app não confere raridade, contato nem receptador: isso continua com o Mestre.
+
 ### Créditos e equipamento inicial
 
 Todo personagem começa com o kit básico, o kit da sua origem e os créditos iniciais. Com os créditos, compra o resto no catálogo, item por item, ou num kit pronto. O que sobrar fica como Créditos na ficha.
