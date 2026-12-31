@@ -443,6 +443,9 @@ export interface RegrasEvolucao {
   }
 }
 /** Uma melhoria feita depois da criação (ficha.evolucao). */
+/** O +1 de um Crítico Natural que o Mestre ainda não confirmou. Ao confirmar, vira Melhoria com o mesmo id. */
+export interface CriticoPendente { id: string; quando: number; tipo: 'atributo' | 'pericia'; alvo: string }
+
 export interface Melhoria {
   id: string
   quando: number
@@ -516,5 +519,7 @@ export interface Ficha {
   inicio?: { itens?: { item: string; quantidade: number }[]; escolhas?: Record<string, string>; dinheiro?: { dado: number; total: number } }
   /** melhorias depois da criação, da mais velha para a mais nova (motor/evolucao.ts) */
   evolucao?: Melhoria[]
+  /** Críticos Naturais rolados numa mesa, esperando o Mestre confirmar o ponto */
+  criticos?: CriticoPendente[]
   anotacoes?: string
 }

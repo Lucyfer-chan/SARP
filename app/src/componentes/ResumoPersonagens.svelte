@@ -5,7 +5,9 @@
   import LinkPerfil from './LinkPerfil.svelte'
   import Retrato from './Retrato.svelte'
 
-  let { resumos, pessoa, vez }: { resumos: Resumo[]; pessoa: (u: string) => Pessoa; vez?: string } = $props()
+  let { resumos, pessoa, vez, rota }: { resumos: Resumo[]; pessoa: (u: string) => Pessoa; vez?: string
+    /** onde abrir a ficha pelo nome (só a do próprio jogador) */
+    rota?: (chave: string) => string | undefined } = $props()
   const pc = (a: number, b: number) => (b > 0 ? Math.min(100, (a / b) * 100) : 0)
   const n = (x: number) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 </script>
@@ -18,7 +20,7 @@
         <div class="cab">
           <Retrato src={r.retrato} nome={r.nome} tamanho={48} ampliar={true} />
           <div>
-            <strong>{r.nome}</strong>
+            <strong>{#if rota?.(r.id.replace('~', '/'))}<a class="nome" href={rota(r.id.replace('~', '/'))}>{r.nome}</a>{:else}{r.nome}{/if}</strong>
             <p class="pequeno mudo">{#if r.npc}NPC{:else}<LinkPerfil usuario={r.dono} nome={pessoa(r.dono).nome ?? r.dono} foto={false} />{r.origem ? ` · ${r.origem}` : ''}{/if}</p>
           </div>
           <span class="estado e-{r.estado}">{ESTADOS[r.estado] ?? r.estado}</span>
@@ -47,6 +49,8 @@
   .cab { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; }
   .cab strong { overflow-wrap: anywhere; }
   .cab p { margin: 0; }
+  .nome { color: inherit; text-decoration: none; }
+  .nome:hover { text-decoration: underline; }
   .estado { font-size: 0.85rem; font-weight: 700; padding: 0.15rem 0.55rem; border: 1px solid var(--linha); border-radius: 999px; }
   .e-ferido { border-color: var(--g-parcial); }
   .e-grave, .e-inconsciente, .e-morrendo, .e-morto { border-color: var(--perigo); color: var(--perigo); }

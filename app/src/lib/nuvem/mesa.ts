@@ -16,7 +16,7 @@ import {
 import { deFirestore, paraFirestore } from './codec'
 import { comPrazo, db, ErroNuvem, ID_VALIDO, iniciar, traduzirErro, usuarioAtual, type Corpo, type PerfilDoc } from './base'
 import { Vigia } from './vigia'
-import { mesclarEstado, mesclarEvolucao } from '../sync'
+import { mesclarEstado, mesclarCriticos, mesclarEvolucao } from '../sync'
 import type { Ficha } from '../motor/tipos'
 import { MAX_NOTA_SESSAO, RESPOSTAS, type Resposta, type Sessao } from '../agenda'
 import { apagarMapasDaMesa } from './mapa'
@@ -665,7 +665,7 @@ async function gravarFichaPeloMestre(id: string, donoUsuario: string, fichaId: s
   const nova = corpo?.dados as Ficha | undefined
   if (!nova || typeof nova !== 'object' || typeof nova.ficha?.sistema !== 'string')
     throw new ErroNuvem(400, 'A ficha precisa ter "ficha.sistema".')
-  const base = (corpo?.base ?? {}) as { estado?: Ficha['estado']; evolucao?: Ficha['evolucao'] }
+  const base = (corpo?.base ?? {}) as { estado?: Ficha['estado']; evolucao?: Ficha['evolucao']; criticos?: Ficha['criticos'] }
   const ref = doc(db, 'fichas', dono, 'lista', fichaId)
   return comPrazo(runTransaction(db, async (t) => {
     const f = await t.get(ref)
@@ -676,9 +676,31 @@ async function gravarFichaPeloMestre(id: string, donoUsuario: string, fichaId: s
                            estado: mesclarEstado(base.estado, nova.estado, la.estado) }
     const evolucao = mesclarEvolucao(base.evolucao?.map((m) => m.id), nova.evolucao, la.evolucao)
     if (evolucao) dados.evolucao = evolucao; else delete dados.evolucao
+    const criticos = mesclarCriticos(base.criticos?.map((m) => m.id), nova.criticos, la.criticos)
+    if (criticos) dados.criticos = criticos; else delete dados.criticos
     const atualizada = Math.max(Date.now(), (x.atualizada as number) + 1)
     t.update(ref, { dados: paraFirestore(dados), atualizada, mestre_em: atualizada })
     return { atualizada, dados }
+  }), 20000)
+}
+
+/**
+ * O Mestre tira uma ficha da mesa. Ela continua com o dono (o jogador segue na mesa e pode pô-la de
+ * volta); mestre_em avisa o app dele.
+ */
+async function tirarFichaDaMesa(id: string, donoUsuario: string, fichaId: string) {
+  await pegarMesa(id, true)
+  const NAO_ACHEI = 'Ficha não encontrada nesta mesa.'
+  const dono = [...membrosDe(id)].find(([, u]) => u === donoUsuario)?.[0]
+  if (!dono || !ID_VALIDO.test(fichaId)) throw new ErroNuvem(404, NAO_ACHEI)
+  const ref = doc(db, 'fichas', dono, 'lista', fichaId)
+  return comPrazo(runTransaction(db, async (t) => {
+    const f = await t.get(ref)
+    const x = f.data()
+    if (!f.exists() || !x || x.mesa !== id || x.apagada === true || !x.dados) throw new ErroNuvem(404, NAO_ACHEI)
+    const atualizada = Math.max(Date.now(), (x.atualizada as number) + 1)
+    t.update(ref, { mesa: null, 'dados.ficha.mesa': deleteField(), 'dados.ficha.encontro': deleteField(), atualizada, mestre_em: atualizada })
+    return { ok: true }
   }), 20000)
 }
 
@@ -815,6 +837,8 @@ export async function rotaMesa(metodo: string, rota: string, corpo: Corpo): Prom
   if (metodo === 'PUT' && (r = /^\/anexos\/([\w-]{1,64})$/.exec(resto))) return fixarAnexo(id, r[1], corpo)
   if (metodo === 'PUT' && (r = /^\/fichas\/([^/]+)\/([^/]+)$/.exec(resto)))
     return gravarFichaPeloMestre(id, decodeURIComponent(r[1]), decodeURIComponent(r[2]), corpo)
+  if (metodo === 'DELETE' && (r = /^\/fichas\/([^/]+)\/([^/]+)$/.exec(resto)))
+    return tirarFichaDaMesa(id, decodeURIComponent(r[1]), decodeURIComponent(r[2]))
   if (metodo === 'POST' && (r = /^\/fichas\/([^/]+)\/([^/]+)\/estado$/.exec(resto)))
     return mudarEstadoDaFicha(id, decodeURIComponent(r[1]), decodeURIComponent(r[2]), corpo)
   if (resto === '/combate' && (metodo === 'PUT' || metodo === 'DELETE')) return gravarCombate(id, metodo, corpo)

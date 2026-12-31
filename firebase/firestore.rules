@@ -290,7 +290,7 @@ service cloud.firestore {
         && (mesaDa(request.resource.data) == null || membro(mesaDa(request.resource.data)))
         && (request.resource.data.apagada == true || request.resource.data.dados.ficha.sistema is string);
       // o Mestre, nas fichas da mesa dele: muda o estado (dano, Energia, contadores); tira a ficha
-      // da mesa (quando a mesa acaba ou o jogador sai); ou muda a ficha inteira, marcando mestre_em
+      // da mesa (quando a mesa acaba, o jogador sai ou o Mestre pede); ou muda a ficha inteira, marcando mestre_em
       // com a mesma data de "atualizada" (o app do jogador avisa). A ficha continua na mesma mesa,
       // com sistema.
       allow update: if ativo() && mesaDa(resource.data) != null && mestre(mesaDa(resource.data))
@@ -299,6 +299,11 @@ service cloud.firestore {
         && ((so(['dados', 'atualizada'])
              && request.resource.data.dados.diff(resource.data.dados).affectedKeys().hasOnly(['estado']))
             || (so(['mesa', 'atualizada']) && request.resource.data.mesa == null)
+            || (so(['dados', 'mesa', 'atualizada', 'mestre_em']) && request.resource.data.mesa == null
+                && request.resource.data.mestre_em == request.resource.data.atualizada
+                && request.resource.data.dados.diff(resource.data.dados).affectedKeys().hasOnly(['ficha'])
+                && request.resource.data.dados.ficha.diff(resource.data.dados.ficha).affectedKeys().hasOnly(['mesa', 'encontro'])
+                && request.resource.data.dados.ficha.get('mesa', null) == null)
             || (so(['dados', 'atualizada', 'mestre_em'])
                 && request.resource.data.mestre_em == request.resource.data.atualizada
                 && request.resource.data.dados.ficha.sistema is string

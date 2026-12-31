@@ -24,6 +24,7 @@
   import JanelaDados from './componentes/JanelaDados.svelte'
   import Relatar from './componentes/Relatar.svelte'
   import { telaAtual } from './lib/relatos'
+  import { lembrarVolta } from './lib/volta'
   import Novidades from './componentes/Novidades.svelte'
   import AvisoVersaoNova from './componentes/AvisoVersaoNova.svelte'
   import { vigiarVersoesNovas } from './lib/atualizador.svelte'
@@ -57,8 +58,10 @@
   onMount(() => { estado.iniciarSync(); vigiarVersoesNovas(); vigiarBackups(); vigiarVez(); vigiarAmigos() })
   let erroAviso = $state('')
   const hora = (t: number | null) => (t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
-  /** Os editores de mapa ocupam a tela toda: lá o menu fica de fora (eles têm o seu botão de voltar). */
+  /** Os mapas ocupam a tela toda. No mapa da mesa, o menu continua em cima; no editor de Meus mapas, ele fica de fora. */
   const telaCheia = $derived((partes[0] === 'mesa' && partes[2] === 'mapa') || (partes[0] === 'mapas' && !!partes[1]))
+  const semMenu = $derived(partes[0] === 'mapas' && !!partes[1])
+  let alturaMenu = $state(0)
   /** Qual item do menu acende em cada rota. */
   const secao = $derived.by(() => {
     const p = partes[0]
@@ -86,7 +89,7 @@
     : estado.mensagemSync || 'Conectando…')
 </script>
 
-<svelte:window onhashchange={() => { if (partes[0] !== 'relatar') telaAnterior = telaAtual(hash); hash = location.hash || '#/'; menuAberto = false; scrollTo(0, 0) }}
+<svelte:window onhashchange={() => { if (partes[0] !== 'relatar') telaAnterior = telaAtual(hash); lembrarVolta(hash, location.hash || '#/'); hash = location.hash || '#/'; menuAberto = false; scrollTo(0, 0) }}
                onkeydown={(e) => { if (e.key === 'Escape') menuAberto = false }} />
 
 {#if atualizacao.disponivel}
@@ -142,8 +145,8 @@
   </button>
 {/snippet}
 
-{#if !telaCheia}
-  <header class="menu">
+{#if !semMenu}
+  <header class="menu" class:colado={telaCheia} bind:offsetHeight={alturaMenu}>
     <nav class="barra" aria-label="Menu principal">
       <a href="#/" class="marca">SARP</a>
       <!-- a versão é o caminho para as Novidades; a bolinha avisa de uma versão que o aparelho ainda não viu -->
@@ -180,7 +183,7 @@
   </header>
 {/if}
 
-<div class="pagina" class:cheia={telaCheia}>
+<div class="pagina" class:cheia={telaCheia} style:--altura-menu={semMenu ? '0px' : `${alturaMenu}px`}>
   {#if partes[0] === 'ficha' && partes[1]}
     {#key partes[1]}
       <Editor id={partes[1]} aba={partes[2] ?? 'personagem'} {irPara} />
@@ -263,6 +266,7 @@
   .pagina.cheia { padding-bottom: 2rem; }
   /* ---- menu do topo ---- */
   .menu { background: var(--papel); border-bottom: 1px solid var(--linha); margin-bottom: 1rem; padding-top: env(safe-area-inset-top); }
+  .menu.colado { margin-bottom: 0; }
   .barra {
     max-width: 1040px; margin: 0 auto; min-height: 3.25rem;
     padding: 0.35rem max(1rem, env(safe-area-inset-right)) 0.35rem max(1rem, env(safe-area-inset-left));

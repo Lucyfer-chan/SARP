@@ -794,6 +794,18 @@ class Estado {
     return this.api<{ atualizada: number; dados: Ficha }>('PUT',
       `/api/mesas/${mesa}/fichas/${encodeURIComponent(dono)}/${encodeURIComponent(id)}`, { dados, base })
   }
+  /** O Mestre tira uma ficha da mesa, com os tokens dela; a ficha continua com o dono. */
+  async tirarFichaDaMesa(mesa: string, dono: string, id: string) {
+    const minha = dono === this.conta?.usuario ? this.fichas.find((f) => f.id === id) : undefined
+    if (minha) {
+      const d = $state.snapshot(minha.dados) as Ficha
+      delete d.ficha.mesa
+      delete d.ficha.encontro
+      this.atualizarFicha(id, d)
+      this.agendarSync(100)
+    } else await this.api('DELETE', `/api/mesas/${mesa}/fichas/${encodeURIComponent(dono)}/${encodeURIComponent(id)}`)
+    await (await import('./nuvem/mapa')).tirarTokensDaFicha(mesa, dono, id)
+  }
   async apagarMensagem(id: string, mid: number) {
     await this.api('DELETE', `/api/mesas/${id}/mensagens/${mid}`)
   }

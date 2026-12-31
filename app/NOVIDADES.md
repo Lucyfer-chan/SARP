@@ -12,6 +12,16 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.24.0 — 30/12/2026
+Melhorias na mesa, pedidas por quem joga.
+
+- **Crítico Natural:** numa mesa, o +1 agora espera o mestre confirmar. O pedido aparece no topo do painel dele. Fora de uma mesa, o ponto continua entrando na hora.
+- **Tirar da mesa:** o mestre pode tirar só a ficha de um jogador ou de um NPC. A ficha continua com o dono, e o jogador segue na mesa.
+- **Abrir pelo nome:** toque no nome do personagem, no cartão ou na iniciativa, para abrir a ficha.
+- **Voltar:** saindo das configurações, ou de uma ficha aberta pela mesa, a seta leva de volta à mesa em que você estava.
+- **Mapa da mesa:** o menu do app continua à vista, e cada jogador tem um token só por mapa.
+- **Mais espaço:** a próxima sessão e a iniciativa ocupam uma linha cada.
+
 ## 0.23.1 — 30/12/2026
 O Cybervamp 2277 define a revenda dos itens.
 

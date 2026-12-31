@@ -167,9 +167,19 @@
   let origemToken = $state('')        // '' livre, ou "dono/fichaId"
   let tamanhoToken = $state<1 | 2 | 3>(1)
   const CORES = ['#c0392b', '#2f5d8c', '#27ae60', '#8e44ad', '#d35400', '#16a085', '#7f8c8d']
+  /** Cada jogador tem um token por mapa: o que ele já tem aqui (NPCs não têm limite). */
+  const tokenDoJogador = (dono: string) => (dono === mesa?.mestre ? undefined : tokens.find((t) => t.ficha?.dono === dono))
   async function addToken(p: Ponto) {
     if (!aberto) return
     const f = fichasDaMesa.find((x) => `${x.dono}/${x.id}` === origemToken)
+    const ja = f && tokenDoJogador(f.dono)
+    if (ja) {
+      aviso = `${estado.pessoa(f.dono, id).nome ?? f.dono} já tem um token neste mapa (${ja.nome}). Arraste o que está lá, ou apague-o para pôr outro.`
+      selecionado = { tipo: 'token', id: ja.id }
+      return
+    }
+    // o token de um jogador entra uma vez só: a ferramenta volta para Selecionar
+    if (f && f.dono !== mesa?.mestre) { origemToken = ''; ferramenta = 'selecionar' }
     const npc = !f || f.dono === mesa?.mestre
     const cor = f ? (estado.pessoa(f.dono, id).cor ?? CORES[tokens.length % CORES.length]) : '#7f8c8d'
     const t: Token = {
@@ -807,9 +817,10 @@
               <select bind:value={origemToken}>
                 <option value="">Token livre</option>
                 {#each fichasDaMesa as f (`${f.dono}/${f.id}`)}
-                  <option value="{f.dono}/{f.id}">{f.dados.ficha.nome}{f.dono === mesa?.mestre ? ' (NPC)' : ` (${f.dono})`}</option>
+                  <option value="{f.dono}/{f.id}" disabled={!!tokenDoJogador(f.dono)}>{f.dados.ficha.nome}{f.dono === mesa?.mestre ? ' (NPC)' : ` (${f.dono}${tokenDoJogador(f.dono) ? ', já tem token' : ''})`}</option>
                 {/each}
               </select></label>
+            <p class="pequeno mudo">Um token por jogador em cada mapa.</p>
             <fieldset class="campo"><legend>Tamanho</legend>
               <label class="check"><input type="radio" bind:group={tamanhoToken} value={1} /> 1 casa</label>
               <label class="check"><input type="radio" bind:group={tamanhoToken} value={2} /> 2 casas</label>
@@ -928,7 +939,7 @@
   .token-visto { display: grid; grid-template-columns: auto 1fr auto; gap: 0.6rem; align-items: center; }
   .token-visto h3 { margin: 0; }
   .token-visto p { margin: 0; }
-  .tela { display: flex; flex-direction: column; gap: 0.5rem; height: calc(100dvh - 1.5rem); }
+  .tela { display: flex; flex-direction: column; gap: 0.5rem; height: calc(100dvh - 2rem - var(--altura-menu, 0px)); }
   header { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding-top: 0.5rem; }
   .titulo { flex: 1; min-width: 10rem; }
   .titulo h1 { margin: 0; }

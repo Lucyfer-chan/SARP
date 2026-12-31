@@ -79,11 +79,11 @@
     {:else if s && quando !== 'passou'}
       <div class="info">
         <p><span class="rotulo">{quando === 'agora' ? 'Sessão agora' : 'Próxima sessão'}</span> <strong class="data">{dataDaSessao(s.quando, agora)}</strong></p>
-        {#if s.nota}<p>{s.nota}</p>{/if}
+        {#if s.nota}<span class="pequeno">{s.nota}</span>{/if}
         {#each RESPOSTAS as r (r.id)}
-          {#if quem(r.id).length}<p class="pequeno"><strong>{r.nome}:</strong> {quem(r.id).join(', ')}</p>{/if}
+          {#if quem(r.id).length}<span class="pequeno"><strong>{r.nome}:</strong> {quem(r.id).join(', ')}</span>{/if}
         {/each}
-        {#if semResposta.length}<p class="pequeno mudo">Sem resposta: {semResposta.join(', ')}</p>{/if}
+        {#if semResposta.length}<span class="pequeno mudo">Sem resposta: {semResposta.join(', ')}</span>{/if}
       </div>
       <div class="lado">
         {#if mesa.souMestre}
@@ -92,7 +92,7 @@
         {:else}{@render responder()}{/if}
       </div>
     {:else}
-      <p class="mudo">{s ? `A última sessão foi ${dataDaSessao(s.quando, agora)}.` : ''} Nenhuma sessão marcada.</p>
+      <p class="mudo pequeno" title={s ? `A última sessão foi ${dataDaSessao(s.quando, agora)}.` : undefined}>Nenhuma sessão marcada.</p>
       {#if mesa.souMestre}<button onclick={abrir}>Marcar sessão</button>{/if}
     {/if}
     {#if erro}<p class="erro pequeno" role="alert">{erro}</p>{/if}
@@ -110,11 +110,11 @@
 {/snippet}
 
 <style>
-  .sessao { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .sessao { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem 0.75rem; flex-wrap: wrap; padding: 0.35rem 0.7rem; }
+  .sessao :is(.lado, .respostas) button, .sessao > button { min-height: 2rem; padding: 0.15rem 0.7rem; }
   .sessao p, .curta p { margin: 0; }
-  .info { display: grid; gap: 0.15rem; flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+  .info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.9rem; flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
   .rotulo { color: var(--tinta-2); }
-  .data { font-size: 1.05rem; }
   .lado, .botoes { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
   form { display: flex; gap: 0.6rem 0.9rem; align-items: end; flex-wrap: wrap; width: 100%; }
   form .campo { flex: 0 1 14rem; }

@@ -4,11 +4,14 @@
   import { copiarTexto, selecionar } from '../lib/copiar'
   import { estado } from '../lib/estado.svelte'
   import { MODOS_RESUMO, modoDe } from '../lib/resumos'
+  import { voltaDe } from '../lib/volta'
   import LinkPerfil from './LinkPerfil.svelte'
   import MandarParaAmigo from './MandarParaAmigo.svelte'
   import PublicarMesa from './PublicarMesa.svelte'
 
   let { id, irPara }: { id: string; irPara: (r: string) => void } = $props()
+  // de onde a pessoa veio: a mesa (ou o mapa dela) ou a lista de mesas
+  const volta = $derived(voltaDe(`#/mesas/${id}/configuracoes`, `#/mesa/${id}`))
 
   const mesa = $derived(estado.mesas.find((m) => m.id === id))
   let nome = $state('')
@@ -29,7 +32,7 @@
 </script>
 
 <header>
-  <button class="sutil voltar" onclick={() => irPara('#/mesas')} aria-label="Voltar para Minhas mesas">←</button>
+  <button class="sutil voltar" onclick={() => irPara(volta)} aria-label={volta.startsWith('#/mesas') ? 'Voltar para Minhas mesas' : 'Voltar para a mesa'}>←</button>
   <div>
     <h1>Configurações da mesa</h1>
     {#if mesa}<p class="mudo">{mesa.nome}</p>{/if}
