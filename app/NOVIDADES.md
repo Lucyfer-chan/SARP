@@ -12,6 +12,12 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.26.0 — 31/12/2026
+Agora a ficha diz de onde vem cada bônus e cada penalidade.
+
+- **Penalidades:** um quadro no topo das abas Atributos e Perícias mostra o que está tirando pontos e de onde vem, como a Mobilidade de uma armadura.
+- **Origem de cada número:** toque no valor da coluna Outros para ver a conta inteira do teste: valor, evolução, origem, traços, poderes, armadura e bônus.
+
 ## 0.25.0 — 31/12/2026
 O app já sabe tratar implantes como membros do corpo.
 

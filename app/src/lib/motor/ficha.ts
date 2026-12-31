@@ -2,7 +2,7 @@
 import { faixa, GRAUS_LIMIAR } from './acerto'
 import { avaliar } from './formula'
 import { comEvolucao } from './comEvolucao'
-import { calcularOrigem, type OrigemCalc } from './origem'
+import { calcularOrigem, type OrigemCalc, type Parte } from './origem'
 import { membrosDeImplante, saudeDoImplante } from './membros'
 import { poderDaFicha } from './tipos'
 import type { RegraDescanso, Anatomia, CaminhoPoder, Contador, EstadoContador, NivelGeracao, TestePacote, Especie, FonteCor, Ficha, Item, NivelPoder, Poder, RegrasCores, Sistema, Subespecie } from './tipos'
@@ -16,6 +16,8 @@ export interface Linha {
   bonus: number     // bônus manuais da ficha
   extra: number     // espécie, cultura, posição, traços + equipamento
   total: number
+  /** de onde vêm o bônus e o extra: origem, armadura, poderes, bônus da ficha (somam bonus + extra) */
+  partes: Parte[]
   limiares: number[] // menor d20 para 25%, 50%, 75%, 100%, CRIT
   /** bônus que só valem sob uma condição (traits): não entram no total */
   condicionais?: { valor: number; nome: string; condicao?: string }[]
@@ -213,6 +215,19 @@ export function daOrigem(f: Ficha, lista?: string[]): boolean {
   return [f.ficha.especie, f.ficha.subespecie].some((x) => !!x && lista.includes(x))
 }
 
+/** Os bônus da ficha nesse alvo, com a origem que cada um guarda ("ficha": a coluna Bônus). */
+const partesDaFicha = (f: Ficha, alvo: string): Parte[] => (f.bonus ?? []).filter((b) => b.alvo === alvo && b.valor)
+  .map((b) => ({ de: !b.origem || b.origem === 'ficha' ? BONUS_DA_FICHA : b.origem, valor: b.valor }))
+export const BONUS_DA_FICHA = 'Coluna Bônus, preenchida à mão'
+
+/** As penalidades das linhas, juntas por fonte: a mais pesada primeiro. */
+export function penalidades(linhas: Linha[]): { de: string; em: { nome: string; valor: number }[] }[] {
+  const r = new Map<string, { nome: string; valor: number }[]>()
+  for (const l of linhas) for (const p of l.partes) if (p.valor < 0) r.set(p.de, [...(r.get(p.de) ?? []), { nome: l.nome, valor: p.valor }])
+  const pior = (em: { valor: number }[]) => Math.min(...em.map((x) => x.valor))
+  return [...r].map(([de, em]) => ({ de, em })).sort((a, b) => pior(a.em) - pior(b.em))
+}
+
 /** Troca cada {fórmula} do texto pelo valor (ex.: "{VIDA * 5} de dano" → "60 de dano"). */
 export function interpolar(texto: string, vars: Record<string, number>): string {
   return texto.replace(/\{([^{}]+)\}/g, (todo, expr: string) => {
@@ -286,13 +301,17 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
     // o máximo de atributo conta a origem e os bônus da ficha, não o equipamento
     const semEquip = iniAttr + entrada + bonus + extra
     semEquipamento[a.sigla] = semEquip
-    if (a.sigla === siglaAgi) for (const it of equipados) extra += it?.mod_agilidade ?? 0
+    const partes = [...(origem.atributos[a.sigla]?.partes ?? []), ...partesDaFicha(f, a.sigla)]
+    if (a.sigla === siglaAgi) for (const it of equipados) if (it?.mod_agilidade) {
+      extra += it.mod_agilidade
+      partes.push({ de: it.nome, valor: it.mod_agilidade })
+    }
     const total = iniAttr + entrada + bonus + extra
     totais[a.sigla] = total
     // o máximo da criação vale para a caixa (base + pontos); bônus da origem podem passar dele
     const valor = iniAttr + entrada
     const aviso = maximoAtributo !== undefined && valor > maximoAtributo ? `Acima do máximo (${maximoAtributo})` : undefined
-    return { id: a.sigla, nome: a.nome, entrada, valor, bonus, extra, total, limiares: limiares(s, total), aviso }
+    return { id: a.sigla, nome: a.nome, entrada, valor, bonus, extra, total, partes, limiares: limiares(s, total), aviso }
   })
 
   // Equipamento: peso, armaduras, Fadiga e Mobilidade (Core 1.7)
@@ -336,6 +355,7 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
   // Poderes: cada nível dá bônus na perícia ligada (a do caminho, se houver)
   const regrasPod = s.regras_poderes ?? {}
   const bonusPoder: Record<string, number> = {}
+  const partesPoder: Record<string, Parte[]> = {}
   const poderes: PoderCalc[] = []
   const tracosDaFicha = new Set(origem.tracos.map((t) => t.traco.id))
   for (const [id, valor] of Object.entries(f.poderes ?? {})) {
@@ -364,7 +384,11 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
           (liberados.length ? ` (dá ${[...new Set(liberados.map((x) => s.poderes?.find((p) => p.id === x.poder)?.nome ?? x.poder))].join(', ')})` : ''))
     }
     const pericia = caminho?.pericia ?? pd.pericia
-    if (pericia) bonusPoder[pericia] = (bonusPoder[pericia] ?? 0) + nivel * (pd.bonus_por_nivel ?? 5)
+    const doPoder = nivel * (pd.bonus_por_nivel ?? 5)
+    if (pericia && doPoder) {
+      bonusPoder[pericia] = (bonusPoder[pericia] ?? 0) + doPoder
+      ;(partesPoder[pericia] ??= []).push({ de: `${pd.nome} (nível ${nivel})`, valor: doPoder })
+    }
     if (!daOrigem(f, regrasPod.origens) && !(pd.origens?.length && daOrigem(f, pd.origens)))
       avisos.push(`Sua origem não pode ter ${pd.nome}`)
     const especie = f.ficha.especie
@@ -376,12 +400,17 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
   // Perícias: 1 + pontos + bônus + origem (cultura, traços…) + poderes
   const iniPer = s.pericia_valor_inicial ?? 1
   const tetoAtrib = s.criacao.pericias.teto_atributo
+  // a penalidade de Mobilidade, peça por peça
+  const partesMob: Parte[] = regraMob ? armaduras.filter((a) => a.item.mobilidade)
+    .map((a) => ({ de: `${a.item.nome} (Mobilidade ${a.item.mobilidade})`, valor: a.item.mobilidade! * regraMob.por_ponto })) : []
   const pericias: Linha[] = s.pericias.map((p) => {
     const entrada = f.pericias?.[p.id] ?? 0
     const bonus = somaBonus(f, p.id)
     const extra = (origem.pericias[p.id]?.valor ?? 0) + (bonusPoder[p.id] ?? 0)
       + (mobilidade.pericias.includes(p.id) ? mobilidade.penalidade : 0)
     const total = iniPer + entrada + bonus + extra
+    const partes = [...(origem.pericias[p.id]?.partes ?? []), ...(partesPoder[p.id] ?? []),
+                    ...(mobilidade.pericias.includes(p.id) ? partesMob : []), ...partesDaFicha(f, p.id)]
     const condicionais = origem.condicionais.filter((c) => c.pericia === p.id)
       .map((c) => ({ valor: c.valor, nome: c.traco.nome, condicao: c.traco.descricao }))
     // Teto: o maior atributo ligado × teto_atributo, até o nível máximo. Contra ele contam os pontos
@@ -392,7 +421,7 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
       teto = Math.min(s.teste.nivel_maximo ?? 100, Math.max(...p.atributos.map((a) => semEquipamento[a] ?? 0)) * tetoAtrib)
       if (iniPer + entrada + (origem.pericias[p.id]?.valor ?? 0) > teto) aviso = `Acima do teto (${teto})`
     }
-    return { id: p.id, nome: p.nome, entrada, valor: iniPer + entrada, bonus, extra, total, limiares: limiares(s, total),
+    return { id: p.id, nome: p.nome, entrada, valor: iniPer + entrada, bonus, extra, total, partes, limiares: limiares(s, total),
              ...(condicionais.length ? { condicionais } : {}), ...(teto !== undefined ? { teto } : {}), ...(aviso ? { aviso } : {}) }
   })
 
