@@ -12,6 +12,11 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.23.1 — 30/12/2026
+O Cybervamp 2277 define a revenda dos itens.
+
+- **Vender no Cybervamp:** cada item da ficha ganha o botão Vender, na aba Itens. Ele devolve 40% do preço, ou 25% se o item for Ilegal. Implantes e itens criados na ficha não se vendem.
+
 ## 0.23.0 — 30/12/2026
 Compre e venda itens com o dinheiro da ficha.
 
