@@ -236,6 +236,8 @@ moedas:
   unidades: [Créditos (Cr)]
   # Créditos iniciais: base da Classe (campo `dinheiro` das posições) + 1d10 × 1.000 × o multiplicador dos Recursos.
   inicial: {dado: 1d10, formula: "BASE + DADO * 1000 * RECURSOS", tracos: {recursos: [1, 5, 15, 50, 200, 800]}}
+  # Revenda (Livro do Jogador, Regras de preço): 40% do preço; itens Ilegais, 25%, nas mãos de um receptador.
+  revenda: {padrao: 0.4, raridades: {Ilegal: 0.25}}
 # Kit básico: todo personagem. Os kits da origem ficam nos clãs e nas subespécies (Livro do Jogador,
 # Créditos e equipamento inicial).
 itens_iniciais:
