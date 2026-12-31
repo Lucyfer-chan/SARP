@@ -22,10 +22,14 @@ export interface Condicional { pericia: string; valor: number; traco: Traco; de:
 
 export interface EscolhaPendente { chave: string; fonte: string; escolha: Escolha; opcoes: string[]; feitas: string[] }
 
+/** Um valor somado, com quanto veio de cada fonte. */
+export interface Parte { de: string; valor: number }
+export interface Somado { valor: number; de: string[]; partes: Parte[] }
+
 export interface OrigemCalc {
   fontes: Fonte[]
-  atributos: Record<string, { valor: number; de: string[] }>
-  pericias: Record<string, { valor: number; de: string[] }>
+  atributos: Record<string, Somado>
+  pericias: Record<string, Somado>
   tracos: { traco: Traco; de: string }[]
   linguas: { id: string; nome: string; escrita?: string; de: string }[]
   membrosExtra: Membro[]
@@ -152,13 +156,13 @@ function calcularOrigemSem(s: Sistema, f: Ficha, tirados: Set<string>): OrigemCa
 
   const somarAttr = (k: string, v: number, de: string) => {
     if (!siglas.has(k)) { erros.push(`${de}: atributo '${k}' não existe`); return }
-    const a = (r.atributos[k] ??= { valor: 0, de: [] })
-    a.valor += v; a.de.push(de)
+    const a = (r.atributos[k] ??= { valor: 0, de: [], partes: [] })
+    a.valor += v; a.de.push(de); if (v) a.partes.push({ de, valor: v })
   }
   const somarPer = (k: string, v: number, de: string) => {
     if (!pericias.has(k)) { erros.push(`${de}: perícia '${k}' não existe`); return }
-    const a = (r.pericias[k] ??= { valor: 0, de: [] })
-    a.valor += v; a.de.push(de)
+    const a = (r.pericias[k] ??= { valor: 0, de: [], partes: [] })
+    a.valor += v; a.de.push(de); if (v) a.partes.push({ de, valor: v })
   }
   const darLingua = (id: string, de: string) => {
     if (linguasVistas.has(id)) return

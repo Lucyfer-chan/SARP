@@ -16,6 +16,7 @@
   import AbaPersonagem from './AbaPersonagem.svelte'
   import Rolador from './Rolador.svelte'
   import type { AlvoRolagem } from '../lib/motor/acerto'
+  import Penalidades from './Penalidades.svelte'
   import TabelaTestes from './TabelaTestes.svelte'
   import TrechoLivro from './TrechoLivro.svelte'
   import Verbete from './Verbete.svelte'
@@ -311,7 +312,8 @@
         <p class="pontos mudo">Máximo {cr.maximoAtributo} por atributo na criação.</p>
       {/if}
       <p class="dica mudo">O valor é o que você distribuiu; os bônus da origem somam no total. Toque no total para rolar.</p>
-      <TabelaTestes {sistema} linhas={calc.atributos} rotuloExtra="Esp./Eq."
+      <Penalidades linhas={calc.atributos} />
+      <TabelaTestes {sistema} linhas={calc.atributos}
         mudarEntrada={(sig, v) => mudar((f) => { f.atributos[sig] = v })}
         {mudarBonus} rolar={(l) => rolarLinha(l, 'atributo')} {verRegra} />
     {:else if abaAtual === 'pericias'}
@@ -320,10 +322,11 @@
         Pontos: <strong>{cr.periciasGastos}</strong> de {cr.pontosPericias}
         <span class="mudo">· cada perícia parte de {calc.pericias[0] ? calc.pericias[0].valor - calc.pericias[0].entrada : 1}{cr.maximoPericia !== undefined ? `; máximo ${cr.maximoPericia} na criação` : ''}</span>
       </p>
+      <Penalidades linhas={calc.pericias} />
       {#each cr.avisos.filter((a) => calc!.pericias.some((p) => a.startsWith(p.nome + ':'))) as a}<p class="erro pequeno">{a}</p>{/each}
       {#each gruposPericias as g (g.grupo)}
         <h2 class="grupo">{g.grupo}</h2>
-        <TabelaTestes {sistema} linhas={g.linhas} rotuloExtra="Origem"
+        <TabelaTestes {sistema} linhas={g.linhas}
           mudarEntrada={(pid, v) => mudar((f) => { (f.pericias ??= {})[pid] = v })}
           {mudarBonus} rolar={(l) => rolarLinha(l, 'pericia')} {verRegra} />
       {/each}
