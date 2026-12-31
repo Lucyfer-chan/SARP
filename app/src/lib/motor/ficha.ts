@@ -3,6 +3,7 @@ import { faixa, GRAUS_LIMIAR } from './acerto'
 import { avaliar } from './formula'
 import { comEvolucao } from './comEvolucao'
 import { calcularOrigem, type OrigemCalc } from './origem'
+import { membrosDeImplante, saudeDoImplante } from './membros'
 import { poderDaFicha } from './tipos'
 import type { RegraDescanso, Anatomia, CaminhoPoder, Contador, EstadoContador, NivelGeracao, TestePacote, Especie, FonteCor, Ficha, Item, NivelPoder, Poder, RegrasCores, Sistema, Subespecie } from './tipos'
 
@@ -52,6 +53,8 @@ export interface MembroCalc {
   id: string; nome: string; base: number; atual: number
   dano: number; agravado: number; estado: 'ok' | 'zerado' | 'destruido'
   ao_zerar?: string; ao_destruir?: string
+  /** membro de implante: Durabilidade no lugar de vida, sem dano agravado; em 0, destruído */
+  implante?: { nome: string; extra: boolean; junto?: string }
 }
 
 export const ID_DESARMADO = 'desarmado'
@@ -92,6 +95,8 @@ export interface ImplanteCalc {
   para: boolean             // o item para nessas origens (ex.: para_no_abraco)
   funciona: boolean         // para = false, ou reativado
   preso: number             // quanto prende do contador
+  quebrado?: boolean        // todos os membros dele foram destruídos
+  lados?: string[]          // os membros que ele troca
 }
 export interface ImplantesCalc {
   lista: ImplanteCalc[]
@@ -252,7 +257,14 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
   const origem = calcularOrigem(s, f)
   erros.push(...origem.erros)
   const implantes = calcularImplantes(s, f, origem, itens)
-  const parados = new Set(implantes.lista.filter((i) => !i.funciona).map((i) => i.indice))
+  const anatBase = s.anatomias?.find((a) => a.id === (f.ficha.anatomia ?? 'humanoide')) ?? s.anatomias?.[0]
+  const doImplante = membrosDeImplante(f, anatBase?.membros ?? [], implantes.lista)
+  implantes.avisos.push(...doImplante.avisos)
+  for (const i of implantes.lista) {
+    if (doImplante.quebrados.has(i.indice)) i.quebrado = true
+    if (doImplante.lados.has(i.indice)) i.lados = doImplante.lados.get(i.indice)
+  }
+  const parados = new Set(implantes.lista.filter((i) => !i.funciona || i.quebrado).map((i) => i.indice))
   // um implante parado não dá nada (ex.: o MP de um braço que parou no Abraço)
   // um implante está sempre no corpo, marcado como equipado ou não
   const noCorpo = (e: { item: string; equipado?: boolean }) => e.equipado || itens.get(e.item)?.tipo === tipoImplante(s)
@@ -459,12 +471,13 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
     }
   }
 
-  const anatBase = s.anatomias?.find((a) => a.id === (f.ficha.anatomia ?? 'humanoide')) ?? s.anatomias?.[0]
   // membros extras da origem (ex.: cauda) entram na anatomia; sem "localizacao", o d6 não os sorteia
   const anatomia = anatBase && origem.membrosExtra.length
     ? { ...anatBase, membros: [...anatBase.membros, ...origem.membrosExtra.filter((m) => !anatBase.membros.some((x) => x.id === m.id))] }
     : anatBase
   const saude: MembroCalc[] = (anatomia?.membros ?? []).map((m) => {
+    const trocado = doImplante.trocados.get(m.id)
+    if (trocado) return saudeDoImplante(f, trocado)
     const original = (totais[siglaDoPapel(s, 'vida')] ?? 0) * m.fator
     const agravado = f.estado?.agravado?.[m.id] ?? 0
     const dano = f.estado?.dano?.[m.id] ?? 0
@@ -474,6 +487,7 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
     return { id: m.id, nome: m.nome, base, atual, dano, agravado, estado,
              ao_zerar: m.ao_zerar, ao_destruir: m.ao_destruir }
   })
+  for (const m of doImplante.extras) if (!saude.some((x) => x.id === m.id)) saude.push(saudeDoImplante(f, m))
 
   const maxima = dv('energia_maxima')
   const gasta = f.estado?.energia_gasta ?? 0
@@ -673,10 +687,11 @@ export function absorverArmadura(s: Sistema, f: Ficha, membroId: string, valor: 
   { passa: number; absorvido: number; desgaste: Record<string, number> } {
   const calc = calcular(s, f)
   const semLimite = (s.armadura as { limite?: string } | undefined)?.limite === 'sem_limite'
+  const extra = calc.saude.find((m) => m.id === membroId)?.implante?.extra
   let melhor: { id: string; r: number } | null = null
   for (const a of calc.armaduras) {
     if (a.item.tipo === 'escudo') continue   // escudo só pela reação de aparar
-    if (a.item.membros?.length && !a.item.membros.includes(membroId)) continue
+    if (extra ? !a.item.cobre_membros_extras : a.item.membros?.length && !a.item.membros.includes(membroId)) continue
     const teto = semLimite ? valor : Math.floor(valor * a.teto)
     const r = Math.min(a.item.resistencia?.[tipo] ?? 0, a.restante, teto)
     if (r > 0 && (!melhor || r > melhor.r)) melhor = { id: a.item.id, r }
@@ -702,7 +717,7 @@ export function aplicarDano(s: Sistema, f: Ficha, membroId: string, valor: numbe
   if (!m) return f
   const restante = Math.max(m.atual, 0)
   const comum = Math.min(golpe, restante)
-  const agravado = golpe - comum
+  const agravado = m.implante ? 0 : golpe - comum   // num implante, o excesso se perde
   const estado = { ...(f.estado ?? {}), dano: { ...(f.estado?.dano ?? {}) }, agravado: { ...(f.estado?.agravado ?? {}) },
                    energia_gasta: f.estado?.energia_gasta ?? 0, desgaste }
   if (!Object.keys(desgaste).length) delete (estado as { desgaste?: unknown }).desgaste
@@ -787,6 +802,7 @@ export function descansar(s: Sistema, f: Ficha, op: { horas: number; condicao?: 
     if (multiplicador !== 1 && regra.modo !== 'recarga')
       explicacao += multiplicador === 0 ? ' (zerada pelos traços)' : ` (× ${multiplicador} pelos traços)`
     for (const m of calc.saude) {
+      if (m.implante) continue   // não sara: conserta-se
       const dano = f.estado?.dano?.[m.id] ?? 0
       const cura = dano > 0 ? porParte(dano) : 0
       if (cura > 0) curado[m.id] = cura
@@ -795,6 +811,7 @@ export function descansar(s: Sistema, f: Ficha, op: { horas: number; condicao?: 
   // quem descansa acorda com a Energia cheia
   const estado = { ...(f.estado ?? {}), dano: { ...(f.estado?.dano ?? {}) }, agravado: { ...(f.estado?.agravado ?? {}) },
                    energia_gasta: 0 }
+  delete estado.consertos   // um novo dia, uma nova tentativa
   for (const [m, v] of Object.entries(curado)) {
     const resto = (estado.dano[m] ?? 0) - v
     if (resto > 0) estado.dano[m] = resto

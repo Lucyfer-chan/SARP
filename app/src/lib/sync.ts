@@ -48,6 +48,11 @@ export function mesclarEstado(base: Estado | undefined, aqui: Estado | undefined
     }
     r[campo] = m
   }
+  // listas: vale a daqui se ela mudou desde a base; senão, a de lá
+  for (const campo of ['consertos', 'intoxicacao'] as const) {
+    const v = JSON.stringify(a[campo] ?? []) !== JSON.stringify(b[campo] ?? []) ? a[campo] : l[campo]
+    if (v?.length) Object.assign(r, { [campo]: v })
+  }
   r.energia_gasta = Math.max(0, (l.energia_gasta ?? 0) + (a.energia_gasta ?? 0) - (b.energia_gasta ?? 0))
   return r
 }

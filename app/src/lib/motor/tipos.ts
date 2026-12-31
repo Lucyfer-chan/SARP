@@ -45,6 +45,12 @@ export interface Item {
   mp_minimo?: number          // arma de mecanismo: abaixo deste MP, o coice dá Desvantagem (se o cenário usar coice)
   sem_fadiga?: boolean        // implante, exoesqueleto motorizado: não pesa na carga nem na Fadiga
   mp_bonus?: number           // equipado, soma ao Modificador de Porte
+  /** implante: membros a mais, com Durabilidade própria, cada um preso a um membro da anatomia */
+  traz_membros?: { id: string; nome: string; durabilidade: number; junto: string }[]
+  /** implante: troca membros da anatomia; "escolher": quantos deles (sem isto, todos) */
+  troca_membro?: { durabilidade: number; membros: string[]; escolher?: number }
+  /** armadura que também cobre os membros a mais dos implantes */
+  cobre_membros_extras?: boolean
   [campo: string]: unknown
 }
 /**
@@ -319,6 +325,16 @@ export interface Sistema {
   descanso?: RegraDescanso
   /** implantes: seção própria na ficha e, para algumas origens, um contador preso */
   implantes?: RegrasImplantes
+  /** membros de implante (motor/membros.ts): como se consertam */
+  membros_implante?: {
+    conserto?: {
+      pericia: string
+      item?: string                    // sem este item, não dá para tentar
+      graus: Record<string, number>    // grau → fração da Durabilidade máxima (negativa: perde)
+      /** origens cujo corpo também se conserta assim (ex.: um cyberdroid) */
+      corpo?: string[]
+    }
+  }
   /** Crítico Natural, treino e XP */
   evolucao?: RegrasEvolucao
   /** o golpe desarmado, que todo personagem tem (um item de id "desarmado" vale no lugar) */
@@ -405,6 +421,10 @@ export interface ItemEquipado {
   ancorado?: boolean
   /** implante que para nessas origens (campo "para" do item) e foi reativado */
   funcionando?: boolean
+  /** implante com troca_membro: os membros que ele troca */
+  lados?: string[]
+  /** o mesmo implante com traz_membros mais de uma vez: 2, 3… */
+  copia?: number
 }
 
 /**
@@ -512,6 +532,8 @@ export interface Ficha {
     desgaste?: Record<string, number>
     /** quanto cada contador está acima (+) ou abaixo (−) do valor inicial */
     contadores?: Record<string, number>
+    /** membros que já tiveram a tentativa de conserto do dia */
+    consertos?: string[]
     /** efeitos colaterais das fontes de cor (falha no teste de toxicidade) */
     intoxicacao?: { fonte: string; permanente?: boolean }[]
   }

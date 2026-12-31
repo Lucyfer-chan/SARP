@@ -12,6 +12,14 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.25.0 — 31/12/2026
+O app já sabe tratar implantes como membros do corpo.
+
+- **Membros de implante:** braços, pernas e caudas de implante podem entrar na Saúde com Durabilidade própria, ser atingidos e ser destruídos. Cada cenário diz quais implantes são assim.
+- **Conserto:** esses membros não saram no descanso. O botão Consertar rola a perícia e devolve a Durabilidade conforme o grau, uma vez por dia.
+- **Local do golpe:** quando há um membro a mais, o app sorteia se o golpe pega nele ou no original.
+- **Modo escuro:** um membro destruído voltou a ser legível.
+
 ## 0.24.0 — 30/12/2026
 Melhorias na mesa, pedidas por quem joga.
 

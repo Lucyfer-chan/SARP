@@ -689,12 +689,30 @@ def validar(sistema):
                     procurar(v, aqui)
     procurar(sistema, sistema["pacote"]["id"])
 
+    # O conserto dos membros de implante
+    mc = (sistema.get("membros_implante") or {}).get("conserto")
+    if mc:
+        if mc.get("pericia") not in pericias_ids:
+            erros.append(f"membros_implante.conserto: perícia '{mc.get('pericia')}' não existe")
+        if mc.get("item") and mc["item"] not in {i["id"] for i in sistema.get("itens", [])}:
+            erros.append(f"membros_implante.conserto: item '{mc['item']}' não existe")
+        for g, v in (mc.get("graus") or {}).items():
+            if g not in {x["id"] for x in sistema["graus"]} | {"falha", "catastrofica"}:
+                erros.append(f"membros_implante.conserto: grau '{g}' não existe")
+            if not isinstance(v, (int, float)) or not -1 <= v <= 1:
+                erros.append(f"membros_implante.conserto: {g} precisa ser um número de -1 a 1")
+        for g in ("parcial", "moderado", "sucesso", "excepcional", "critico"):
+            if g not in (mc.get("graus") or {}):
+                avisos.append(f"membros_implante.conserto: falta o grau '{g}' (vale o de baixo)")
+
     # Itens: campos conhecidos e referências válidas
     esquema = sistema["esquema_itens"]
     tipos_dano = {t["id"] for t in sistema["tipos_dano"]}
     membros = {m["id"] for an in sistema.get("anatomias", []) for m in an["membros"]}
     for it in sistema.get("itens", []):
         permitidos = set(esquema["comum"]) | {"id", "tipo"} | set(esquema.get(it.get("tipo"), []))
+        if it.get("tipo") == (sistema.get("implantes") or {}).get("tipo", "implante"):
+            permitidos |= {"traz_membros", "troca_membro"}
         extras = set(it) - permitidos
         if extras:
             avisos.append(f"Item {it['id']}: campos fora do esquema {sorted(extras)}")
@@ -703,6 +721,7 @@ def validar(sistema):
         for t in it.get("resistencia", {}):
             if t not in tipos_dano:
                 erros.append(f"Item {it['id']}: resistência a '{t}' não existe")
+        erros.extend(validar_membros(it, membros))
         for m in it.get("membros", []):
             if m not in membros:
                 erros.append(f"Item {it['id']}: membro '{m}' não existe")
@@ -1045,6 +1064,81 @@ def calcular_implantes(sistema, dados, cab, origem, itens):
             "marca_antes": r.get("marca_antes", "Antes")}
 
 
+def validar_membros(it, membros):
+    """Os membros que um implante traz ou troca (como validarMembros do app)."""
+    erros, vistos = [], set()
+    positivo = lambda v: isinstance(v, (int, float)) and v > 0
+    for m in it.get("traz_membros") or []:
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,60}", str(m.get("id", ""))) or not m.get("nome"):
+            erros.append(f"Item {it['id']}: traz_membros precisa de id e nome")
+            continue
+        if m["id"] in membros or m["id"] in vistos:
+            erros.append(f"Item {it['id']}: o membro '{m['id']}' de traz_membros já existe")
+        vistos.add(m["id"])
+        if not positivo(m.get("durabilidade")):
+            erros.append(f"Item {it['id']}: {m['id']} precisa de durabilidade maior que 0")
+        if m.get("junto") not in membros:
+            erros.append(f"Item {it['id']}: {m['id']} está junto de '{m.get('junto')}', que não é um membro")
+    t = it.get("troca_membro")
+    if t:
+        lista = t.get("membros") or []
+        if not positivo(t.get("durabilidade")):
+            erros.append(f"Item {it['id']}: troca_membro precisa de durabilidade maior que 0")
+        if not lista:
+            erros.append(f"Item {it['id']}: troca_membro precisa de membros")
+        for m in lista:
+            if m not in membros:
+                erros.append(f"Item {it['id']}: troca_membro cita '{m}', que não é um membro")
+        n = t.get("escolher")
+        if n is not None and not (isinstance(n, int) and 1 <= n <= len(lista)):
+            erros.append(f"Item {it['id']}: troca_membro.escolher precisa ser de 1 a {len(lista)}")
+    return erros
+
+
+def membros_de_implante(dados, anatomia, lista):
+    """Membros com Durabilidade no lugar de vida (como membrosDeImplante do app):
+    trocados {id: membro}, extras [membro] e os índices dos implantes quebrados."""
+    eq = dados.get("equipamento", [])
+    por_id = {m["id"]: m for m in anatomia}
+    trocas = [x for x in lista if x["item"].get("troca_membro")]
+    ocupado, lados = set(), {}
+    quantos = lambda t: t.get("escolher", len(t["membros"]))
+    for x in trocas:
+        t, escolhidos = x["item"]["troca_membro"], []
+        for m in eq[x["indice"]].get("lados", []):
+            if m in t["membros"] and m in por_id and m not in ocupado and len(escolhidos) < quantos(t):
+                escolhidos.append(m)
+                ocupado.add(m)
+        lados[x["indice"]] = escolhidos
+    trocados, extras, avisos = {}, [], []
+    for x in trocas:
+        t, escolhidos = x["item"]["troca_membro"], lados[x["indice"]]
+        for m in t["membros"]:
+            if len(escolhidos) < quantos(t) and m in por_id and m not in ocupado:
+                escolhidos.append(m)
+                ocupado.add(m)
+        if not escolhidos:
+            avisos.append(f"{x['item']['nome']}: não há membro livre para trocar")
+        for m in escolhidos:
+            trocados[m] = {"id": m, "nome": por_id[m]["nome"], "durabilidade": t["durabilidade"], "indice": x["indice"]}
+    com = [x for x in lista if x["item"].get("traz_membros")]
+    usadas = {(x["item"]["id"], eq[x["indice"]]["copia"]) for x in com if eq[x["indice"]].get("copia")}
+    for x in com:
+        copia = eq[x["indice"]].get("copia")
+        if not copia:
+            copia = 1
+            while (x["item"]["id"], copia) in usadas:
+                copia += 1
+            usadas.add((x["item"]["id"], copia))
+        for m in x["item"]["traz_membros"]:
+            extras.append({"id": m["id"] + (f"_{copia}" if copia > 1 else ""), "nome": m["nome"] + (f" ({copia})" if copia > 1 else ""),
+                           "durabilidade": m["durabilidade"], "indice": x["indice"]})
+    dano = (dados.get("estado") or {}).get("dano") or {}
+    todos = [*trocados.values(), *extras]
+    vivos = {m["indice"] for m in todos if dano.get(m["id"], 0) < m["durabilidade"]}
+    return trocados, extras, {m["indice"] for m in todos} - vivos, avisos
+
+
 def com_evolucao(dados):
     """A ficha como está hoje: os pontos da criação mais as melhorias de 'evolucao' (XP, treino,
     Crítico Natural). Igual a app/src/lib/motor/comEvolucao.ts."""
@@ -1075,7 +1169,10 @@ def calcular_dados(dados, sistema=None):
     especie = achar_especie(sistema, cab)
     origem = calcular_origem(sistema, dados)
     implantes = calcular_implantes(sistema, dados, cab, origem, itens)
-    parados = {x["indice"] for x in implantes["lista"] if not x["funciona"]}
+    an = next((a for a in sistema.get("anatomias", []) if a["id"] == cab.get("anatomia", "humanoide")), None) or {"membros": []}
+    trocados, extras_imp, quebrados, avisos_imp = membros_de_implante(dados, an["membros"], implantes["lista"])
+    implantes["avisos"] += avisos_imp
+    parados = {x["indice"] for x in implantes["lista"] if not x["funciona"]} | quebrados
     tipo_imp = (sistema.get("implantes") or {}).get("tipo", "implante")
 
     # Atributos: base + bônus + origem (espécie, cultura, traços…) + armaduras equipadas
@@ -1337,9 +1434,15 @@ def calcular_dados(dados, sistema=None):
     an = next(a for a in sistema["anatomias"] if a["id"] == cab.get("anatomia", "humanoide"))
     print("\nSAÚDE (PV por membro)")
     for m in an["membros"] + [x for x in origem["membros_extra"] if x["id"] not in {y["id"] for y in an["membros"]}]:
+        if m["id"] in trocados:
+            extras_imp.insert(0, trocados[m["id"]])   # Durabilidade no lugar de vida: sai com os implantes
+            continue
         base = totais[sigla_do_papel(sistema, "vida")] * m["fator"] - dados.get("estado", {}).get("agravado", {}).get(m["id"], 0)
         atual = base - dados.get("estado", {}).get("dano", {}).get(m["id"], 0)
         print(f"  {m['nome']:<22}{atual:>6} / {base}")
+    for m in extras_imp:
+        atual = max(0, m["durabilidade"] - dados.get("estado", {}).get("dano", {}).get(m["id"], 0))
+        print(f"  {m['nome']:<22}{atual:>6} / {m['durabilidade']}  (Durabilidade{', destruído' if not atual else ''})")
 
     print("\nARMAS (dano por grau)")
     base_mod = sistema["dano"]["base_por_mod"]

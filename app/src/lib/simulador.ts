@@ -69,7 +69,7 @@ interface Lutador {
   arma: ArmaCalc | null
   combate: number; esquiva: number; mira: number; iniciativa: number
   esquivaDesvantagem: boolean
-  membros: { id: string; base: number; local: number[]; fatal: boolean; braco: boolean }[]
+  membros: { id: string; base: number; local: number[]; fatal: boolean; braco: boolean; junto?: string }[]
   dadoLocal: number
   opc: OpcoesLutador
   // estado do duelo
@@ -90,7 +90,7 @@ function montar(s: Sistema, f: Ficha, o: OpcoesLutador): Lutador {
       const def = anat?.membros.find((x) => x.id === m.id)
       return { id: m.id, base: m.base, local: (def?.localizacao as number[] | undefined) ?? [],
                fatal: m.ao_destruir === 'morte' || m.ao_zerar === 'inconsciente' || m.ao_zerar === 'morrendo',
-               braco: m.id === 'braco_direito' }
+               braco: m.id === 'braco_direito', ...(m.implante?.extra ? { junto: m.implante.junto ?? '' } : {}) }
     }),
     dadoLocal: lados, opc: o,
     pv: {}, desgaste: {}, energia: 0, max: 0, porTurno: 0, gastou: true, municao: 0,
@@ -148,10 +148,12 @@ export function simular(s: Sistema, fa: Ficha, fb: Ficha, oa: OpcoesLutador, ob:
 
   function sofrer(alvo: Lutador, dano: number, tipo: string) {
     const v = 1 + Math.floor(r() * alvo.dadoLocal)
-    const membro = alvo.membros.find((m) => m.local.includes(v)) ?? alvo.membros[Math.floor(r() * alvo.membros.length)]
+    let membro = alvo.membros.find((m) => m.local.includes(v)) ?? alvo.membros[Math.floor(r() * alvo.membros.length)]
+    const extras = alvo.membros.filter((m) => m.junto === membro.id && alvo.pv[m.id] > 0)
+    if (extras.length) membro = [membro, ...extras][Math.floor(r() * (extras.length + 1))]
     let melhor = 0, peca: string | null = null
     for (const a of alvo.calc.armaduras) {
-      if (a.item.tipo === 'escudo' || !(a.item.membros ?? []).includes(membro.id)) continue
+      if (a.item.tipo === 'escudo' || !(membro.junto !== undefined ? a.item.cobre_membros_extras : (a.item.membros ?? []).includes(membro.id))) continue
       const teto = regrasArm.limite === 'sem_limite' ? Infinity : a.teto * dano
       const absorve = Math.min(a.item.resistencia?.[tipo] ?? 0, a.durabilidade - (alvo.desgaste[a.item.id] ?? 0), teto)
       if (absorve > melhor) { melhor = absorve; peca = a.item.id }
@@ -164,7 +166,7 @@ export function simular(s: Sistema, fa: Ficha, fb: Ficha, oa: OpcoesLutador, ob:
 
   /** a reação do alvo: o multiplicador de dano que passa (0 = anulado) */
   function reagir(alvo: Lutador, idx: number, deLonge: boolean) {
-    const perna = alvo.membros.some((m) => m.id.startsWith('perna') && alvo.pv[m.id] <= 0)
+    const perna = alvo.membros.some((m) => m.id.startsWith('perna') && m.junto === undefined && alvo.pv[m.id] <= 0)
     const armaDeMao = alvo.arma && !aDistancia(alvo.arma.item)
     if (!deLonge && armaDeMao && alvo.energia >= C.aparar && alvo.combate > alvo.esquiva) {
       alvo.energia -= C.aparar; alvo.gastou = true

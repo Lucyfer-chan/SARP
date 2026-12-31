@@ -27,6 +27,7 @@
   let modo = $state<ModoRolagem>('normal')
   let resultado = $state<Rolagem | null>(null)
   let secreta = $state(false)
+  let aplicado = $state(false)   // o resultado já foi usado: não rola de novo
   let extra = $state<Rolagem | null>(null)
   // o Crítico Natural desta rolagem: o id da melhoria (ou do pedido ao mestre), para voltar atrás
   let natural = $state<{ id?: string; impede?: string; desfeito?: boolean } | null>(null)
@@ -64,7 +65,7 @@
   }
   // Rola uma vez cada vez que o alvo muda. untrack: o resto (modo, aoRolar…) não dispara nova rolagem.
   $effect(() => {
-    if (alvo) untrack(() => { resultado = null; modo = alvo.modo ?? 'normal'; jogar() })
+    if (alvo) untrack(() => { resultado = null; aplicado = false; modo = alvo.modo ?? 'normal'; jogar() })
   })
 </script>
 
@@ -120,6 +121,10 @@
           {/if}
         </div>
       {/if}
+      {#if alvo.aplicar}
+        {@const grau = resultado.grau}
+        <button class="primario" disabled={aplicado} onclick={() => { aplicado = true; alvo.aplicar?.fazer(grau) }}>{aplicado ? 'Aplicado' : alvo.aplicar.rotulo(grau)}</button>
+      {/if}
       {#if alvo.seFalhar && falhou(resultado.grau)}
         <p class="erro"><strong>Falhou.</strong> {alvo.seFalhar}</p>
       {/if}
@@ -143,11 +148,11 @@
     <div class="acoes">
       <div class="modo" role="radiogroup" aria-label="Tipo de rolagem">
         {#each [['desvantagem', 'Desvantagem'], ['normal', 'Normal'], ['vantagem', 'Vantagem']] as [v, rotulo]}
-          <button role="radio" aria-checked={modo === v} class:ativo={modo === v}
+          <button role="radio" aria-checked={modo === v} class:ativo={modo === v} disabled={aplicado}
                   onclick={() => { modo = v as ModoRolagem; jogar() }}>{rotulo}</button>
         {/each}
       </div>
-      <button class="primario" onclick={jogar}>Rolar de novo</button>
+      <button class={alvo.aplicar ? '' : 'primario'} disabled={aplicado} onclick={jogar}>Rolar de novo</button>
     </div>
     {#if podeSegredo}
       <label class="segredo"><input type="checkbox" bind:checked={secreta} /> Rolagem secreta (só o mestre vê no histórico)</label>

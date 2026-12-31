@@ -287,6 +287,30 @@ implantes:
 
 Nessas origens, cada implante tem a marca de `marca_antes` (não prende) e, se o item tem o campo `para` verdadeiro, **Funcionando**: sem ela, o implante está parado e não dá nada (o MP, por exemplo). Um traço muda o custo com `implantes: {custo: 2}` (vale o maior) ou ancora implantes com `implantes: {ancorados: 1}`, por compra (custo pago ÷ custo do traço). Cada implante ancorado também ganha a marca **Ancorado** e não prende. O que os implantes prendem sai do máximo do contador (até o mínimo), e o Combate mostra quantos pontos estão presos. O `sarp.py` calcula o mesmo e mostra a seção IMPLANTES.
 
+**Membros de implante** (`app/src/lib/motor/membros.ts`): um implante pode trazer membros a mais ou trocar os da anatomia. Eles aparecem na Saúde com Durabilidade no lugar de pontos de vida:
+
+```yaml
+# no item (tipo implante)
+traz_membros:                   # não é "membros", que nas armaduras diz o que elas cobrem
+- {id: braco_extra_esquerdo, nome: Braço extra esquerdo, durabilidade: 3000, junto: braco_esquerdo}
+troca_membro: {durabilidade: 3000, membros: [braco_esquerdo, braco_direito], escolher: 1}   # sem escolher, troca todos
+# numa armadura
+cobre_membros_extras: true      # sem isto, ela não protege os membros a mais (os trocados, sim)
+# no sistema
+membros_implante:
+  conserto:
+    pericia: cibernetica
+    item: kit_de_cirurgia_cibernetica
+    corpo: [cyberdroid]         # opcional: origens cujo corpo também se conserta assim (só o dano comum)
+    graus: {parcial: 0.25, moderado: 0.5, sucesso: 0.75, excepcional: 1, critico: 1, catastrofica: -0.1}
+```
+
+- **Dano:** sempre comum, e o excesso se perde. Em 0, o membro é destruído e não tem conserto. O implante com todos os membros destruídos para de funcionar (perde o `mp_bonus`).
+- **Local do golpe:** se o dado cai num membro com extras presos a ele (`junto`), uma segunda rolagem sorteia entre eles.
+- **Conserto:** botão no membro (aba Combate), uma tentativa por dia; Descansar ou **Novo dia** liberam outra. O grau devolve a fração da Durabilidade máxima. Um sucesso que falta na lista vale o de baixo, e a falha não devolve nada. O descanso não sara estes membros.
+- **Instalar e remover:** o implante novo chega inteiro, e o removido leva o dano dele. Tirar um implante que trocava um membro devolve o original, para desfazer um engano: quem perdeu o braço deixa o implante destruído na ficha.
+- **`corpo`** só acrescenta o conserto: se o corpo não sara no descanso, isso continua em `descanso` (modo `recarga`).
+
 **Rolador de dados:** o botão **Dados**, fixo no canto de baixo de todas as telas, abre uma janela que não cobre a página:
 - **Dados:** os botões d4 a d100 montam a fórmula (dois toques no d6 dão `2d6`; toque duplo rola só aquele dado), ou o jogador digita: `2d6+3`, `d%`, `4d6dl1` (tira o menor), `2d20kh1` (fica com o maior); também `kl` e `dh`.
 - **d20 na Tabela de Acerto:** um nível de 1 a 100, com Vantagem ou Desvantagem, e o grau.

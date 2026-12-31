@@ -86,6 +86,11 @@
     mudar((f) => { (f.equipamento ??= []).push({ item, equipado: true }) })
     novoImplante = ''
   }
+  // implantes que trocam um membro à escolha (ex.: um braço)
+  const ladosOcupados = $derived(new Set(imp.lista.flatMap((x) => x.lados ?? [])))
+  const nomeDoMembro = (id: string) => calc.anatomia?.membros.find((m) => m.id === id)?.nome ?? id
+  const mudarLado = (i: number, lados: string[], n: number, novo: string) =>
+    mudar((f) => { f.equipamento![i].lados = lados.map((l, k) => (k === n ? novo : l)) })
   function marcar(i: number, campo: 'antes' | 'ancorado' | 'funcionando', v: boolean) {
     mudar((f) => {
       const e = f.equipamento![i]
@@ -278,13 +283,27 @@
             <div class="info">
               <div>
                 <strong>{x.item.nome}</strong>
-                {#if !x.funciona}<span class="etiqueta alerta">parado</span>{/if}
+                {#if x.quebrado}<span class="etiqueta alerta">quebrado</span>{:else if !x.funciona}<span class="etiqueta alerta">parado</span>{/if}
                 {#if imp.marcas && imp.contador}
                   <span class="etiqueta" class:prende={x.preso > 0}>{x.preso ? `prende ${x.preso} de ${nomeContador}` : `não prende ${nomeContador}`}</span>
                 {/if}
               </div>
               {#if precoDe(sistema, x.item) !== undefined}<p class="pequeno mudo">{emMoeda(sistema, precoDe(sistema, x.item)!)}</p>{/if}
               {#if x.item.descricao}<p class="pequeno">{x.item.descricao}</p>{/if}
+              {#if x.item.troca_membro && x.lados && (x.item.troca_membro.escolher ?? Infinity) < x.item.troca_membro.membros.length}
+                <div class="marcas">
+                  {#each x.lados as lado, n (lado)}
+                    {@const ferido = (ficha.estado?.dano?.[lado] ?? 0) > 0}
+                    <label>No lugar de
+                      <select value={lado} disabled={ferido} title={ferido ? 'Conserte o implante antes de trocar de lado' : undefined}
+                        aria-label="{x.item.nome}: membro trocado" onchange={(ev) => mudarLado(x.indice, x.lados!, n, ev.currentTarget.value)}>
+                        {#each x.item.troca_membro.membros as m (m)}
+                          <option value={m} disabled={m !== lado && ladosOcupados.has(m)}>{nomeDoMembro(m)}</option>
+                        {/each}
+                      </select></label>
+                  {/each}
+                </div>
+              {/if}
               {#if x.para && !x.funciona}
                 <p class="pequeno mudo">Este implante para na sua origem. Se ele foi reativado, marque “Funcionando”.</p>
               {/if}
@@ -471,7 +490,7 @@
   .presa { margin: 0; }
   .presa.tem strong { color: var(--perigo); }
   .marcas { display: flex; gap: 0.35rem 1rem; flex-wrap: wrap; font-size: 0.9rem; }
-  .marcas label { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .marcas label { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.35rem; }
   .implantes .etiqueta { display: inline-block; white-space: nowrap; margin-top: 0.15rem; }
   .etiqueta.prende { color: var(--perigo); border-color: var(--perigo); }
   .etiqueta.alerta { color: var(--perigo); border-color: var(--perigo); }

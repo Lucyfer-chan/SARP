@@ -5,7 +5,7 @@ import { avaliar } from './formula'
 import { PAPEIS_PADRAO, siglaDoPapel, variaveisDeFormula } from './ficha'
 import { modelosNpc } from './npc'
 import { opcoesDe, pontosDeAtributo } from './origem'
-import type { RegraDescanso, Concessao, RegraNivelPoder, Sistema } from './tipos'
+import type { RegraDescanso, Concessao, Item, RegraNivelPoder, Sistema } from './tipos'
 
 export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   const erros: string[] = []
@@ -300,15 +300,30 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   const tiposDano = new Set(s.tipos_dano.map((t) => t.id))
   const membros = new Set((s.anatomias ?? []).flatMap((a) => a.membros.map((m) => m.id)))
   for (const it of s.itens ?? []) {
-    const permitidos = new Set([...s.esquema_itens.comum, 'id', 'tipo', ...(s.esquema_itens[it.tipo ?? ''] ?? [])])
+    const permitidos = new Set([...s.esquema_itens.comum, 'id', 'tipo', ...(s.esquema_itens[it.tipo ?? ''] ?? []),
+      ...(it.tipo === (s.implantes?.tipo ?? 'implante') ? ['traz_membros', 'troca_membro'] : [])])
     const extras = Object.keys(it).filter((k) => !permitidos.has(k))
     if (extras.length) avisos.push(`Item ${it.id}: campos fora do esquema ${extras.sort().join(', ')}`)
     if (it.tipo_dano && !tiposDano.has(it.tipo_dano)) erros.push(`Item ${it.id}: tipo de dano '${it.tipo_dano}' não existe`)
     for (const t of Object.keys(it.resistencia ?? {}))
       if (!tiposDano.has(t)) erros.push(`Item ${it.id}: resistência a '${t}' não existe`)
     for (const m of it.membros ?? []) if (!membros.has(m)) erros.push(`Item ${it.id}: membro '${m}' não existe`)
+    erros.push(...validarMembros(it, membros))
     if (it.classe && !s.armadura?.classes?.[it.classe]) erros.push(`Item ${it.id}: classe de armadura '${it.classe}' não existe`)
     if (it.proficiencia && !profs.has(it.proficiencia)) erros.push(`Item ${it.id}: proficiência '${it.proficiencia}' não existe`)
+  }
+  // o conserto dos membros de implante
+  const mc = s.membros_implante?.conserto
+  if (mc) {
+    if (!pericias.has(mc.pericia)) erros.push(`membros_implante.conserto: perícia '${mc.pericia}' não existe`)
+    if (mc.item && !(s.itens ?? []).some((i) => i.id === mc.item)) erros.push(`membros_implante.conserto: item '${mc.item}' não existe`)
+    const graus = s.graus.map((g) => g.id)
+    for (const [g, v] of Object.entries(mc.graus ?? {})) {
+      if (!graus.includes(g) && g !== 'falha' && g !== 'catastrofica') erros.push(`membros_implante.conserto: grau '${g}' não existe`)
+      if (!(typeof v === 'number' && v >= -1 && v <= 1)) erros.push(`membros_implante.conserto: ${g} precisa ser um número de -1 a 1`)
+    }
+    for (const g of ['parcial', 'moderado', 'sucesso', 'excepcional', 'critico'])
+      if (mc.graus?.[g] === undefined) avisos.push(`membros_implante.conserto: falta o grau '${g}' (vale o de baixo)`)
   }
   for (const p of s.proficiencias_iniciais ?? []) if (!profs.has(p)) erros.push(`Proficiência inicial '${p}' não existe`)
 
@@ -360,4 +375,27 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   }
   procurar(s, s.pacote.id)
   return { erros, avisos }
+}
+
+/** Os membros que um implante traz ou troca. */
+function validarMembros(it: Item, membros: Set<string>): string[] {
+  const erros: string[] = []
+  const vistos = new Set<string>()
+  const positivo = (v: unknown) => typeof v === 'number' && v > 0
+  for (const m of it.traz_membros ?? []) {
+    if (!/^[A-Za-z0-9_-]{1,60}$/.test(m.id ?? '') || !m.nome) { erros.push(`Item ${it.id}: traz_membros precisa de id e nome`); continue }
+    if (membros.has(m.id) || vistos.has(m.id)) erros.push(`Item ${it.id}: o membro '${m.id}' de traz_membros já existe`)
+    vistos.add(m.id)
+    if (!positivo(m.durabilidade)) erros.push(`Item ${it.id}: ${m.id} precisa de durabilidade maior que 0`)
+    if (!membros.has(m.junto)) erros.push(`Item ${it.id}: ${m.id} está junto de '${m.junto}', que não é um membro`)
+  }
+  const t = it.troca_membro
+  if (t) {
+    if (!positivo(t.durabilidade)) erros.push(`Item ${it.id}: troca_membro precisa de durabilidade maior que 0`)
+    if (!t.membros?.length) erros.push(`Item ${it.id}: troca_membro precisa de membros`)
+    for (const m of t.membros ?? []) if (!membros.has(m)) erros.push(`Item ${it.id}: troca_membro cita '${m}', que não é um membro`)
+    if (t.escolher !== undefined && !(Number.isInteger(t.escolher) && t.escolher >= 1 && t.escolher <= (t.membros?.length ?? 0)))
+      erros.push(`Item ${it.id}: troca_membro.escolher precisa ser de 1 a ${t.membros?.length ?? 0}`)
+  }
+  return erros
 }
