@@ -61,7 +61,7 @@ const ROTULOS_ITEM: Record<string, string> = {
   alcance_maximo_m: 'Alcance máximo (m)', energia: 'Energia por ataque', cartucho: 'Cartucho',
   disparos_por_turno: 'Disparos por turno', energia_recarga: 'Energia para recarregar',
   mod_agilidade: 'Mod de AGI (legado)', durabilidade: 'Durabilidade', mobilidade: 'Mobilidade (−5 por ponto)',
-  classe: 'Classe de armadura', proficiencia: 'Exige proficiência', ignora_mp: 'Ignora o MP (mecanismo)', mp_minimo: 'MP mínimo (coice)', mp_bonus: 'Bônus de MP', sem_fadiga: 'Não pesa (implante, motorizado)', preco: 'Preço', membros: 'Membros cobertos', resistencia: 'Resistência',
+  classe: 'Classe de armadura', proficiencia: 'Exige proficiência', ignora_mp: 'Ignora o MP (mecanismo)', mp_minimo: 'MP mínimo (coice)', mp_bonus: 'Bônus de MP', cobre_membros_extras: 'Cobre os membros extras', sem_fadiga: 'Não pesa (implante, motorizado)', preco: 'Preço', membros: 'Membros cobertos', resistencia: 'Resistência',
 }
 
 function camposItem(s: Sistema, item?: ItemSecao): Campo[] {
@@ -80,7 +80,7 @@ function camposItem(s: Sistema, item?: ItemSecao): Campo[] {
     else if (k === 'membros') campos.push({ chave: k, rotulo, tipo: 'marcar', opcoes: membros.map(([valor, nome]) => ({ valor, nome })) })
     else if (k === 'classe') campos.push({ chave: k, rotulo, tipo: 'opcao', opcoes: Object.entries(s.armadura?.classes ?? {}).map(([valor, c]) => ({ valor, nome: `${c.nome ?? valor} (até ${Math.round(c.teto * 100)}%)` })) })
     else if (k === 'proficiencia') campos.push({ chave: k, rotulo, tipo: 'opcao', opcoes: (s.proficiencias ?? []).map((p) => ({ valor: p.id, nome: p.nome })) })
-    else if (k === 'sem_fadiga') campos.push({ chave: k, rotulo, tipo: 'sim_nao' })
+    else if (k === 'sem_fadiga' || k === 'cobre_membros_extras') campos.push({ chave: k, rotulo, tipo: 'sim_nao' })
     else if (k === 'ignora_mp') campos.push({ chave: k, rotulo, tipo: 'sim_nao' })
     else if (k === 'resistencia') campos.push({ chave: k, rotulo, tipo: 'mapa_numeros', opcoes: s.tipos_dano.map((t) => ({ valor: t.id, nome: t.nome })) })
     else campos.push({ chave: k, rotulo, tipo: 'texto' })

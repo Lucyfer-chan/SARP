@@ -1,6 +1,7 @@
 <script lang="ts">
   // Um personagem no painel do mestre: saúde, energia, testes e ações de dano/cura/energia.
   import { aplicarDano, type FichaCalc } from '../lib/motor/ficha'
+  import { sortearLocal } from '../lib/motor/membros'
   import { resumoOrigem } from '../lib/motor/origem'
   import type { Sistema } from '../lib/motor/tipos'
   import type { DeltaEstado, FichaDaMesa, Pessoa } from '../lib/estado.svelte'
@@ -54,11 +55,11 @@
   }
   function rolarLocal() {
     if (!c.anatomia) return
-    const n = parseInt(c.anatomia.dado_localizacao.replace(/^d/, ''), 10)
-    const d = 1 + Math.floor(Math.random() * n)
-    localRolado = d
-    membro = c.anatomia.membros.find((m) => m.localizacao.includes(d))?.id ?? membro
+    const r = sortearLocal(c)
+    localRolado = r.dado
+    membro = r.membro?.id ?? membro
   }
+  const deImplante = $derived(!!c.saude.find((m) => m.id === membro)?.implante)
   const gastar = (v: number) => enviar({ energia_gasta: v }).then(() => (energia = ''))
 </script>
 
@@ -114,7 +115,8 @@
            aria-label="Dano ou cura em {f.dados.ficha.nome}" disabled={!membro}
            onkeydown={(e) => { if (e.key === 'Enter') dano() }} />
     <button onclick={dano} disabled={ocupado || !membro}>Dano</button>
-    <button onclick={curar} disabled={ocupado || !membro}>Curar</button>
+    <button onclick={curar} disabled={ocupado || !membro}
+      title={deImplante ? 'Implante não sara: devolve Durabilidade à mão, para corrigir' : undefined}>{deImplante ? 'Devolver' : 'Curar'}</button>
   </div>
 
   <div class="acao">

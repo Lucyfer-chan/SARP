@@ -11,6 +11,7 @@
 // disser (distancia.alem_alcance_efetivo: desvantagem).
 import { alcancaGrau, falhou, moverGrau, nomeGrau, ORDEM_GRAUS, rolar, type ModoRolagem, type Rolagem } from './acerto'
 import { absorverArmadura, aplicarDano, calcular, type ArmaCalc, type FichaCalc, type Linha } from './ficha'
+import { sortearLocal } from './membros'
 import type { Ficha, Item, Sistema } from './tipos'
 
 /** A arma é de distância (tem alcance efetivo)? */
@@ -202,22 +203,17 @@ export function resolverAtaque(s: Sistema, alvo: Ficha, nomeAlvo: string, d: Dad
     return { ficha, acertou: true, reacao: rel, dano: 0, absorvido: escudoAbsorveu, passou: 0, energiaReacao, texto: partes.join(' ') }
 
   // local do golpe
-  const anatomia = calc.anatomia
-  let membro = calc.saude[0]?.id
-  if (anatomia) {
-    const faces = parseInt(anatomia.dado_localizacao.replace(/^d/, ''), 10) || 6
-    const dado = 1 + Math.floor(rng() * faces)
-    membro = anatomia.membros.find((m) => m.localizacao.includes(dado))?.id ?? membro
-  }
+  const membro = calc.anatomia ? sortearLocal(calc, rng).membro?.id : calc.saude[0]?.id
   if (!membro) return { ficha, acertou: true, reacao: rel, dano: golpe, absorvido: 0, passou: 0, energiaReacao, texto: partes.join(' ') }
   const nomeMembro = calc.saude.find((m) => m.id === membro)?.nome ?? membro
   const absorvido = d.tipoDano ? absorverArmadura(s, ficha, membro, golpe, d.tipoDano).absorvido : 0
   ficha = aplicarDano(s, ficha, membro, golpe, d.tipoDano ?? undefined)
+  const antes = calc.saude.find((m) => m.id === membro)!
   const depois = calcular(s, ficha).saude.find((m) => m.id === membro)
   partes.push(`${golpe} de dano ${membroCom(nomeMembro)}${absorvido ? ` (a armadura segurou ${absorvido})` : ''}.`)
   if (depois?.estado === 'destruido') partes.push(`${nomeMembro}: destruído${depois.ao_destruir ? ` (${depois.ao_destruir})` : ''}.`)
   else if (depois?.estado === 'zerado') partes.push(`${nomeMembro}: em 0${depois.ao_zerar ? ` (${depois.ao_zerar})` : ''}.`)
-  return { ficha, acertou: true, reacao: rel, membro, dano: golpe, absorvido, passou: golpe - absorvido, energiaReacao, texto: partes.join(' ') }
+  return { ficha, acertou: true, reacao: rel, membro, dano: golpe, absorvido, passou: antes.implante ? (depois?.dano ?? 0) - antes.dano : golpe - absorvido, energiaReacao, texto: partes.join(' ') }
 }
 
 const membroCom = (nome: string) => /^(cabe|perna|cauda|asa)/i.test(nome) ? `na ${nome.toLowerCase()}` : `no ${nome.toLowerCase()}`

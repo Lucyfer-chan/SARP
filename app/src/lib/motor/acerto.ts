@@ -77,6 +77,8 @@ export interface AlvoRolagem {
   /** o que acontece se der falha (ex.: frenesi de fome) */
   seFalhar?: string
   /** o que está sendo testado: um Crítico Natural pode melhorar (lib/motor/evolucao) */
+  /** o que fazer com o resultado: a pessoa confirma no botão, e aí não dá mais para rolar de novo */
+  aplicar?: { rotulo: (grau: string) => string; fazer: (grau: string) => void }
   evolui?: { tipo: 'pericia' | 'atributo'; id: string }
 }
 

@@ -7,6 +7,7 @@
   import { calcular, type Linha } from '../lib/motor/ficha'
   import type { Ficha } from '../lib/motor/tipos'
   import { acompanharOrigem } from '../lib/motor/comeco'
+  import { acertarMembros } from '../lib/motor/membros'
   import { voltaDe } from '../lib/volta'
   import { desfazer as desfazerMelhoria, desistirDoCritico, impedeSubir, pedirCritico, registrar as registrarMelhoria } from '../lib/motor/evolucao'
   import AbaCombate from './AbaCombate.svelte'
@@ -106,7 +107,7 @@
     if (!ficha) return
     const copia = $state.snapshot(ficha) as Ficha
     fn(copia)
-    if (sistema) acompanharOrigem(sistema, ficha, copia)
+    if (sistema) { acompanharOrigem(sistema, ficha, copia); acertarMembros(sistema, ficha, copia) }
     if (daMesa) { rascunho = copia; agendarGravar() }
     else estado.atualizarFicha(id, copia)
   }

@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { aplicarDano, ataquesDaFicha, descansar, gastaParaIniciarCombate, ID_DESARMADO, type ArmaCalc, regraDescanso, tracosDoDescanso, type FichaCalc, type Linha, type PoderCalc } from '../lib/motor/ficha'
+  import { aplicarDano, ataquesDaFicha, descansar, gastaParaIniciarCombate, ID_DESARMADO, type ArmaCalc, regraDescanso, tracosDoDescanso, type FichaCalc, type Linha, type MembroCalc, type PoderCalc } from '../lib/motor/ficha'
   import type { Ficha, Item, NivelPoder, Sistema } from '../lib/motor/tipos'
   import { armaDeDistancia, custoDoAtaque, periciaDaArma } from '../lib/motor/ataque'
-  import { nomeGrau, type AlvoRolagem } from '../lib/motor/acerto'
+  import { nomeGrau, ORDEM_GRAUS, type AlvoRolagem } from '../lib/motor/acerto'
+  import { consertarMembro, fracaoDoConserto, impedeConserto, seConserta, sortearLocal } from '../lib/motor/membros'
 
   let { sistema, ficha, calc, mudar, substituir, rolar, publicarLocal, verRegra }: {
     sistema: Sistema; ficha: Ficha; calc: FichaCalc
@@ -47,15 +48,41 @@
     danoDigitado[membro] = ''
   }
   function curarTudo() {
-    mudar((f) => { f.estado ??= {}; f.estado.dano = {} })
+    mudar((f) => {
+      f.estado ??= {}
+      // os implantes não saram: consertam-se
+      f.estado.dano = Object.fromEntries(Object.entries(f.estado.dano ?? {}).filter(([id]) => calc.saude.find((m) => m.id === id)?.implante))
+    })
   }
   function rolarLocal() {
     if (!calc.anatomia) return
-    const n = parseInt(calc.anatomia.dado_localizacao.replace(/^d/, ''), 10)
-    const d = 1 + Math.floor(Math.random() * n)
-    const m = calc.anatomia.membros.find((x) => x.localizacao.includes(d))
+    const { dado: d, membro: m } = sortearLocal(calc)
     localizacao = { d, membro: m?.nome ?? '?' }
     publicarLocal?.(d, localizacao.membro)
+  }
+
+  // ---- conserto dos implantes ----
+  const conserto = $derived(sistema.membros_implante?.conserto)
+  const kit = $derived(conserto?.item ? sistema.itens?.find((i) => i.id === conserto.item)?.nome ?? conserto.item : '')
+  const temKit = $derived(!conserto?.item || (ficha.equipamento ?? []).some((e) => e.item === conserto.item && !e.guardado))
+  let consertando = $state('')        // o membro com o painel aberto
+  let grauDeOutro = $state('')
+  let ultimoConserto = $state('')
+  const consertosDeHoje = $derived(ficha.estado?.consertos ?? [])
+  const efeitoDoConserto = (m: MembroCalc, g: string) => {
+    const v = Math.round(m.base * fracaoDoConserto(sistema, g))
+    return v > 0 ? `devolve ${Math.min(v, m.dano)}` : v < 0 ? `perde ${-v}` : 'não devolve nada'
+  }
+  function aplicarConserto(m: MembroCalc, g: string) {
+    const r = consertarMembro(sistema, ficha, m.id, g)
+    substituir(r.ficha)
+    ultimoConserto = `${m.nome}: ${nomeGrau(sistema, g)}, ${r.pontos > 0 ? `voltaram ${r.pontos}` : r.pontos < 0 ? `perdeu ${-r.pontos}${r.pontos === -m.atual ? ' e foi destruído' : ''}` : 'nada voltou'}.`
+    consertando = ''; grauDeOutro = ''
+  }
+  function rolarConserto(m: MembroCalc) {
+    const p = conserto && pericia(conserto.pericia)
+    if (p) rolar({ nome: `Consertar ${m.nome} (${p.nome})`, nivel: p.total, evolui: { tipo: 'pericia', id: p.id },
+                   aplicar: { rotulo: (g) => `Usar este resultado: ${efeitoDoConserto(m, g)}`, fazer: (g) => aplicarConserto(m, g) } })
   }
 
   const gastar = (custo: number) => mudar((f) => {
@@ -205,6 +232,11 @@
   {#if localizacao}
     <p class="local" aria-live="polite">{calc.anatomia?.dado_localizacao} = {localizacao.d}: <strong>{localizacao.membro}</strong></p>
   {/if}
+  {#if ultimoConserto}<p class="local" aria-live="polite">{ultimoConserto}</p>{/if}
+  {#if consertosDeHoje.length}
+    <p class="pequeno mudo">Conserto tentado hoje: {consertosDeHoje.map(nomeMembro).join(', ')}.
+      <button class="sutil pequeno" onclick={() => mudar((f) => { if (f.estado) delete f.estado.consertos })}>Novo dia</button></p>
+  {/if}
   <div class="membros">
     {#each calc.saude as m (m.id)}
       {@const frac = m.base > 0 ? Math.max(0, m.atual) / m.base : 0}
@@ -213,11 +245,13 @@
           <strong>{m.nome}</strong>
           <span><strong>{Math.max(0, m.atual)}</strong> / {m.base}</span>
         </div>
+        {#if m.implante}<p class="pequeno mudo">Durabilidade · {m.implante.nome}{m.implante.junto ? ` · junto de ${nomeMembro(m.implante.junto)}` : ''}</p>{/if}
         <div class="barra" aria-hidden="true"><span style="width: {frac * 100}%"></span></div>
         <p class="pequeno mudo">
           {#if m.estado === 'destruido' || m.estado === 'zerado'}
             {@const cond = m.estado === 'destruido' ? m.ao_destruir : m.ao_zerar}
-            {#if verRegra}<button type="button" class="regra erro" onclick={() => verRegra(nomeCond(cond), descCond(cond))}
+            {#if m.implante}<span class="erro">Destruído{cond ? `: ${nomeCond(cond)}` : ''}</span>
+            {:else if verRegra}<button type="button" class="regra erro" onclick={() => verRegra(nomeCond(cond), descCond(cond))}
               aria-label="{nomeCond(cond)}: ver a regra">{nomeCond(cond)}</button>{:else}<span class="erro">{nomeCond(cond)}</span>{/if}
           {/if}
           {#if m.agravado > 0} Agravado: {m.agravado}{/if}
@@ -226,8 +260,27 @@
           <input type="number" inputmode="numeric" min="1" placeholder="Valor" aria-label="Dano ou cura em {m.nome}"
                  bind:value={danoDigitado[m.id]} onkeydown={(e) => { if (e.key === 'Enter') aplicar(m.id) }} />
           <button onclick={() => aplicar(m.id)}>Dano</button>
-          <button onclick={() => curar(m.id)}>Curar</button>
+          <button onclick={() => curar(m.id)} title={m.implante ? 'Implante não sara: devolve Durabilidade à mão, para corrigir' : undefined}>{m.implante ? 'Devolver' : 'Curar'}</button>
         </div>
+        {#if conserto && m.dano > 0 && seConserta(sistema, ficha, m)}
+          {@const impede = impedeConserto(ficha, m)}
+          {#if impede}<p class="pequeno mudo">{impede}.</p>
+          {:else}
+            <button class="sutil abre" aria-expanded={consertando === m.id} aria-label="Consertar {m.nome}" onclick={() => { consertando = consertando === m.id ? '' : m.id; grauDeOutro = '' }}>Consertar…</button>
+            {#if consertando === m.id}
+              <div class="conserto">
+                <button class="primario" disabled={!temKit} onclick={() => rolarConserto(m)}>Rolar {pericia(conserto.pericia)?.nome ?? conserto.pericia}</button>
+                {#if !temKit}<p class="pequeno mudo">Falta na sua ficha: {kit}.</p>{/if}
+                <label class="pequeno">Se outra pessoa conserta, o grau que ela tirou
+                  <select bind:value={grauDeOutro}>
+                    <option value="">Escolha…</option>
+                    {#each ORDEM_GRAUS as g (g)}<option value={g}>{nomeGrau(sistema, g)}: {efeitoDoConserto(m, g)}</option>{/each}
+                  </select></label>
+                {#if grauDeOutro}<button onclick={() => aplicarConserto(m, grauDeOutro)}>Aplicar</button>{/if}
+              </div>
+            {/if}
+          {/if}
+        {/if}
       </div>
     {/each}
   </div>
@@ -360,10 +413,15 @@
   .botoes-arma { display: flex; gap: 0.3rem; flex-wrap: wrap; }
   .local { padding: 0.5rem 0.75rem; background: rgba(227, 178, 60, 0.2); border-radius: var(--raio); }
   .membros { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.75rem; }
-  .membro { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.75rem; display: grid; gap: 0.4rem; }
+  .membro { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.75rem; display: grid; gap: 0.4rem; align-content: start; }
+  .abre { justify-self: start; }
+  .conserto { display: grid; gap: 0.4rem; justify-items: start; }
+  .conserto select { display: block; width: 100%; margin-top: 0.2rem; }
+  .conserto p { margin: 0; }
   .membro.zerado { border-color: var(--g-parcial); }
-  .membro.destruido { border-color: var(--perigo); background: #f7eded; }
-  .linha1 { display: flex; justify-content: space-between; }
+  .membro.destruido { border-color: var(--perigo); background: color-mix(in srgb, var(--perigo) 10%, var(--papel)); }
+  .linha1 { display: flex; justify-content: space-between; gap: 0.5rem; }
+  .linha1 span { white-space: nowrap; }
   .barra { height: 0.5rem; background: var(--g-falha); border-radius: 3px; overflow: hidden; }
   .barra span { display: block; height: 100%; background: var(--g-moderado); transition: width 200ms; }
   .barra.en { height: 0.75rem; }
