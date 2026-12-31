@@ -12,7 +12,7 @@
 // As regras (firebase/firestore.rules) deixam só o Mestre desenhar; o jogador move o token da
 // própria ficha (em combate, só na vez dela).
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, runTransaction, setDoc, updateDoc, writeBatch,
+  collection, deleteDoc, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, runTransaction, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore'
 import { comPrazo, db, iniciar, traduzirErro, usuarioAtual } from './base'
 import { mapaNovo, novoIdMapa, type Grade, type Mapa, type Token } from '../mapa/geometria'
@@ -232,6 +232,14 @@ export function apagarToken(mesa: string, mapa: string, id: string) {
 }
 
 /** Grava (ou tira, com null) a imagem original do retrato de um token (só nos mapas das mesas). */
+/** Tira de todos os mapas da mesa os tokens de uma ficha (quando ela sai da mesa). */
+export async function tirarTokensDaFicha(mesa: string, dono: string, ficha: string) {
+  const mapas = await getDocs(collection(db, 'mesas', mesa, 'mapas'))
+  for (const m of mapas.docs) {
+    const t = await getDocs(query(collection(m.ref, 'tokens'), where('ficha.id', '==', ficha)))
+    for (const d of t.docs) if (d.data().ficha?.dono === dono) await apagarToken(mesa, m.id, d.id)
+  }
+}
 export function gravarOriginal(mesa: string, mapa: string, token: string, dataUrl: string | null) {
   const ref = doc(db, raiz(mesa), 'mapas', mapa, 'originais', token)
   return gravar(() => (dataUrl ? setDoc(ref, { dados: dataUrl }) : deleteDoc(ref)))

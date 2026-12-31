@@ -38,7 +38,7 @@ test('amigos: pedir, aceitar e conversar, com uma conta antiga', async ({ browse
 })
 
 test('mesa: vitrine, agenda, XP e encontros, com um jogador de conta antiga', async ({ browser }) => {
-  test.setTimeout(240_000)
+  test.setTimeout(400_000)
   const bia = await novaPessoa(browser, 'Beatriz')
   const nina = await pessoaAntiga(browser, 'Nina', 12)
   bia.on('dialog', (d) => d.accept())
@@ -150,6 +150,59 @@ test('mesa: vitrine, agenda, XP e encontros, com um jogador de conta antiga', as
     await bia.goto(`${mesa.replace('/mesa/', '/mesas/')}/configuracoes`)
     await bia.getByRole('radio', { name: /^Não mostrar/ }).check()
     await expect(resumos).toHaveCount(0, { timeout: 30_000 })
+  })
+
+  const mesa = bia.url().replace(/^.*#\/mesas\/([^/]+)\/.*$/, '/#/mesa/$1')
+  await test.step('das configurações, a seta volta para a mesa', async () => {
+    await bia.goto(mesa)
+    await bia.getByRole('link', { name: /Configurações/ }).click()
+    await bia.getByRole('button', { name: 'Voltar para a mesa' }).click()
+    await expect(bia).toHaveURL(new RegExp(`${mesa.slice(1)}$`))
+  })
+
+  await test.step('o +1 do Crítico Natural espera o mestre confirmar', async () => {
+    const ficha = await (async () => { await nina.goto('/#/'); await nina.getByRole('link', { name: /Mara Lobo/ }).first().click(); return nina.url().replace(/^.*(#\/ficha\/[^/]+).*$/, '/$1') })()
+    await nina.goto(`${ficha}/atributos`)
+    await nina.evaluate(() => { Math.random = () => 0.999 })
+    await nina.getByRole('button', { name: /^Rolar / }).first().click()
+    await expect(nina.getByText(/espera a confirmação do mestre/)).toBeVisible()
+    await nina.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click()
+    await nina.reload()
+    await nina.goto(`${ficha}/evolucao`)
+    await expect(nina.getByText('esperando o mestre')).toBeVisible()
+    const pedidos = bia.getByRole('region', { name: 'Críticos Naturais para confirmar' })
+    await pedidos.getByRole('button', { name: /^Confirmar/ }).click({ timeout: 40_000 })
+    await expect(pedidos).toHaveCount(0)
+    await expect(nina.getByText('esperando o mestre')).toHaveCount(0, { timeout: 40_000 })
+    await expect(nina.locator('ol.historico')).toContainText('Crítico Natural')
+  })
+
+  await test.step('mapa: o menu continua à vista, e cada jogador tem um token só', async () => {
+    await bia.getByRole('link', { name: 'Mapa', exact: true }).click()
+    await expect(bia.getByRole('navigation', { name: 'Menu principal' })).toBeVisible()
+    await bia.getByRole('button', { name: 'Novo mapa' }).click()
+    await bia.getByRole('button', { name: 'Criar mapa' }).click()
+    const ferramenta = bia.locator('.ferramentas').getByRole('button', { name: /Token/ })
+    await ferramenta.click()
+    const deQuem = bia.getByRole('combobox', { name: 'De quem é' })
+    await deQuem.selectOption({ label: 'Mara Lobo (Nina)' })
+    await bia.locator('.tabuleiro').click({ position: { x: 150, y: 150 } })
+    await expect(bia.getByRole('heading', { name: 'Token' })).toBeVisible()
+    await ferramenta.click()
+    await expect(deQuem.locator('option', { hasText: 'Mara Lobo' })).toBeDisabled()
+  })
+
+  await test.step('o mestre abre a ficha pelo nome e a tira da mesa, sem tirar o jogador', async () => {
+    await bia.goto(mesa)
+    await bia.getByRole('article').getByRole('button', { name: 'Mara Lobo', exact: true }).click()
+    await expect(bia.getByText('aberta por você, mestre da mesa')).toBeVisible()
+    await bia.getByRole('button', { name: 'Voltar para a mesa' }).click()
+    await bia.getByRole('button', { name: 'Tirar Mara Lobo da mesa' }).click()
+    await expect(bia.getByRole('article').filter({ hasText: 'Mara Lobo' })).toHaveCount(0)
+    await nina.goto(nina.url().replace(/evolucao$/, 'personagem'))
+    await expect(nina.getByRole('combobox', { name: 'Mesa', exact: true })).toHaveValue('', { timeout: 40_000 })
+    await nina.goto('/#/mesas')
+    await expect(nina.getByText('Neo-Recife').first()).toBeVisible()
   })
 })
 

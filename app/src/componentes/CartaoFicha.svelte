@@ -8,12 +8,14 @@
   import Avatar from './Avatar.svelte'
   import Retrato from './Retrato.svelte'
 
-  let { f, s, c, vez = false, npc = false, dono, rolar, mudarEstado, editar, duplicar, mostrado = false, mostrar }: {
+  let { f, s, c, vez = false, npc = false, dono, rolar, mudarEstado, editar, duplicar, mostrado = false, mostrar, tirar }: {
     f: FichaDaMesa; s: Sistema; c: FichaCalc; vez?: boolean; npc?: boolean; dono?: Pessoa
     rolar: (teste: string, nivel: number, extra?: Partial<AlvoRolagem>) => void
     mudarEstado: (delta: DeltaEstado) => Promise<void>
     editar?: () => void
     duplicar?: () => void
+    /** tira a ficha da mesa (ela continua com o dono) */
+    tirar?: () => void
     /** NPC: os jogadores veem o nome, o retrato e o estado dele? E como mudar isso. */
     mostrado?: boolean
     mostrar?: (sim: boolean) => Promise<void>
@@ -65,20 +67,15 @@
     <div class="quem-e">
       <Retrato src={f.dados.ficha.retrato ?? null} nome={f.dados.ficha.nome} tamanho={44} ampliar={f.dados.ficha.retrato_original ?? true} />
       <div>
-      <h2>{f.dados.ficha.nome || 'Sem nome'}</h2>
+      <h2>{#if editar}<button class="abrir-nome" onclick={editar} title="Abrir a ficha">{f.dados.ficha.nome || 'Sem nome'}</button>{:else}{f.dados.ficha.nome || 'Sem nome'}{/if}</h2>
       <p class="mudo pequeno quem">{#if !npc}<Avatar usuario={f.dono} nome={dono?.nome ?? f.dono} cor={dono?.cor ?? null} versao={dono?.avatar ?? null} tamanho={18} />{/if}{npc ? 'NPC' : dono?.nome ?? f.dono}{resumoOrigem(c.origem) ? ` · ${resumoOrigem(c.origem)}` : ''}{vez ? ' · é a vez dele' : ''}</p>
       </div>
     </div>
-    {#if npc}
-      <div class="npc-acoes">
-        {#if editar}<button class="sutil pequeno" onclick={editar}>Editar</button>{/if}
-        {#if duplicar}<button class="sutil pequeno" onclick={duplicar}>Duplicar</button>{/if}
-      </div>
-    {:else if editar}
-      <div class="npc-acoes">
-        <button class="sutil pequeno" onclick={editar} title="Abrir a ficha completa: as mudanças vão para a ficha do jogador">Abrir ficha</button>
-      </div>
-    {/if}
+    <div class="npc-acoes">
+      {#if editar}<button class="sutil pequeno" onclick={editar} title={npc ? undefined : 'Abrir a ficha completa: as mudanças vão para a ficha do jogador'}>{npc ? 'Editar' : 'Abrir ficha'}</button>{/if}
+      {#if duplicar}<button class="sutil pequeno" onclick={duplicar}>Duplicar</button>{/if}
+      {#if tirar}<button class="sutil pequeno" onclick={tirar} aria-label="Tirar {f.dados.ficha.nome} da mesa">Tirar da mesa</button>{/if}
+    </div>
   </div>
 
   {#if npc && mostrar}
@@ -167,8 +164,10 @@
   .quem-e { display: flex; gap: 0.6rem; align-items: center; }
   article { display: grid; gap: 0.7rem; align-content: start; }
   article.vez { border-color: var(--g-parcial); box-shadow: 0 0 0 2px var(--g-parcial); }
-  .cab { display: flex; justify-content: space-between; gap: 0.5rem; align-items: start; }
-  .npc-acoes { display: flex; gap: 0.25rem; }
+  .cab { display: grid; gap: 0.3rem; }
+  .npc-acoes { display: flex; gap: 0.25rem; flex-wrap: wrap; margin-left: -0.5rem; }
+  .abrir-nome { border: 0; background: none; padding: 0; min-height: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+  .abrir-nome:hover { text-decoration: underline; }
   .quem { display: flex; gap: 0.35rem; align-items: center; }
   .npc-acoes button { min-height: 1.9rem; padding: 0.1rem 0.5rem; }
   .saude { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.6rem; }

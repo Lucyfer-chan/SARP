@@ -1,7 +1,7 @@
 // Sincronização das fichas com a conta na nuvem.
 // Regra única: em cada ficha, a versão com "atualizada" mais nova vence.
 // Esta parte é pura (sem rede), para poder ser testada.
-import type { Ficha, Melhoria } from './motor/tipos'
+import type { CriticoPendente, Ficha, Melhoria } from './motor/tipos'
 import { NUVEM } from './nuvem/config'
 import { anotarErro } from './relatos'
 
@@ -15,7 +15,7 @@ export interface FichaLocal {
   dados: Ficha
   pendente?: boolean   // mudou neste aparelho e ainda não foi enviada
   /** Última versão vinda da nuvem: base para juntar mudanças feitas dos dois lados. */
-  base?: { atualizada: number; estado?: Estado; evolucao?: string[] }
+  base?: { atualizada: number; estado?: Estado; evolucao?: string[]; criticos?: string[] }
   /** quando o Mestre da mesa mudou a ficha pela última vez (vem da nuvem) */
   mestreEm?: number
   /** até quando o dono já viu o aviso de que o Mestre mudou a ficha */
@@ -56,14 +56,19 @@ export function mesclarEstado(base: Estado | undefined, aqui: Estado | undefined
  * Junta os históricos de evolução dos dois lados: entra o que cada lado registrou desde a base e
  * sai o que um deles desfez. O XP gasto acompanha, porque os contadores também somam os dois lados.
  */
-export function mesclarEvolucao(base: string[] | undefined, aqui: Melhoria[] | undefined, la: Melhoria[] | undefined): Melhoria[] | undefined {
+export const mesclarEvolucao = (base: string[] | undefined, aqui: Melhoria[] | undefined, la: Melhoria[] | undefined) => juntarPorId(base, aqui, la)
+function juntarPorId<T extends { id: string; quando: number }>(base: string[] | undefined, aqui: T[] | undefined, la: T[] | undefined): T[] | undefined {
   const b = new Set(base ?? []), a = new Map((aqui ?? []).map((m) => [m.id, m])), l = new Map((la ?? []).map((m) => [m.id, m]))
   const r = [...new Map([...l, ...a]).values()].filter((m) => (a.has(m.id) && l.has(m.id)) || !b.has(m.id))
   return r.length ? r.sort((x, y) => x.quando - y.quando) : undefined
 }
+/** Os pedidos de Crítico Natural juntam como o histórico: o que um lado tirou (confirmou, recusou) sai dos dois. */
+export const mesclarCriticos = (base: string[] | undefined, aqui: CriticoPendente[] | undefined, la: CriticoPendente[] | undefined) =>
+  juntarPorId(base, aqui, la)
 /** O que a sincronização guarda da última versão da nuvem, para juntar as mudanças depois. */
 export const baseDe = (atualizada: number, d: Ficha): NonNullable<FichaLocal['base']> =>
-  ({ atualizada, estado: d.estado, ...(d.evolucao?.length ? { evolucao: d.evolucao.map((m) => m.id) } : {}) })
+  ({ atualizada, estado: d.estado, ...(d.evolucao?.length ? { evolucao: d.evolucao.map((m) => m.id) } : {}),
+     ...(d.criticos?.length ? { criticos: d.criticos.map((m) => m.id) } : {}) })
 
 const comBase = (r: FichaRemota): FichaLocal =>
   ({ id: r.id, atualizada: r.atualizada, dados: r.dados!, base: baseDe(r.atualizada, r.dados!) })
@@ -99,6 +104,13 @@ export function planejar(locais: FichaLocal[], apagadas: Apagada[], remotas: Fic
       const dados: Ficha = { ...maisNova, estado: mesclarEstado(l.base.estado, l.dados.estado, r.dados!.estado) }
       const evolucao = mesclarEvolucao(l.base.evolucao, l.dados.evolucao, r.dados!.evolucao)
       if (evolucao) dados.evolucao = evolucao; else delete dados.evolucao
+      const criticos = mesclarCriticos(l.base.criticos, l.dados.criticos, r.dados!.criticos)
+      if (criticos) dados.criticos = criticos; else delete dados.criticos
+      // o Mestre tirou a ficha da mesa enquanto ela mudava aqui: ela não volta sozinha
+      if (r.mestreEm === r.atualizada && !r.dados!.ficha.mesa && dados.ficha.mesa) {
+        const { mesa: _m, ...ficha } = dados.ficha
+        dados.ficha = ficha
+      }
       const junta: FichaLocal = { id: l.id, atualizada: Math.max(l.atualizada, r.atualizada) + 1, dados, pendente: true, base: l.base }
       porId.set(r.id, junta)
       enviar.push(junta)

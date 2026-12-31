@@ -3,14 +3,16 @@
   // O jogador compra na hora; o mestre da mesa vê o histórico na ficha e pode desfazer.
   import type { FichaCalc } from '../lib/motor/ficha'
   import {
-    descrever, desfazer, diasDeTreino, impedeSubir, mudarXp, opcoesDeXp, podeDesfazer, registrar, regras, xpDaFicha, type OpcaoEvolucao,
+    confirmarCritico, descrever, desfazer, desistirDoCritico, diasDeTreino, impedeSubir, mudarXp, opcoesDeXp, podeDesfazer, registrar, regras, xpDaFicha, type OpcaoEvolucao,
   } from '../lib/motor/evolucao'
   import type { Ficha, Melhoria, Sistema } from '../lib/motor/tipos'
 
-  let { sistema, ficha, calc, mudar, doMestre = false }: {
+  let { sistema, ficha, calc, mudar, doMestre = false, esperaMestre = false }: {
     sistema: Sistema; ficha: Ficha; calc: FichaCalc; mudar: (fn: (f: Ficha) => void) => void
     /** a ficha de um jogador, aberta pelo mestre */
     doMestre?: boolean
+    /** ficha numa mesa, aberta pelo jogador: o Crítico Natural espera o mestre */
+    esperaMestre?: boolean
   } = $props()
 
   const xp = $derived(xpDaFicha(sistema, calc))
@@ -154,7 +156,22 @@
 <section>
   <h2>Histórico</h2>
   {#if regras(sistema).critico_natural}
-    <p class="mudo pequeno">Um Crítico Natural (20 no d20) rolado nesta ficha soma +{regras(sistema).critico_natural} na hora. Dá para desfazer na rolagem ou aqui.</p>
+    <p class="mudo pequeno">Um Crítico Natural (20 no d20) rolado nesta ficha soma +{regras(sistema).critico_natural}{esperaMestre ? ', depois que o mestre da mesa confirma' : ''}. Dá para desfazer aqui.</p>
+  {/if}
+  {#if ficha.criticos?.length}
+    <ul class="historico pedidos" aria-label="Críticos Naturais esperando">
+      {#each ficha.criticos as p (p.id)}
+        {@const impede = impedeSubir(sistema, calc, p.tipo, p.alvo)}
+        {@const texto = descrever(sistema, { ...p, valor: regras(sistema).critico_natural ?? 1, meio: 'critico' })}
+        <li>
+          <span class="quando mudo pequeno">{data(p.quando)}</span>
+          <span class="nome"><strong>{texto}</strong> <span class="mudo pequeno">{esperaMestre ? 'esperando o mestre' : 'para confirmar'}</span>
+            {#if impede}<span class="impede pequeno">{impede}</span>{/if}</span>
+          {#if !esperaMestre}<button class="pequeno" disabled={!!impede} onclick={() => mudar((f) => { confirmarCritico(sistema, f, p.id) })}>Confirmar</button>{/if}
+          <button class="sutil pequeno" onclick={() => mudar((f) => desistirDoCritico(f, p.id))}>{esperaMestre ? 'Desistir' : 'Recusar'}</button>
+        </li>
+      {/each}
+    </ul>
   {/if}
   {#if historico.length}
     <ol class="historico">

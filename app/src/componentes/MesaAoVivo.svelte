@@ -13,7 +13,7 @@
   import { calcular, gastaParaIniciarCombate, type FichaCalc } from '../lib/motor/ficha'
   import { gerarNpc, modelosNpc, nomesEmGrupo, NIVEIS_NPC } from '../lib/motor/npc'
   import { lerFicha } from '../lib/oficina'
-  import type { Ficha, NpcDoCenario, Sistema } from '../lib/motor/tipos'
+  import type { CriticoPendente, Ficha, NpcDoCenario, Sistema } from '../lib/motor/tipos'
   import Avatar from './Avatar.svelte'
   import LinkPerfil from './LinkPerfil.svelte'
   import CartaoFicha from './CartaoFicha.svelte'
@@ -22,6 +22,8 @@
   import AtualizarResumos from './AtualizarResumos.svelte'
   import ResumoPersonagens from './ResumoPersonagens.svelte'
   import { chaveResumo, modoDe, resumir, type Resumo } from '../lib/resumos'
+  import CriticosPendentes from './CriticosPendentes.svelte'
+  import { confirmarCritico, descrever, desistirDoCritico } from '../lib/motor/evolucao'
   import SessaoMesa from './SessaoMesa.svelte'
 
   let { id, irPara }: { id: string; irPara: (rota: string) => void } = $props()
@@ -400,17 +402,50 @@
   const abrirPainel = (qual: 'cenario' | 'npc' | 'encontros') => {
     doCenario = qual === 'cenario' && !doCenario; gerando = qual === 'npc' && !gerando; encontros = qual === 'encontros' && !encontros
   }
-  /** Os NPCs recolhidos saem também da ordem do combate; a vez continua com quem estava. */
+  /** Os NPCs recolhidos saem também da ordem do combate. */
   async function recolhidos(ids: string[]) {
+    await sairDoCombate(ids.map((x) => `${mesa?.mestre}/${x}`))
+    setTimeout(buscar, 1500)
+  }
+  /** Tira da ordem; a vez continua com quem estava. */
+  async function sairDoCombate(chaves: string[]) {
     if (combate?.ordem.length) {
-      const saiu = (chave: string) => ids.some((x) => chave === `${mesa?.mestre}/${x}`)
+      const saiu = (chave: string) => chaves.includes(chave)
       const ordem = combate.ordem.filter((p) => !saiu(p.chave))
       if (ordem.length !== combate.ordem.length) {
         const antes = combate.ordem.slice(0, combate.vez).filter((p) => !saiu(p.chave)).length
         await salvarCombate(ordem.length ? { ...combate, ordem, vez: antes % ordem.length } : null)
       }
     }
+  }
+  // ---- tirar uma ficha da mesa: ela continua com o dono ----
+  async function tirarDaMesa(f: FichaDaMesa, npc: boolean) {
+    const nome = f.dados.ficha.nome || 'Sem nome'
+    if (!confirm(`Tirar ${nome} da mesa? ${npc ? 'A ficha continua na sua lista de Fichas.' : `A ficha continua com ${pessoa(f.dono).nome ?? f.dono}, que segue na mesa.`} Os tokens dela saem dos mapas.`)) return
+    try {
+      await estado.tirarFichaDaMesa(id, f.dono, f.id)
+      fichas = fichas.filter((x) => !(x.dono === f.dono && x.id === f.id))
+      await sairDoCombate([`${f.dono}/${f.id}`])
+    } catch (e) { erro = (e as Error).message }
     setTimeout(buscar, 1500)
+  }
+  // ---- Crítico Natural: o ponto só entra quando o Mestre confirma ----
+  async function responderCritico(f: FichaDaMesa, s: Sistema, p: CriticoPendente, aceitar: boolean) {
+    const base = $state.snapshot(f.dados) as Ficha
+    const nova = structuredClone(base)
+    const m = aceitar ? confirmarCritico(s, nova, p.id) : (desistirDoCritico(nova, p.id), null)
+    const local = f.dono === estado.conta?.usuario ? estado.fichas.find((x) => x.id === f.id) : undefined
+    if (local) estado.atualizarFicha(f.id, nova)
+    else await estado.gravarFichaDaMesa(id, f.dono, f.id, nova, base)
+    fichas = fichas.map((x) => (x.dono === f.dono && x.id === f.id ? { ...x, dados: nova } : x))
+    if (m) await estado.enviarMensagem(id, 'mesa', `Crítico Natural confirmado: ${nova.ficha.nome}, ${descrever(s, m)}.`).catch(() => {})
+    await buscar()
+  }
+  /** Onde abrir uma ficha pelo nome: a minha, no editor; a de um jogador, para o Mestre, na mesa. */
+  function rotaDaChave(chave: string): string | undefined {
+    const [dono, ...resto] = chave.split('/'), fid = resto.join('/')
+    if (dono === estado.conta?.usuario) return estado.fichas.some((x) => x.id === fid) ? `#/ficha/${fid}/personagem` : undefined
+    return souMestre && fichas.some((x) => x.dono === dono && x.id === fid) ? `#/mesa/${id}/ficha/${encodeURIComponent(dono)}/${encodeURIComponent(fid)}/personagem` : undefined
   }
   let buscaCenario = $state('')
   let grupoCenario = $state('')
@@ -476,9 +511,44 @@
 </header>
 {#if erro}<p class="erro" role="alert">{erro}</p>{/if}
 
+<!-- sessão e iniciativa: uma linha cada, lado a lado quando cabe -->
+<div class="faixas">
 {#if mesa}<SessaoMesa {mesa} />{/if}
+<section class="combate painel" class:ativo={!!combate?.ordem.length} aria-label="Iniciativa">
+  {#if combate && combate.ordem.length}
+    <div class="comb-topo">
+      <h2>Rodada {combate.rodada}</h2>
+      {#if souMestre}
+        <div class="botoes">
+          <details class="pequeno opcoes"><summary>Opções</summary>
+          <label class="check pequeno"><input type="checkbox" bind:checked={recuperarEnergia} /> Recuperar energia no começo da vez (a partir da 2ª rodada)</label>
+          <label class="check pequeno"><input type="checkbox" bind:checked={iniciarComEnergiaInicial} /> Rolar iniciativa põe todos na Energia inicial</label></details>
+          <button class="primario" onclick={proximaVez} disabled={ocupado}>Próxima vez</button>
+          <button class="sutil" onclick={() => salvarCombate(null)}>Encerrar combate</button>
+        </div>
+      {/if}
+    </div>
+    <ol class="ordem">
+      {#each combate.ordem as p, i (p.chave)}
+        {@const pe = pessoa(p.dono)}
+        <li class:atual={i === combate.vez} class="g-{p.grau}">
+          <span class="nome">{#if p.npc}<Avatar usuario={p.dono} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={18} />{:else}<LinkPerfil usuario={p.dono} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={18} texto={false} />{/if} {#if rotaDaChave(p.chave)}<a href={rotaDaChave(p.chave)}>{p.nome}</a>{:else}{p.nome}{/if}</span>
+          <span class="pequeno">{p.grauNome} · {p.d20}</span>
+        </li>
+      {/each}
+    </ol>
+  {:else}
+    <div class="comb-topo">
+      <p class="mudo pequeno">Sem combate agora.</p>
+      {#if souMestre}
+        <button class="primario" onclick={rolarIniciativa} title="Rola para todos os personagens da mesa e monta a ordem" disabled={ocupado || !cartoes.length}>Rolar iniciativa</button>
+      {/if}
+    </div>
+  {/if}
+</section>
+</div>
 
-{#if souMestre}<AtualizarResumos {id} />{:else if resumos.length}<ResumoPersonagens {resumos} {pessoa} vez={daVez} />{/if}
+{#if souMestre}<AtualizarResumos {id} />{:else if resumos.length}<ResumoPersonagens {resumos} {pessoa} vez={daVez} rota={rotaDaChave} />{/if}
 
 {#if !souMestre && semResumo.length}
   <section class="na-mesa" aria-label="Na mesa">
@@ -494,38 +564,6 @@
     </ul>
   </section>
 {/if}
-
-<section class="combate painel" aria-label="Iniciativa">
-  {#if combate && combate.ordem.length}
-    <div class="comb-topo">
-      <h2>Rodada {combate.rodada}</h2>
-      {#if souMestre}
-        <div class="botoes">
-          <label class="check pequeno"><input type="checkbox" bind:checked={recuperarEnergia} /> Recuperar energia no começo da vez (a partir da 2ª rodada)</label>
-          <label class="check pequeno"><input type="checkbox" bind:checked={iniciarComEnergiaInicial} /> Rolar iniciativa põe todos na Energia inicial</label>
-          <button class="primario" onclick={proximaVez} disabled={ocupado}>Próxima vez</button>
-          <button class="sutil" onclick={() => salvarCombate(null)}>Encerrar combate</button>
-        </div>
-      {/if}
-    </div>
-    <ol class="ordem">
-      {#each combate.ordem as p, i (p.chave)}
-        {@const pe = pessoa(p.dono)}
-        <li class:atual={i === combate.vez} class="g-{p.grau}">
-          <span class="nome">{#if p.npc}<Avatar usuario={p.dono} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={18} />{:else}<LinkPerfil usuario={p.dono} nome={pe.nome} cor={pe.cor} versao={pe.avatar} tamanho={18} texto={false} />{/if} {p.nome}</span>
-          <span class="pequeno">{p.grauNome} · {p.d20}</span>
-        </li>
-      {/each}
-    </ol>
-  {:else}
-    <div class="comb-topo">
-      <p class="mudo">{souMestre ? 'Sem combate agora. Rolar iniciativa rola para todos os personagens da mesa e monta a ordem.' : 'Sem combate agora.'}</p>
-      {#if souMestre}
-        <button class="primario" onclick={rolarIniciativa} disabled={ocupado || !cartoes.length}>Rolar iniciativa</button>
-      {/if}
-    </div>
-  {/if}
-</section>
 
 <div class="corpo" class:com-fichas={souMestre}>
   {#if souMestre}
@@ -657,6 +695,7 @@
         <p class="mudo">Nenhuma ficha nesta mesa ainda. Os jogadores entram com o código
           {#if mesa?.convite}<strong>{mesa.convite}</strong>{/if} e escolhem esta mesa na aba Personagem da ficha.</p>
       {/if}
+      <CriticosPendentes {cartoes} responder={responderCritico} />
       <div class="grade">
         {#each cartoes as { f, s, c, chave, npc } (chave)}
           {#if s && c}
@@ -666,11 +705,12 @@
               mudarEstado={(d) => mudarEstado(f, d)}
               editar={local ? () => irPara(`#/ficha/${local.id}/atributos`)
                 : !npc ? () => irPara(`#/mesa/${id}/ficha/${encodeURIComponent(f.dono)}/${encodeURIComponent(f.id)}/personagem`) : undefined}
-              duplicar={npc ? () => duplicar(f) : undefined}
+              duplicar={npc ? () => duplicar(f) : undefined} tirar={() => tirarDaMesa(f, npc)}
               mostrado={comResumo.has(chaveResumo(f))} mostrar={npc ? (sim) => mostrarNpc(f, c, sim) : undefined} />
           {:else}
             <article class="painel"><h2>{f.dados.ficha.nome}</h2>
-              <p class="erro pequeno">Usa o sistema "{f.dados.ficha.sistema}", que não está instalado neste aparelho.</p></article>
+              <p class="erro pequeno">Usa o sistema "{f.dados.ficha.sistema}", que não está instalado neste aparelho.</p>
+              <button class="sutil pequeno" onclick={() => tirarDaMesa(f, npc)}>Tirar da mesa</button></article>
           {/if}
         {/each}
       </div>
@@ -767,13 +807,24 @@
   .botao { border: 1px solid var(--linha); border-radius: var(--raio); padding: 0.45rem 0.85rem; text-decoration: none;
            color: var(--tinta); background: var(--papel); min-height: 2.5rem; display: inline-flex; align-items: center; }
   .voltar { font-size: 1.3rem; padding: 0.3rem 0.7rem; }
-  .combate { margin-bottom: 1.25rem; display: grid; gap: 0.75rem; }
+  .faixas { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; align-items: stretch; }
+  .faixas > :global(section) { flex: 1 1 20rem; margin: 0; min-width: 0; }
+  .combate { display: grid; gap: 0.4rem; align-content: center; padding: 0.35rem 0.7rem; }
+  .faixas > .combate.ativo { flex-basis: 100%; padding-bottom: 0.5rem; }
+  .combate p, .combate h2 { margin: 0; }
+  .combate h2 { font-size: 1.05rem; }
+  .combate button { min-height: 2rem; padding: 0.15rem 0.7rem; }
+  .opcoes { position: relative; }
+  .opcoes summary { cursor: pointer; color: var(--tinta-2); }
+  .opcoes[open] { flex-basis: 100%; }
+  .ordem .nome a { color: inherit; text-decoration: none; }
+  .ordem .nome a:hover { text-decoration: underline; }
   .comb-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
   .botoes { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
   .check { display: flex; gap: 0.4rem; align-items: center; }
   .ordem { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.4rem; overflow-x: auto; }
   .ordem li {
-    flex: none; display: grid; padding: 0.45rem 0.7rem; border-radius: var(--raio);
+    flex: none; display: grid; padding: 0.25rem 0.6rem; border-radius: var(--raio);
     border: 1px solid var(--linha); background: var(--papel); border-top: 4px solid var(--cor, var(--linha));
   }
   .ordem li.atual { outline: 3px solid var(--tinta); outline-offset: -1px; }

@@ -266,7 +266,7 @@ As fichas ficam guardadas no navegador do aparelho. Use **Exportar** para tirar 
 
 **Evolução:** a aba **Evolução** da ficha cuida do que muda depois da criação.
 - **Gastar XP** (nos cenários com `evolucao.xp`): mostra tudo o que o XP compra, com o custo, e o que está no teto. O jogador compra na hora, com uma anotação opcional de como aconteceu.
-- **Crítico Natural:** um 20 no d20, numa perícia, num atributo, num ataque ou num poder rolado pela ficha, soma +1 na hora e entra no histórico. Dá para desfazer na janela da rolagem ou no histórico.
+- **Crítico Natural:** um 20 no d20, numa perícia, num atributo, num ataque ou num poder rolado pela ficha, soma +1 e entra no histórico. Fora de uma mesa, o ponto entra na hora. **Numa mesa, o mestre confirma:** o pedido fica em `criticos`, na ficha do jogador, e aparece no topo do painel do mestre, com Confirmar e Recusar; nas rolagens do próprio mestre, a janela pergunta. Dá para desfazer no histórico.
 - **Treinar:** calcula os dias (50 ÷ o atributo do aprendizado) e soma os pontos, até o teto.
 - **Histórico:** toda melhoria fica registrada, e a última de cada coisa pode ser desfeita (o XP volta). O mestre abre a ficha do jogador pela mesa e desfaz do mesmo jeito.
 - **Dar XP:** na tela da mesa, o mestre soma o XP da sessão para os personagens marcados, e o chat da mesa avisa.
@@ -302,6 +302,9 @@ O sistema usado é o da ficha aberta, o das suas fichas na mesa ou, fora disso, 
 
 **Ver o retrato grande:** um toque no retrato abre a imagem original (ou o recorte, numa ficha sem original). Isso vale na própria ficha, na lista de fichas, no cartão da mesa (para o mestre), no token do mapa e na faixa **Na mesa**.
 - **Token do mapa:** o jogador toca no token de outro personagem ou de um NPC e vê o nome e o retrato; o seu aparece no painel dele.
+- **Abrir a ficha pelo nome:** no cartão, na iniciativa e no resumo (o jogador, a dele; o mestre, todas). A seta de voltar leva ao lugar de onde a pessoa veio (`app/src/lib/volta.ts`).
+- **Tirar da mesa:** no cartão de cada personagem ou NPC. A ficha continua com o dono, o jogador segue na mesa, e os tokens dela saem dos mapas e da iniciativa.
+- **Um token por jogador em cada mapa.** NPCs e tokens livres não têm limite.
 - **Resumo dos personagens:** na tela da mesa, os jogadores veem um cartão de cada personagem, com retrato, nome, origem e estado (Ileso, Ferido, Grave, Inconsciente, Morrendo, Morto).
   - O mestre escolhe em **⚙ Configurações**: só o estado (o padrão), também os números de vida e Energia, ou nada. Esconder vale na hora.
   - **NPCs** ficam de fora. Para mostrar um (nome, retrato e estado, nunca os números), marque **Mostrar aos jogadores** no cartão dele.

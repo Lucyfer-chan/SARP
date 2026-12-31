@@ -7,7 +7,8 @@
   import { calcular, type Linha } from '../lib/motor/ficha'
   import type { Ficha } from '../lib/motor/tipos'
   import { acompanharOrigem } from '../lib/motor/comeco'
-  import { desfazer as desfazerMelhoria, impedeSubir, registrar as registrarMelhoria } from '../lib/motor/evolucao'
+  import { voltaDe } from '../lib/volta'
+  import { desfazer as desfazerMelhoria, desistirDoCritico, impedeSubir, pedirCritico, registrar as registrarMelhoria } from '../lib/motor/evolucao'
   import AbaCombate from './AbaCombate.svelte'
   import AbaEvolucao from './AbaEvolucao.svelte'
   import AbaItens from './AbaItens.svelte'
@@ -80,7 +81,9 @@
   })
 
   const ficha = $derived(daMesa ? (rascunho ?? remota?.dados) : salva?.dados)
-  const voltarPara = $derived(daMesa ? `#/mesa/${daMesa.id}` : '#/')
+  // a ficha aberta a partir da mesa (um NPC, a do próprio jogador) volta para a mesa
+  const voltarPara = $derived(daMesa ? `#/mesa/${daMesa.id}` : voltaDe(`#/ficha/${id}`, '#/'))
+  const voltaAMesa = $derived(voltarPara.startsWith('#/mesa/'))
   const rotaAba = (k: string) => daMesa ? `#/mesa/${daMesa.id}/ficha/${encodeURIComponent(daMesa.dono)}/${encodeURIComponent(id)}/${k}` : `#/ficha/${id}/${k}`
   const avisoMestre = $derived(daMesa ? null : estado.avisoDoMestre(id))
   const dataHora = (t: number) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -201,7 +204,7 @@
   </div>
 {:else}
   <header>
-    <button class="sutil voltar" onclick={() => irPara(voltarPara)} aria-label={daMesa ? 'Voltar para a mesa' : 'Voltar para as fichas'}>←</button>
+    <button class="sutil voltar" onclick={() => irPara(voltarPara)} aria-label={voltaAMesa ? 'Voltar para a mesa' : 'Voltar para as fichas'}>←</button>
     <div class="titulo">
       <h1>{ficha.ficha.nome || 'Sem nome'}</h1>
       <p class="mudo pequeno">{[sistema.pacote.nome, resumoOrigem(calc.origem)].filter(Boolean).join(' · ')}{ficha.ficha.tiefling ? ' (Tiefling)' : ''}</p>
@@ -214,7 +217,7 @@
       <button onclick={exportar} aria-expanded={!!exportado}>Exportar</button>
       <button onclick={() => (pdfAberto = !pdfAberto)} aria-expanded={pdfAberto}>PDF</button>
       {#if confirmarApagar}
-        <button class="perigo" onclick={() => { estado.apagarFicha(id); irPara('#/') }}>Confirmar: apagar</button>
+        <button class="perigo" onclick={() => { estado.apagarFicha(id); irPara(voltarPara) }}>Confirmar: apagar</button>
         <button class="sutil" onclick={() => (confirmarApagar = false)}>Cancelar</button>
       {:else}
         <button class="perigo" onclick={() => (confirmarApagar = true)}>Apagar</button>
@@ -331,7 +334,7 @@
     {:else if abaAtual === 'itens'}
       <AbaItens {sistema} {ficha} {calc} {mudar} />
     {:else if abaAtual === 'evolucao'}
-      <AbaEvolucao {sistema} {ficha} {calc} {mudar} doMestre={!!daMesa} />
+      <AbaEvolucao {sistema} {ficha} {calc} {mudar} doMestre={!!daMesa} esperaMestre={!!mesaDaFicha && !souMestreDaMesa} />
     {:else if abaAtual === 'pronto'}
       <section class="pronto">
         {#if faltaNoPasso.length}
@@ -370,6 +373,14 @@
     critico={sistema.evolucao?.critico_natural ? {
       pontos: sistema.evolucao.critico_natural,
       impede: (e) => (sistema && calc ? impedeSubir(sistema, calc, e.tipo, e.id) : undefined),
+      // numa mesa, quem confirma o ponto é o Mestre: o jogador pede, e o Mestre toca no botão
+      quem: !mesaDaFicha ? 'jogador' : souMestreDaMesa ? 'mestre' : 'pedir',
+      pedir: (e) => {
+        let feito: string | undefined
+        mudar((f) => { feito = pedirCritico(f, e.tipo, e.id) })
+        return feito
+      },
+      desistir: (id) => mudar((f) => desistirDoCritico(f, id)),
       registrar: (e) => {
         let feita: string | undefined
         mudar((f) => { feita = registrarMelhoria(sistema!, f, { tipo: e.tipo, alvo: e.id, valor: sistema!.evolucao!.critico_natural!, meio: 'critico' }).id })

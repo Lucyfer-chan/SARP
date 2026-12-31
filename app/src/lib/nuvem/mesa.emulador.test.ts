@@ -195,6 +195,20 @@ describe('mesa', () => {
     expect((await erro(nuvem('PUT', `/api/mesas/${m.id}/fichas/Caio/f1`, { dados: nova, base: aberta.dados })))?.status).toBe(403)
   })
 
+  it('o Mestre tira a ficha da mesa: ela fica com o jogador, que continua na mesa', async () => {
+    const m = await mesaPronta()
+    await nuvem('PUT', '/api/fichas/f1', { atualizada: 100, dados: fichaNa(m.id) })
+    expect((await erro(nuvem('DELETE', `/api/mesas/${m.id}/fichas/Caio/f1`)))?.status).toBe(403)       // só o Mestre
+    await como('bia@exemplo.com')
+    await nuvem('DELETE', `/api/mesas/${m.id}/fichas/Caio/f1`)
+    expect((await nuvem<{ fichas: unknown[] }>('GET', `/api/mesas/${m.id}/fichas`)).fichas).toEqual([])
+    await como('caio@exemplo.com')
+    const [f] = (await nuvem<{ fichas: { atualizada: number; mestreEm?: number; dados: { ficha: { mesa?: string; nome: string } } }[] }>('GET', '/api/fichas')).fichas
+    expect(f.dados.ficha.mesa).toBeUndefined()
+    expect(f.mestreEm).toBe(f.atualizada)
+    expect((await minhasMesas()).length).toBe(1)
+  })
+
   it('o Mestre vê as fichas da mesa e muda o dano', async () => {
     const m = await mesaPronta()
     await nuvem('PUT', '/api/fichas/f1', { atualizada: 100, dados: fichaNa(m.id) })

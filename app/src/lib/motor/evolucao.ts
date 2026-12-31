@@ -5,7 +5,7 @@
 // Mesmas contas do ferramentas/sarp.py (com_evolucao).
 import { avaliar } from './formula'
 import { daOrigem, nivelDoTraco, siglaDoPapel, type FichaCalc } from './ficha'
-import { poderDaFicha, type Ficha, type Melhoria, type RegrasEvolucao, type Sistema, type Traco } from './tipos'
+import { poderDaFicha, type CriticoPendente, type Ficha, type Melhoria, type RegrasEvolucao, type Sistema, type Traco } from './tipos'
 
 import { comEvolucao } from './comEvolucao'
 export { comEvolucao }
@@ -140,12 +140,33 @@ let seq = 0
 const novoId = () => `${Date.now().toString(36)}${(seq++ % 1296).toString(36).padStart(2, '0')}${Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')}`
 
 /** Registra uma melhoria na ficha (muda a ficha recebida). Com XP, desconta o custo do contador. */
-export function registrar(s: Sistema, f: Ficha, m: Omit<Melhoria, 'id' | 'quando'> & { quando?: number }): Melhoria {
-  const nova: Melhoria = { id: novoId(), quando: m.quando ?? Date.now(), tipo: m.tipo, alvo: m.alvo, valor: m.valor, meio: m.meio,
+export function registrar(s: Sistema, f: Ficha, m: Omit<Melhoria, 'id' | 'quando'> & { quando?: number; id?: string }): Melhoria {
+  const nova: Melhoria = { id: m.id ?? novoId(), quando: m.quando ?? Date.now(), tipo: m.tipo, alvo: m.alvo, valor: m.valor, meio: m.meio,
     ...(m.custo ? { custo: m.custo } : {}), ...(m.dias ? { dias: m.dias } : {}), ...(m.nota?.trim() ? { nota: m.nota.trim().slice(0, 200) } : {}) }
   if (nova.custo) mudarXp(s, f, -nova.custo)
   f.evolucao = [...(f.evolucao ?? []), nova]
   return nova
+}
+
+// ---- Crítico Natural numa mesa: o jogador pede, o Mestre confirma ----
+const tirarPedido = (f: Ficha, id: string) => {
+  const resto = (f.criticos ?? []).filter((x) => x.id !== id)
+  if (resto.length) f.criticos = resto; else delete f.criticos
+}
+/** Guarda na ficha o pedido do ponto. Nada soma até o Mestre confirmar. */
+export function pedirCritico(f: Ficha, tipo: CriticoPendente['tipo'], alvo: string): string {
+  const id = novoId()
+  f.criticos = [...(f.criticos ?? []), { id, quando: Date.now(), tipo, alvo }]
+  return id
+}
+export const desistirDoCritico = tirarPedido
+/** Confirma o ponto: sai dos pedidos e entra no histórico, com o mesmo id (confirmar duas vezes não soma em dobro). */
+export function confirmarCritico(s: Sistema, f: Ficha, id: string): Melhoria | null {
+  const p = f.criticos?.find((x) => x.id === id)
+  const valor = regras(s).critico_natural
+  tirarPedido(f, id)
+  if (!p || !valor || f.evolucao?.some((m) => m.id === id)) return null
+  return registrar(s, f, { id, tipo: p.tipo, alvo: p.alvo, valor, meio: 'critico' })
 }
 
 /** Soma (ou tira) XP do contador da ficha. */

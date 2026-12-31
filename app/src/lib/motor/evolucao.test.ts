@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse, stringify } from 'yaml'
-import { comEvolucao, descrever, desfazer, diasDeTreino, impedeSubir, mudarXp, opcoesDeXp, podeDesfazer, registrar, xpDaFicha } from './evolucao'
+import { comEvolucao, confirmarCritico, descrever, desfazer, desistirDoCritico, diasDeTreino, impedeSubir, mudarXp, opcoesDeXp, pedirCritico, podeDesfazer, registrar, xpDaFicha } from './evolucao'
 import { calcular } from './ficha'
 import { mesclar, resolver } from './pacotes'
 import type { Ficha, Pacote } from './tipos'
@@ -127,4 +127,20 @@ it('validação: contador, custo e traço que não existem', () => {
   const s = mesclar(cyber, { evolucao: { xp: { contador: 'exp', pericia: 'NOVU', magia: 3, nao_compra: ['nada'] } } }) as typeof cyber
   const e = validar(s).erros.join('\n')
   for (const x of ["contador cita 'exp'", 'xp.pericia', 'xp.magia não existe', "traço 'nada' não existe"]) expect(e).toContain(x)
+})
+
+describe('Crítico Natural numa mesa', () => {
+  it('o pedido não soma nada; confirmar soma uma vez só; recusar tira', () => {
+    const f = mara()
+    const antes = calcular(cyber, f).pericias.find((p) => p.id === 'hacking')!.total
+    const a = pedirCritico(f, 'pericia', 'hacking'), b = pedirCritico(f, 'pericia', 'hacking')
+    expect(calcular(cyber, f).pericias.find((p) => p.id === 'hacking')!.total).toBe(antes)
+    const copia = structuredClone(f)
+    expect(confirmarCritico(cyber, f, a)).toMatchObject({ id: a, meio: 'critico', valor: 1 })
+    f.criticos = copia.criticos                       // o pedido chegou de novo, de outro aparelho
+    expect(confirmarCritico(cyber, f, a)).toBeNull()
+    desistirDoCritico(f, b)
+    expect(f.criticos).toBeUndefined()
+    expect(calcular(cyber, f).pericias.find((p) => p.id === 'hacking')!.total).toBe(antes + 1)
+  })
 })

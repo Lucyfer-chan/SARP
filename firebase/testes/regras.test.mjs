@@ -195,6 +195,19 @@ describe('fichas', () => {
     // o dono grava por cima (a marca some) e continua podendo
     await assertSucceeds(setDoc(doc(db('caio'), 'fichas/caio/lista', 'f1'), ficha({ mesa: 'm1', atualizada: 120 })))
   })
+  test('o Mestre tira a ficha da mesa, sem mudar mais nada nela', async () => {
+    await contas(); await mesa()
+    const dados = { ficha: { sistema: 'cybervamp-2277', nome: 'Mara', mesa: 'm1' }, atributos: { FOR: 10 }, estado: {} }
+    await semRegras((d) => setDoc(doc(d, 'fichas/caio/lista', 'f1'), ficha({ mesa: 'm1', dados })))
+    const ref = doc(db('bia'), 'fichas/caio/lista', 'f1')
+    const fora = { ...dados, ficha: { sistema: 'cybervamp-2277', nome: 'Mara' } }
+    await assertFails(updateDoc(ref, { dados: { ...fora, atributos: { FOR: 1 } }, mesa: null, atualizada: 110, mestre_em: 110 }))
+    await assertFails(updateDoc(ref, { dados: { ...fora, ficha: { ...fora.ficha, nome: 'Outra' } }, mesa: null, atualizada: 110, mestre_em: 110 }))
+    await assertFails(updateDoc(ref, { dados, mesa: null, atualizada: 110, mestre_em: 110 }))            // a ficha ainda diz que está na mesa
+    await assertFails(updateDoc(ref, { dados: fora, mesa: null, atualizada: 110, mestre_em: 109 }))
+    await assertSucceeds(updateDoc(ref, { dados: fora, mesa: null, atualizada: 110, mestre_em: 110 }))
+    await assertFails(getDoc(ref))                                                                        // já não é da mesa dele
+  })
   test('ficha apagada pode ficar sem dados (marca de apagada)', async () => {
     await contas()
     await assertSucceeds(setDoc(doc(db('caio'), 'fichas/caio/lista', 'f1'), { dados: null, atualizada: 9, apagada: true, mesa: null }))
