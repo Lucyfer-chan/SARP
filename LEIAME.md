@@ -67,7 +67,7 @@ acoes:
 
 O Core aceita três camadas de origem, e cada cenário usa as que quiser:
 - **espécie** (`especies`) é o corpo; pode ter `subespecies` e `variantes` (ex.: caudato);
-- **cultura** (`culturas`) é a criação; pode ter `opcoes` internas (ex.: orc da estepe ou da cidade);
+- **cultura** (`culturas`) é a criação; pode ter `opcoes` internas (ex.: orc da estepe ou da cidade). Com `secreta: true`, a opção não aparece para os outros jogadores (ex.: um infiltrado): o resumo da mesa mostra só a cultura, e a ficha continua completa para o dono e o Mestre. O segredo está no pacote e na ficha: no PDF e numa ficha publicada na Oficina ele vai junto, e o app avisa antes de publicar;
 - **posição** (`posicoes`) é o lugar na sociedade.
 
 Cada camada pode dar `bonus` (atributos), `pericias` (bônus fixo no nível), `tracos`, `linguas`, `membros_extra` (ex.: uma cauda) e `escolhas`. Os traços ficam numa lista própria (`tracos`) e também podem dar bônus e escolhas, como os talentos. As línguas ficam em `linguas`.

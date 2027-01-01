@@ -69,7 +69,7 @@
       if (!s) return { tipo: 'ficha' as const, f, falta: f.ficha.sistema }
       const c = calcular(s, f)
       const pericias = c.pericias.filter((p) => p.total > 1).sort((a, b) => b.total - a.total).slice(0, 8)
-      return { tipo: 'ficha' as const, f, c, origem: resumoOrigem(c.origem), pericias }
+      return { tipo: 'ficha' as const, f, c, origem: resumoOrigem(c.origem, true), pericias }
     } catch (e) { return { tipo: 'erro' as const, msg: (e as Error).message } }
   })
 

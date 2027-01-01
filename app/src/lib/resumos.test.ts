@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { calcular } from './motor/ficha'
 import { resolver } from './motor/pacotes'
+import { resumoOrigem } from './motor/origem'
 import type { Ficha, Pacote } from './motor/tipos'
 import { assinatura, diferencas, estadoGeral, resumir } from './resumos'
 
@@ -26,6 +27,22 @@ describe('resumo dos personagens', () => {
     expect(estadoGeral(com({ dano: { cabeca: cheio.cabeca } }).saude)).toBe('inconsciente')
     expect(estadoGeral(com({ dano: { cabeca: cheio.cabeca, tronco: cheio.tronco } }).saude)).toBe('morrendo')
     expect(estadoGeral(com({ agravado: { cabeca: cheio.cabeca } }).saude)).toBe('morto')
+  })
+  it('uma opção secreta não chega aos outros jogadores', () => {
+    const opcoes = [{ id: 'membro', nome: 'Membro' }, { id: 'infiltrado', nome: 'Infiltrado', secreta: true,
+      escolhas: [{ id: 'verdadeira', nome: 'A verdadeira', tipo: 'pericia' as const, valor: 5, opcoes: ['hacking'] }] }]
+    const cultura = mara.ficha.cultura!
+    const nome = s.culturas!.find((c) => c.id === cultura)!.nome
+    const s2 = { ...s, culturas: s.culturas!.map((c) => (c.id === cultura ? { ...c, opcoes } : c)) }
+    const de = (cultura_opcao: string) => calcular(s2, { ...mara, ficha: { ...mara.ficha, cultura_opcao }, escolhas: { ...mara.escolhas, 'cultura_opcao/verdadeira': ['hacking'] } })
+    const secreto = de('infiltrado')
+    expect(resumoOrigem(secreto.origem)).toContain(`${nome}: Infiltrado`)
+    expect(resumoOrigem(secreto.origem, true)).toBe(resumoOrigem(com({}).origem))   // como quem não escolheu opção
+    expect(JSON.stringify(resumir({ dono: 'caio', id: 'f1', dados: mara }, secreto, false, 'numeros', resumoOrigem(secreto.origem, true)))).not.toContain('Infiltrado')
+    expect(resumoOrigem(de('membro').origem, true)).toContain(`${nome}: Membro`)
+    // o bônus continua valendo
+    const hacking = (c: typeof secreto) => c.pericias.find((p) => p.id === 'hacking')!.total
+    expect(hacking(secreto) - hacking(de('membro'))).toBe(5)
   })
   const f = { dono: 'caio', id: 'f1', dados: mara }
   const npc = { dono: 'bia', id: 'n1', dados: mara }

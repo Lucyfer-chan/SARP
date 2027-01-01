@@ -385,8 +385,9 @@
               limparEscolhas(f, ['cultura_opcao'])
             })}>
               <option value="">{cultura.opcoes.some((o) => o.bonus) ? 'Escolha…' : 'Nenhuma'}</option>
-              {#each cultura.opcoes as o}<option value={o.id}>{o.nome}</option>{/each}
+              {#each cultura.opcoes as o}<option value={o.id}>{o.nome}{o.secreta ? ' (secreta)' : ''}</option>{/each}
             </select>
+            {#if opcaoCultura?.secreta}<span class="pequeno mudo">Secreta: na mesa, só você e o mestre veem esta opção. Para os outros, aparece só {cultura.nome}.</span>{/if}
           </label>
         {/if}
         {#if sistema.adocao}

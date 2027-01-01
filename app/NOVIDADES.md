@@ -12,6 +12,12 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.27.0 — 01/01/2027
+Segredos de personagem: um cenário já pode ter opções que os outros jogadores não veem.
+
+- **Opção secreta:** na mesa, só você e o mestre veem que o seu personagem a escolheu. Para os outros, aparece só a cultura ou a coalizão dele.
+- **Aviso na Oficina:** antes de publicar uma ficha com uma opção secreta, o app lembra que o segredo vai junto.
+
 ## 0.26.0 — 31/12/2026
 Agora a ficha diz de onde vem cada bônus e cada penalidade.
 
