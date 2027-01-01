@@ -49,6 +49,8 @@ export interface Item {
   traz_membros?: { id: string; nome: string; durabilidade: number; junto: string }[]
   /** implante: troca membros da anatomia; "escolher": quantos deles (sem isto, todos) */
   troca_membro?: { durabilidade: number; membros: string[]; escolher?: number }
+  /** implante: tira isto de cada golpe do tipo, em todos os membros, depois da armadura (sem teto nem desgaste) */
+  reducao?: Record<string, number>
   /** armadura que também cobre os membros a mais dos implantes */
   cobre_membros_extras?: boolean
   [campo: string]: unknown

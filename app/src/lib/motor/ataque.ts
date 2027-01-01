@@ -206,14 +206,15 @@ export function resolverAtaque(s: Sistema, alvo: Ficha, nomeAlvo: string, d: Dad
   const membro = calc.anatomia ? sortearLocal(calc, rng).membro?.id : calc.saude[0]?.id
   if (!membro) return { ficha, acertou: true, reacao: rel, dano: golpe, absorvido: 0, passou: 0, energiaReacao, texto: partes.join(' ') }
   const nomeMembro = calc.saude.find((m) => m.id === membro)?.nome ?? membro
-  const absorvido = d.tipoDano ? absorverArmadura(s, ficha, membro, golpe, d.tipoDano).absorvido : 0
+  const { absorvido, reduzido } = d.tipoDano ? absorverArmadura(s, ficha, membro, golpe, d.tipoDano) : { absorvido: 0, reduzido: 0 }
   ficha = aplicarDano(s, ficha, membro, golpe, d.tipoDano ?? undefined)
+  const segurou = [absorvido ? `a armadura segurou ${absorvido}` : '', reduzido ? `${calc.reducoes.map((r) => r.nome).join(' e ')}: −${reduzido}` : ''].filter(Boolean)
   const antes = calc.saude.find((m) => m.id === membro)!
   const depois = calcular(s, ficha).saude.find((m) => m.id === membro)
-  partes.push(`${golpe} de dano ${membroCom(nomeMembro)}${absorvido ? ` (a armadura segurou ${absorvido})` : ''}.`)
+  partes.push(`${golpe} de dano ${membroCom(nomeMembro)}${segurou.length ? ` (${segurou.join('; ')})` : ''}.`)
   if (depois?.estado === 'destruido') partes.push(`${nomeMembro}: destruído${depois.condicao ? ` (${depois.condicao.nome})` : ''}.`)
   else if (depois?.estado === 'zerado') partes.push(`${nomeMembro}: em 0${depois.condicao ? ` (${depois.condicao.nome})` : ''}.`)
-  return { ficha, acertou: true, reacao: rel, membro, dano: golpe, absorvido, passou: antes.implante ? (depois?.dano ?? 0) - antes.dano : golpe - absorvido, energiaReacao, texto: partes.join(' ') }
+  return { ficha, acertou: true, reacao: rel, membro, dano: golpe, absorvido, passou: antes.implante ? (depois?.dano ?? 0) - antes.dano : golpe - absorvido - reduzido, energiaReacao, texto: partes.join(' ') }
 }
 
 const membroCom = (nome: string) => /^(cabe|perna|cauda|asa)/i.test(nome) ? `na ${nome.toLowerCase()}` : `no ${nome.toLowerCase()}`

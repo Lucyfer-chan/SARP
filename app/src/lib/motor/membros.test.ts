@@ -154,4 +154,29 @@ describe('Membros de implante', () => {
     for (const t of ["perícia 'nada'", "item 'nada'", "grau 'otimo'", 'de -1 a 1', "'tronco' de traz_membros já existe", 'tronco precisa de durabilidade', "junto de 'asa'",
       'troca_membro precisa de durabilidade', "troca_membro cita 'x'", 'escolher precisa ser de 1 a 1']) expect(e).toContain(t)
   })
+  it('redução (Derme blindada): depois da armadura, em todos os membros, sem teto nem desgaste', () => {
+    const r = Object.fromEntries(['cortante', 'perfurante', 'balistico'].map((t) => [t, 300]))
+    const derme = { id: 'derme_teste', nome: 'Derme', tipo: 'implante', reducao: r }
+    const placa = { id: 'placa', nome: 'Placa', tipo: 'armadura', durabilidade: 5000, resistencia: { balistico: 200 } }
+    const base = com(mara, 'cauda_preensil', 'braco_cibernetico')
+    const f: Ficha = { ...base, itens_proprios: [derme, placa], equipamento: [{ item: 'placa', equipado: true }, { item: 'derme_teste' },
+      ...base.equipamento!.filter((e) => ['cauda_preensil', 'braco_cibernetico'].includes(e.item))] }
+    expect(absorverArmadura(s, f, 'tronco', 1000, 'balistico')).toEqual({ passa: 500, absorvido: 200, reduzido: 300, desgaste: { placa: 200 } })
+    expect(absorverArmadura(s, f, 'cauda', 1000, 'balistico')).toMatchObject({ passa: 700, absorvido: 0, reduzido: 300 })        // extra: só a Derme
+    expect(absorverArmadura(s, f, 'braco_esquerdo', 400, 'balistico')).toMatchObject({ passa: 0, absorvido: 200, reduzido: 200 })  // trocado, e nunca abaixo de 0
+    expect(absorverArmadura(s, f, 'tronco', 1000, 'impacto').reduzido).toBe(0)
+    const depois = aplicarDano(s, f, 'cauda', 1000, 'balistico')
+    expect(depois.estado!.dano!.cauda).toBe(700)
+    expect(depois.estado!.desgaste).toBeUndefined()
+    expect(aplicarDano(s, f, 'cauda', 1000).estado!.dano!.cauda).toBe(1000)   // dano direto
+    // o mesmo implante duas vezes não soma
+    expect(calcular(s, { ...f, equipamento: [...f.equipamento!, { item: 'derme_teste' }] }).reducoes).toHaveLength(1)
+    const a = resolverAtaque(s, { ...f, equipamento: [{ item: 'derme_teste' }] }, 'Mara', { arma: 'X', tipoDano: 'balistico', distancia: true, porGrau: [500, 500, 500, 500, 500], grau: 'critico', minimo: 'parcial' },
+      { emCombate: false, aleatorio: () => 0 })
+    if (a.membro) expect(a.texto).toContain('Derme: −')
+    const ruim = validar({ ...s, itens: [...s.itens!, { ...derme, reducao: { vento: 0 } }] }).erros.join()
+    expect(ruim).toContain("reducao cita 'vento'")
+    expect(ruim).toContain('maior que 0')
+    expect(validar({ ...s, itens: [...s.itens!, derme] }).erros).toEqual([])
+  })
 })

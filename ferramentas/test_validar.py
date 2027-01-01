@@ -31,6 +31,12 @@ class TestValidar(unittest.TestCase):
             membros_implante={'conserto': {'pericia': 'cibernetica', 'graus': {'parcial': 0.25}, 'corpo': {'mecanica': 'todos', 'biologica': ['braco_direito']}}},
         ), [])
 
+    def test_reducao(self):
+        derme = {'id': 'derme_teste', 'nome': 'Derme', 'tipo': 'implante', 'reducao': {'cortante': 300, 'balistico': 300}}
+        itens = com()['itens']
+        self.assertEqual(self.erros(itens=itens + [derme]), [])
+        self.assertEqual(len(self.erros(itens=itens + [{**derme, 'reducao': {'vento': 0}}])), 2)
+
     def test_erros(self):
         e = '\n'.join(self.erros(
             membros_por_origem=[{'de': ['elfo'], 'membros': {'asa': {'ao_zerar': 'sono'}}}],
