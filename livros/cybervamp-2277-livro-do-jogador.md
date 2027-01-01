@@ -913,6 +913,15 @@ O Cybervamp usa 6 atributos. O Core do SARP não tem uma lista fixa: cada cenár
 | Carisma (CAR) | — | Teto das perícias sociais (Persuasão, Sedução, Política…) |
 | Vontade (VON) | — | Reserva de Vontade, Virtude inicial (VON × 2) e resistência à dor, à dominação e à Besta |
 
+O que cada atributo representa:
+
+- **Força:** músculo e potência física. Diz quanto o personagem carrega, quanto bate e quanto aguenta erguer, empurrar ou arrombar no braço. Um estivador do porto seco e um Vârcolac faminto têm Força alta.
+- **Agilidade:** reflexos, coordenação e velocidade. Mede a rapidez para agir no combate, a mira e o equilíbrio. É o atributo de quem corre pelos telhados da Orla e atira antes de todo mundo.
+- **Vigor:** resistência do corpo. Mede quanta dor e quanto ferimento o personagem aguenta, quanto tempo corre sem parar e a rapidez da recuperação. Num vivo, é saúde; num vampiro, a firmeza da carne morta.
+- **Intelecto:** raciocínio, memória e estudo. Diz quanto o personagem sabe e a rapidez com que aprende, e limita a maioria das perícias mentais. Hackers, médicos e investigadores vivem dele.
+- **Carisma:** presença, charme e jeito com as pessoas. Mede o quanto os outros gostam de ouvir, seguir ou desejar o personagem. Abre portas nos Elísios, nas Feiras e nas salas de reunião.
+- **Vontade:** força de vontade e domínio de si. Sustenta a mente contra o medo, a dor, a dominação e a Besta, e paga os esforços extraordinários. Para um vampiro, é o que separa a pessoa do monstro.
+
 Escolha um destes métodos e, depois, some o bônus da origem:
 
 - **Compra:** 5 em cada atributo e 40 pontos para distribuir.
@@ -1035,6 +1044,47 @@ O atributo define o teto da perícia; quando há dois, vale o maior. O grupo só
 | Persuasão | Social | CAR | Convencer, negociar, discursar | — |
 | Política | Social | CAR | Etiqueta, burocracia, corporações, a corte vampírica | Pacto |
 | Sedução | Social | CAR | Atrair, despertar desejo, criar intimidade | Fascínio |
+
+#### O que cada perícia faz
+
+**Físicas**
+
+- **Acrobacia:** mover o corpo com precisão: equilibrar-se numa viga, cair sem se machucar, saltar entre passarelas, passar por um vão estreito. Inclui o parkour entre prédios da Colmeia.
+- **Arrombamento:** abrir o que é físico e trancado: fechaduras, cadeados, cofres e alarmes mecânicos. Fechadura eletrônica é com Hacking ou Tecnologia.
+- **Atletismo:** esforço físico bruto: correr, saltar longe, escalar, nadar, arrombar uma porta no ombro. É também a perícia para fugir ou perseguir a pé.
+- **Combate:** lutar corpo a corpo, com punhos, facas, tacos ou katanas, e aparar os golpes do inimigo.
+- **Condução:** pilotar qualquer veículo, de moto a aerodine, numa perseguição, numa manobra arriscada ou numa fuga. Vale para o drone pilotado à mão.
+- **Esquiva:** sair da frente de um golpe, de uma rajada ou de uma explosão. É a defesa de quem não tem escudo nem quer aparar.
+- **Furtividade:** passar sem ser visto nem ouvido, esconder-se, seguir alguém sem ser notado e se misturar ao ambiente.
+- **Furto:** mãos leves: bater carteiras, plantar um objeto no bolso de alguém, trocar um cartão, esconder algo na manga.
+- **Iniciativa:** reagir antes dos outros. Define a ordem no combate e quem age primeiro numa emboscada ou num duelo.
+- **Mira:** acertar à distância, com pistolas, fuzis, armas inteligentes, arcos ou facas de arremesso.
+
+**Mentais**
+
+- **Caça:** encontrar, isolar e abordar uma presa sem chamar atenção nem quebrar a Máscara. É a perícia que garante o sangue da noite.
+- **Cibernética:** lidar com implantes e corpos sintéticos: instalar, reparar, reativar e remover cromo, e cuidar do corpo de um cyberdroid.
+- **Conhecimento:** estudo num campo escolhido, como História, Direito, Economia, Ciências ou a própria Cidade 7. Serve para lembrar, pesquisar e entender.
+- **Hacking:** invadir sistemas, navegar na Rede, quebrar criptografia, apagar registros e enganar câmeras e travas eletrônicas.
+- **Investigação:** juntar pistas, cruzar dados, vasculhar uma cena e reconstruir o que aconteceu. É a perícia dos detetives e dos caçadores.
+- **Medicina:** cuidar dos vivos: estancar um sangramento, operar, diagnosticar doenças e tratar venenos. Nos mortos, serve para entender o que os matou.
+- **Ocultismo:** saber sobre o sobrenatural: vampiros, clãs, fantasmas, rituais, lendas e o que é verdade em cada uma delas.
+- **Ofícios:** um trabalho ou arte escolhido, como música, culinária, engenharia, pintura ou jornalismo. Serve para criar, consertar e viver disso.
+- **Percepção:** notar o que está escondido ou fora do lugar: um ruído, um cheiro de sangue, uma arma sob o casaco, uma presença sobrenatural.
+- **Sobrevivência:** virar-se longe do conforto: nos Ermos, no deserto radioativo ou nos túneis da subcidade. Encontrar caminho, abrigo, água e rastros.
+- **Tecnologia:** entender e consertar máquinas: eletrônica, mecânica, veículos, drones e sistemas de segurança físicos.
+
+**Sociais**
+
+- **Adestramento:** lidar com animais e com drones autônomos: acalmar, treinar, dar ordens e entender o que querem.
+- **Atuação:** interpretar: fingir ser outra pessoa, manter um disfarce, se apresentar num palco ou numa transmissão.
+- **Convicção:** firmeza interior. Resistir à dor, ao medo, à tortura e à persuasão alheia, e se manter fiel ao que acredita.
+- **Intimidação:** fazer medo: ameaçar, coagir, interrogar e impor a própria presença pela força ou pela ameaça.
+- **Intuição:** ler as pessoas: perceber emoções, mentiras, segundas intenções e o que alguém não está dizendo.
+- **Malandragem:** a esperteza da rua: lábia, blefe, achar quem vende o quê, circular no mercado negro sem ser enganado.
+- **Persuasão:** convencer de boa-fé: argumentar, negociar um preço, discursar para uma multidão, mudar a opinião de alguém.
+- **Política:** saber como o poder funciona: etiqueta da corte, burocracia, jogos corporativos, quem deve a quem e como pedir sem ofender.
+- **Sedução:** atrair: despertar desejo, criar intimidade e fazer alguém querer ficar perto. Entre vampiros, é um jeito antigo de chegar à presa.
 
 ## Qualidades, Defeitos e Antecedentes
 
