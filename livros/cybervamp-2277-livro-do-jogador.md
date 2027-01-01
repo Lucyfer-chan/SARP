@@ -1639,7 +1639,7 @@ A luz tem uma ordem própria: primeiro o filtro, depois a roupa e o Traje UV, e 
 
 ### Ataques especiais
 
-- **Ataque mirado:** escolher o membro atingido, inclusive a cabeça, dá Desvantagem no ataque. Sem mirar, o membro sai no 1d6.
+- **Ataque mirado:** escolher o membro atingido, inclusive a cabeça, dá Desvantagem no ataque. Sem mirar, o membro sai no 1d6. No app, o ataque pelo mapa sempre sorteia o membro; para mirar, escolha o membro à mão na aba Combate ou no cartão da mesa.
 - **Cobertura:** meia cobertura (um carro, uma mureta, o batente de uma porta) dá Desvantagem a quem atira no alvo. Cobertura total impede o tiro.
 - **Armas naturais:** arma leve é Mod 2, média é Mod 4 e pesada é Mod 6, como na Tabela de Dano. Garras causam Corte; presas, Perfuração; socos e golpes de Fúria ou Potência, Impacto. A Energia segue o Mod: 6 para Mod 2 e 10 para Mod 4 ou mais.
 - **Ofuscado:** Desvantagem em tudo que depende da visão (atacar, Esquivar, Percepção visual) por 1 turno.
@@ -2144,7 +2144,9 @@ Em 2277, quase todo vivo tem um implante, nem que seja o ID biométrico que a em
 - **PEM e choque:** um PEM desliga todos os implantes por 1 turno.
 - **Requisitos:** alguns implantes pedem outro antes (a Interface neural, os Olhos cibernéticos). O cyberdroid já tem a Interface neural de nascença.
 - **Peso:** implantes fazem parte do corpo e não contam na Fadiga.
-- **Membros extras:** braços, pernas, caudas, asas e a cabeça extra dos cyberdroids não ganham lugar no dado de localização. A critério do Mestre, um golpe no membro do mesmo lado pode acertar o extra, que tem Durabilidade no lugar de pontos de vida. Eles não dão ações a mais: a Energia continua decidindo quantas ações cabem no turno.
+- **Membros de implante:** os membros extras (braços, pernas, caudas, asas e a cabeça extra dos cyberdroids), o Braço cibernético e as Pernas cibernéticas são membros da ficha, que podem ser atacados e destruídos. Eles têm a Durabilidade do implante no lugar de pontos de vida, não sofrem dano agravado (o excesso não passa para outro membro) e são destruídos quando ela chega a 0. Não saram no descanso: só com conserto (ver Combate e ferimentos). A armadura não cobre os membros extras; a Derme blindada, sim.
+- **Onde o golpe acerta:** cada membro extra fica preso a um lugar do dado de localização: os braços extras nos braços, as pernas extras nas pernas, a cabeça extra na cabeça, e as caudas, as asas e o Braço de serviço no tronco. Quando o dado cai nesse lugar, uma segunda rolagem sorteia entre o membro original e os extras presos a ele. O ataque mirado escolhe o membro.
+- **Sem ações a mais:** membros extras não dão ações a mais: a Energia continua decidindo quantas ações cabem no turno.
 - **Na ficha do app:** os implantes têm uma seção própria na aba Itens, pelo lugar do corpo. Num vampiro, marque **Antes do Abraço** nos implantes que vieram com a forma do Abraço (Cromado Antes do Abraço ou Cyberdroid Abraçado) e **Funcionando** num implante que parou e foi reativado. O app desconta da Vontade o que os implantes prendem, com Rejeição Violenta e Implante Ancorado.
 
 #### Cabeça, olhos e ouvidos
@@ -2169,7 +2171,7 @@ Em 2277, quase todo vivo tem um implante, nem que seja o ID biométrico que a em
 | Implante | Para no Abraço? | Raridade | Preço | Efeito |
 | --- | --- | --- | --- | --- |
 | Simulador vital | Não | Raro | 328.570 | Imita batimento, calor e respiração: fingir vida não custa Fome. |
-| Derme blindada | Não | Raro | 245.380 | Resistência 300 a Corte, Perfuração e Balístico em todos os membros, somada à da armadura. |
+| Derme blindada | Não | Raro | 245.380 | Resistência 300 a Corte, Perfuração e Balístico em todos os membros, inclusive os de implante. Sai depois da armadura, como a Carne Densa, fora do teto da classe, e não se desgasta. |
 | Filtro de toxinas | Sim | Incomum | 74.039 | Imunidade a venenos e drogas. |
 | Bomba de adrenalina | Sim | Raro | 161.521 | Uma ação extra por cena. |
 | Monitor corporativo | Não | Comum | Grátis | Transmite saúde e localização à empresa. Origem do Defeito Rastreado. A empresa paga. |
