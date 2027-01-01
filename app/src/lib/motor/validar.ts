@@ -310,7 +310,7 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   const membros = new Set((s.anatomias ?? []).flatMap((a) => a.membros.map((m) => m.id)))
   for (const it of s.itens ?? []) {
     const permitidos = new Set([...s.esquema_itens.comum, 'id', 'tipo', ...(s.esquema_itens[it.tipo ?? ''] ?? []),
-      ...(it.tipo === (s.implantes?.tipo ?? 'implante') ? ['traz_membros', 'troca_membro'] : [])])
+      ...(it.tipo === (s.implantes?.tipo ?? 'implante') ? ['traz_membros', 'troca_membro', 'reducao'] : [])])
     const extras = Object.keys(it).filter((k) => !permitidos.has(k))
     if (extras.length) avisos.push(`Item ${it.id}: campos fora do esquema ${extras.sort().join(', ')}`)
     if (it.tipo_dano && !tiposDano.has(it.tipo_dano)) erros.push(`Item ${it.id}: tipo de dano '${it.tipo_dano}' não existe`)
@@ -318,6 +318,10 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
       if (!tiposDano.has(t)) erros.push(`Item ${it.id}: resistência a '${t}' não existe`)
     for (const m of it.membros ?? []) if (!membros.has(m)) erros.push(`Item ${it.id}: membro '${m}' não existe`)
     erros.push(...validarMembros(it, membros))
+    for (const [t, v] of Object.entries(it.reducao ?? {})) {
+      if (!s.tipos_dano.some((x) => x.id === t)) erros.push(`Item ${it.id}: reducao cita '${t}', que não é um tipo de dano`)
+      if (!(typeof v === 'number' && v > 0)) erros.push(`Item ${it.id}: reducao.${t} precisa ser um número maior que 0`)
+    }
     if (it.classe && !s.armadura?.classes?.[it.classe]) erros.push(`Item ${it.id}: classe de armadura '${it.classe}' não existe`)
     if (it.proficiencia && !profs.has(it.proficiencia)) erros.push(`Item ${it.id}: proficiência '${it.proficiencia}' não existe`)
   }

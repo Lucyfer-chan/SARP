@@ -12,6 +12,11 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.29.0 — 01/01/2027
+Implantes que protegem o corpo inteiro.
+
+- **Redução de dano:** um implante, como a Derme blindada, já pode tirar parte de cada golpe depois da armadura, em todos os membros, sem se desgastar. A aba Combate e o ataque no mapa mostram quanto ele segurou. Vale quando o cenário ligar a regra no implante.
+
 ## 0.28.0 — 01/01/2027
 O app já acompanha mais regras de cenário, que o Cybervamp vai ligar em seguida.
 

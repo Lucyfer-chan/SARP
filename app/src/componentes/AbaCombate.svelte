@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { aplicarDano, ataquesDaFicha, descansar, gastaParaIniciarCombate, ID_DESARMADO, type ArmaCalc, regraDescanso, tracosDoDescanso, type FichaCalc, type Linha, type MembroCalc, type PoderCalc } from '../lib/motor/ficha'
+  import { absorverArmadura, aplicarDano, ataquesDaFicha, descansar, gastaParaIniciarCombate, ID_DESARMADO, type ArmaCalc, regraDescanso, tracosDoDescanso, type FichaCalc, type Linha, type MembroCalc, type PoderCalc } from '../lib/motor/ficha'
   import type { Ficha, Item, NivelPoder, Sistema } from '../lib/motor/tipos'
   import { armaDeDistancia, custoDoAtaque, periciaDaArma } from '../lib/motor/ataque'
   import { nomeGrau, ORDEM_GRAUS, type AlvoRolagem } from '../lib/motor/acerto'
@@ -34,7 +34,8 @@
     const depois = aplicarDano(sistema, ficha, membro, v, tipoDano || undefined)
     const passou = (depois.estado?.dano?.[membro] ?? 0) + (depois.estado?.agravado?.[membro] ?? 0)
                  - (ficha.estado?.dano?.[membro] ?? 0) - (ficha.estado?.agravado?.[membro] ?? 0)
-    ultimoGolpe = tipoDano ? `Golpe de ${v}: a armadura absorveu ${v - passou}, passaram ${passou}.` : ''
+    const a = tipoDano ? absorverArmadura(sistema, ficha, membro, v, tipoDano) : null
+    ultimoGolpe = a ? `Golpe de ${v}: a armadura absorveu ${a.absorvido}${a.reduzido ? `, ${calc.reducoes.map((r) => r.nome).join(' e ')} tirou ${a.reduzido}` : ''}, passaram ${passou}.` : ''
     substituir(depois)
     danoDigitado[membro] = ''
   }
@@ -234,6 +235,9 @@
       <p class="pequeno erro">Sem proficiência em {calc.armaduras.filter((a) => a.semProficiencia).map((a) => a.item.nome).join(', ')}: Esquiva com Desvantagem e o peso conta em dobro na Fadiga.</p>
     {/if}
   {/if}
+  {#each calc.reducoes as r (r.nome)}
+    <p class="pequeno mudo">{r.nome}: depois da armadura, tira de cada golpe, em todos os membros, {Object.entries(r.por).map(([t, v]) => `${v} de ${sistema.tipos_dano.find((x) => x.id === t)?.nome ?? t}`).join(', ')}.</p>
+  {/each}
   {#if localizacao}
     <p class="local" aria-live="polite">{calc.anatomia?.dado_localizacao} = {localizacao.d}: <strong>{localizacao.membro}</strong></p>
   {/if}

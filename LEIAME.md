@@ -309,6 +309,8 @@ traz_membros:                   # não é "membros", que nas armaduras diz o que
 troca_membro: {durabilidade: 3000, membros: [braco_esquerdo, braco_direito], escolher: 1}   # sem escolher, troca todos
 # numa armadura
 cobre_membros_extras: true      # sem isto, ela não protege os membros a mais (os trocados, sim)
+# em qualquer implante (ex.: a Derme blindada)
+reducao: {cortante: 300, perfurante: 300, balistico: 300}
 # no sistema
 membros_implante:
   conserto:
@@ -319,6 +321,7 @@ membros_implante:
 ```
 
 - **Dano:** sempre comum, e o excesso se perde. Em 0, o membro é destruído e não tem conserto. O implante com todos os membros destruídos para de funcionar (perde o `mp_bonus`).
+- **`reducao`:** tira isso de cada golpe do tipo, em todos os membros (os de implante também), depois da armadura. Não tem teto de classe nem se desgasta. Implantes diferentes somam; o mesmo, duas vezes, não. Se o implante para ou quebra, a redução acaba.
 - **Local do golpe:** se o dado cai num membro com extras presos a ele (`junto`), uma segunda rolagem sorteia entre eles.
 - **Conserto:** botão no membro (aba Combate), uma tentativa por dia; Descansar ou **Novo dia** liberam outra. O grau devolve a fração da Durabilidade máxima. Um sucesso que falta na lista vale o de baixo, e a falha não devolve nada. O descanso não sara estes membros.
 - **Instalar e remover:** o implante novo chega inteiro, e o removido leva o dano dele. Tirar um implante que trocava um membro devolve o original, para desfazer um engano: quem perdeu o braço deixa o implante destruído na ficha.

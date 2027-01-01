@@ -10,7 +10,7 @@
 // absorve até a Resistência e o teto da classe. Sai do combate quem zera a cabeça ou o tronco, ou
 // o braço da arma.
 import { grau } from './motor/acerto'
-import { comoCondicao, calcular, type ArmaCalc, type FichaCalc } from './motor/ficha'
+import { comoCondicao, calcular, reducaoContra, type ArmaCalc, type FichaCalc } from './motor/ficha'
 import type { Ficha, Item, Sistema } from './motor/tipos'
 
 export const ORDEM = ['catastrofica', 'falha', 'parcial', 'moderado', 'sucesso', 'excepcional', 'critico']
@@ -162,6 +162,7 @@ export function simular(s: Sistema, fa: Ficha, fb: Ficha, oa: OpcoesLutador, ob:
     if (peca) alvo.desgaste[peca] = (alvo.desgaste[peca] ?? 0) + melhor
     let passa = dano - melhor
     if (alvo.opc.metadeDe?.includes(tipo)) passa /= 2
+    passa = Math.max(0, passa - reducaoContra(alvo.calc, tipo))
     alvo.pv[membro.id] -= passa
   }
 

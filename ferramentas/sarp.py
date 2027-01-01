@@ -756,7 +756,7 @@ def validar(sistema):
     for it in sistema.get("itens", []):
         permitidos = set(esquema["comum"]) | {"id", "tipo"} | set(esquema.get(it.get("tipo"), []))
         if it.get("tipo") == (sistema.get("implantes") or {}).get("tipo", "implante"):
-            permitidos |= {"traz_membros", "troca_membro"}
+            permitidos |= {"traz_membros", "troca_membro", "reducao"}
         extras = set(it) - permitidos
         if extras:
             avisos.append(f"Item {it['id']}: campos fora do esquema {sorted(extras)}")
@@ -766,6 +766,11 @@ def validar(sistema):
             if t not in tipos_dano:
                 erros.append(f"Item {it['id']}: resistência a '{t}' não existe")
         erros.extend(validar_membros(it, membros))
+        for t, v in (it.get("reducao") or {}).items():
+            if t not in tipos_dano:
+                erros.append(f"Item {it['id']}: reducao cita '{t}', que não é um tipo de dano")
+            if not (isinstance(v, (int, float)) and v > 0):
+                erros.append(f"Item {it['id']}: reducao.{t} precisa ser um número maior que 0")
         for m in it.get("membros", []):
             if m not in membros:
                 erros.append(f"Item {it['id']}: membro '{m}' não existe")

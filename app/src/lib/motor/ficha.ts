@@ -142,6 +142,8 @@ export interface FichaCalc {
   poderes: PoderCalc[]
   contadores: ContadorCalc[]
   armaduras: ArmaduraCalc[]
+  /** implantes que tiram dano de cada golpe depois da armadura, em todos os membros (ex.: Derme blindada) */
+  reducoes: { nome: string; por: Record<string, number> }[]
   /** pontos de traços comprados: gastos (Qualidades) e ganhos (Defeitos) */
   tracosComprados: { gastos: number; ganhos: number; disponiveis: number; passou: boolean; grupos: TotalTracos[]
                      avisos: string[] }   // custos que não são um nível, mínimos que faltam
@@ -295,6 +297,9 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
   // um implante está sempre no corpo, marcado como equipado ou não
   const noCorpo = (e: { item: string; equipado?: boolean }) => e.equipado || itens.get(e.item)?.tipo === tipoImplante(s)
   const equipados = (f.equipamento ?? []).filter((e, i) => noCorpo(e) && !e.guardado && !parados.has(i)).map((e) => itens.get(e.item))
+
+  // o mesmo item duas vezes conta uma vez, como nas armaduras
+  const reducoes = [...new Set(equipados)].flatMap((it) => (it?.reducao ? [{ nome: it.nome, por: it.reducao }] : []))
 
   // Geração: troca os limites da criação (Cybervamp: 7ª = neófito … 1ª)
   const geracao = geracaoDaFicha(s, f)
@@ -645,7 +650,7 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
   const cores = calcularCores(s, f, origem, pericias)
 
   return { especie, origem, atributos, pericias, totais, derivados, anatomia, saude, energia, armas, desarmado,
-           poderes, contadores, armaduras, tracosComprados, criacao, testes, limitePoderes, pesoTotal, pesoGuardado, carga,
+           poderes, contadores, armaduras, reducoes, tracosComprados, criacao, testes, limitePoderes, pesoTotal, pesoGuardado, carga,
            fadiga, mp, mobilidade, proficiencias: profs, esquivaComDesvantagem, cores, implantes, erros }
 }
 
@@ -731,6 +736,9 @@ function calcularCores(s: Sistema, f: Ficha, origem: OrigemCalc, pericias: Linha
   return { regras: r, descricao, fontes, efeitos }
 }
 
+/** Quanto os implantes tiram de cada golpe desse tipo, depois da armadura. */
+export const reducaoContra = (c: FichaCalc, tipo: string) => c.reducoes.reduce((a, r) => a + Math.max(0, r.por[tipo] ?? 0), 0)
+
 /**
  * Quanto a armadura absorve de um golpe num membro (Core 1.7): a Resistência
  * ao tipo, até o teto da classe (leve 25%, média 50%, pesada 60% do golpe) e
@@ -738,7 +746,7 @@ function calcularCores(s: Sistema, f: Ficha, origem: OrigemCalc, pericias: Linha
  * protege. Sem regra de classes, o teto é metade do golpe.
  */
 export function absorverArmadura(s: Sistema, f: Ficha, membroId: string, valor: number, tipo: string):
-  { passa: number; absorvido: number; desgaste: Record<string, number> } {
+  { passa: number; absorvido: number; reduzido: number; desgaste: Record<string, number> } {
   const calc = calcular(s, f)
   const semLimite = (s.armadura as { limite?: string } | undefined)?.limite === 'sem_limite'
   const extra = calc.saude.find((m) => m.id === membroId)?.implante?.extra
@@ -751,7 +759,9 @@ export function absorverArmadura(s: Sistema, f: Ficha, membroId: string, valor: 
     if (r > 0 && (!melhor || r > melhor.r)) melhor = { id: a.item.id, r }
   }
   const absorvido = melhor?.r ?? 0
-  return { passa: valor - absorvido, absorvido, desgaste: melhor ? { [melhor.id]: melhor.r } : {} }
+  // depois da armadura: reduções que não têm teto nem se desgastam
+  const reduzido = Math.min(valor - absorvido, reducaoContra(calc, tipo))
+  return { passa: valor - absorvido - reduzido, absorvido, reduzido, desgaste: melhor ? { [melhor.id]: melhor.r } : {} }
 }
 
 /**
