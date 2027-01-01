@@ -12,6 +12,14 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.28.0 — 01/01/2027
+O app já acompanha mais regras de cenário, que o Cybervamp vai ligar em seguida.
+
+- **Descanso:** pode tirar parte do dano agravado e devolver a Vontade ao máximo, conforme a origem.
+- **Torpor:** o que acontece quando um membro chega a 0 ou é destruído pode mudar com a origem do personagem.
+- **Perícias:** o cenário pode deixar os bônus da origem por cima do teto e usar só o maior bônus quando duas Disciplinas caem na mesma perícia.
+- **Conserto:** vale também para as partes sintéticas de um cyberdroid e tira o dano agravado.
+
 ## 0.27.0 — 01/01/2027
 Segredos de personagem: um cenário já pode ter opções que os outros jogadores não veem.
 

@@ -125,13 +125,17 @@ export function acertarMembros(s: Sistema, antes: Ficha, f: Ficha) {
 /** O membro se conserta em vez de curar? Os de implante, e o corpo das origens de conserto.corpo. */
 export const seConserta = (s: Sistema, f: Ficha, m: MembroCalc) => {
   const r = s.membros_implante?.conserto
-  return !!r && (!!m.implante || (!!r.corpo?.length && daOrigem(f, r.corpo)))
+  if (!r) return false
+  if (m.implante) return true
+  if (!r.corpo) return false
+  if (Array.isArray(r.corpo)) return r.corpo.length > 0 && daOrigem(f, r.corpo)
+  return Object.entries(r.corpo).some(([o, membros]) => daOrigem(f, [o]) && (membros === 'todos' || membros.includes(m.id)))
 }
 
 /** Por que não dá para consertar agora (undefined: dá). */
 export function impedeConserto(f: Ficha, m: MembroCalc): string | undefined {
   if (m.estado === 'destruido') return 'Destruído: não tem conserto'
-  if (m.dano <= 0) return 'Está inteiro'
+  if (m.dano + m.agravado <= 0) return 'Está inteiro'
   if (f.estado?.consertos?.includes(m.id)) return 'Já houve uma tentativa hoje'
 }
 
@@ -144,13 +148,19 @@ export function fracaoDoConserto(s: Sistema, grau: string): number {
   return 0
 }
 
-/** Uma tentativa de conserto com esse grau: a ficha nova e quantos pontos voltaram (negativo: perdeu). */
+/** Quantos pontos o membro ganha (ou perde) com esse grau: a fração do máximo dele, até ficar inteiro ou em 0. */
+export const pontosDoConserto = (s: Sistema, m: MembroCalc, grau: string): number =>
+  Math.max(-Math.max(0, m.atual), Math.min(m.dano + m.agravado, Math.round((m.base + m.agravado) * fracaoDoConserto(s, grau))))
+
+/** Uma tentativa de conserto com esse grau, que tira primeiro o dano comum e depois o agravado: a ficha nova e quantos pontos voltaram (negativo: perdeu). */
 export function consertarMembro(s: Sistema, f: Ficha, membro: string, grau: string): { ficha: Ficha; pontos: number } {
   const m = calcular(s, f).saude.find((x) => x.id === membro)
   if (!m || impedeConserto(f, m)) return { ficha: f, pontos: 0 }
-  const v = Math.round(m.base * fracaoDoConserto(s, grau))
-  const pontos = Math.max(-m.atual, Math.min(m.dano, v))
-  const dano = { ...(f.estado?.dano ?? {}), [membro]: m.dano - pontos }
+  const pontos = pontosDoConserto(s, m, grau)
+  const doComum = Math.min(m.dano, pontos)
+  const dano = { ...(f.estado?.dano ?? {}), [membro]: m.dano - doComum }
+  const agravado = { ...(f.estado?.agravado ?? {}), [membro]: m.agravado - Math.max(0, pontos - doComum) }
   if (!dano[membro]) delete dano[membro]
-  return { ficha: { ...f, estado: { ...(f.estado ?? {}), dano, consertos: [...(f.estado?.consertos ?? []), membro] } }, pontos }
+  if (!agravado[membro]) delete agravado[membro]
+  return { ficha: { ...f, estado: { ...(f.estado ?? {}), dano, agravado, consertos: [...(f.estado?.consertos ?? []), membro] } }, pontos }
 }

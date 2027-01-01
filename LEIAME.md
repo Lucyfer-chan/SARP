@@ -161,13 +161,24 @@ Regras do Core 1.7 (Manual do Jogador beta 1.7):
     ```
 - **Evolução** (`evolucao`): como o personagem melhora depois da criação. O Core traz `critico_natural: 1` (o ponto que um 20 natural dá na perícia ou no atributo testado) e `treino: {dias: 50, papel: aprendizado}`. Um cenário com Experiência acrescenta `xp: {contador, pericia, atributo, poder_novo, poder_novo_fora, poder, poder_fora, traco, tirar_traco, grupos, nao_compra}`: o contador que guarda o XP e o custo de cada melhoria, em número ou fórmula. `NOVO` é o valor (ou nível) a que se chega, e `CUSTO`, os pontos do traço (ex.: `atributo: NOVO * 2`). "Fora" é o poder que não é da origem do personagem (campo `de`), e `nao_compra` lista os traços que só mudam pela história.
 - **Gerações** (`geracoes: {rotulo, padrao, niveis}`): cada nível (`valor`, `nome`) pode trocar `pontos_atributos` (do método de compra), `maximo_atributo` (vale na criação e depois; conta a origem e os bônus da ficha, não o equipamento), `pontos_pericias`, `maximo_pericia` (na criação), `pontos_tracos`, os pontos de cada grupo de traços (`grupos: {antecedentes: 9}`) e `niveis_poderes` (níveis de poder de graça, acima dos iniciais). O que faltar segue `criacao` e `regras_tracos`. Na ficha, `ficha.geracao`; sem ela, vale a `padrao`. Uma espécie ou subespécie com `geracoes: [7]` só aceita essas, e as outras viram aviso.
-- **Teto de perícia** (`criacao.pericias.teto_atributo: 5`): o teto de cada perícia é o maior atributo ligado a ela (sem o equipamento) × esse número, até o nível máximo (100). Contra o teto contam os pontos e os bônus da origem (espécie, cultura, posição, traços); os bônus de poderes, de equipamento e a Mobilidade não. Passar dele dá o aviso "Acima do teto". Uma perícia sem `atributos` não tem teto. Sem o campo no pacote, não há teto.
+- **Teto de perícia** (`criacao.pericias.teto_atributo: 5`): o teto de cada perícia é o maior atributo ligado a ela (sem o equipamento) × esse número, até o nível máximo (100). Contra o teto contam os pontos e os bônus da origem (espécie, cultura, posição, traços); os bônus de poderes, de equipamento e a Mobilidade não. Com `teto_conta_origem: false`, o teto limita só os pontos, e os bônus da origem também ficam por cima. Passar dele dá o aviso "Acima do teto". Uma perícia sem `atributos` não tem teto. Sem o campo no pacote, não há teto.
 - **Máximos da criação:** o máximo (`maximo_atributo` e `maximo_pericia` da geração, ou `maximo_na_criacao` em `criacao`) vale para a base mais os pontos, antes dos bônus da origem. É o número que aparece na caixa das páginas Atributos e Perícias. Um atributo acima dele recebe o aviso "Acima do máximo"; uma perícia acima dele aparece nos avisos da criação. Com o método de compra, a ficha nova já começa com cada atributo na `base`, e a página Atributos conta os pontos do que passa dela.
-- **`descanso`** (no sistema, numa espécie ou numa subespécie; vale a mais específica): como a origem cura no botão **Descansar** da aba Combate. O dano agravado nunca sara.
+- **Dois poderes na mesma perícia** (`regras_poderes.bonus_pericia`): `soma` (o padrão) junta os bônus; `maior` usa só o maior.
+- **Membros por origem** (`membros_por_origem`): troca o que acontece ao zerar ou destruir um membro para algumas origens. O que não for dito segue a anatomia. As condições novas entram em `condicoes`, e `como` diz com qual do Core cada uma se parece, para o estado geral na mesa e o simulador:
+
+    ```yaml
+    condicoes:
+    - {id: torpor_breve, nome: Torpor breve, como: inconsciente, descricao: Acorda com um dia no sepulcro ou um gole de sangue.}
+    - {id: torpor_longo, nome: Torpor longo, como: inconsciente, descricao: Dura 1d10 anos.}
+    membros_por_origem:
+    - {de: [casa_drakul, os_orlok], membros: {tronco: {ao_zerar: torpor_breve, ao_destruir: torpor_longo}}}
+    ```
+- **`descanso`** (no sistema, numa espécie ou numa subespécie; vale a mais específica): como a origem cura no botão **Descansar** da aba Combate. O dano agravado só sara com `agravado`.
   - `modo: por_hora` com `formula` (pontos por hora em cada parte do corpo; o Core usa `VIDA`);
   - `modo: completo`: um descanso cura todo o dano comum; com `condicao` (ex.: `Dormiu no sepulcro`), só cura se o jogador marcar;
   - `modo: recarga`: as horas não curam;
-  - `contadores: {fome: 1}`: soma nos contadores ao despertar; `descricao`: o texto da caixa.
+  - `agravado: VIG * 5` (só no modo `completo`): quanto cada descanso tira do agravado de cada membro, em número ou fórmula. O `multiplicador` dos traços também vale para ele, e um membro destruído não volta;
+  - `contadores: {fome: 1, vontade: max}`: ao despertar, soma no contador ou o devolve ao máximo (o que está preso em implantes continua preso). O `max` pede um descanso completo: a `condicao` marcada e, se houver `horas: 8`, pelo menos essas horas; `descricao`: o texto da caixa.
   - Num traço, `descanso: {multiplicador: 0.5}` corta a cura pela metade, e `{multiplicador: 0, salvo_se: 'Terra natal no sepulcro'}` zera a cura, a não ser que o jogador marque a ressalva.
   - Num traço, `descanso: {contadores: {fome: 1}}` soma aos contadores da regra da origem ao despertar (no Cybervamp, a Sede Constante faz a Fome subir 2 em vez de 1). Dá para juntar com `multiplicador`.
   - O cenário herda o `descanso` do Core e muda só o que escrever; troque também a `descricao`.
@@ -303,7 +314,7 @@ membros_implante:
   conserto:
     pericia: cibernetica
     item: kit_de_cirurgia_cibernetica
-    corpo: [cyberdroid]         # opcional: origens cujo corpo também se conserta assim (só o dano comum)
+    corpo: {mecanica: todos, biologica: [braco_esquerdo, braco_direito]}   # opcional: corpo que se conserta em vez de sarar
     graus: {parcial: 0.25, moderado: 0.5, sucesso: 0.75, excepcional: 1, critico: 1, catastrofica: -0.1}
 ```
 
@@ -311,7 +322,7 @@ membros_implante:
 - **Local do golpe:** se o dado cai num membro com extras presos a ele (`junto`), uma segunda rolagem sorteia entre eles.
 - **Conserto:** botão no membro (aba Combate), uma tentativa por dia; Descansar ou **Novo dia** liberam outra. O grau devolve a fração da Durabilidade máxima. Um sucesso que falta na lista vale o de baixo, e a falha não devolve nada. O descanso não sara estes membros.
 - **Instalar e remover:** o implante novo chega inteiro, e o removido leva o dano dele. Tirar um implante que trocava um membro devolve o original, para desfazer um engano: quem perdeu o braço deixa o implante destruído na ficha.
-- **`corpo`** só acrescenta o conserto: se o corpo não sara no descanso, isso continua em `descanso` (modo `recarga`).
+- **`corpo`** diz quais origens têm partes que se consertam: `origem: todos`, `origem: [membros]` ou só uma lista de origens (o corpo todo). Essas partes não saram no descanso. O conserto devolve a fração do máximo do membro, tirando primeiro o dano comum e depois o agravado.
 
 **Rolador de dados:** o botão **Dados**, fixo no canto de baixo de todas as telas, abre uma janela que não cobre a página:
 - **Dados:** os botões d4 a d100 montam a fórmula (dois toques no d6 dão `2d6`; toque duplo rola só aquele dado), ou o jogador digita: `2d6+3`, `d%`, `4d6dl1` (tira o menor), `2d20kh1` (fica com o maior); também `kl` e `dh`.

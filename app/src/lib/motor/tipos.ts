@@ -139,7 +139,7 @@ export interface Traco extends Concessao {
 
 /**
  * Como a origem recupera a vida no descanso (Combate → Saúde → Descansar). Vale a da
- * subespécie, senão a da espécie, senão a do sistema. O dano agravado nunca sara no descanso.
+ * subespécie, senão a da espécie, senão a do sistema. O dano agravado só sara com "agravado".
  *  - por_hora: cada hora cura "formula" pontos em cada parte do corpo (Core: VIDA);
  *  - completo: um descanso cura todo o dano comum; com "condicao", só se o jogador marcar;
  *  - recarga: as horas não curam nada (ex.: um corpo mecânico).
@@ -148,8 +148,12 @@ export interface RegraDescanso {
   modo: 'por_hora' | 'completo' | 'recarga'
   formula?: string
   condicao?: string
-  /** soma nos contadores ao despertar (ex.: {fome: 1}) */
-  contadores?: Record<string, number>
+  /** modo completo: quanto cada descanso tira do dano agravado de cada membro (ex.: "VIG * 5"); membro destruído não volta */
+  agravado?: string | number
+  /** quantas horas fazem um descanso completo: abaixo disso, os contadores "max" não voltam */
+  horas?: number
+  /** ao despertar: soma no contador (ex.: {fome: 1}), ou "max" para devolvê-lo ao máximo (ex.: {vontade: max}) */
+  contadores?: Record<string, number | 'max'>
   descricao?: string
 }
 export interface Lingua { id: string; nome: string; escrita?: string; descricao?: string }
@@ -172,6 +176,10 @@ export interface Especie extends Subespecie {
   idade?: string
   tamanho?: string
 }
+
+/** Condição de um membro zerado ou destruído. "como": a condição do Core com que ela se parece, para o
+ *  estado geral e o simulador (ex.: torpor breve, como inconsciente). */
+export interface Condicao { id: string; nome: string; descricao?: string; como?: string }
 
 export interface OpcaoCultura extends Concessao {
   id: string; nome: string; descricao?: string
@@ -329,14 +337,18 @@ export interface Sistema {
   descanso?: RegraDescanso
   /** implantes: seção própria na ficha e, para algumas origens, um contador preso */
   implantes?: RegrasImplantes
+  condicoes?: Condicao[]
+  /** o que acontece ao zerar ou destruir um membro, para algumas origens (o resto segue a anatomia) */
+  membros_por_origem?: { de: string[]; membros: Record<string, { ao_zerar?: string; ao_destruir?: string }> }[]
   /** membros de implante (motor/membros.ts): como se consertam */
   membros_implante?: {
     conserto?: {
       pericia: string
       item?: string                    // sem este item, não dá para tentar
       graus: Record<string, number>    // grau → fração da Durabilidade máxima (negativa: perde)
-      /** origens cujo corpo também se conserta assim (ex.: um cyberdroid) */
-      corpo?: string[]
+      /** origens cujo corpo também se conserta assim, em vez de sarar: uma lista (o corpo todo), ou
+       *  origem → membros (ex.: {biologica: [braco_esquerdo, braco_direito]}); "todos" = o corpo todo */
+      corpo?: string[] | Record<string, string[] | 'todos'>
     }
   }
   /** Crítico Natural, treino e XP */
@@ -353,7 +365,9 @@ export interface Sistema {
     pontos_cultura?: number
     atributos: { maximo_na_criacao: number }
     /** teto_atributo: o teto de cada perícia é o maior atributo ligado × este número, até o nível máximo (ex.: 5) */
-    pericias: { pontos: number; maximo_na_criacao: number; teto_atributo?: number }
+    pericias: { pontos: number; maximo_na_criacao: number; teto_atributo?: number
+                /** false: o teto limita só os pontos; os bônus da origem ficam por cima (padrão: contam) */
+                teto_conta_origem?: boolean }
   }
   esquema_itens: Record<string, string[]>
   especies?: Especie[]
@@ -382,6 +396,8 @@ export interface Sistema {
     caminhos?: CaminhoPoder[]
     niveis?: RegraNivelPoder[]     // [nível 1, nível 2, …]: Energia, grau mínimo, teste extra
     origens?: string[]             // quem pode ter poderes (espécie ou subespécie); vazio = todos
+    /** dois poderes na mesma perícia: "soma" os bônus (padrão) ou vale o "maior" */
+    bonus_pericia?: 'soma' | 'maior'
   }
   testes?: TestePacote[]
   /** Gerações (ou outra escala de idade/poder): cada uma troca os limites da criação */

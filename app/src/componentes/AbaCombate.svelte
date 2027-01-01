@@ -3,7 +3,7 @@
   import type { Ficha, Item, NivelPoder, Sistema } from '../lib/motor/tipos'
   import { armaDeDistancia, custoDoAtaque, periciaDaArma } from '../lib/motor/ataque'
   import { nomeGrau, ORDEM_GRAUS, type AlvoRolagem } from '../lib/motor/acerto'
-  import { consertarMembro, fracaoDoConserto, impedeConserto, seConserta, sortearLocal } from '../lib/motor/membros'
+  import { consertarMembro, impedeConserto, pontosDoConserto, seConserta, sortearLocal } from '../lib/motor/membros'
 
   let { sistema, ficha, calc, mudar, substituir, rolar, publicarLocal, verRegra }: {
     sistema: Sistema; ficha: Ficha; calc: FichaCalc
@@ -70,13 +70,13 @@
   let ultimoConserto = $state('')
   const consertosDeHoje = $derived(ficha.estado?.consertos ?? [])
   const efeitoDoConserto = (m: MembroCalc, g: string) => {
-    const v = Math.round(m.base * fracaoDoConserto(sistema, g))
-    return v > 0 ? `devolve ${Math.min(v, m.dano)}` : v < 0 ? `perde ${-v}` : 'não devolve nada'
+    const v = pontosDoConserto(sistema, m, g)
+    return v > 0 ? `devolve ${v}` : v < 0 ? `perde ${-v}` : 'não devolve nada'
   }
   function aplicarConserto(m: MembroCalc, g: string) {
     const r = consertarMembro(sistema, ficha, m.id, g)
     substituir(r.ficha)
-    ultimoConserto = `${m.nome}: ${nomeGrau(sistema, g)}, ${r.pontos > 0 ? `voltaram ${r.pontos}` : r.pontos < 0 ? `perdeu ${-r.pontos}${r.pontos === -m.atual ? ' e foi destruído' : ''}` : 'nada voltou'}.`
+    ultimoConserto = `${m.nome}: ${nomeGrau(sistema, g)}, ${r.pontos > 0 ? `voltaram ${r.pontos}` : r.pontos < 0 ? `perdeu ${-r.pontos}${r.pontos === -m.atual ? (m.implante ? ' e foi destruído' : ' e chegou a 0') : ''}` : 'nada voltou'}.`
     consertando = ''; grauDeOutro = ''
   }
   function rolarConserto(m: MembroCalc) {
@@ -161,6 +161,7 @@
     const curas = Object.entries(previa.curado)
     const total = curas.reduce((a, [, v]) => a + v, 0)
     ultimoDescanso = `Descansou ${descanso.horas} h: ` + (total ? `curou ${total} (${curas.map(([m, v]) => `${nomeMembro(m)} ${v}`).join(', ')})` : 'nada curado')
+      + (Object.keys(previa.agravado).length ? `; agravado: ${Object.entries(previa.agravado).map(([m, v]) => `${nomeMembro(m)} −${v}`).join(', ')}` : '')
       + Object.entries(previa.contadores).map(([c, v]) => `; ${nomeContador(c)} agora ${v}`).join('') + '.'
     substituir(previa.ficha)
     descanso = null
@@ -188,9 +189,12 @@
     <form class="painel descanso" onsubmit={(e) => { e.preventDefault(); confirmarDescanso() }}>
       <h3>Descansar</h3>
       <p class="pequeno mudo">{regra.regra.descricao ?? ({ por_hora: 'Cura a cada hora, em cada parte do corpo.', completo: 'Um descanso cura todo o dano comum.', recarga: 'As horas não curam.' })[regra.regra.modo]}
-        {regra.regra.descricao ? '' : 'O dano agravado não sara.'} <span>(Regra de {regra.de}.)</span></p>
+        {regra.regra.descricao || regra.regra.agravado !== undefined ? '' : 'O dano agravado não sara.'} <span>(Regra de {regra.de}.)</span></p>
       <label class="campo-linha"><span>Horas dormidas</span>
         <input class="horas" type="number" min="0" max="72" step="0.5" bind:value={descanso.horas} aria-label="Horas dormidas" /></label>
+      {#if regra.regra.horas && descanso.horas < regra.regra.horas && Object.values(regra.regra.contadores ?? {}).includes('max')}
+        <p class="pequeno mudo">Com menos de {regra.regra.horas} h, o descanso não é completo: {Object.entries(regra.regra.contadores ?? {}).filter(([, v]) => v === 'max').map(([c]) => nomeContador(c)).join(', ')} não volta ao máximo.</p>
+      {/if}
       {#if regra.regra.modo === 'completo' && regra.regra.condicao}
         <label class="check"><input type="checkbox" bind:checked={descanso.condicao} /> {regra.regra.condicao}</label>
       {/if}
@@ -207,9 +211,10 @@
         {/each}
       {/each}
       {#if previa}
-        <p class="pequeno">{previa.explicacao}.
-          {#if Object.keys(previa.curado).length}Cura: {Object.entries(previa.curado).map(([m, v]) => `${nomeMembro(m)} ${v}`).join(', ')}.{:else}Nada a curar.{/if}
-          {#each Object.entries(previa.contadores) as [c, v] (c)} Ao despertar, {nomeContador(c)} vai a {v}.{/each}</p>
+        <p class="pequeno">{previa.explicacao[0].toUpperCase() + previa.explicacao.slice(1)}.
+          {#if Object.keys(previa.curado).length}Cura: {Object.entries(previa.curado).map(([m, v]) => `${nomeMembro(m)} ${v}`).join(', ')}.{:else if !Object.keys(previa.agravado).length}Nada a curar.{/if}
+          {#if Object.keys(previa.agravado).length}Dano agravado: {Object.entries(previa.agravado).map(([m, v]) => `${nomeMembro(m)} −${v}`).join(', ')}.{/if}
+          {#if Object.keys(previa.contadores).length}{' '}Ao despertar: {Object.entries(previa.contadores).map(([c, v]) => `${nomeContador(c)} vai a ${v}`).join(', ')}.{/if}</p>
       {/if}
       <div class="botoes">
         <button class="primario" type="submit">Descansar</button>
@@ -262,7 +267,7 @@
           <button onclick={() => aplicar(m.id)}>Dano</button>
           <button onclick={() => curar(m.id)} title={m.implante ? 'Implante não sara: devolve Durabilidade à mão, para corrigir' : undefined}>{m.implante ? 'Devolver' : 'Curar'}</button>
         </div>
-        {#if conserto && m.dano > 0 && seConserta(sistema, ficha, m)}
+        {#if conserto && m.dano + m.agravado > 0 && seConserta(sistema, ficha, m)}
           {@const impede = impedeConserto(ficha, m)}
           {#if impede}<p class="pequeno mudo">{impede}.</p>
           {:else}
