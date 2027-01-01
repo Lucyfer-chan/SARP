@@ -195,7 +195,9 @@ criacao:
     - id: padrao
       valores: [6, 9, 11, 13, 14, 16]
     - {id: rolagem, vezes: 6}
-  pericias: {pontos: 120, maximo_na_criacao: 25, teto_atributo: 5}
+  # teto_conta_origem: false — o teto (atributo × 5) limita só os pontos; os bônus de origem, coalizão e Disciplina
+  # ficam por cima, até 100.
+  pericias: {pontos: 120, maximo_na_criacao: 25, teto_atributo: 5, teto_conta_origem: false}
 # Geração: a 7ª (neófitos) é o padrão; as mais velhas têm limites maiores, com a aprovação do Mestre.
 geracoes:
   rotulo: Geração
@@ -216,7 +218,8 @@ regras_tracos:
   grupos:
   - {id: antecedentes, nome: Antecedentes, categorias: [Antecedentes], pontos: 7}
 # Só vampiros têm Disciplinas; o Carniçal tem uma entre Potência, Resiliência e Celeridade.
-regras_poderes: {nome: Disciplinas, niveis_iniciais: 1, maximo: 5, origens: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]}
+# bonus_pericia: maior — duas Disciplinas ligadas à mesma perícia não somam o bônus: vale o maior.
+regras_poderes: {nome: Disciplinas, niveis_iniciais: 1, maximo: 5, bonus_pericia: maior, origens: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]}
 testes:
 - id: besta
   nome: Teste contra a Besta
@@ -272,9 +275,26 @@ distancia:
 
 # Descanso (botão Descansar, aba Combate). Vampiros: o dia no sepulcro cura todo o dano comum e a Fome sobe 1 ao
 # despertar (o Orlok, 2). Vivos e cyberdroids biológicos: VIGOR por hora. Cyberdroids mecânicos: só recarga.
-descanso: {modo: completo, condicao: Dormiu no sepulcro, contadores: {fome: 1}, descricao: 'Um dia no sepulcro cura
-    todo o dano comum e tira VIGOR × 5 do dano agravado em cada membro. Ao despertar, a Fome sobe 1 (com Sede Constante,
-    2) e a Vontade volta ao máximo. O app ainda não tira o agravado nem devolve a Vontade: faça à mão.'}
+descanso: {modo: completo, condicao: Dormiu no sepulcro, agravado: VIG * 5, contadores: {fome: 1, vontade: max}, descricao: 'Um
+    dia no sepulcro cura todo o dano comum e tira VIGOR × 5 do dano agravado em cada membro. Ao despertar, a Fome sobe
+    1 (com Sede Constante, 2) e a Vontade volta ao máximo.'}
+
+# Torpor: o tronco do vampiro em 0 não mata (torpor breve); destruído, torpor longo. Só a cabeça destruída é a Morte Final.
+condicoes:
+- {id: torpor_breve, nome: Torpor breve, como: inconsciente, descricao: 'O vampiro não morre: fica inconsciente até um dia no sepulcro ou um gole de sangue, que o acorda com o tronco em 1 ponto de vida.'}
+- {id: torpor_longo, nome: Torpor longo, como: inconsciente, descricao: '1d10 anos de torpor (os Letárgicos, 1d20). Desperta com Fome 5.'}
+membros_por_origem:
+- de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]
+  membros: {tronco: {ao_zerar: torpor_breve, ao_destruir: torpor_longo}}
+
+# Membros de implante e partes sintéticas do cyberdroid: não saram; conserto com Cibernética e o Kit, uma vez por dia
+# por membro, devolvendo uma fração do máximo (tira também o agravado).
+membros_implante:
+  conserto:
+    pericia: cibernetica
+    item: kit_de_cirurgia_cibernetica
+    graus: {parcial: 0.25, moderado: 0.5, sucesso: 0.75, excepcional: 1, critico: 1, catastrofica: -0.1}
+    corpo: {mecanica: todos, biologica: [braco_esquerdo, braco_direito, perna_esquerda, perna_direita]}
 
 # Implantes nos vampiros: cada um prende 1 de Vontade, salvo os de antes do Abraço e os ancorados; os que
 # dependem de corpo vivo (para_no_abraco) param, salvo reativados (marca Funcionando).
@@ -339,8 +359,9 @@ especies:
   bonus: {FOR: 2, VIG: 2, CAR: -2}
   pericias: {furtividade: 5, sobrevivencia: 5}
   tracos: [perdicao_fome_sem_fundo_e_rosto_da_morte]
-  descanso: {modo: completo, condicao: Dormiu no sepulcro, contadores: {fome: 2}, descricao: 'Um dia no sepulcro
-      cura todo o dano comum; o dano agravado não sara. Ao despertar, a Fome sobe 2 (Fome sem Fundo).'}
+  descanso: {modo: completo, condicao: Dormiu no sepulcro, agravado: VIG * 5, contadores: {fome: 2, vontade: max}, descricao: 'Um
+      dia no sepulcro cura todo o dano comum e tira VIGOR × 5 do dano agravado em cada membro. Ao despertar, a Fome
+      sobe 2 (Fome sem Fundo) e a Vontade volta ao máximo.'}
   descricao: 'Disciplinas do clã: Praga, Enxame, Ofuscação. Escolha 2 delas e 1 livre (que não seja exclusiva de
     outro clã).'
 - id: os_varcolac
@@ -379,8 +400,8 @@ especies:
   nome: Mortal
   itens: [{item: id_biometrico}]
   geracoes: [7]
-  descanso: {modo: por_hora, formula: VIG, descricao: 'VIGOR pontos de vida por hora em cada parte do corpo; o dano
-      agravado só sara com Medicina, hospital ou cirurgia.'}
+  descanso: {modo: por_hora, formula: VIG, horas: 8, contadores: {vontade: max}, descricao: 'VIGOR pontos de vida
+      por hora em cada parte do corpo; o dano agravado só sara com cirurgia. Oito horas de sono devolvem a Vontade.'}
   descricao: 'Um vivo que sabe demais: caçador, carniçal, agente da FINH ou alguém puxado para a noite. Sem Disciplinas,
     Fome, Virtude nem Mácula. +2 num atributo e +5 em duas perícias à escolha.'
   tracos: [vivo_de_verdade, carne_fragil]
@@ -404,11 +425,13 @@ especies:
     nem Mácula. Começa com até 2 implantes de raridade Comum ou Incomum, sem custo.'
   tracos: [conexao_nata_a_rede, memoria_perfeita, corpo_modular, hackeavel, choque_e_pem, reparo_em_vez_de_cura, numero_de_serie]
   subespecies:
-  - {id: biologica, nome: Biológica, descanso: {modo: por_hora, formula: VIG, descricao: 'As partes orgânicas regeneram
-        VIGOR pontos de vida por hora; as sintéticas e o dano agravado só com reparo.'}, descricao: 'Cérebro biônico com tecido vivo e órgãos cultivados: as partes orgânicas
+  - {id: biologica, nome: Biológica, descanso: {modo: por_hora, formula: VIG, horas: 8, contadores: {vontade: max}, descricao: 'A
+        cabeça e o tronco regeneram VIGOR pontos de vida por hora; os braços e as pernas só com conserto. Oito horas
+        devolvem a Vontade.'}, descricao: 'Cérebro biônico com tecido vivo e órgãos cultivados: as partes orgânicas
       regeneram VIGOR pontos de vida por hora. Um vampiro pode se alimentar dele (−1 de Fome e um Eco).'}
-  - {id: mecanica, nome: Mecânica, tracos: [corpo_sintetico], descanso: {modo: recarga, descricao: 'As horas contam
-        como recarga (4 horas por dia): nada regenera, tudo é reparo.'}, descricao: 'Estrutura e núcleo sintéticos: nada regenera,
+  - {id: mecanica, nome: Mecânica, tracos: [corpo_sintetico], descanso: {modo: recarga, horas: 4, contadores: {vontade: max}, descricao: 'As
+        horas contam como recarga (4 horas por dia): nada regenera, tudo é conserto. A recarga completa devolve a
+        Vontade.'}, descricao: 'Estrutura e núcleo sintéticos: nada regenera,
       tudo é reparo. Um vampiro que bebe dele ganha +1 de Fome e náusea.'}
 culturas:
 - id: a_diretoria
@@ -1980,8 +2003,8 @@ itens:
 - {id: simulador_vital, nome: Simulador vital, tipo: implante, onde: Tronco, para_no_abraco: false, raridade: Raro,
   preco: 328570, descricao: 'Imita batimento, calor e respiração: fingir vida não custa Fome.', peso_kg: 0.2, sem_fadiga: true}
 - {id: derme_blindada, nome: Derme blindada, tipo: implante, onde: Tronco, para_no_abraco: false, raridade: Raro,
-  preco: 245380, descricao: 'Resistência 300 a Corte, Perfuração e Balístico em todos os membros, somada à da armadura.',
-  peso_kg: 3, sem_fadiga: true}
+  preco: 245380, descricao: 'Resistência 300 a Corte, Perfuração e Balístico em todos os membros, inclusive os de implante. Sai depois da armadura, como a Carne Densa, fora do teto da classe, e não se desgasta. Se o implante parar ou quebrar, a redução acaba.',
+  peso_kg: 3, sem_fadiga: true, reducao: {cortante: 300, perfurante: 300, balistico: 300}}
 - {id: filtro_de_toxinas, nome: Filtro de toxinas, tipo: implante, onde: Tronco, para_no_abraco: true, raridade: Incomum,
   preco: 74039, descricao: Imunidade a venenos e drogas., peso_kg: 0.3, sem_fadiga: true}
 - {id: bomba_de_adrenalina, nome: Bomba de adrenalina, tipo: implante, onde: Tronco, para_no_abraco: true, raridade: Raro,
@@ -1990,8 +2013,8 @@ itens:
   descricao: 'Transmite saúde e localização à empresa. Origem do Defeito Rastreado. Preço: Grátis (paga a empresa).',
   peso_kg: 0.05, sem_fadiga: true}
 - {id: braco_cibernetico, nome: Braço cibernético, tipo: implante, onde: Braço, para_no_abraco: false, raridade: Incomum,
-  preco: 98339, descricao: Durabilidade 3.000 no lugar de pontos de vida e +1 de MP para armas usadas com ele.,
-  peso_kg: 4, sem_fadiga: true, mp_bonus: 1}
+  preco: 98339, descricao: Troca um braço (à escolha ao instalar). Durabilidade 3.000 no lugar de pontos de vida e +1 de MP para armas usadas com ele.,
+  peso_kg: 4, sem_fadiga: true, mp_bonus: 1, troca_membro: {durabilidade: 3000, membros: [braco_esquerdo, braco_direito], escolher: 1}}
 - {id: laminas_retrateis, nome: Lâminas retráteis, tipo: implante, onde: Braço, para_no_abraco: false, raridade: Ilegal,
   preco: 135311, descricao: 'Arma embutida: Mod 2, Corte, invisível quando recolhida.', peso_kg: 0.8, sem_fadiga: true}
 - {id: smartlink, nome: Smartlink, tipo: implante, onde: Braço, para_no_abraco: false, raridade: Raro, preco: 168030,
@@ -1999,7 +2022,8 @@ itens:
 - {id: maos_de_ferramenta, nome: Mãos de ferramenta, tipo: implante, onde: Braço, para_no_abraco: false, raridade: Incomum,
   preco: 84082, descricao: Vantagem em Tecnologia e Arrombamento., peso_kg: 1, sem_fadiga: true}
 - {id: pernas_ciberneticas, nome: Pernas cibernéticas, tipo: implante, onde: Pernas, para_no_abraco: false, raridade: Incomum,
-  preco: 114702, descricao: 'Saltos 3 vezes maiores; mover 1,5 m custa 1 de Energia, não 2.', peso_kg: 12, sem_fadiga: true}
+  preco: 114702, descricao: 'Trocam as duas pernas: Durabilidade 3.000 cada, no lugar de pontos de vida. Saltos 3 vezes maiores; mover 1,5 m custa 1 de Energia, não 2.', peso_kg: 12, sem_fadiga: true,
+  troca_membro: {durabilidade: 3000, membros: [perna_esquerda, perna_direita]}}
 - {id: amortecedores, nome: Amortecedores, tipo: implante, onde: Pernas, para_no_abraco: false, raridade: Comum,
   preco: 33353, descricao: Nenhum dano por quedas de até 15 m., peso_kg: 2, sem_fadiga: true}
 - {id: memoria_auxiliar, nome: Memória auxiliar, tipo: implante, onde: Cabeça, para_no_abraco: false, raridade: Comum,
@@ -2033,19 +2057,26 @@ itens:
 - {id: tatuagem_viva, nome: Tatuagem viva, tipo: implante, onde: Pele, para_no_abraco: true, raridade: Comum,
   preco: 6420, descricao: 'Tatuagens que se movem e brilham sob comando. Moda nas Feiras e nos Elísios.', peso_kg: 0.01, sem_fadiga: true}
 - {id: par_de_bracos_extras, nome: Par de braços extras, tipo: implante, onde: Membros extras, para_no_abraco: false, raridade: Raro,
-  preco: 289400, descricao: 'Dois braços a mais, abaixo dos originais. Trocar entre as armas que eles seguram custa 0 de Energia, um escudo neles deixa as mãos principais livres, e há Vantagem para agarrar e escalar. Não dão ataques a mais. Durabilidade 3.000 cada. Desvantagem para passar por humano sem um casaco largo. Requer Interface neural.', peso_kg: 8, sem_fadiga: true}
+  preco: 289400, descricao: 'Dois braços a mais, abaixo dos originais. Trocar entre as armas que eles seguram custa 0 de Energia, um escudo neles deixa as mãos principais livres, e há Vantagem para agarrar e escalar. Não dão ataques a mais. Durabilidade 3.000 cada. Desvantagem para passar por humano sem um casaco largo. Requer Interface neural.', peso_kg: 8, sem_fadiga: true,
+  traz_membros: [{id: braco_extra_esquerdo, nome: Braço extra esquerdo, durabilidade: 3000, junto: braco_esquerdo}, {id: braco_extra_direito, nome: Braço extra direito, durabilidade: 3000, junto: braco_direito}]}
 - {id: braco_de_servico, nome: Braço de serviço, tipo: implante, onde: Membros extras, para_no_abraco: false, raridade: Incomum,
-  preco: 61250, descricao: 'Braço fino nas costas, para objetos leves. Uma vez por turno, Usar um objeto (pegar munição, aplicar um injetor, apertar um botão) custa 0 de Energia. Não segura armas. Durabilidade 1.500.', peso_kg: 2, sem_fadiga: true}
+  preco: 61250, descricao: 'Braço fino nas costas, para objetos leves. Uma vez por turno, Usar um objeto (pegar munição, aplicar um injetor, apertar um botão) custa 0 de Energia. Não segura armas. Durabilidade 1.500.', peso_kg: 2, sem_fadiga: true,
+  traz_membros: [{id: braco_de_servico, nome: Braço de serviço, durabilidade: 1500, junto: tronco}]}
 - {id: par_de_pernas_extras, nome: Par de pernas extras, tipo: implante, onde: Membros extras, para_no_abraco: false, raridade: Raro,
-  preco: 312800, descricao: 'Quatro pernas, como uma aranha ou um centauro. Vantagem contra ser derrubado ou empurrado; levantar do chão custa 4 de Energia; mover 1,5 m custa 1 (não soma com Pernas cibernéticas). Não cabe em veículos comuns: Desvantagem em Condução neles e para passar por humano. Durabilidade 3.000 cada. Requer Interface neural.', peso_kg: 24, sem_fadiga: true}
+  preco: 312800, descricao: 'Quatro pernas, como uma aranha ou um centauro. Vantagem contra ser derrubado ou empurrado; levantar do chão custa 4 de Energia; mover 1,5 m custa 1 (não soma com Pernas cibernéticas). Não cabe em veículos comuns: Desvantagem em Condução neles e para passar por humano. Durabilidade 3.000 cada. Requer Interface neural.', peso_kg: 24, sem_fadiga: true,
+  traz_membros: [{id: perna_extra_esquerda, nome: Perna extra esquerda, durabilidade: 3000, junto: perna_esquerda}, {id: perna_extra_direita, nome: Perna extra direita, durabilidade: 3000, junto: perna_direita}]}
 - {id: cabeca_extra, nome: Cabeça extra, tipo: implante, onde: Membros extras, para_no_abraco: false, raridade: Raro,
-  preco: 405600, descricao: 'Só cyberdroids. Um segundo processador com sensores próprios: não pode ser surpreendido por trás, tem Vantagem em Percepção, e uma ação de perícia por turno com Hacking, Tecnologia ou pilotando um drone custa metade da Energia. Se a cabeça principal for destruída, a extra assume: o cyberdroid fica Inconsciente em vez de morrer, até ser reparado.', peso_kg: 5, sem_fadiga: true}
+  preco: 405600, descricao: 'Só cyberdroids. Um segundo processador com sensores próprios: não pode ser surpreendido por trás, tem Vantagem em Percepção, e uma ação de perícia por turno com Hacking, Tecnologia ou pilotando um drone custa metade da Energia. Se a cabeça principal for destruída, a extra assume: o cyberdroid fica Inconsciente em vez de morrer, até ser reparado.', peso_kg: 5, sem_fadiga: true,
+  traz_membros: [{id: cabeca_extra, nome: Cabeça extra, durabilidade: 2000, junto: cabeca}]}
 - {id: cauda_preensil, nome: Cauda preênsil, tipo: implante, onde: Membros extras, para_no_abraco: false, raridade: Incomum,
-  preco: 72480, descricao: 'Segura um objeto leve (pistola leve, faca, ferramenta) ou o corpo pendurado. Vantagem em Acrobacia e em Atletismo para se equilibrar e escalar. Durabilidade 1.500. Requer Interface neural.', peso_kg: 3, sem_fadiga: true}
+  preco: 72480, descricao: 'Segura um objeto leve (pistola leve, faca, ferramenta) ou o corpo pendurado. Vantagem em Acrobacia e em Atletismo para se equilibrar e escalar. Durabilidade 1.500. Requer Interface neural.', peso_kg: 3, sem_fadiga: true,
+  traz_membros: [{id: cauda_preensil, nome: Cauda preênsil, durabilidade: 1500, junto: tronco}]}
 - {id: cauda_de_combate, nome: Cauda de combate, tipo: implante, onde: Membros extras, para_no_abraco: false, raridade: Ilegal,
-  preco: 158900, descricao: 'Cauda articulada com lâmina na ponta: arma embutida Mod 2, Perfuração, alcance de 2 m, que acerta quem está atrás. O golpe custa 10 de Energia. Durabilidade 3.000. Requer Interface neural.', peso_kg: 4, sem_fadiga: true}
+  preco: 158900, descricao: 'Cauda articulada com lâmina na ponta: arma embutida Mod 2, Perfuração, alcance de 2 m, que acerta quem está atrás. O golpe custa 10 de Energia. Durabilidade 3.000. Requer Interface neural.', peso_kg: 4, sem_fadiga: true,
+  traz_membros: [{id: cauda_de_combate, nome: Cauda de combate, durabilidade: 3000, junto: tronco}]}
 - {id: asas_de_planar, nome: Asas de planar, tipo: implante, onde: Membros extras, para_no_abraco: false, raridade: Raro,
-  preco: 264300, descricao: 'Membranas retráteis nas costas. Plana 3 m na horizontal por metro de queda, sem dano de queda. Não voa. Abertas, dão Desvantagem em Furtividade e em lugares apertados. Requer Interface neural.', peso_kg: 9, sem_fadiga: true}
+  preco: 264300, descricao: 'Membranas retráteis nas costas. Plana 3 m na horizontal por metro de queda, sem dano de queda. Não voa. Abertas, dão Desvantagem em Furtividade e em lugares apertados. Requer Interface neural.', peso_kg: 9, sem_fadiga: true,
+  traz_membros: [{id: asas, nome: Asas, durabilidade: 1500, junto: tronco}]}
 - {id: terminal_pessoal, nome: Terminal pessoal, tipo: equipamento, raridade: Comum, preco: 1774, descricao: Comunicação
     e acesso básico à Rede., peso_kg: 0.2}
 - {id: oculos_de_realidade_aumentada, nome: Óculos de realidade aumentada, tipo: equipamento, raridade: Comum, preco: 4193,
