@@ -2059,9 +2059,16 @@ itens:
 - {id: mascara_de_filtragem, nome: Máscara de filtragem, tipo: equipamento, raridade: Comum, preco: 619, descricao: Protege
     mortais da areia radioativa das tempestades., peso_kg: 0.4}
 - {id: deck_de_hacking, nome: Deck de hacking, tipo: equipamento, raridade: Incomum, preco: 40311, descricao: 'Sem
-    ele (ou sem Interface neural), Hacking tem Desvantagem contra sistemas protegidos.', peso_kg: 1}
+    ele e sem Interface neural, o teste de Hacking tem Desvantagem (Livro do Jogador, Hacking).', peso_kg: 1}
 - {id: drone_de_vigilancia, nome: Drone de vigilância, tipo: equipamento, raridade: Incomum, preco: 26805, descricao: Olhos
     remotos. Pilotar usa Condução ou Tecnologia., peso_kg: 1.5}
+# Veículos (Livro do Jogador, Veículos): não pesam na Fadiga.
+- {id: bicicleta_eletrica, nome: Bicicleta elétrica, tipo: equipamento, raridade: Comum, preco: 4800, sem_fadiga: true, descricao: '1 lugar, 40 km/h, Durabilidade 800. Sobe em calçadas e passarelas.'}
+- {id: moto, nome: Moto, tipo: equipamento, raridade: Comum, preco: 38000, sem_fadiga: true, descricao: '2 lugares, 160 km/h, Durabilidade 2.000. Não dá cobertura a quem está nela.'}
+- {id: carro_compacto, nome: Carro compacto, tipo: equipamento, raridade: Comum, preco: 95000, sem_fadiga: true, descricao: '4 lugares, 140 km/h, Durabilidade 5.000. Meia cobertura para os ocupantes.'}
+- {id: van, nome: Van, tipo: equipamento, raridade: Comum, preco: 140000, sem_fadiga: true, descricao: '8 lugares, 120 km/h, Durabilidade 7.000. Meia cobertura. Cabe uma coterie com equipamento, ou um caixão.'}
+- {id: seda_blindado, nome: Sedã blindado, tipo: equipamento, raridade: Raro, preco: 620000, sem_fadiga: true, descricao: '4 lugares, 180 km/h, Durabilidade 15.000. Cobertura total contra armas de Mod 4 ou menos.'}
+- {id: aerodine, nome: Aerodine, tipo: equipamento, raridade: Raro, preco: 2400000, sem_fadiga: true, descricao: '4 lugares, 350 km/h, Durabilidade 10.000. Voa. Pede licença da FINH para pousar nos distritos do Núcleo. Meia cobertura.'}
 - {id: kit_de_cirurgia_cibernetica, nome: Kit de cirurgia cibernética, tipo: equipamento, raridade: Raro, preco: 92417,
   descricao: Necessário para instalar ou reparar implantes., peso_kg: 5}
 - {id: quebrador_de_fechaduras_eletronicas, nome: Quebrador de fechaduras eletrônicas, tipo: equipamento, raridade: Ilegal,
