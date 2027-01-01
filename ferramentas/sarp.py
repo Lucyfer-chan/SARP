@@ -702,6 +702,8 @@ def validar(sistema):
                     procurar(v, aqui)
     procurar(sistema, sistema["pacote"]["id"])
 
+    membros = {m["id"] for an in sistema.get("anatomias", []) for m in an["membros"]}
+
     # O que acontece com os membros em cada origem, e as condições
     conds = {c["id"] for c in sistema.get("condicoes", [])}
     origens_ids = {x["id"] for e in sistema.get("especies", []) for x in [e] + e.get("subespecies", [])}
@@ -751,7 +753,6 @@ def validar(sistema):
     # Itens: campos conhecidos e referências válidas
     esquema = sistema["esquema_itens"]
     tipos_dano = {t["id"] for t in sistema["tipos_dano"]}
-    membros = {m["id"] for an in sistema.get("anatomias", []) for m in an["membros"]}
     for it in sistema.get("itens", []):
         permitidos = set(esquema["comum"]) | {"id", "tipo"} | set(esquema.get(it.get("tipo"), []))
         if it.get("tipo") == (sistema.get("implantes") or {}).get("tipo", "implante"):

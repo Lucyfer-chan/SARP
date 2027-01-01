@@ -25,7 +25,9 @@ describe('resumo dos personagens', () => {
     expect(estadoGeral(com({ agravado: { tronco: 1 } }).saude)).toBe('ferido')
     expect(estadoGeral(com({ dano: { braco_direito: cheio.braco_direito } }).saude)).toBe('grave')
     expect(estadoGeral(com({ dano: { cabeca: cheio.cabeca } }).saude)).toBe('inconsciente')
-    expect(estadoGeral(com({ dano: { cabeca: cheio.cabeca, tronco: cheio.tronco } }).saude)).toBe('morrendo')
+    // a regra do Core: um cenário pode trocar o que o tronco em 0 causa (o torpor dos vampiros)
+    const semTorpor = calcular({ ...s, membros_por_origem: undefined }, { ...mara, estado: { dano: { cabeca: cheio.cabeca, tronco: cheio.tronco } } })
+    expect(estadoGeral(semTorpor.saude)).toBe('morrendo')
     expect(estadoGeral(com({ agravado: { cabeca: cheio.cabeca } }).saude)).toBe('morto')
   })
   it('uma opção secreta não chega aos outros jogadores', () => {
