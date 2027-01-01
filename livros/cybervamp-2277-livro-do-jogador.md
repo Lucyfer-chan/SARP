@@ -1006,6 +1006,8 @@ O Cybervamp tem 30 perícias, o mesmo número do SARP. A lista troca o que é de
 - **Especializações:** Conhecimento e Ofícios sempre têm uma especialização, como Conhecimento (História) ou Ofícios (Música). Elas não contam como perícias novas, mas a soma dos pontos de todas as especializações de uma perícia não pode passar do limite dela (25 na criação, depois o teto).
 - **Disciplinas:** cada Disciplina tem uma perícia ligada, que recebe +5 por nível da Disciplina. Esse bônus é sobrenatural: pode passar do teto pelo atributo, mas não de 100.
 - **Drones:** pilotar um drone à distância usa Condução ou Tecnologia, a critério do Mestre.
+- **Agarrar:** é um ataque corpo a corpo desarmado com Combate, que custa 10 de Energia. O alvo reage como a qualquer ataque, aparando ou esquivando. Se o ataque acerta, não causa dano, mas o alvo fica **agarrado**: não se move, não usa arma de duas mãos e conta como alvo contido (a Adaga tem Vantagem contra ele, e um vampiro pode mordê-lo para se alimentar). Quem agarra fica com uma mão ocupada e, para arrastar o alvo, paga o dobro para se mover. Soltar custa 0.
+- **Escapar:** custa 10 de Energia e é um teste resistido de Combate contra o Combate de quem agarra. Vence o grau mais alto; no empate, quem agarra segura. Quem vence fica livre.
 - **Implantes parados:** reativar um implante que parou com o Abraço pede um teste de Cibernética; burlar a trava de segurança dele pede Hacking.
 
 ### As 30 perícias
@@ -1017,7 +1019,7 @@ O atributo define o teto da perícia; quando há dois, vale o maior. O grupo só
 | Acrobacia | Física | AGI | Equilíbrio, quedas, parkour entre prédios | Forma do Gato |
 | Arrombamento | Física | AGI | Fechaduras físicas, cofres, portas e alarmes mecânicos | — |
 | Atletismo | Física | FOR ou VIG | Correr, saltar, escalar, nadar, força bruta | Metamorfose, Potência |
-| Combate | Física | FOR ou AGI | Luta corpo a corpo, armada ou desarmada, e aparar | Fúria |
+| Combate | Física | FOR ou AGI | Luta corpo a corpo, armada ou desarmada, aparar, agarrar e escapar | Fúria |
 | Condução | Física | AGI | Carros, motos, aerodines e drones pilotados à mão | — |
 | Esquiva | Física | AGI | Sair do caminho de golpes, tiros e explosões | — |
 | Furtividade | Física | AGI | Mover-se e se esconder sem ser visto, inclusive camuflagem | Ofuscação |
@@ -1052,7 +1054,7 @@ O atributo define o teto da perícia; quando há dois, vale o maior. O grupo só
 - **Acrobacia:** mover o corpo com precisão: equilibrar-se numa viga, cair sem se machucar, saltar entre passarelas, passar por um vão estreito. Inclui o parkour entre prédios da Colmeia.
 - **Arrombamento:** abrir o que é físico e trancado: fechaduras, cadeados, cofres e alarmes mecânicos. Fechadura eletrônica é com Hacking ou Tecnologia.
 - **Atletismo:** esforço físico bruto: correr, saltar longe, escalar, nadar, arrombar uma porta no ombro. É também a perícia para fugir ou perseguir a pé.
-- **Combate:** lutar corpo a corpo, com punhos, facas, tacos ou katanas, e aparar os golpes do inimigo.
+- **Combate:** lutar corpo a corpo, com punhos, facas, tacos ou katanas, e aparar os golpes do inimigo. Também serve para agarrar alguém e para escapar de quem agarra.
 - **Condução:** pilotar qualquer veículo, de moto a aerodine, numa perseguição, numa manobra arriscada ou numa fuga. Vale para o drone pilotado à mão.
 - **Esquiva:** sair da frente de um golpe, de uma rajada ou de uma explosão. É a defesa de quem não tem escudo nem quer aparar.
 - **Furtividade:** passar sem ser visto nem ouvido, esconder-se, seguir alguém sem ser notado e se misturar ao ambiente.
