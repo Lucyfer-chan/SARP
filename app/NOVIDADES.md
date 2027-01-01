@@ -12,6 +12,16 @@ Uma frase que resume a versão.
 O teste do app confere que a versão do topo é a do package.json.
 -->
 
+## 0.30.0 — 01/01/2027
+O Cybervamp 2277 liga as regras novas: a ficha agora faz sozinha o que antes era à mão.
+
+- **Descanso:** um dia no sepulcro também tira VIGOR × 5 do dano agravado em cada membro. Um descanso completo devolve a Vontade ao máximo, em todas as origens.
+- **Torpor:** o tronco de um vampiro em 0 leva ao torpor breve, e destruído, ao torpor longo. Ele não morre por isso.
+- **Membros de implante:** braços, pernas, caudas, asas e a cabeça extra têm Durabilidade própria, podem ser atingidos e destruídos, e se consertam com Cibernética. O Braço cibernético entra no lugar do esquerdo; enquanto ele estiver inteiro, dá para trocar o lado na aba Itens.
+- **Cyberdroids:** as partes sintéticas não saram no descanso; use o botão Consertar.
+- **Derme blindada:** tira 300 de cada golpe de Corte, Perfuração e Balístico, depois da armadura.
+- **Perícias:** os bônus de origem e de coalizão ficam por cima do teto, e duas Disciplinas na mesma perícia não somam: vale o maior bônus. O total de algumas perícias pode mudar.
+
 ## 0.29.0 — 01/01/2027
 Implantes que protegem o corpo inteiro.
 
