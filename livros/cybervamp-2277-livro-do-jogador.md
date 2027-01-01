@@ -19,7 +19,7 @@ No app do SARP, o pacote **Cybervamp 2277** já traz as origens, coalizões, per
 - **O mundo e a cidade** (Cronologia, A Cidade 7, Os distritos): onde e quando o jogo acontece.
 - **A Família** (A Família, Origens, Coalizões): quem são os vampiros da cidade, e as outras criaturas da noite.
 - **O personagem** (Criação, Perícias, Qualidades e Defeitos, Disciplinas): como montar a ficha.
-- **As regras do cenário** (Fome e Sangue, Equipamento e Implantes, Experiência): o que muda em relação ao SARP.
+- **As regras do cenário** (Combate e ferimentos, Fome e Sangue, Equipamento e Implantes, Experiência): o que muda em relação ao SARP.
 - **Personagens conhecidos e Glossário**: os nomes que todo vampiro da cidade já ouviu, e as palavras da noite.
 
 ### Palavras desta noite
@@ -602,7 +602,6 @@ Um vivo que sabe demais: caçador, carniçal, agente da FINH, hacker de aluguel 
 
 - **Carne frágil:** balas e perfuração causam o dano inteiro.
 - **Cura lenta:** regenera VIGOR pontos de vida por hora; o dano agravado só sara com Medicina, hospital ou cirurgia.
-- **Mente aberta:** resiste às Disciplinas mentais só com Convicção ou VONTADE, sem nenhum bônus.
 - **Mortalidade:** envelhece, adoece e morre de verdade.
 
 **Tipos de mortal**
@@ -626,16 +625,16 @@ Uma inteligência artificial num corpo construído: um cérebro biônico com nú
 
 **Fraquezas**
 
-- **Hackeável:** Hacking contra o núcleo funciona como uma Disciplina mental: lê memórias, implanta uma ordem simples ou desliga um sentido por uma cena. Resiste com Tecnologia ou VONTADE, o que for maior.
+- **Hackeável:** Hacking contra o núcleo funciona como uma Disciplina mental: lê memórias, implanta uma ordem simples ou desliga um sentido por uma cena. Resiste com Tecnologia ou Convicção, o que for maior.
 - **Choque e PEM:** o bastão de choque e o taser o atordoam (perde o próximo turno se falhar num teste de VIGOR); um PEM desliga os implantes e o atordoa por 1 turno.
-- **Reparo em vez de cura:** as partes sintéticas não saram sozinhas. O dano nelas só sai com um teste de Cibernética e um Kit de cirurgia cibernética: um dia de trabalho recupera VIGOR × 25 por membro.
+- **Reparo em vez de cura:** as partes sintéticas não saram sozinhas. O dano nelas sai com um teste de Cibernética e um Kit de cirurgia cibernética (ver Conserto, em Combate e ferimentos).
 - **Número de série:** por lei, todo cyberdroid é propriedade de quem o fabricou ou comprou. Ele começa com o Defeito Rastreado, a menos que compre a Qualidade **Alforria** (2 pontos): documentos de pessoa livre, verdadeiros ou falsos.
 
 **Construção** (o Tipo do cyberdroid)
 
 | Construção | Corpo | Biofluido | Na prática |
 | --- | --- | --- | --- |
-| Biológica | Cérebro biônico com tecido vivo, órgãos cultivados, pele e músculo orgânicos | Sangue artificial dos alquimistas da Ascensão | As partes orgânicas regeneram VIGOR pontos de vida por hora, como um mortal |
+| Biológica | Cérebro biônico com tecido vivo, órgãos cultivados, pele e músculo orgânicos | Sangue artificial dos alquimistas da Ascensão | A cabeça e o tronco são orgânicos e regeneram VIGOR pontos de vida por hora, como num mortal; os braços e as pernas são sintéticos |
 | Mecânica | Estrutura e núcleo totalmente sintéticos | Fluido de refrigeração e lubrificação | Imune a venenos, gases, drogas e doenças; nada regenera, tudo é reparo |
 
 Muitos modelos ficam no meio do caminho; o Mestre define a construção de cada cyberdroid que não é personagem. Um teste de Cibernética ou de Medicina revela a construção. O que acontece quando um vampiro bebe de um cyberdroid está em Fome e Sangue.
@@ -893,7 +892,7 @@ A **Geração** diz há quanto tempo o personagem existe e muda os limites da fi
 | 1ª | antes de 2018 | 70 | 50 | 350 | 75 | 21 | 21 | 6 |
 
 - **Pontos de atributo** são os do método de compra: 5 em cada atributo, mais esses pontos.
-- **Máx. de atributo** vale na criação e depois dela: é o teto que nem o XP passa.
+- **Máx. de atributo** vale na criação e depois dela, para o valor sem o bônus da origem: o XP sobe esse valor até o máximo, e o bônus continua por cima (na 7ª geração, 25 + 2 = 27).
 - **Máx. de perícia na criação** continua limitado pelo teto do atributo (atributo × 5, até 100).
 - **Níveis extras de Disciplina** são de graça e se distribuem entre as Disciplinas do vampiro, até o nível 5 em cada uma. Para um cyberdroid, cada nível extra vira um implante extra de graça, de raridade Comum ou Incomum: 3 implantes na 6ª geração e 4 na 5ª, em vez dos 2 do Corpo modular.
 - **Mortais** são sempre da 7ª geração. **Cyberdroids** podem ser da 5ª à 7ª, pelo ano em que foram criados: o primeiro nasceu em 2200.
@@ -946,7 +945,7 @@ A classe é a origem social do personagem, não uma prisão: ela obriga a ter **
 
 ### 5. Perícias
 
-Distribua **120 pontos** entre as perícias. Toda perícia começa em 1. Na criação, nenhuma passa do **máximo de perícia da geração** (25 na 7ª), contando o 1 inicial e os pontos, sem os bônus de origem e de coalizão: uma perícia vai de 1 a 25. Depois, a perícia nunca passa do **teto**: o maior atributo ligado a ela × 5.
+Distribua **120 pontos** entre as perícias. Toda perícia começa em 1. Na criação, nenhuma passa do **máximo de perícia da geração** (25 na 7ª), contando o 1 inicial e os pontos, sem os bônus de origem e de coalizão: uma perícia vai de 1 a 25. Depois, os pontos da perícia nunca passam do **teto**: o maior atributo ligado a ela × 5. Os bônus de origem, de coalizão e de Disciplina podem passar do teto, até 100.
 
 Some os bônus:
 
@@ -1001,7 +1000,7 @@ O Cybervamp tem 30 perícias, o mesmo número do SARP. A lista troca o que é de
 ### Regras
 
 - **Teste:** como no SARP, o jogador rola o d20 na Tabela de Acerto usando o valor da perícia (1 a 100). O atributo não entra na rolagem.
-- **Teto pelo atributo:** cada perícia tem um atributo principal, e algumas têm um secundário. O valor dela não passa do maior desses atributos × 5. Com Intelecto 12, Hacking para em 60; com 20 ou mais, chega a 100. Como o atributo mínimo é 5, o teto nunca fica abaixo de 25. Se o atributo subir, o teto sobe junto.
+- **Teto pelo atributo:** cada perícia tem um atributo principal, e algumas têm um secundário. O valor dela não passa do maior desses atributos × 5. Com Intelecto 12, Hacking para em 60; com 20 ou mais, chega a 100. Como o atributo mínimo é 5, o teto nunca fica abaixo de 25. Se o atributo subir, o teto sobe junto. O teto limita os pontos da perícia; os bônus de origem, de coalizão e de Disciplina ficam por cima dele, até 100.
 - **Melhoria:** +1 ponto por Crítico Natural e por treino (50 dias ÷ INTELECTO por ponto). Uma perícia no teto não sobe mais até o atributo subir. O XP também compra pontos (ver Experiência).
 - **Especializações:** Conhecimento e Ofícios sempre têm uma especialização, como Conhecimento (História) ou Ofícios (Música). Elas não contam como perícias novas, mas a soma dos pontos de todas as especializações de uma perícia não pode passar do limite dela (25 na criação, depois o teto).
 - **Disciplinas:** cada Disciplina tem uma perícia ligada, que recebe +5 por nível da Disciplina. Esse bônus é sobrenatural: pode passar do teto pelo atributo, mas não de 100.
@@ -1100,11 +1099,11 @@ Qualidades e Defeitos dão ao personagem traços que atributos e perícias não 
 - **Pontos extras da origem:** o mortal Comum ganha +7 pontos e o Caçador +4, que vão para Qualidades e Defeitos. O total de Antecedentes não muda.
 - **Perdição do clã:** é um Defeito fixo que todo membro do clã tem e que não dá pontos, porque já é compensado pelo clã.
 - **Cada origem tem os seus:** a maioria das Qualidades e dos Defeitos serve a qualquer personagem, mas alguns são de uma origem só. O app só oferece os que a origem do personagem pode comprar.
-- **Só para vampiros:** as Qualidades e os Defeitos que falam do Abraço, do sepulcro, da Fome, das presas, do corpo morto, da corte ou da Virtude. São eles: Comer de Fachada, Rubor da Vida, Digestão Eficiente, Sono Leve, Temperamento Frio, Rosto Conhecido na Corte, Senhor de Prestígio, Velho Companheiro, Domínio, Aura Enganosa, Afinidade com o Sepulcro, Amor Verdadeiro, Disciplina Extra, Implante Reativado, Cromado Antes do Abraço, Registro de Vivo, Cyberdroid Abraçado, Cheiro de Túmulo, Toque Frio, Ferida do Abraço, Mordida Infecciosa, Pele Cadavérica, Presas Permanentes, Sede Constante, Sem Presas, Vulnerabilidade, Sono Pesado, Exclusão de Presa, Sede de Inocência, Vício, Culpa, Negação, Presença Sinistra, Aura Marcada, Implante Morto, Rejeição Violenta e o Antecedente Rebanho, além das Qualidades e dos Defeitos de clã.
+- **Só para vampiros:** as Qualidades e os Defeitos que falam do Abraço, do sepulcro, da Fome, das presas, do corpo morto, da corte ou da Virtude. São eles: Comer de Fachada, Rubor da Vida, Digestão Eficiente, Sono Leve, Temperamento Frio, Rosto Conhecido na Corte, Senhor de Prestígio, Velho Companheiro, Território, Aura Enganosa, Afinidade com o Sepulcro, Amor Verdadeiro, Disciplina Extra, Implante Reativado, Cromado Antes do Abraço, Registro de Vivo, Cyberdroid Abraçado, Cheiro de Túmulo, Toque Frio, Ferida do Abraço, Mordida Infecciosa, Pele Cadavérica, Presas Permanentes, Sede Constante, Sem Presas, Vulnerabilidade, Sono Pesado, Exclusão de Presa, Sede de Inocência, Vício, Culpa, Negação, Presença Sinistra, Aura Marcada, Implante Morto, Rejeição Violenta e o Antecedente Rebanho, além das Qualidades e dos Defeitos de clã.
 - **Só para mortais:** Saúde de Ferro, Ninguém Repara, Fé Verdadeira, Sangue Forte (só carniçais), Doença Crônica, Frágil, Medo do Sobrenatural e Turno Fixo.
 - **Só para cyberdroids:** Alforria, Bateria Estendida, Emulação Humana, Blindagem Interna, Processamento Paralelo, Bateria Fraca, Peças Obsoletas, Vale da Estranheza, Superaquecimento e Bug Recorrente.
 - **Virtude para os vivos:** quando um Defeito pede um teste de Virtude, mortais e cyberdroids fazem um teste de Convicção.
-- **Depois da criação:** Qualidades e Defeitos só mudam pela história, a critério do Mestre, ou com XP (ver Experiência). Ganhar Status numa coalizão ou conquistar um Domínio são exemplos.
+- **Depois da criação:** Qualidades e Defeitos só mudam pela história, a critério do Mestre, ou com XP (ver Experiência). Ganhar Status numa coalizão ou conquistar um Território são exemplos.
 - **Bom senso:** toda Qualidade e todo Defeito precisa fazer sentido na história do personagem.
 
 ### Qualidades
@@ -1148,7 +1147,7 @@ Qualidades e Defeitos dão ao personagem traços que atributos e perícias não 
 | Favor | 1 a 5 | Alguém lhe deve um favor. O custo define quem: de um neófito (1) ao Príncipe (5). |
 | Ninguém Repara | 1 | Só mortais. Um rosto comum que some na multidão: quem tenta lembrar dele, descrevê-lo ou segui-lo no meio de gente tem Desvantagem. |
 | Velho Companheiro | 2 | Um amigo dos tempos de vivo foi Abraçado com ele e é um aliado muito fiel. |
-| Domínio | 2 a 4 | Território de caça exclusivo concedido pelo Príncipe: alguns quarteirões (2) até parte de um distrito (4). |
+| Território | 2 a 4 | Território de caça exclusivo concedido pelo Príncipe: alguns quarteirões (2) até parte de um distrito (4). |
 | Alforria | 2 | Só cyberdroids. Documentos de pessoa livre, verdadeiros ou falsos: o cyberdroid deixa de ter o Defeito Rastreado que vem com o Número de Série. |
 | Identidade Alternativa | 3 | Uma segunda identidade completa, com registros e biometria aceitos pelos sistemas da FINH. |
 
@@ -1192,12 +1191,12 @@ Cada Antecedente vai de 1 a 5 e custa 1 ponto por nível, menos o nível 5, que 
 | Fama | Reconhecimento entre os mortais. Dá Vantagem social com fãs e põe a Máscara em risco | Conhecido num bairro | Celebridade da cidade |
 | Influência | Poder sobre instituições humanas: a FINH, as polícias, a mídia | Um funcionário que faz favores | Peso num Conselho Regional |
 | Lacaios | Servos leais, mortais ou carniçais, que cumprem ordens | Um servo | Uma pequena equipe treinada |
-| Mentor | Um vampiro mais velho que orienta e ensina. Cumpre o requisito de mentor para subir Disciplinas | Um neófito experiente | Um ancião da cúpula de uma coalizão |
+| Mentor | Um vampiro mais velho que orienta e ensina. Cumpre o requisito de mentor das Disciplinas até o nível igual ao do Antecedente; o Mestre define quais Disciplinas ele tem, em geral as do clã dele | Um neófito experiente | Um ancião da cúpula de uma coalizão |
 | Rebanho | Mortais de quem o vampiro se alimenta com segurança, uma vez por noite e sem teste de Caça (gole nos níveis 1 e 2, refeição no 3 e 4, banquete no 5) | Duas ou três pessoas | Uma pequena multidão fiel |
 | Recursos | Riqueza de um tipo definido pelo jogador: Créditos corporativos, caixa e estoque do submundo, ou dados e informação | Vive de bicos | Riqueza de arcologia |
 | Refúgio | O quão seguro, escondido e confortável é o refúgio | Um buraco seguro | Uma fortaleza com segurança própria |
 
-Status de coalizão e Domínio continuam sendo Qualidades sociais, porque dependem da política vampírica e não só da vida do personagem.
+Status de coalizão e Território continuam sendo Qualidades sociais, porque dependem da política vampírica e não só da vida do personagem.
 
 ### Defeitos
 
@@ -1233,7 +1232,7 @@ Status de coalizão e Domínio continuam sendo Qualidades sociais, porque depend
 | Negação | 2 | Não aceita que é vampiro e age como se ainda estivesse vivo, o que ameaça a Máscara. |
 | Sede de Inocência | 2 | A inocência desperta a fome: teste contra a Besta diante de alguém puro. |
 | Vingança | 2 | Obcecado por vingar-se de alguém. Abrir mão de uma chance exige um teste de Virtude. |
-| Vício | 2 ou 3 | Só se satisfaz com sangue misturado a uma substância (álcool, uma droga). Sangue sem ela recupera só metade da Fome, e o vampiro fica com Desvantagem até se alimentar com ela. |
+| Vício | 2 ou 3 | Só se satisfaz com sangue misturado a uma substância (álcool, uma droga). Sangue sem ela recupera só metade da Fome, arredondada para baixo (um gole não baixa nada; uma refeição ou um banquete, 1), e o vampiro fica com Desvantagem até se alimentar com ela. |
 | Medo do Sobrenatural | 2 | Só mortais. Diante de algo claramente sobrenatural (uma Disciplina, um vampiro na forma da Besta), teste de Convicção para não fugir. |
 | Culpa | 3 | Alimentar-se de humanos exige um teste de Virtude. Na falha, Desvantagem até o fim da noite. |
 | Vontade Fraca | 3 | A reserva de Vontade é metade da VONTADE, e Domínio e Fascínio têm Vantagem contra ele. |
@@ -1337,8 +1336,10 @@ Cada clã tem uma lista de 3 ou mais Disciplinas de clã. Todo vampiro começa c
 - Usar um poder custa Energia e pede um teste da **perícia ligada**, rolado na Tabela de Acerto. O grau de sucesso define o resultado.
 - Cada nível soma **+5 na perícia ligada** (+25 no nível 5).
 - Usar um poder de nível 4 ou 5 aumenta a Fome em 1. Com Fome 5 (Voraz), o vampiro não usa Disciplinas acima do nível 2.
-- Subir um nível leva 250 dias × nível ÷ INTELECTO e exige um mentor que já tenha aquele nível.
-- Todo vampiro pode criar laços e servos pelo sangue, como regra comum. A Disciplina Laço de Sangue dos Letárgicos vai além disso.
+- **Resistir:** o alvo de uma Disciplina mental resiste com um teste de **Convicção**. O poder funciona se o grau do vampiro for maior; no empate, vence quem resiste, como em todo teste resistido do SARP.
+- **Duas Disciplinas na mesma perícia** não somam o bônus: vale o maior. Metamorfose e Potência, por exemplo, estão as duas em Atletismo.
+- Subir um nível leva 250 dias × nível ÷ INTELECTO e exige um mentor que já tenha aquele nível (o Antecedente Mentor ensina até o nível igual ao seu).
+- Todo vampiro pode criar laços, carniçais e crias pelo sangue (ver Laço de sangue, carniçais e o Abraço, em Fome e Sangue). A Disciplina Laço de Sangue dos Letárgicos vai além disso.
 
 ### As 21 Disciplinas
 
@@ -1370,7 +1371,7 @@ As perícias ligadas são as do capítulo Perícias. Carniçais podem ter Potên
 
 ### Domínio (Casa Drakul)
 
-O Domínio é a Disciplina-modelo: as outras seguem o mesmo formato. O alvo resiste com um teste de VONTADE; se o resultado do vampiro for igual ou maior, o poder funciona.
+O Domínio é a Disciplina-modelo: as outras seguem o mesmo formato. O alvo resiste com um teste de Convicção, e o poder funciona se o grau do vampiro for maior.
 
 | Nível | Poder | Efeito | Energia |
 | --- | --- | --- | --- |
@@ -1382,14 +1383,14 @@ O Domínio é a Disciplina-modelo: as outras seguem o mesmo formato. O alvo resi
 
 ### Fascínio (Linhagem Karnstein)
 
-O Fascínio faz os outros desejarem o vampiro. Perícia ligada: Sedução. Quando o poder atinge um alvo específico, ele resiste com um teste de VONTADE.
+O Fascínio faz os outros desejarem o vampiro. Perícia ligada: Sedução. Quando o poder atinge um alvo específico, ele resiste com um teste de Convicção.
 
 | Nível | Poder | Efeito | Energia |
 | --- | --- | --- | --- |
 | 1 | Centro das Atenções | O vampiro vira o foco do ambiente. Testes sociais com quem está presente têm Vantagem até o fim da cena. Não há resistência. | 4 |
 | 2 | Olhar Apaixonado | Um alvo passa a desejar o vampiro: não o ataca e tenta agradá-lo até o fim da cena. | 6 |
 | 3 | Transmissão | Os níveis 1 e 2 alcançam quem assiste ao vampiro ao vivo, por stream, feed ou braindance. O grau de sucesso define o tamanho do público afetado. | 8 |
-| 4 | Majestade do Desejo | Ninguém consegue agir com hostilidade contra o vampiro sem passar num teste de VONTADE com Desvantagem. Dura a cena. | 10 |
+| 4 | Majestade do Desejo | Ninguém consegue agir com hostilidade contra o vampiro sem passar num teste de Convicção com Desvantagem. Dura a cena. | 10 |
 | 5 | Amado Eterno | Cria devoção permanente num alvo, como um Laço de Sangue sem sangue. Prende 1 ponto de Vontade enquanto durar. | 12 |
 
 ### Sonho (Linhagem Karnstein)
@@ -1460,7 +1461,7 @@ O Pacto transforma acordos em correntes de sangue. Perícia ligada: Política. N
 | --- | --- | --- | --- |
 | 1 | Palavra Empenhada | Sabe se alguém pretende cumprir a promessa que está fazendo. | 4 |
 | 2 | Contrato de Sangue | Sela um acordo com uma gota de sangue das duas partes. Quem o quebrar sofre dor intensa e Desvantagem em tudo por uma noite. | 6 |
-| 3 | Cobrança | Sabe onde está qualquer pessoa que lhe deva um Contrato de Sangue. Pode cobrá-la à distância: o devedor cumpre ou passa num teste de VONTADE. | 8 |
+| 3 | Cobrança | Sabe onde está qualquer pessoa que lhe deva um Contrato de Sangue. Pode cobrá-la à distância: o devedor cumpre ou passa num teste de Convicção. | 8 |
 | 4 | Herança | Transfere uma dívida ou um contrato para outra pessoa ligada ao devedor: um herdeiro, um sócio, uma corporação. | 10 |
 | 5 | Contrato Eterno | Um pacto que nem a morte quebra. Quem o violar sofre dano agravado no tronco a cada noite até cumprir ou ser destruído. Prende 1 ponto de Vontade enquanto durar. | 12 |
 
@@ -1486,7 +1487,7 @@ A Avaliação vê o preço de tudo e de todos. Perícia ligada: Malandragem.
 | 2 | O Preço de Cada Um | Descobre o que um alvo mais deseja. Vantagem em Persuasão e Política com ele até o fim da cena. | 6 |
 | 3 | Livro-Razão | Com um aperto de mão, sabe a fortuna, as dívidas e os bens de alguém. | 8 |
 | 4 | Ponto Fraco | Descobre o maior vício, segredo ou medo do alvo. Vantagem em Intimidação com ele até o fim da noite. | 10 |
-| 5 | Todo Mundo Tem um Preço | Faz uma oferta que o alvo só recusa passando num teste de VONTADE com Desvantagem. Custa também 1 ponto de Vontade. | 12 |
+| 5 | Todo Mundo Tem um Preço | Faz uma oferta que o alvo só recusa passando num teste de Convicção com Desvantagem. Custa também 1 ponto de Vontade. | 12 |
 
 ### Mimese (Os Sem-Reflexo)
 
@@ -1569,7 +1570,7 @@ O Auspício aguça os sentidos até o sobrenatural. Perícia ligada: Percepção
 | 1 | Sentidos Aguçados | Vantagem em Percepção até o fim da cena. | 4 |
 | 2 | Ler a Aura | Vê as emoções de alguém, se é vampiro e se carrega muita Mácula. | 6 |
 | 3 | Toque Psicométrico | Ao tocar um objeto ou lugar, vê as últimas emoções fortes ligadas a ele. | 8 |
-| 4 | Mente Aberta | Lê os pensamentos superficiais de um alvo, que resiste com um teste de VONTADE. | 10 |
+| 4 | Mente Aberta | Lê os pensamentos superficiais de um alvo, que resiste com um teste de Convicção. | 10 |
 | 5 | Presságio | Tem uma visão do futuro próximo: o Mestre revela um perigo ou uma oportunidade da noite. Custa também 1 ponto de Vontade. | 12 |
 
 ### Celeridade (comum)
@@ -1610,7 +1611,7 @@ A Potência dá força física sobrenatural, sem depender da raiva. Perícia lig
 
 ### Resiliência (comum)
 
-A Resiliência endurece a carne morta. Perícia ligada: Convicção. Cada nível também reduz em 10% o dano do sol.
+A Resiliência endurece a carne morta. Perícia ligada: Convicção. Cada nível também reduz em 10% o dano do sol e do UV.
 
 | Nível | Poder | Efeito | Energia |
 | --- | --- | --- | --- |
@@ -1619,6 +1620,48 @@ A Resiliência endurece a carne morta. Perícia ligada: Convicção. Cada nível
 | 3 | Encarar o Fogo | Reduz pela metade o dano de fogo e de sol neste turno. | 8 |
 | 4 | Inabalável | Um membro com 0 pontos de vida continua funcionando até o fim da cena. | 10 |
 | 5 | O Morto que Não Cai | Até o fim da cena, nenhum dano vira dano agravado, nem o de fogo, sol e UV: esse dano continua, mas como dano comum. Custa também 1 ponto de Vontade. | 12 |
+
+## Combate e ferimentos
+
+O combate segue o Manuel do Jogador. Este capítulo fecha o que o Manuel deixa para o cenário: a ordem do dano, os ataques especiais, as quedas, as explosões, o fogo, a morte e a cura. O que só vale para vampiros está em Fome e Sangue, e agarrar está em Perícias.
+
+### A ordem do dano
+
+Calcule cada golpe nesta ordem:
+
+1. **O golpe:** 200 × Mod × o grau, com o limite do MP e o dobro do ataque surpresa.
+2. **A origem:** um vampiro sofre metade do dano de balas e perfuração.
+3. **A armadura:** tira a Resistência do tipo de dano, até o teto da sua classe, e perde Durabilidade igual ao que absorveu.
+4. **Os poderes:** reduções como a Carne Densa saem depois da armadura e não obedecem ao teto da classe.
+5. **O agravado:** num vampiro, o dano de fogo, sol e UV vira dano agravado. Em qualquer um, o que passa dos pontos de vida do membro também vira.
+
+A luz tem uma ordem própria: primeiro o filtro, depois a roupa e o Traje UV, e por fim a Resiliência (ver Equipamento e Implantes).
+
+### Ataques especiais
+
+- **Ataque mirado:** escolher o membro atingido, inclusive a cabeça, dá Desvantagem no ataque. Sem mirar, o membro sai no 1d6.
+- **Cobertura:** meia cobertura (um carro, uma mureta, o batente de uma porta) dá Desvantagem a quem atira no alvo. Cobertura total impede o tiro.
+- **Armas naturais:** arma leve é Mod 2, média é Mod 4 e pesada é Mod 6, como na Tabela de Dano. Garras causam Corte; presas, Perfuração; socos e golpes de Fúria ou Potência, Impacto. A Energia segue o Mod: 6 para Mod 2 e 10 para Mod 4 ou mais.
+- **Ofuscado:** Desvantagem em tudo que depende da visão (atacar, Esquivar, Percepção visual) por 1 turno.
+
+### Quedas, explosões e fogo
+
+- **Queda:** 50 de dano de Impacto por metro acima de 3 m, num membro sorteado no 1d6. Um teste de Acrobacia tira a porcentagem do grau: Sucesso Parcial, 25%; Moderado, 50%; Sucesso, 75%; Excepcional ou Crítico, todo o dano. Uma queda de 10 m causa 350 sem o teste.
+- **Explosão:** granadas e bombas atingem todos no raio da arma; sem raio na ficha, 3 m. O grau do teste de Mira de quem arremessou vale para todos, e o dano acerta o tronco. Cada alvo pode Esquivar, sem a Desvantagem da esquiva contra tiros.
+- **Em chamas:** um golpe de Fogo que causa dano põe fogo no membro atingido. Ele sofre 100 de dano de Fogo por turno, pelos turnos que a arma diz (sem número na ficha, até ser apagado). Apagar custa 8 de Energia: rolar no chão, um extintor, um casaco. Num vampiro, esse dano é agravado e provoca Pavor.
+
+### Morrer e cuidar dos feridos
+
+- **Morrendo:** com o tronco em 0, um vivo cai inconsciente e morre em VIGOR minutos. Estabilizar é uma ação de perícia (10 de Energia) com Medicina, ou Cibernética num cyberdroid mecânico: Sucesso Parcial ou melhor estabiliza. O Coagulante estabiliza sem teste. Estabilizado, o personagem fica inconsciente até o tronco voltar a ter 1 ponto de vida. O que acontece com um vampiro está em Fome e Sangue.
+- **Medicina:** só cura tecido vivo: mortais, carniçais e as partes orgânicas do cyberdroid biológico (a cabeça e o tronco). Nos mortos, serve para entender o que os matou.
+
+| Cuidado | Como | Sucesso Parcial | Moderado | Sucesso | Excepcional | Crítico |
+| --- | --- | --- | --- | --- | --- | --- |
+| Primeiros socorros | Ação de perícia (10 de Energia), uma vez por membro ferido, até ele sofrer dano de novo. Cura dano comum. | 100 | 200 | 300 | 400 | 800 |
+| Cirurgia | Num hospital ou com o Kit médico, uma por dia em cada membro. Tira dano agravado. | 100 | 200 | 300 | 400 | 800 |
+
+- **Conserto:** as partes sintéticas não saram: o corpo do cyberdroid mecânico, os braços e as pernas do biológico e os implantes que fazem as vezes de membro. O conserto é um teste de Cibernética com o Kit de cirurgia cibernética, uma vez por dia em cada membro. Ele devolve uma parte do máximo do membro, tirando dano comum ou agravado: Sucesso Parcial, 25%; Moderado, 50%; Sucesso, 75%; Excepcional ou Crítico, 100%. Na falha, nada muda; na Falha Catastrófica, o membro perde mais 10%.
+- **Vontade:** volta ao máximo depois de um descanso completo: um dia no sepulcro para os vampiros, 8 horas de sono para os mortais e a recarga de 4 horas para os cyberdroids. Os pontos presos em implantes ou em poderes não voltam enquanto estiverem presos.
 
 ## Fome e Sangue
 
@@ -1646,7 +1689,7 @@ Falhar no teste contra a Besta com Fome 4 ou 5 é um **frenesi de fome**: o vamp
 | Despertar ao pôr do sol | +1 (+2 para os Orlok e com Sede Constante) |
 | Usar um poder de nível 4 ou 5 de Disciplina | +1 |
 | Usar o sangue: cura, Energia ou fingir vida | +1 ou +2 (ver Usar o sangue) |
-| Ficar com a Energia zerada | +1 |
+| Ficar com a Energia zerada | +1 (uma vez por cena) |
 
 A Fome não passa de 5. Quando algo faria a Fome subir além disso, o vampiro faz um teste contra a Besta com Desvantagem. Dormir no sepulcro cura a carne, mas não diminui a Fome: um vampiro que não se alimenta acorda cada noite mais perto da Besta. Um vampiro em torpor não ganha Fome enquanto dorme, mas desperta com Fome 5. Implantes pesam na Vontade, não na Fome.
 
@@ -1669,7 +1712,7 @@ Achar uma presa pede um teste de **Caça**. O grau de sucesso define o que o vam
 | Banquete | −3 | Fica à beira da morte e precisa de socorro médico. |
 | Drenar | vai a 0 | A vítima morre. |
 
-Morder exige um teste de Combate contra quem resiste, ou nenhum teste contra quem está seduzido, dominado ou dormindo. Lamber a mordida a fecha sem deixar marca. Matar a vítima não dá Mácula por si só, mas o Mestre pode pedir um teste de Virtude.
+Só se morde um alvo contido: agarrado (ver Agarrar, em Perícias), dominado, seduzido, dormindo ou paralisado. Contra quem resiste, o vampiro precisa agarrar primeiro. Cada turno inteiro bebendo conta como um gole; uma refeição leva alguns minutos, e um banquete, mais. Lamber a mordida a fecha sem deixar marca. Matar a vítima não dá Mácula por si só, mas o Mestre pode pedir um teste de Virtude.
 
 #### Fontes de sangue
 
@@ -1680,7 +1723,7 @@ Morder exige um teste de Combate contra quem resiste, ou nenhum teste contra que
 | Bolsa de banco de sangue | −1 por bolsa, mas não baixa a Fome abaixo de 2. Sangue frio não sacia de verdade. A Casa Mammon controla esse mercado. |
 | Animal | −1 por animal grande, mas não baixa a Fome abaixo de 3. A Raiz vive disso. |
 | Sangue sintético | Reduz 1 de Fome uma vez por noite; doses extras não fazem efeito. |
-| Vampiro | −2 por gole, e cria um laço de sangue com quem foi bebido. |
+| Vampiro | −2 por gole, e conta como um passo do laço de sangue com quem foi bebido. |
 | Cyberdroid biológico | −1 de Fome (no máximo −1 por noite; somado ao sangue sintético, até −2) e um Eco. |
 | Cyberdroid mecânico | Não alimenta: +1 de Fome e náusea (Desvantagem em testes físicos até o fim da cena). |
 
@@ -1690,18 +1733,20 @@ Morder exige um teste de Combate contra quem resiste, ou nenhum teste contra que
 
 | Ação | Custo | Efeito |
 | --- | --- | --- |
-| Cura de emergência | +1 Fome | Recupera VIGOR × 25 pontos de vida num membro. Não cura dano agravado. Leva uma ação. |
-| Curar dano agravado | +2 Fome | Reduz o dano agravado de um membro em um valor igual ao VIGOR, como um dia de sepulcro. |
+| Cura de emergência | +1 Fome | Recupera VIGOR × 25 pontos de vida num membro. Não cura dano agravado. |
+| Curar dano agravado | +2 Fome | Reduz o dano agravado de um membro em VIGOR × 10. |
 | Queimar sangue | +1 Fome | Recupera 25 de Energia na hora. |
 | Fingir vida | +1 Fome | Até o fim da cena: cor, calor, respiração e batimento cardíaco. Engana scanners biométricos de sinais vitais. |
 
-**O sepulcro:** dormir um dia nele recupera todo o dano comum e reduz o dano agravado em VIGOR pontos por membro, sem custo de Fome.
+Em combate, usar o sangue custa 4 de Energia, como usar um objeto: Queimar sangue rende, então, 21 de Energia.
+
+**O sepulcro:** dormir um dia nele recupera todo o dano comum e reduz o dano agravado em VIGOR × 5 pontos por membro, sem custo de Fome além do +1 do despertar.
 
 **Energia:** se recupera a cada turno em 5 + (AGI + VIG) ÷ 4 − Fadiga. Com Fome 4 ou 5, a recuperação cai pela metade, e só depois vale o mínimo de 2 por turno.
 
 ### A Besta
 
-**Virtude** mede o que o vampiro ainda segura; é testada como uma perícia, de 1 a 100, e começa em VONTADE × 2. **Mácula** (0 a 10) mede o que ele já soltou. O **teste contra a Besta** é um teste de Virtude com nível igual à Virtude − 5 × Mácula. Ele aparece com a fome extrema, o dano agravado, a provocação ligada ao pecado do clã e a Perdição. Como nas perícias, um Crítico Natural sobe a Virtude em 1.
+**Virtude** mede o que o vampiro ainda segura; é testada como uma perícia, de 1 a 100, e começa em VONTADE × 2. **Mácula** (0 a 10) mede o que ele já soltou. O **teste contra a Besta** é um teste de Virtude com nível igual à Virtude − 5 × Mácula. Ele aparece com a fome extrema, o dano agravado (no máximo um teste por turno), a provocação ligada ao pecado do clã e a Perdição. Como nas perícias, um Crítico Natural sobe a Virtude em 1.
 
 | Resultado | Efeito |
 | --- | --- |
@@ -1717,6 +1762,20 @@ Morder exige um teste de Combate contra quem resiste, ou nenhum teste contra que
 2. Um **ato virtuoso** com custo real para o personagem, a critério do Mestre, remove 1 Mácula. Dormir no sepulcro cura a carne, não a alma.
 3. Com **10 Máculas**, o vampiro cai no Abismo: a Besta assume em definitivo e o personagem vira NPC.
 
+### Laço de sangue, carniçais e o Abraço
+
+**Laço de sangue.** Quem bebe o sangue de um mesmo vampiro em três noites diferentes fica preso a ele, um passo por noite:
+
+1. **Afeição:** o vampiro tem Vantagem em testes sociais com quem bebeu.
+2. **Lealdade:** quem bebeu tem Desvantagem para agir contra o vampiro.
+3. **Laço completo:** agir contra o vampiro pede um teste de Convicção com Desvantagem. É o laço de que falam a Disciplina Laço de Sangue e o Defeito Laço Preso.
+
+O laço cai um passo a cada 3 meses sem beber. A Qualidade Imunidade ao Laço protege de tudo isso.
+
+**Carniçal.** Um mortal que bebe o sangue de um vampiro pelo menos uma vez por mês vira carniçal (ver Origens). Cada dose custa +1 de Fome ao vampiro que dá o sangue, e três doses em três noites também criam o laço.
+
+**O Abraço.** O vampiro drena a vítima até a morte e devolve um pouco do próprio sangue, por +2 de Fome. A cria desperta na noite seguinte, do clã de quem a Abraçou e com Fome 5. Abraçar sem a permissão do Príncipe e da própria coalizão é crime na Família.
+
 ### O corpo morto
 
 **Dano em vampiros.**
@@ -1725,11 +1784,14 @@ Morder exige um teste de Combate contra quem resiste, ou nenhum teste contra que
 - Corte e impacto: dano normal.
 - Fogo, sol e UV: todo o dano é agravado.
 - Estaca no tronco com Sucesso Excepcional ou Crítico: o vampiro fica paralisado.
+- Cabeça em 0: inconsciente até recuperar 1 ponto de vida na cabeça.
+- Tronco em 0: o vampiro não morre. Cai em **torpor breve**, inconsciente, até passar um dia no sepulcro ou até alguém lhe dar de beber: um gole de sangue o acorda com o tronco em 1 ponto de vida.
+- Tronco destruído: **torpor longo** de 1d10 anos, e desperta com Fome 5. Os Letárgicos já entram em torpor longo pela Perdição, de 1d20 anos.
 - Cabeça destruída: Morte Final.
 
-**O sol.** Por turno, em cada membro exposto: 20 de dano agravado no amanhecer e no entardecer, 50 de manhã e à tarde, e 100 das 11h às 14h. Sol filtrado causa ¼ do dano. Roupa opaca corta o dano pela metade. Cada nível de Resiliência reduz o dano do sol em 10%.
+**O sol.** Por turno, em cada membro exposto: 20 de dano agravado no amanhecer e no entardecer, 50 de manhã e à tarde, e 100 das 11h às 14h. Sol filtrado causa ¼ do dano. Roupa opaca corta o dano pela metade. Cada nível de Resiliência reduz o dano do sol e do UV em 10%.
 
-**Regeneração.** O vampiro recupera todo o dano comum ao dormir um dia no sepulcro. O dano agravado diminui VIGOR pontos por membro a cada dia de descanso. Mortais regeneram VIGOR pontos de vida por hora, e o dano agravado neles só sara com Medicina, hospital ou cirurgia.
+**Regeneração.** O vampiro recupera todo o dano comum ao dormir um dia no sepulcro. O dano agravado diminui VIGOR × 5 pontos por membro a cada dia de descanso. Mortais regeneram VIGOR pontos de vida por hora, e o dano agravado neles só sara com cirurgia (ver Combate e ferimentos).
 
 **Fadiga.** A Fadiga é o peso carregado em kg ÷ FORÇA, e reduz a recuperação de Energia. Vale igual para vivos e vampiros: o corpo morto também se cansa. Implantes e o exoesqueleto motorizado não contam no peso, e a Potência corta a Fadiga pela metade.
 
@@ -1786,6 +1848,8 @@ O corpo morto e fixo do Abraço reage ao dano de um jeito próprio.
 | Luz do sol | De 20 a 100 de dano agravado por turno em cada membro exposto, conforme a hora do dia. |
 | Luz ultravioleta | Do desconforto ao dano agravado, conforme o tipo e a intensidade. |
 | Estaca de madeira no tronco | Com Sucesso Excepcional ou Crítico, o vampiro fica paralisado até a estaca ser removida. |
+| Tronco em 0 | Não morre: cai em torpor breve (ver O corpo morto, em Fome e Sangue). |
+| Tronco destruído | Torpor longo de 1d10 anos. |
 | Cabeça destruída | Dano agravado igual ou maior que a Saúde base da cabeça é a Morte Final. |
 
 Vampiros resistem ao dano comum, o que dá vantagem aos jogadores. Em troca, quem os caça conhece suas fraquezas e usa fogo, sol e UV, que são mortais.
@@ -1802,7 +1866,7 @@ O UV fere os vampiros numa progressão: o UVA só incomoda, o UVB queima como o 
 
 - **Intensidade:** Fraca é a luz ambiente ou uma lâmpada distante. Média é uma lâmpada dedicada a poucos metros. Forte é equipamento industrial ou uma arma a curta distância.
 - **Dano do UVB:** é dano normal, mas deixa queimaduras visíveis até o próximo descanso no sepulcro, o que põe a Máscara em risco.
-- **Roupas:** tecido opaco bloqueia todo o UV artificial no membro que cobre. Contra o sol, que é luz divina, roupa grossa só reduz o dano à metade.
+- **Roupa opaca:** bloqueia todo o UV artificial no membro que cobre. Contra o sol, que é luz divina, só reduz o dano à metade.
 - **Armas UV:** usam Mira e a Tabela de Dano, como qualquer arma, e o dano é agravado contra vampiros.
 - **Zonas de quarentena:** as lâmpadas germicidas da subcidade são UVC Fraca. Dá para atravessar com cuidado ou coberto, e os Orlok aprenderam a viver no escuro entre elas.
 
@@ -1817,26 +1881,25 @@ A força do sol muda com a hora do dia. O dano é agravado, por turno, em cada m
 | Pico, das 11h às 14h | 100 | 25 |
 
 - **Sol filtrado:** céu nublado, vidro ou o domo de um distrito. Causa um quarto do dano, arredondado para cima.
-- **Proteção:** roupa grossa e o Traje UV reduzem o dano à metade cada um, e se somam ao filtro.
+- **Proteção:** roupa opaca e o Traje UV reduzem o dano à metade cada um, e se somam ao filtro.
 - **Quanto dura:** um vampiro de VIG 10 com a cabeça exposta chega à Morte Final em 13 turnos no crepúsculo (cerca de 1 min e 20 s), em 5 turnos de manhã ou à tarde e em 3 turnos no pico.
 
 ### Pavor
 
-O medo do fogo e da luz é instintivo. Quando o vampiro encara fogo maior que uma tocha a poucos metros, luz do sol direta ou UVC Forte, ou é atingido por uma arma de Fogo ou UV, faz um teste de VONTADE no início de cada turno seu, enquanto a ameaça durar.
+O medo do fogo e da luz é instintivo. Quando o vampiro encara fogo maior que uma tocha a poucos metros, luz do sol direta ou UVC Forte, ou sofre dano de uma arma de Fogo ou UV, faz um teste de **Convicção** no início de cada turno seu, enquanto a ameaça durar. Um tiro que erra não provoca Pavor.
 
 | Resultado | Efeito |
 | --- | --- |
 | Falha Catastrófica | Fica paralisado de terror por 1 turno e depois foge. |
-| Falha | Gasta o turno fugindo da fonte, até se afastar ou se esconder. |
-| 25% ou 50% | Age, mas com Desvantagem enquanto estiver perto da fonte. |
-| 75% ou 100% | Age normalmente neste turno. |
-| Crítico | Fica imune ao Pavor até o fim da cena. |
+| Falha | Gasta o turno recuando da fonte, até se afastar ou se esconder. |
+| Sucesso Parcial ou Moderado | Age, mas com Desvantagem enquanto estiver perto da fonte. |
+| Sucesso, Excepcional ou Crítico | Age normalmente e fica imune ao Pavor até o fim da cena. |
 
 ### Resistir e curar
 
 - **Resiliência:** cada nível da Disciplina reduz em 10% o dano agravado de sol e UV, até 50% no nível 5. Não vale contra fogo.
 - **Ordem do cálculo:** primeiro o filtro, depois as proteções (roupa, Traje UV) e por fim a Resiliência.
-- **Curar:** o dano agravado de sol e UV sara no sepulcro, como qualquer dano agravado. Cada dia de descanso em que ele sara deixa o vampiro com +1 de Fome ao despertar.
+- **Curar:** o dano agravado de sol e UV sara no sepulcro, como qualquer dano agravado: VIGOR × 5 por membro a cada dia, sem custo de Fome além do +1 do despertar.
 
 ### Catálogo
 
@@ -2064,7 +2127,7 @@ Depois, o que cada peça cobra e oferece:
 | Fúria | Ilegal | 6.420 | 1 cena | Droga militar: +2 de MP, imune ao medo e ao Pavor, Vantagem em Combate. | Desvantagem em Mira e em testes sociais. Ao fim, teste de VONTADE ou ataca o alvo mais próximo por 1 turno. | Alto | +1 de MP; testes contra a Besta com Desvantagem por uma cena. |
 | Lótus | Raro | 8.930 | 6 horas | A droga das arcologias: prazer e calma. | Nenhum, além do vício e do preço. | Médio | Sangue de safra: a alimentação tira 1 de Fome a mais. |
 | Glitch | Ilegal | 3.870 | 1 hora | Programa injetado pela Interface neural: euforia digital e Vantagem em Hacking. Afeta cyberdroids, inclusive os Abraçados. | Desvantagem em Percepção. Na Falha Catastrófica de Hacking, trava por 1 turno. | Alto | Não passa pelo sangue; o cyberdroid Abraçado sente o efeito direto. |
-| Coagulante | Comum | 1.150 | Instantâneo | Estanca o sangramento e recupera 300 pontos de vida num membro. | Nenhum. | Nenhum | Nenhum efeito. |
+| Coagulante | Comum | 1.150 | Instantâneo | Estabiliza quem está morrendo e recupera 300 pontos de vida num membro. | Nenhum. | Nenhum | Nenhum efeito. |
 | Nano-reparo | Raro | 38.700 | 1 hora | Recupera 1.000 pontos de vida, divididos entre os membros. | Desvantagem em testes físicos enquanto age. | Nenhum | Nenhum efeito. |
 
 ### Implantes
@@ -2296,13 +2359,13 @@ Exemplos: subir Intelecto de 12 para 13 custa 26 XP; subir Domínio do nível 1 
 ### O que o XP não compra
 
 - **Virtude e Mácula:** só mudam pelos atos do personagem.
-- **Status de coalizão e Domínio:** só mudam pela política da história.
+- **Status de coalizão e Território:** só mudam pela política da história.
 - **Perdição do clã:** nunca é removida.
 
 ### Regras gerais
 
 - **A história precisa permitir.** Toda compra precisa de uma explicação na ficção: treino, estudo, um mentor, uma experiência marcante. O Mestre pode vetar.
-- **Os limites continuam:** o teto das perícias (maior atributo × 5), o máximo de atributo da geração (25 na 7ª, 50 na 1ª) e o máximo de 5 níveis por Disciplina.
+- **Os limites continuam:** o teto das perícias (maior atributo × 5, para os pontos), o máximo de atributo da geração (25 na 7ª, 50 na 1ª, para o valor sem o bônus da origem) e o máximo de 5 níveis por Disciplina.
 - **Disciplinas ainda pedem mentor:** subir um nível de Disciplina com XP dispensa o tempo de treino, mas não o mentor que já tenha aquele nível.
 - **Na ficha:** XP ganho, XP gasto e XP disponível ficam no bloco Na mesa. No app, o contador XP disponível guarda o saldo.
 

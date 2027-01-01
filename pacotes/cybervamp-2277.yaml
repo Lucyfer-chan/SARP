@@ -151,8 +151,8 @@ contadores:
       nivel_maximo_poderes: 2}
   descricao: +1 ao despertar (+2 para os Orlok e com Sede Constante), ao usar o sangue, ao usar Disciplina de nível
     4 ou 5 e com a Energia zerada. Desce ao se alimentar.
-- {id: vontade, nome: Vontade, min: 0, max: VON, inicial: VON, descricao: Reserva gastável. Volta ao máximo no sepulcro.
-    Cada implante mantido depois do Abraço prende 1 ponto.}
+- {id: vontade, nome: Vontade, min: 0, max: VON, inicial: VON, descricao: 'Reserva gastável. Volta ao máximo depois de um descanso completo (sepulcro, 8 horas de sono ou a recarga do cyberdroid).
+    Cada implante mantido depois do Abraço prende 1 ponto.'}
 - {id: virtude, nome: Virtude, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], min: 0, max: 100, inicial: VON * 2, descricao: 'Teste contra a Besta: nível = Virtude
     − 5 × Mácula.'}
 - {id: macula, nome: Mácula, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], min: 0, max: 10, inicial: 0}
@@ -184,7 +184,7 @@ evolucao:
     traco: CUSTO * 3
     tirar_traco: CUSTO * 3
     grupos: {antecedentes: NOVO * 2 * (1 + (NOVO == 5))}   # o nível 5 custa o dobro (20)
-    nao_compra: [status_de_coalizao, dominio]              # só mudam pela história (o Domínio aqui é a Qualidade)
+    nao_compra: [status_de_coalizao, dominio]              # só mudam pela história (dominio aqui é a Qualidade Território)
 criacao:
   pontos_especie: 2
   pontos_cultura: 0
@@ -273,7 +273,8 @@ distancia:
 # Descanso (botão Descansar, aba Combate). Vampiros: o dia no sepulcro cura todo o dano comum e a Fome sobe 1 ao
 # despertar (o Orlok, 2). Vivos e cyberdroids biológicos: VIGOR por hora. Cyberdroids mecânicos: só recarga.
 descanso: {modo: completo, condicao: Dormiu no sepulcro, contadores: {fome: 1}, descricao: 'Um dia no sepulcro cura
-    todo o dano comum; o dano agravado não sara. Ao despertar, a Fome sobe 1 (com Sede Constante, 2).'}
+    todo o dano comum e tira VIGOR × 5 do dano agravado em cada membro. Ao despertar, a Fome sobe 1 (com Sede Constante,
+    2) e a Vontade volta ao máximo. O app ainda não tira o agravado nem devolve a Vontade: faça à mão.'}
 
 # Implantes nos vampiros: cada um prende 1 de Vontade, salvo os de antes do Abraço e os ancorados; os que
 # dependem de corpo vivo (para_no_abraco) param, salvo reativados (marca Funcionando).
@@ -283,12 +284,12 @@ regras_especiais:
 - {id: virtude_para_vivos, nome: Virtude para mortais e cyberdroids, texto: 'Mortais e cyberdroids não têm Virtude
     nem Mácula. Quando um Defeito pede um teste de Virtude, eles fazem um teste de Convicção.'}
 - {id: mortais, nome: Mortais, texto: 'Andam de dia sem restrição e passam em qualquer scanner. Balas e perfuração
-    causam o dano inteiro. Regeneram VIGOR pontos de vida por hora; o dano agravado só sara com Medicina, hospital
-    ou cirurgia. Instalam implantes sem gastar Vontade.'}
+    causam o dano inteiro. Regeneram VIGOR pontos de vida por hora; o dano agravado só sara com cirurgia (Livro
+    do Jogador, Combate e ferimentos). Instalam implantes sem gastar Vontade.'}
 - {id: cyberdroids, nome: Cyberdroids, texto: 'Não dormem nem comem: recarregam 4 horas por dia. Balas e perfuração
     causam o dano inteiro. As partes sintéticas não saram: o dano nelas sai com um teste de Cibernética e um Kit
-    de cirurgia cibernética (um dia de trabalho recupera VIGOR × 25 por membro). Os de construção biológica regeneram
-    as partes orgânicas como um mortal. Instalam qualquer implante sem gastar Vontade. Um vampiro que bebe de um
+    de cirurgia cibernética, uma vez por dia por membro (Parcial 25% do máximo, Moderado 50%, Sucesso 75%, Excepcional
+    ou Crítico 100%). Os de construção biológica têm a cabeça e o tronco orgânicos, que regeneram como num mortal. Instalam qualquer implante sem gastar Vontade. Um vampiro que bebe de um
     cyberdroid segue o Livro do Jogador, capítulo Fome e Sangue.'}
 - {id: alcance, nome: Alcance, texto: 'Até o alcance efetivo, o tiro é normal; entre o efetivo e o máximo, tem Desvantagem;
     além do máximo, não chega. Substitui a regra do Manuel, em que a Dificuldade sobe um grau.'}
@@ -305,15 +306,16 @@ regras_especiais:
 - id: regeneracao_vampirica
   nome: Regeneração vampírica
   aplica_a: vampiro
-  texto: O vampiro recupera todo o dano comum ao dormir um dia no sepulcro. O dano agravado diminui VIGOR pontos
-    por membro a cada dia de descanso.
+  texto: O vampiro recupera todo o dano comum ao dormir um dia no sepulcro. O dano agravado diminui VIGOR × 5
+    pontos por membro a cada dia de descanso.
   substitui: [regen_comum_hora]
 - {id: dano_em_vampiros, nome: Como um vampiro sofre dano, aplica_a: vampiro, texto: 'Balas e perfuração: metade
     do dano (salvo munição incendiária e de prata). Corte e impacto: normal. Fogo, sol e UV: todo o dano é agravado.
-    Estaca no tronco com Sucesso Excepcional ou Crítico: paralisado. Cabeça destruída: Morte Final.'}
+    Estaca no tronco com Sucesso Excepcional ou Crítico: paralisado. Tronco em 0: torpor breve, até um dia no sepulcro
+    ou um gole de sangue. Tronco destruído: torpor longo de 1d10 anos. Cabeça destruída: Morte Final.'}
 - {id: sol, nome: Luz do sol, aplica_a: vampiro, texto: 'Por turno, em cada membro exposto: 20 de dano agravado
     no amanhecer e no entardecer, 50 de manhã e à tarde, 100 das 11h às 14h. Sol filtrado: ¼. Roupa opaca corta
-    pela metade. Resiliência: −10% por nível.'}
+    pela metade. Resiliência: −10% por nível, contra sol e UV.'}
 especies:
 - id: casa_drakul
   nome: Casa Drakul
@@ -519,7 +521,7 @@ tracos:
     dos tempos de vivo foi Abraçado com ele e é um aliado muito fiel.}
 - id: dominio
   de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]
-  nome: Domínio
+  nome: Território
   categoria: Qualidades sociais
   custo: [2, 4]
   descricao: 'Território de caça exclusivo concedido pelo Príncipe: alguns quarteirões (2) até parte de um distrito
@@ -723,7 +725,7 @@ tracos:
   nome: Vício
   categoria: Defeitos mentais
   custo: [-2, -3]
-  descricao: Só se satisfaz com sangue misturado a uma substância (álcool, uma droga). Sangue sem ela recupera só metade da Fome, e o vampiro fica com Desvantagem até se alimentar com ela.
+  descricao: Só se satisfaz com sangue misturado a uma substância (álcool, uma droga). Sangue sem ela recupera só metade da Fome, arredondada para baixo (um gole não baixa nada), e o vampiro fica com Desvantagem até se alimentar com ela.
 - {id: culpa, nome: Culpa, de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos], categoria: Defeitos mentais, custo: -3, descricao: 'Alimentar-se de humanos exige um
     teste de Virtude. Na falha, Desvantagem até o fim da noite.'}
 - {id: vontade_fraca, nome: Vontade Fraca, categoria: Defeitos mentais, custo: -3, descricao: 'A reserva de Vontade
@@ -857,7 +859,7 @@ tracos:
   categoria: Antecedentes
   custo: [1, 6]
   custos_por_nivel: [1, 2, 3, 4, 6]
-  descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Um vampiro mais velho que orienta e ensina. Cumpre o requisito de mentor para subir Disciplinas. Nível
+  descricao: 'Custo: 1 ponto por nível, e o nível 5 custa 2 (total 6). Um vampiro mais velho que orienta e ensina. Cumpre o requisito de mentor das Disciplinas até o nível igual ao do Antecedente; o Mestre define quais Disciplinas ele tem. Nível
     1: Um neófito experiente. Nível 5: Um ancião da cúpula de uma coalizão.'
 - id: rebanho
   de: [casa_drakul, linhagem_karnstein, os_orlok, os_varcolac, casa_mammon, os_sem_reflexo, os_letargicos]
@@ -903,8 +905,7 @@ tracos:
     biometria e sinais vitais reais e passa em qualquer scanner. Come, bebe e dorme. Instala implantes sem gastar
     Vontade.'}
 - {id: carne_fragil, nome: Carne Frágil, categoria: Origem, descricao: 'Balas e perfuração causam o dano inteiro.
-    Regenera VIGOR pontos de vida por hora; o dano agravado só sara com Medicina, hospital ou cirurgia. Resiste às
-    Disciplinas mentais só com Convicção ou VONTADE.'}
+    Regenera VIGOR pontos de vida por hora; o dano agravado só sara com cirurgia.'}
 - {id: olhar_do_cacador, nome: Olhar do Caçador, categoria: Origem, condicional: {conviccao: 10}, descricao: 'Vantagem
     em Percepção para notar um vampiro ou um uso de Disciplina. +10 em Convicção para resistir às Disciplinas mentais.'}
 - {id: sangue_do_regente, nome: Sangue do Regente, categoria: Origem, descricao: 'Preso ao regente por um laço de
@@ -918,12 +919,12 @@ tracos:
     acima da 7ª (3 na 6ª, 4 na 5ª). Não dorme nem come: recarrega 4 horas por dia.'}
 - {id: hackeavel, nome: Hackeável, categoria: Origem, descricao: 'Hacking contra o núcleo funciona como uma Disciplina
     mental: lê memórias, implanta uma ordem simples ou desliga um sentido por uma cena. Resiste com Tecnologia ou
-    VONTADE, o que for maior.'}
+    Convicção, o que for maior.'}
 - {id: choque_e_pem, nome: Choque e PEM, categoria: Origem, descricao: 'O bastão de choque e o taser o atordoam (perde
     o próximo turno se falhar num teste de VIGOR). Um PEM desliga os implantes e o atordoa por 1 turno.'}
 - {id: reparo_em_vez_de_cura, nome: Reparo em Vez de Cura, categoria: Origem, descricao: 'As partes sintéticas não
-    saram: o dano nelas sai com um teste de Cibernética e um Kit de cirurgia cibernética (um dia de trabalho recupera
-    VIGOR × 25 por membro). Balas e perfuração causam o dano inteiro.'}
+    saram: o dano nelas sai com um teste de Cibernética e um Kit de cirurgia cibernética (uma vez por dia por membro,
+    de 25% a 100% do máximo, pelo grau). Balas e perfuração causam o dano inteiro.'}
 - {id: numero_de_serie, nome: Número de Série, categoria: Origem, descricao: 'Por lei, todo cyberdroid é propriedade
     de quem o fabricou ou comprou. Funciona como o Defeito Rastreado, sem dar pontos, até o personagem comprar a
     Alforria.'}
@@ -1006,7 +1007,7 @@ poderes:
   - nivel: 4
     nome: Majestade do Desejo
     energia: 10
-    efeito: Ninguém consegue agir com hostilidade contra o vampiro sem passar num teste de VONTADE com Desvantagem.
+    efeito: Ninguém consegue agir com hostilidade contra o vampiro sem passar num teste de Convicção com Desvantagem.
       Dura a cena.
     contadores: {fome: 1}
   - nivel: 5
@@ -1150,7 +1151,7 @@ poderes:
   - {nivel: 2, nome: Contrato de Sangue, energia: 6, efeito: Sela um acordo com uma gota de sangue das duas partes.
       Quem o quebrar sofre dor intensa e Desvantagem em tudo por uma noite.}
   - {nivel: 3, nome: Cobrança, energia: 8, efeito: 'Sabe onde está qualquer pessoa que lhe deva um Contrato de Sangue.
-      Pode cobrá-la à distância: o devedor cumpre ou passa num teste de VONTADE.'}
+      Pode cobrá-la à distância: o devedor cumpre ou passa num teste de Convicção.'}
   - nivel: 4
     nome: Herança
     energia: 10
@@ -1208,7 +1209,7 @@ poderes:
   - nivel: 5
     nome: Todo Mundo Tem um Preço
     energia: 12
-    efeito: Faz uma oferta que o alvo só recusa passando num teste de VONTADE com Desvantagem. Custa também 1 ponto
+    efeito: Faz uma oferta que o alvo só recusa passando num teste de Convicção com Desvantagem. Custa também 1 ponto
       de Vontade.
     contadores: {fome: 1, vontade: -1}
   de: [casa_mammon]
@@ -1367,7 +1368,7 @@ poderes:
   - nivel: 4
     nome: Mente Aberta
     energia: 10
-    efeito: Lê os pensamentos superficiais de um alvo, que resiste com um teste de VONTADE.
+    efeito: Lê os pensamentos superficiais de um alvo, que resiste com um teste de Convicção.
     contadores: {fome: 1}
   - nivel: 5
     nome: Presságio
@@ -2123,8 +2124,8 @@ itens:
     injetado pela Interface neural: euforia digital e Vantagem em Hacking. Afeta cyberdroids, inclusive os Abraçados.',
   efeito_colateral: 'Desvantagem em Percepção. Na Falha Catastrófica de Hacking, trava por 1 turno.', risco_vicio: Alto,
   no_sangue: Não passa pelo sangue; o cyberdroid Abraçado sente o efeito direto., peso_kg: 0.01}
-- {id: droga_coagulante, nome: Coagulante, tipo: droga, raridade: Comum, preco: 1150, duracao: Instantâneo, descricao: Estanca
-    o sangramento e recupera 300 pontos de vida num membro., efeito_colateral: Nenhum., risco_vicio: Nenhum, no_sangue: Nenhum
+- {id: droga_coagulante, nome: Coagulante, tipo: droga, raridade: Comum, preco: 1150, duracao: Instantâneo, descricao: Estabiliza
+    quem está morrendo e recupera 300 pontos de vida num membro., efeito_colateral: Nenhum., risco_vicio: Nenhum, no_sangue: Nenhum
     efeito., peso_kg: 0.01}
 - {id: droga_nano_reparo, nome: Nano-reparo, tipo: droga, raridade: Raro, preco: 38700, duracao: 1 hora, descricao: 'Recupera
     1.000 pontos de vida, divididos entre os membros.', efeito_colateral: Desvantagem em testes físicos enquanto
