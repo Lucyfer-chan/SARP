@@ -272,9 +272,9 @@ export function sortearEscolhas(s: Sistema, f: Ficha, rng: () => number = Math.r
   return r
 }
 
-/** "Elfo Caudato · Elfos da Floresta: Rios · Xamã" — para cabeçalhos e listas. */
-export function resumoOrigem(o: OrigemCalc): string {
-  const n = (k: string) => o.fontes.find((f) => f.chave === k)?.nome
+/** "Elfo Caudato · Elfos da Floresta: Rios · Xamã" — para cabeçalhos e listas. Com publico, sem as opções secretas: é o que os outros jogadores veem. */
+export function resumoOrigem(o: OrigemCalc, publico = false): string {
+  const n = (k: string) => o.fontes.find((f) => f.chave === k && !(publico && 'secreta' in f.c && f.c.secreta))?.nome
   const corpo = [n('especie'), n('subespecie') ?? n('variante')].filter(Boolean).join(' ')
   return [corpo, n('cultura_opcao') ?? n('cultura'), n('posicao')].filter(Boolean).join(' · ')
 }

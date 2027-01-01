@@ -173,7 +173,11 @@ export interface Especie extends Subespecie {
   tamanho?: string
 }
 
-export interface OpcaoCultura extends Concessao { id: string; nome: string; descricao?: string }
+export interface OpcaoCultura extends Concessao {
+  id: string; nome: string; descricao?: string
+  /** os outros jogadores não veem que ela foi escolhida (ex.: um infiltrado): só o dono da ficha e o Mestre */
+  secreta?: boolean
+}
 export interface Cultura extends Concessao {
   id: string; nome: string; descricao?: string
   letramento?: string; religiao?: string; lacuna?: string

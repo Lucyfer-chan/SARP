@@ -88,6 +88,9 @@
     }
     return ''
   })
+  // a ficha publicada vai inteira: uma opção secreta fica ao alcance de quem a abrir
+  const segredo = $derived(ficha && sistemaDaFicha?.sistema?.culturas?.find((c) => c.id === ficha.dados.ficha.cultura)
+    ?.opcoes?.find((o) => o.id === ficha.dados.ficha.cultura_opcao && o.secreta))
   const bloqueado = $derived(!!pacote?.erros.length)
 
   async function enviar(ev: SubmitEvent) {
@@ -155,6 +158,7 @@
     </div>
     {#if ficha}<p class="pequeno mudo">Vai sem o que é pessoal: a mesa e o dano. Cada nova versão leva a ficha como ela está agora.</p>{/if}
     {#if mapa && existente}<p class="pequeno mudo">A versão nova leva o mapa como ele está agora. Quem já copiou continua com a cópia que tem.</p>{/if}
+    {#if segredo}<p class="pequeno erro">Esta ficha tem uma opção secreta ({segredo.nome}). Quem copiar a ficha publicada vai poder ver o segredo.</p>{/if}
     {#if avisoSistema}<p class="pequeno erro">{avisoSistema}</p>{/if}
     {#if erro}<p class="erro" role="alert">{erro}</p>{/if}
     <div class="botoes">

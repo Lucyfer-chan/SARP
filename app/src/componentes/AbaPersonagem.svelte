@@ -385,7 +385,7 @@
               limparEscolhas(f, ['cultura_opcao'])
             })}>
               <option value="">{cultura.opcoes.some((o) => o.bonus) ? 'Escolha…' : 'Nenhuma'}</option>
-              {#each cultura.opcoes as o}<option value={o.id}>{o.nome}</option>{/each}
+              {#each cultura.opcoes as o}<option value={o.id}>{o.nome}{o.secreta ? ' (secreta)' : ''}</option>{/each}
             </select>
           </label>
         {/if}
@@ -443,6 +443,7 @@
           <h4>{cultura.nome}{opcaoCultura ? ` · ${opcaoCultura.nome}` : ''}</h4>
           {#if cultura.descricao}<p class="pequeno mudo">{cultura.descricao}</p>{/if}
           {#if opcaoCultura?.descricao}<p class="pequeno mudo">{opcaoCultura.descricao}</p>{/if}
+          {#if opcaoCultura?.secreta}<p class="pequeno"><strong>Opção secreta:</strong> na mesa, só você e o mestre a veem. Para os outros, aparece só {cultura.nome}.</p>{/if}
           {#if bonusTexto({ ...(cultura.bonus ?? {}), ...(opcaoCultura?.bonus ?? {}) }, (x) => x)}
             <p class="pequeno"><strong>Atributos:</strong> {bonusTexto({ ...(cultura.bonus ?? {}), ...(opcaoCultura?.bonus ?? {}) }, (x) => x)}</p>{/if}
           {#if cultura.letramento}<p class="pequeno"><strong>Letramento:</strong> {cultura.letramento}</p>{/if}

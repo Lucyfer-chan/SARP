@@ -147,7 +147,10 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
   const pc = s.criacao.pontos_cultura
   for (const c of s.culturas ?? []) {
     conferir(`Cultura ${c.id}`, c)
-    for (const o of c.opcoes ?? []) conferir(`Cultura ${c.id}/${o.id}`, o)
+    for (const o of c.opcoes ?? []) {
+      conferir(`Cultura ${c.id}/${o.id}`, o)
+      if (o.secreta !== undefined && typeof o.secreta !== 'boolean') erros.push(`Cultura ${c.id}/${o.id}: secreta precisa ser true ou false`)
+    }
     if (pc === undefined) continue
     const base = pontosDeAtributo(c)
     const comBonus = (c.opcoes ?? []).filter((o) => pontosDeAtributo(o) > 0)

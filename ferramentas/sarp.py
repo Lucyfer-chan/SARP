@@ -660,6 +660,8 @@ def validar(sistema):
         conferir(f"Cultura {c['id']}", c)
         for o in c.get("opcoes", []):
             conferir(f"Cultura {c['id']}/{o['id']}", o)
+            if "secreta" in o and not isinstance(o["secreta"], bool):
+                erros.append(f"Cultura {c['id']}/{o['id']}: secreta precisa ser true ou false")
         if pc is None:
             continue
         base = pontos_de_atributo(c)

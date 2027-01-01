@@ -30,7 +30,7 @@
           const npc = f.dono === mesa.mestre
           const s = estado.sistema(f.dados.ficha.sistema)
           const c = s ? calcular(s, f.dados) : null
-          return { id: chaveResumo(f), npc, resumo: c && resumir(f, c, npc, modo, resumoOrigem(c.origem)) }
+          return { id: chaveResumo(f), npc, resumo: c && resumir(f, c, npc, modo, resumoOrigem(c.origem, true)) }
         })
         const { gravar, apagar } = diferencas(naNuvem, quero, modo)
         const n = await nuvem
