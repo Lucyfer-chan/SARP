@@ -2027,7 +2027,7 @@ Depois, o que cada peça cobra e oferece:
 | Kit médico | 1,5 | Comum | 2.180 | Sem ele, Medicina tem Desvantagem fora de um hospital. |
 | Kit de disfarce | 1 | Comum | 1.681 | Vantagem em Atuação para se disfarçar. |
 | Máscara de filtragem | 0,4 | Comum | 619 | Protege mortais da areia radioativa das tempestades. |
-| Deck de hacking | 1 | Incomum | 40.311 | Sem ele (ou sem Interface neural), Hacking tem Desvantagem contra sistemas protegidos. |
+| Deck de hacking | 1 | Incomum | 40.311 | Sem ele e sem Interface neural, o teste de Hacking tem Desvantagem (ver Hacking). |
 | Drone de vigilância | 1,5 | Incomum | 26.805 | Olhos remotos. Pilotar usa Condução ou Tecnologia. |
 | Kit de cirurgia cibernética | 5 | Raro | 92.417 | Necessário para instalar ou reparar implantes. |
 | Quebrador de fechaduras eletrônicas | 0,3 | Ilegal | 23.472 | Vantagem em Hacking contra fechaduras e portas eletrônicas. |
@@ -2259,6 +2259,41 @@ Para quem não quer montar o equipamento item por item. Cada kit tem preço fech
 | Caçador de vampiros | 44.000 | Escopeta, 2 Munições comuns, Facão, 5 Estacas de madeira, Colete anticorte e Gargantilha antimordida |
 
 **No app:** a ficha nova já nasce com o kit básico, e o kit da origem entra ao escolher o clã ou a subespécie (a arma simples se troca na própria lista). O app rola o d10 dos créditos iniciais e faz a conta com a classe e os Recursos. Os kits prontos ficam na aba Itens: **Comprar** põe os itens e desconta o preço dos Créditos. Os limites de Raro e de Ilegal e o que cada tipo de Recursos compra continuam com o Mestre.
+
+### Hacking
+
+Invadir um sistema é uma série de testes de Hacking contra a **Segurança** dele. Cada ação é um teste: entrar, abrir uma porta, desligar as câmeras, apagar um registro, copiar arquivos. Em combate, cada teste é uma ação de perícia (10 de Energia); fora dele, leva 1 minuto, ou 10 num sistema Corporativo.
+
+| Segurança | Exemplos | Grau que o teste precisa |
+| --- | --- | --- |
+| Baixa | Terminal doméstico, câmera de rua, drone de entrega | Sucesso Parcial |
+| Média | Loja, prédio residencial, carro, drone de segurança | Sucesso Moderado |
+| Alta | Delegacia, clínica, banco, sede de coalizão | Sucesso |
+| Corporativa | FINH, arcologias, a rede da Diretoria | Sucesso Excepcional |
+
+- **Equipamento:** sem Deck de hacking e sem Interface neural (a Conexão nata do cyberdroid conta como uma), o teste tem Desvantagem.
+- **Alarme:** cada falha soma 1 ao alarme do sistema. Com 3, o sistema trava, expulsa o invasor e começa a rastrear a conexão: quem está do outro lado sabe de onde veio o ataque. O alarme zera quando o sistema é reiniciado, em geral no dia seguinte.
+- **Contra-ataque:** numa Falha Catastrófica, quem está ligado por Interface neural ou Conexão nata leva um choque na cabeça de 200 × o grau da Segurança: 50 na Baixa, 100 na Média, 150 na Alta e 200 na Corporativa. Com um deck e sem interface, o deck queima e só volta a funcionar com um conserto de Tecnologia.
+- **Cyberdroids:** hackear o núcleo de um cyberdroid não usa a Segurança: é o teste resistido do traço Hackeável (ver Origens).
+- **Drones e câmeras:** um drone ou uma câmera invadidos obedecem ao hacker até o fim da cena; pilotar um drone à distância continua sendo Condução ou Tecnologia.
+
+### Veículos
+
+Em 2277, quem pode pagar anda de carro blindado ou de aerodine; o resto anda de moto, de van clandestina ou de trem. Os veículos não pesam na Fadiga.
+
+| Veículo | Lugares | Velocidade máx. | Durabilidade | Raridade | Preço | Especial |
+| --- | --- | --- | --- | --- | --- | --- |
+| Bicicleta elétrica | 1 | 40 km/h | 800 | Comum | 4.800 | Sobe em calçadas e passarelas. |
+| Moto | 2 | 160 km/h | 2.000 | Comum | 38.000 | Não dá cobertura a quem está nela. |
+| Carro compacto | 4 | 140 km/h | 5.000 | Comum | 95.000 | Meia cobertura para os ocupantes. |
+| Van | 8 | 120 km/h | 7.000 | Comum | 140.000 | Meia cobertura. Cabe uma coterie com equipamento, ou um caixão. |
+| Sedã blindado | 4 | 180 km/h | 15.000 | Raro | 620.000 | Cobertura total contra armas de Mod 4 ou menos. |
+| Aerodine | 4 | 350 km/h | 10.000 | Raro | 2.400.000 | Voa. Pede licença da FINH para pousar nos distritos do Núcleo. Meia cobertura. |
+
+- **Dano no veículo:** um tiro ou um golpe contra o veículo tira da sua Durabilidade o dano inteiro. Com Durabilidade 0, ele para; um aerodine cai.
+- **Perseguição:** cada turno, quem foge e quem persegue fazem um teste resistido de Condução. O veículo mais rápido tem Vantagem. Quem vencer três disputas escapa ou alcança o outro. Numa Falha Catastrófica, o motorista bate.
+- **Colisão:** 100 de dano de Impacto para cada 10 km/h, no veículo e em cada ocupante. Num carro, numa van ou num aerodine, os ocupantes sofrem metade. Quem é atropelado sofre o dano inteiro e pode Esquivar, se viu o veículo chegar.
+- **Drones:** o Drone de vigilância e os drones dos Antecedentes seguem as mesmas regras, com a Durabilidade da ficha do Mestre.
 
 ## Experiência
 
