@@ -49,8 +49,14 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     }
     for (const [c, v] of Object.entries(r.contadores ?? {})) {
       if (!contadoresIds.has(c)) erros.push(`${nome}: descanso.contadores cita '${c}', que não é um contador`)
-      if (typeof v !== 'number') erros.push(`${nome}: descanso.contadores.${c} precisa ser um número`)
+      if (typeof v !== 'number' && v !== 'max') erros.push(`${nome}: descanso.contadores.${c} precisa ser um número ou max`)
+      if (v === 'max' && s.contadores?.find((x) => x.id === c)?.max === undefined) erros.push(`${nome}: descanso.contadores.${c}: max, mas o contador não tem máximo`)
     }
+    if (r.agravado !== undefined) {
+      if (r.modo !== 'completo') erros.push(`${nome}: descanso.agravado só vale no modo completo`)
+      if (typeof r.agravado === 'string') try { avaliar(r.agravado, teste) } catch (e) { erros.push(`${nome}: descanso.agravado: ${(e as Error).message}`) }
+    }
+    if (r.horas !== undefined && !(typeof r.horas === 'number' && r.horas > 0)) erros.push(`${nome}: descanso.horas precisa ser um número maior que 0`)
   }
   conferirDescanso('Sistema', s.descanso)
   for (const esp of s.especies ?? []) {
@@ -315,11 +321,31 @@ export function validar(s: Sistema): { erros: string[]; avisos: string[] } {
     if (it.classe && !s.armadura?.classes?.[it.classe]) erros.push(`Item ${it.id}: classe de armadura '${it.classe}' não existe`)
     if (it.proficiencia && !profs.has(it.proficiencia)) erros.push(`Item ${it.id}: proficiência '${it.proficiencia}' não existe`)
   }
+  // o que acontece com os membros em cada origem, e as condições
+  const conds = new Set((s.condicoes ?? []).map((c) => c.id))
+  const origens = new Set((s.especies ?? []).flatMap((e) => [e.id, ...(e.subespecies ?? []).map((x) => x.id)]))
+  for (const c of s.condicoes ?? []) if (c.como && !conds.has(c.como)) erros.push(`Condição ${c.id}: como '${c.como}' não existe`)
+  for (const r of s.membros_por_origem ?? []) {
+    if (!r.de?.length) erros.push('membros_por_origem precisa de "de" (as origens)')
+    for (const o of r.de ?? []) if (!origens.has(o)) erros.push(`membros_por_origem: origem '${o}' não existe`)
+    for (const [m, x] of Object.entries(r.membros ?? {})) {
+      if (!membros.has(m)) erros.push(`membros_por_origem: membro '${m}' não existe`)
+      for (const c of [x.ao_zerar, x.ao_destruir]) if (c && !conds.has(c)) erros.push(`membros_por_origem: condição '${c}' não existe`)
+    }
+  }
+  const bp = s.regras_poderes?.bonus_pericia
+  if (bp !== undefined && bp !== 'soma' && bp !== 'maior') erros.push('regras_poderes.bonus_pericia precisa ser soma ou maior')
+  const tco = s.criacao.pericias.teto_conta_origem
+  if (tco !== undefined && typeof tco !== 'boolean') erros.push('criacao.pericias.teto_conta_origem precisa ser true ou false')
   // o conserto dos membros de implante
   const mc = s.membros_implante?.conserto
   if (mc) {
     if (!pericias.has(mc.pericia)) erros.push(`membros_implante.conserto: perícia '${mc.pericia}' não existe`)
     if (mc.item && !(s.itens ?? []).some((i) => i.id === mc.item)) erros.push(`membros_implante.conserto: item '${mc.item}' não existe`)
+    for (const [o, ms] of Object.entries(Array.isArray(mc.corpo) ? Object.fromEntries(mc.corpo.map((o) => [o, 'todos' as const])) : mc.corpo ?? {})) {
+      if (!origens.has(o)) erros.push(`membros_implante.conserto.corpo: origem '${o}' não existe`)
+      if (ms !== 'todos') for (const m of ms) if (!membros.has(m)) erros.push(`membros_implante.conserto.corpo: membro '${m}' não existe`)
+    }
     const graus = s.graus.map((g) => g.id)
     for (const [g, v] of Object.entries(mc.graus ?? {})) {
       if (!graus.includes(g) && g !== 'falha' && g !== 'catastrofica') erros.push(`membros_implante.conserto: grau '${g}' não existe`)

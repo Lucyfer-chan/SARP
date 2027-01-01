@@ -4,7 +4,7 @@
 // histórico conta a história do personagem e desfazer é só tirar o registro.
 // Mesmas contas do ferramentas/sarp.py (com_evolucao).
 import { avaliar } from './formula'
-import { daOrigem, nivelDoTraco, siglaDoPapel, type FichaCalc } from './ficha'
+import { contraOTeto, daOrigem, nivelDoTraco, siglaDoPapel, type FichaCalc } from './ficha'
 import { poderDaFicha, type CriticoPendente, type Ficha, type Melhoria, type RegrasEvolucao, type Sistema, type Traco } from './tipos'
 
 import { comEvolucao } from './comEvolucao'
@@ -41,7 +41,7 @@ export function impedeSubir(s: Sistema, c: FichaCalc, tipo: 'pericia' | 'atribut
   if (tipo === 'pericia') {
     const l = c.pericias.find((x) => x.id === id)
     if (!l) return 'Não existe no sistema'
-    const permanente = l.valor + (l.evoluido ?? 0) + (c.origem.pericias[id]?.valor ?? 0)
+    const permanente = contraOTeto(s, c, l)
     if (l.teto !== undefined && permanente >= l.teto && l.teto < (s.teste.nivel_maximo ?? 100)) return `No teto (${l.teto}): suba o atributo ligado`
     return permanente >= (s.teste.nivel_maximo ?? 100) ? 'Já está no máximo' : undefined
   }

@@ -211,8 +211,8 @@ export function resolverAtaque(s: Sistema, alvo: Ficha, nomeAlvo: string, d: Dad
   const antes = calc.saude.find((m) => m.id === membro)!
   const depois = calcular(s, ficha).saude.find((m) => m.id === membro)
   partes.push(`${golpe} de dano ${membroCom(nomeMembro)}${absorvido ? ` (a armadura segurou ${absorvido})` : ''}.`)
-  if (depois?.estado === 'destruido') partes.push(`${nomeMembro}: destruído${depois.ao_destruir ? ` (${depois.ao_destruir})` : ''}.`)
-  else if (depois?.estado === 'zerado') partes.push(`${nomeMembro}: em 0${depois.ao_zerar ? ` (${depois.ao_zerar})` : ''}.`)
+  if (depois?.estado === 'destruido') partes.push(`${nomeMembro}: destruído${depois.condicao ? ` (${depois.condicao.nome})` : ''}.`)
+  else if (depois?.estado === 'zerado') partes.push(`${nomeMembro}: em 0${depois.condicao ? ` (${depois.condicao.nome})` : ''}.`)
   return { ficha, acertou: true, reacao: rel, membro, dano: golpe, absorvido, passou: antes.implante ? (depois?.dano ?? 0) - antes.dano : golpe - absorvido, energiaReacao, texto: partes.join(' ') }
 }
 

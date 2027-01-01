@@ -29,8 +29,8 @@ export const chaveResumo = (f: { dono: string; id: string }) => `${f.dono}~${f.i
 
 /** Como o personagem está, pelo pior que lhe aconteceu. */
 export function estadoGeral(saude: FichaCalc['saude']): EstadoGeral {
-  const conds = saude.flatMap((m) => (m.estado === 'destruido' ? [m.ao_destruir] : m.estado === 'zerado' ? [m.ao_zerar] : []))
-    .filter(Boolean)   // um membro a mais destruído não tem condição
+  // um membro a mais destruído não tem condição
+  const conds = saude.flatMap((m) => (m.condicao ? [m.condicao.como] : []))
   if (conds.includes('morte')) return 'morto'
   if (conds.includes('morrendo')) return 'morrendo'
   if (conds.includes('inconsciente')) return 'inconsciente'

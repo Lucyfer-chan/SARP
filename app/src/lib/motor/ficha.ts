@@ -3,7 +3,7 @@ import { faixa, GRAUS_LIMIAR } from './acerto'
 import { avaliar } from './formula'
 import { comEvolucao } from './comEvolucao'
 import { calcularOrigem, type OrigemCalc, type Parte } from './origem'
-import { membrosDeImplante, saudeDoImplante } from './membros'
+import { membrosDeImplante, saudeDoImplante, seConserta } from './membros'
 import { poderDaFicha } from './tipos'
 import type { RegraDescanso, Anatomia, CaminhoPoder, Contador, EstadoContador, NivelGeracao, TestePacote, Especie, FonteCor, Ficha, Item, NivelPoder, Poder, RegrasCores, Sistema, Subespecie } from './tipos'
 
@@ -55,6 +55,8 @@ export interface MembroCalc {
   id: string; nome: string; base: number; atual: number
   dano: number; agravado: number; estado: 'ok' | 'zerado' | 'destruido'
   ao_zerar?: string; ao_destruir?: string
+  /** zerado ou destruído: o que isso causa ("como": a condição do Core equivalente) */
+  condicao?: { id: string; nome: string; como: string }
   /** membro de implante: Durabilidade no lugar de vida, sem dano agravado; em 0, destruído */
   implante?: { nome: string; extra: boolean; junto?: string }
 }
@@ -228,6 +230,15 @@ export function penalidades(linhas: Linha[]): { de: string; em: { nome: string; 
   return [...r].map(([de, em]) => ({ de, em })).sort((a, b) => pior(a.em) - pior(b.em))
 }
 
+/** A condição do Core com que esta se parece (ela mesma, se não disser). */
+export const comoCondicao = (s: Sistema, id: string): string => s.condicoes?.find((c) => c.id === id)?.como ?? id
+
+/** O bônus da origem que conta contra o teto da perícia. */
+const origemNoTeto = (s: Sistema, o: OrigemCalc, pericia: string) =>
+  s.criacao.pericias.teto_conta_origem === false ? 0 : o.pericias[pericia]?.valor ?? 0
+/** Quanto da perícia conta contra o teto: a caixa, a evolução e, se o sistema quiser, a origem. */
+export const contraOTeto = (s: Sistema, c: FichaCalc, l: Linha) => l.valor + (l.evoluido ?? 0) + origemNoTeto(s, c.origem, l.id)
+
 /** Troca cada {fórmula} do texto pelo valor (ex.: "{VIDA * 5} de dano" → "60 de dano"). */
 export function interpolar(texto: string, vars: Record<string, number>): string {
   return texto.replace(/\{([^{}]+)\}/g, (todo, expr: string) => {
@@ -386,8 +397,13 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
     const pericia = caminho?.pericia ?? pd.pericia
     const doPoder = nivel * (pd.bonus_por_nivel ?? 5)
     if (pericia && doPoder) {
-      bonusPoder[pericia] = (bonusPoder[pericia] ?? 0) + doPoder
-      ;(partesPoder[pericia] ??= []).push({ de: `${pd.nome} (nível ${nivel})`, valor: doPoder })
+      const parte = { de: `${pd.nome} (nível ${nivel})`, valor: doPoder }
+      if (regrasPod.bonus_pericia === 'maior') {
+        if (!(pericia in bonusPoder) || doPoder > bonusPoder[pericia]) { bonusPoder[pericia] = doPoder; partesPoder[pericia] = [parte] }
+      } else {
+        bonusPoder[pericia] = (bonusPoder[pericia] ?? 0) + doPoder
+        ;(partesPoder[pericia] ??= []).push(parte)
+      }
     }
     if (!daOrigem(f, regrasPod.origens) && !(pd.origens?.length && daOrigem(f, pd.origens)))
       avisos.push(`Sua origem não pode ter ${pd.nome}`)
@@ -414,12 +430,13 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
     const condicionais = origem.condicionais.filter((c) => c.pericia === p.id)
       .map((c) => ({ valor: c.valor, nome: c.traco.nome, condicao: c.traco.descricao }))
     // Teto: o maior atributo ligado × teto_atributo, até o nível máximo. Contra ele contam os pontos
-    // e os bônus da origem (espécie, cultura, posição, traços); poderes, equipamento e Mobilidade não.
+    // e, salvo com teto_conta_origem: false, os bônus da origem (espécie, cultura, posição, traços);
+    // poderes, equipamento e Mobilidade nunca.
     let teto: number | undefined
     let aviso: string | undefined
     if (tetoAtrib && p.atributos?.length) {
       teto = Math.min(s.teste.nivel_maximo ?? 100, Math.max(...p.atributos.map((a) => semEquipamento[a] ?? 0)) * tetoAtrib)
-      if (iniPer + entrada + (origem.pericias[p.id]?.valor ?? 0) > teto) aviso = `Acima do teto (${teto})`
+      if (iniPer + entrada + origemNoTeto(s, origem, p.id) > teto) aviso = `Acima do teto (${teto})`
     }
     return { id: p.id, nome: p.nome, entrada, valor: iniPer + entrada, bonus, extra, total, partes, limiares: limiares(s, total),
              ...(condicionais.length ? { condicionais } : {}), ...(teto !== undefined ? { teto } : {}), ...(aviso ? { aviso } : {}) }
@@ -504,6 +521,9 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
   const anatomia = anatBase && origem.membrosExtra.length
     ? { ...anatBase, membros: [...anatBase.membros, ...origem.membrosExtra.filter((m) => !anatBase.membros.some((x) => x.id === m.id))] }
     : anatBase
+  // a origem pode mudar o que acontece com um membro (ex.: o tronco de um vampiro em 0 é torpor)
+  const porOrigem = (id: string): { ao_zerar?: string; ao_destruir?: string } =>
+    Object.assign({}, ...(s.membros_por_origem ?? []).filter((r) => daOrigem(f, r.de)).map((r) => r.membros[id]))
   const saude: MembroCalc[] = (anatomia?.membros ?? []).map((m) => {
     const trocado = doImplante.trocados.get(m.id)
     if (trocado) return saudeDoImplante(f, trocado)
@@ -513,10 +533,15 @@ function calcularBase(s: Sistema, f: Ficha): FichaCalc {
     const base = original - agravado
     const atual = base - dano
     const estado = agravado >= original ? 'destruido' : atual <= 0 ? 'zerado' : 'ok'
+    const daOrig = porOrigem(m.id)
     return { id: m.id, nome: m.nome, base, atual, dano, agravado, estado,
-             ao_zerar: m.ao_zerar, ao_destruir: m.ao_destruir }
+             ao_zerar: daOrig.ao_zerar ?? m.ao_zerar, ao_destruir: daOrig.ao_destruir ?? m.ao_destruir }
   })
   for (const m of doImplante.extras) if (!saude.some((x) => x.id === m.id)) saude.push(saudeDoImplante(f, m))
+  for (const m of saude) {
+    const id = m.estado === 'destruido' ? m.ao_destruir : m.estado === 'zerado' ? m.ao_zerar : undefined
+    if (id) m.condicao = { id, nome: s.condicoes?.find((c) => c.id === id)?.nome ?? id, como: comoCondicao(s, id) }
+  }
 
   const maxima = dv('energia_maxima')
   const gasta = f.estado?.energia_gasta ?? 0
@@ -789,6 +814,8 @@ export interface ResultadoDescanso {
   ficha: Ficha
   /** pontos de vida curados em cada parte do corpo */
   curado: Record<string, number>
+  /** dano agravado que saiu de cada parte */
+  agravado: Record<string, number>
   multiplicador: number
   /** contadores que mudaram ao despertar: o valor novo */
   contadores: Record<string, number>
@@ -796,7 +823,7 @@ export interface ResultadoDescanso {
 }
 
 /**
- * Descansa: cura o dano comum de cada parte conforme a regra da origem (o agravado não sara),
+ * Descansa: cura o dano comum de cada parte conforme a regra da origem (o agravado, só se ela disser),
  * aplica os traços (metade, nada) e muda os contadores do despertar.
  *  - horas: as horas dormidas;
  *  - condicao: o jogador marcou a condição da regra "completo" (ex.: dormiu no sepulcro);
@@ -810,31 +837,40 @@ export function descansar(s: Sistema, f: Ficha, op: { horas: number; condicao?: 
   const multiplicador = tracos.filter((t) => !(t.salvo_se && op.ressalvas?.includes(t.id)))
     .reduce((m, t) => m * t.multiplicador, 1)
   const curado: Record<string, number> = {}
+  const agravado: Record<string, number> = {}
+  let completo = !r?.regra.horas || horas >= r.regra.horas   // vale como descanso completo?
   let explicacao = 'O sistema não define o descanso.'
   if (r) {
     const { regra } = r
     let porParte: (dano: number) => number = () => 0
+    let doAgravado = 0
+    const vars: Record<string, number> = { ...variaveisDeFormula(s, calc.totais), FADIGA: calc.fadiga.valor, PESO: calc.pesoTotal }
+    for (const c of calc.contadores) vars[c.contador.id.toUpperCase()] = c.atual
+    const conta = (x: string | number) => {
+      try { return typeof x === 'number' ? x : avaliar(x, vars) } catch { return 0 }   // a validação do pacote avisa
+    }
     if (regra.modo === 'por_hora') {
-      const vars: Record<string, number> = { ...variaveisDeFormula(s, calc.totais), FADIGA: calc.fadiga.valor, PESO: calc.pesoTotal }
-      for (const c of calc.contadores) vars[c.contador.id.toUpperCase()] = c.atual
-      let porHora = 0
-      try { porHora = avaliar(regra.formula ?? '0', vars) } catch { /* a validação do pacote avisa */ }
+      const porHora = conta(regra.formula ?? '0')
       porParte = (dano) => Math.min(dano, Math.floor(porHora * horas * multiplicador))
       explicacao = `${Math.floor(porHora * multiplicador * 100) / 100} pontos por hora em cada parte, por ${horas} h`
     } else if (regra.modo === 'completo') {
       const vale = !regra.condicao || !!op.condicao
       porParte = (dano) => (vale ? Math.floor(dano * Math.min(1, multiplicador)) : 0)
-      explicacao = vale ? 'o descanso cura o dano comum' : `sem a condição (${regra.condicao}), o descanso não cura`
+      if (!vale) completo = false
+      if (vale && regra.agravado !== undefined) doAgravado = Math.max(0, Math.floor(conta(regra.agravado) * Math.min(1, multiplicador)))
+      explicacao = vale ? `o descanso cura o dano comum${doAgravado ? ` e até ${doAgravado} do agravado em cada parte` : ''}` : `sem a condição (${regra.condicao}), o descanso não cura`
     } else {
       explicacao = 'recarga: as horas não curam'
     }
     if (multiplicador !== 1 && regra.modo !== 'recarga')
       explicacao += multiplicador === 0 ? ' (zerada pelos traços)' : ` (× ${multiplicador} pelos traços)`
     for (const m of calc.saude) {
-      if (m.implante) continue   // não sara: conserta-se
+      if (m.implante || seConserta(s, f, m)) continue   // não sara: conserta-se
       const dano = f.estado?.dano?.[m.id] ?? 0
       const cura = dano > 0 ? porParte(dano) : 0
       if (cura > 0) curado[m.id] = cura
+      const menos = m.estado === 'destruido' ? 0 : Math.min(m.agravado, doAgravado)
+      if (menos > 0) agravado[m.id] = menos
     }
   }
   // quem descansa acorda com a Energia cheia
@@ -846,12 +882,26 @@ export function descansar(s: Sistema, f: Ficha, op: { horas: number; condicao?: 
     if (resto > 0) estado.dano[m] = resto
     else delete estado.dano[m]
   }
+  for (const [m, v] of Object.entries(agravado)) {
+    const resto = estado.agravado[m] - v
+    if (resto > 0) estado.agravado[m] = resto
+    else delete estado.agravado[m]
+  }
   // contadores ao despertar (ex.: Fome +1), os da regra da origem mais os dos traços
   // (ex.: Sede Constante, Fome +1 a mais), sem passar dos limites
   const contadores: Record<string, number> = {}
   const deltas = { ...(f.estado?.contadores ?? {}) }
-  const somas: Record<string, number> = { ...(r?.regra.contadores ?? {}) }
+  const somas: Record<string, number> = {}
+  const aoMaximo = new Set<string>()
+  for (const [id, v] of Object.entries(r?.regra.contadores ?? {})) if (v === 'max') { if (completo) aoMaximo.add(id) } else somas[id] = v
   for (const t of tracos) for (const [id, v] of Object.entries(t.contadores ?? {})) somas[id] = (somas[id] ?? 0) + v
+  for (const id of aoMaximo) {
+    const c = calc.contadores.find((x) => x.contador.id === id)
+    delete somas[id]
+    if (!c || !Number.isFinite(c.max) || c.atual >= c.max) continue
+    deltas[id] = c.max - c.inicial
+    contadores[id] = c.max
+  }
   for (const [id, soma] of Object.entries(somas)) {
     const c = calc.contadores.find((x) => x.contador.id === id)
     if (!c || !soma) continue
@@ -860,5 +910,5 @@ export function descansar(s: Sistema, f: Ficha, op: { horas: number; condicao?: 
     contadores[id] = novo
   }
   const novoEstado = Object.keys(contadores).length ? { ...estado, contadores: deltas } : estado
-  return { ficha: { ...f, estado: novoEstado }, curado, multiplicador, contadores, explicacao }
+  return { ficha: { ...f, estado: novoEstado }, curado, agravado, multiplicador, contadores, explicacao }
 }

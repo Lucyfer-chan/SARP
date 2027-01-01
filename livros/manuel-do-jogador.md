@@ -66,7 +66,7 @@ Cada módulo define a própria lista de perícias, os atributos ligados a cada u
 
 **Aprimorar uma perícia.** Além do Crítico Natural, o personagem aprende treinando: +1 ponto leva 50 dias ÷ APRENDIZADO [6]. O Mestre decide se o treino é possível (um mestre, livros, prática). Um módulo pode acrescentar a Experiência (ver *Outras mecânicas*), que soma a esses caminhos e não os substitui.
 
-**Teto pelo atributo.** Um módulo pode limitar cada perícia pelo atributo ligado a ela: o valor não passa do maior atributo ligado × um número que o módulo escolhe, e nunca de 100. Contam para o teto os pontos e os bônus da origem; os bônus de poderes e de equipamento podem passar dele, até 100. Se o atributo sobe, o teto sobe junto. Os dois módulos usam × 5 (o Aerthe, só depois da criação): no Cybervamp 2277, com Intelecto 12, Hacking para em 60. Como o teto acompanha o atributo, quem tem um atributo baixo tem menos perícias altas com que se preocupar.
+**Teto pelo atributo.** Um módulo pode limitar cada perícia pelo atributo ligado a ela: o valor não passa do maior atributo ligado × um número que o módulo escolhe, e nunca de 100. Contam para o teto os pontos e os bônus da origem; os bônus de poderes e de equipamento podem passar dele, até 100. O módulo pode também deixar os bônus da origem por cima do teto, que passa a limitar só os pontos. Se o atributo sobe, o teto sobe junto. Os dois módulos usam × 5 (o Aerthe, só depois da criação): no Cybervamp 2277, com Intelecto 12, Hacking para em 60. Como o teto acompanha o atributo, quem tem um atributo baixo tem menos perícias altas com que se preocupar.
 
 **Especializações.** Uma perícia ampla, como Conhecimento ou Ofícios, pode ser dividida em especializações: Conhecimento (História), Ofícios (Ferraria). Cada especialização é testada como uma perícia, mas não conta como perícia nova. O módulo diz quais perícias têm especializações, quantas o personagem pode ter e como se pagam. No Aerthe, são até três por perícia, pagas com os mesmos pontos; no Cybervamp 2277, a soma dos pontos das especializações de uma perícia não passa do limite dela.
 
@@ -255,7 +255,7 @@ Os poderes são as habilidades sobrenaturais do módulo: as **Disciplinas** do C
 
 - **Níveis:** cada poder vai do nível 1 até o máximo do módulo (5, no Cybervamp 2277), e cada nível dá um efeito novo. O personagem pode usar o efeito de qualquer nível que já alcançou.
 - **Energia:** cada nível tem o seu custo em Energia, gasto quando o poder é usado. Um nível também pode mexer num contador (no Cybervamp 2277, os níveis 4 e 5 das Disciplinas aumentam a Fome em 1).
-- **Perícia do poder:** usar o poder é um teste da perícia ligada a ele. Em alguns módulos, cada nível também soma um bônus nessa perícia (no Cybervamp 2277, +5 por nível). Esse bônus pode passar do teto pelo atributo, até 100.
+- **Perícia do poder:** usar o poder é um teste da perícia ligada a ele. Em alguns módulos, cada nível também soma um bônus nessa perícia (no Cybervamp 2277, +5 por nível). Esse bônus pode passar do teto pelo atributo, até 100. Quando dois poderes dão bônus na mesma perícia, eles se somam, a não ser que o módulo diga que vale só o maior.
 - **Grau mínimo:** um nível pode exigir um grau mínimo no teste. Abaixo dele, a Energia é gasta e o efeito não acontece.
 - **Teste extra:** um nível pode pedir um segundo teste depois do primeiro, com uma consequência na falha (por exemplo, dano agravado à cabeça igual a VIDA × 5).
 - **Caminhos:** o mesmo poder pode ser usado por mais de uma via, cada uma com a sua perícia: pela fé, com Convicção, ou pelo estudo, com Arcanismo. Um caminho pode exigir um traço e aceitar só os poderes que a origem dá.
@@ -294,7 +294,9 @@ O módulo diz como cada origem recupera a vida ao descansar (a regra do core é 
 - **Descanso completo:** um descanso cura todo o dano comum. Ele pode exigir uma condição (no Cybervamp 2277, o vampiro precisa dormir no sepulcro).
 - **Recarga:** as horas de descanso não curam nada (um corpo mecânico, por exemplo).
 
-Pela regra do core, o dano agravado não sara com o descanso (a regra opcional de [3] permite curá-lo com recursos especiais, como cirurgia ou poderes de cura). Um módulo pode dar a uma origem uma cura própria do agravado: no Cybervamp 2277, cada dia no sepulcro reduz o dano agravado do vampiro em VIGOR pontos por membro.
+Pela regra do core, o dano agravado não sara com o descanso (a regra opcional de [3] permite curá-lo com recursos especiais, como cirurgia ou poderes de cura). Um módulo pode dar a uma origem uma cura própria do agravado: no Cybervamp 2277, cada dia no sepulcro reduz o dano agravado do vampiro em cada membro. O descanso também pode devolver ao máximo uma reserva do módulo, como a Vontade.
+
+**O que acontece quando um membro cai.** Um módulo pode mudar, para algumas origens, o efeito de um membro em 0 ou destruído. O tronco de um vampiro em 0, por exemplo, pode levar ao torpor em vez da morte.
 
 Um traço pode mudar a cura: cortá-la pela metade (Cura Lenta, no Cybervamp 2277) ou zerá-la, às vezes com uma ressalva. Um módulo também pode fazer um contador mudar ao despertar, como a Fome do vampiro, que sobe 1 a cada noite (2 com a Sede Constante).
 
@@ -451,6 +453,7 @@ A versão 1.8 não muda nenhuma regra da 1.7. Ela traz para o manual regras que 
 - **Tabela de Acerto** no fim do manual, com os resultados do d20 para cada nível.
 - **Máximo na criação** (dez. de 2026): vale para a base mais os pontos distribuídos, antes dos bônus da origem, tanto nos atributos quanto nas perícias. Antes, a perícia comparava só os pontos, e com máximo 25 chegava a 26.
 - **Descanso** (dez. de 2026): o capítulo *Como os módulos montam o personagem* explica como cada origem cura ao descansar.
+- **Opções novas para os módulos** (jan. de 2027): o descanso que cura o dano agravado ou devolve uma reserva ao máximo, o efeito de um membro em 0 ou destruído conforme a origem, o teto que limita só os pontos e os poderes que não somam bônus na mesma perícia. As regras do core não mudaram.
 - **Exemplos do Cybervamp 2277 atualizados** (dez. de 2026), para acompanhar o pacote: 7 pontos de Antecedentes na 7ª geração (eram 15), mortais Comum e Caçador com +7 e +4 pontos (eram +10 e +5) e a regra de alcance própria do cenário.
 
 ## Histórico: o que mudou da versão 1.6.1 para a 1.7

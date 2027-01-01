@@ -10,7 +10,7 @@
 // absorve até a Resistência e o teto da classe. Sai do combate quem zera a cabeça ou o tronco, ou
 // o braço da arma.
 import { grau } from './motor/acerto'
-import { calcular, type ArmaCalc, type FichaCalc } from './motor/ficha'
+import { comoCondicao, calcular, type ArmaCalc, type FichaCalc } from './motor/ficha'
 import type { Ficha, Item, Sistema } from './motor/tipos'
 
 export const ORDEM = ['catastrofica', 'falha', 'parcial', 'moderado', 'sucesso', 'excepcional', 'critico']
@@ -81,6 +81,7 @@ function montar(s: Sistema, f: Ficha, o: OpcoesLutador): Lutador {
   const calc = calcular(s, prepararFicha(s, f, o))
   const total = (id: string) => calc.pericias.find((p) => p.id === id)?.total ?? 1
   const anat = calc.anatomia
+  const como = (id?: string) => (id ? comoCondicao(s, id) : '')
   const lados = Number(/d(\d+)/.exec(anat?.dado_localizacao ?? 'd6')?.[1] ?? 6)
   return {
     calc, arma: calc.armas[0] ?? null,
@@ -89,7 +90,7 @@ function montar(s: Sistema, f: Ficha, o: OpcoesLutador): Lutador {
     membros: calc.saude.map((m) => {
       const def = anat?.membros.find((x) => x.id === m.id)
       return { id: m.id, base: m.base, local: (def?.localizacao as number[] | undefined) ?? [],
-               fatal: m.ao_destruir === 'morte' || m.ao_zerar === 'inconsciente' || m.ao_zerar === 'morrendo',
+               fatal: como(m.ao_destruir) === 'morte' || ['inconsciente', 'morrendo'].includes(como(m.ao_zerar)),
                braco: m.id === 'braco_direito', ...(m.implante?.extra ? { junto: m.implante.junto ?? '' } : {}) }
     }),
     dadoLocal: lados, opc: o,

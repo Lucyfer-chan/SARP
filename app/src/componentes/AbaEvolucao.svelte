@@ -1,7 +1,7 @@
 <script lang="ts">
   // Aba Evolução da ficha: XP (nos cenários que usam), treino e o histórico de melhorias.
   // O jogador compra na hora; o mestre da mesa vê o histórico na ficha e pode desfazer.
-  import type { FichaCalc } from '../lib/motor/ficha'
+  import { contraOTeto, type FichaCalc } from '../lib/motor/ficha'
   import {
     confirmarCritico, descrever, desfazer, desistirDoCritico, diasDeTreino, impedeSubir, mudarXp, opcoesDeXp, podeDesfazer, registrar, regras, xpDaFicha, type OpcaoEvolucao,
   } from '../lib/motor/evolucao'
@@ -67,7 +67,7 @@
   const cabem = $derived.by(() => {
     const l = calc.pericias.find((p) => p.id === periciaTreino)
     if (!l) return 1
-    return Math.max(1, (l.teto ?? sistema.teste.nivel_maximo ?? 100) - l.valor - (l.evoluido ?? 0) - (calc.origem.pericias[l.id]?.valor ?? 0))
+    return Math.max(1, (l.teto ?? sistema.teste.nivel_maximo ?? 100) - contraOTeto(sistema, calc, l))
   })
   const pontos = $derived(Math.max(1, Math.min(cabem, Math.trunc(pontosTreino) || 1)))
   const totalDias = $derived(Math.ceil((dias ?? 0) * pontos))

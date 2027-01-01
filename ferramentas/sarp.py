@@ -457,8 +457,19 @@ def validar(sistema):
         for c, v in (r.get("contadores") or {}).items():
             if c not in contadores_ids:
                 erros.append(f"{nome}: descanso.contadores cita '{c}', que não é um contador")
-            if not isinstance(v, (int, float)):
-                erros.append(f"{nome}: descanso.contadores.{c} precisa ser um número")
+            if not isinstance(v, (int, float)) and v != "max":
+                erros.append(f"{nome}: descanso.contadores.{c} precisa ser um número ou max")
+            if v == "max" and not any(x["id"] == c and "max" in x for x in sistema.get("contadores", [])):
+                erros.append(f"{nome}: descanso.contadores.{c}: max, mas o contador não tem máximo")
+        if r.get("agravado") is not None:
+            if r.get("modo") != "completo":
+                erros.append(f"{nome}: descanso.agravado só vale no modo completo")
+            try:
+                avaliar(str(r["agravado"]), teste_desc)
+            except Exception as e:
+                erros.append(f"{nome}: descanso.agravado: {e}")
+        if r.get("horas") is not None and not (isinstance(r["horas"], (int, float)) and r["horas"] > 0):
+            erros.append(f"{nome}: descanso.horas precisa ser um número maior que 0")
     conferir_descanso("Sistema", sistema.get("descanso"))
     for e in sistema.get("especies", []):
         for x in [e] + e.get("subespecies", []):
@@ -691,6 +702,29 @@ def validar(sistema):
                     procurar(v, aqui)
     procurar(sistema, sistema["pacote"]["id"])
 
+    # O que acontece com os membros em cada origem, e as condições
+    conds = {c["id"] for c in sistema.get("condicoes", [])}
+    origens_ids = {x["id"] for e in sistema.get("especies", []) for x in [e] + e.get("subespecies", [])}
+    for c in sistema.get("condicoes", []):
+        if c.get("como") and c["como"] not in conds:
+            erros.append(f"Condição {c['id']}: como '{c['como']}' não existe")
+    for r in sistema.get("membros_por_origem") or []:
+        if not r.get("de"):
+            erros.append('membros_por_origem precisa de "de" (as origens)')
+        for o in r.get("de") or []:
+            if o not in origens_ids:
+                erros.append(f"membros_por_origem: origem '{o}' não existe")
+        for m, x in (r.get("membros") or {}).items():
+            if m not in membros:
+                erros.append(f"membros_por_origem: membro '{m}' não existe")
+            for c in (x.get("ao_zerar"), x.get("ao_destruir")):
+                if c and c not in conds:
+                    erros.append(f"membros_por_origem: condição '{c}' não existe")
+    if (sistema.get("regras_poderes") or {}).get("bonus_pericia", "soma") not in ("soma", "maior"):
+        erros.append("regras_poderes.bonus_pericia precisa ser soma ou maior")
+    if not isinstance(sistema["criacao"]["pericias"].get("teto_conta_origem", True), bool):
+        erros.append("criacao.pericias.teto_conta_origem precisa ser true ou false")
+
     # O conserto dos membros de implante
     mc = (sistema.get("membros_implante") or {}).get("conserto")
     if mc:
@@ -698,6 +732,13 @@ def validar(sistema):
             erros.append(f"membros_implante.conserto: perícia '{mc.get('pericia')}' não existe")
         if mc.get("item") and mc["item"] not in {i["id"] for i in sistema.get("itens", [])}:
             erros.append(f"membros_implante.conserto: item '{mc['item']}' não existe")
+        corpo = mc.get("corpo") or {}
+        for o, ms in (corpo.items() if isinstance(corpo, dict) else [(o, "todos") for o in corpo]):
+            if o not in origens_ids:
+                erros.append(f"membros_implante.conserto.corpo: origem '{o}' não existe")
+            for m in ([] if ms == "todos" else ms):
+                if m not in membros:
+                    erros.append(f"membros_implante.conserto.corpo: membro '{m}' não existe")
         for g, v in (mc.get("graus") or {}).items():
             if g not in {x["id"] for x in sistema["graus"]} | {"falha", "catastrofica"}:
                 erros.append(f"membros_implante.conserto: grau '{g}' não existe")
@@ -975,16 +1016,29 @@ def regra_descanso(sistema, cab):
     return (sistema["descanso"], sistema["pacote"]["nome"]) if sistema.get("descanso") else (None, None)
 
 
+def condicao_do_membro(sistema, cab, m, base, atual):
+    """O que um membro zerado ou destruído causa nesta origem (membros_por_origem troca o da anatomia)."""
+    if atual > 0:
+        return ""
+    campo = "ao_destruir" if base <= 0 else "ao_zerar"
+    cond = m.get(campo)
+    for r in sistema.get("membros_por_origem") or []:
+        if da_origem(cab, r["de"]):
+            cond = (r.get("membros", {}).get(m["id"]) or {}).get(campo) or cond
+    return next((c["nome"] for c in sistema.get("condicoes", []) if c["id"] == cond), cond or "")
+
+
 def contadores_ao_despertar(sistema, cab, tracos_ids):
     """Quanto cada contador muda ao despertar: os da regra da origem mais os dos traços
     (ex.: Fome +1 de todo vampiro, +1 da Sede Constante). Igual a descansar() do app."""
     regra, _ = regra_descanso(sistema, cab)
     somas = dict((regra or {}).get("contadores") or {})
-    partes = {c: [f"{v:+g} da origem"] for c, v in somas.items()}
+    partes = {c: ["ao máximo" if v == "max" else f"{v:+g} da origem"] for c, v in somas.items()}
     tracos = {t["id"]: t for t in sistema.get("tracos", [])}
     for i in tracos_ids:
         for c, v in ((tracos[i].get("descanso") or {}).get("contadores") or {}).items():
-            somas[c] = somas.get(c, 0) + v
+            if somas.get(c) != "max":
+                somas[c] = somas.get(c, 0) + v
             partes.setdefault(c, []).append(f"{v:+g} de {tracos[i]['nome']}")
     return somas, partes
 
@@ -1276,7 +1330,9 @@ def calcular_dados(dados, sistema=None):
                 aviso.append(f"pelo {caminho['nome']}, a origem não dá {pd['nome']}")
         per = caminho["pericia"] if caminho else pd.get("pericia")
         if per:
-            bonus_poder[per] = bonus_poder.get(per, 0) + n * pd.get("bonus_por_nivel", 5)
+            do_poder = n * pd.get("bonus_por_nivel", 5)
+            bonus_poder[per] = (max(bonus_poder.get(per, 0), do_poder) if rp.get("bonus_pericia") == "maior"
+                                else bonus_poder.get(per, 0) + do_poder)
         if not da_origem(cab, rp.get("origens")) and not (pd.get("origens") and da_origem(cab, pd["origens"])):
             aviso.append(f"a origem não pode ter {pd['nome']}")
         lista_poderes.append((pd, n, caminho, per, aviso))
@@ -1296,7 +1352,8 @@ def calcular_dados(dados, sistema=None):
         teto_mult = sistema["criacao"]["pericias"].get("teto_atributo")
         if teto_mult and p.get("atributos"):
             teto = min(sistema["teste"].get("nivel_maximo", 100), max(sem_equip.get(a, 0) for a in p["atributos"]) * teto_mult)
-            if inicial + dados.get("pericias", {}).get(p["id"], 0) + origem["pericias"].get(p["id"], 0) > teto:
+            da_orig = origem["pericias"].get(p["id"], 0) if sistema["criacao"]["pericias"].get("teto_conta_origem", True) else 0
+            if inicial + dados.get("pericias", {}).get(p["id"], 0) + da_orig > teto:
                 cond += f"  — acima do teto ({teto})"
         print(linha(p["nome"], total) + cond)
 
@@ -1422,6 +1479,8 @@ def calcular_dados(dados, sistema=None):
                 "recarga": "as horas não curam"}.get(regra.get("modo"), regra.get("modo"))
         cond = f" (se: {regra['condicao']})" if regra.get("condicao") else ""
         print(f"\nDESCANSO ({de}): {modo}{cond}")
+        if regra.get("agravado") is not None:
+            print(f"  Agravado: até {int(avaliar(str(regra['agravado']), vars_f))} a menos em cada parte")
         for i in origem["tracos_ids"]:
             d = tracos_por_id[i].get("descanso") or {}
             if "multiplicador" in d and d["multiplicador"] != 1:
@@ -1431,7 +1490,7 @@ def calcular_dados(dados, sistema=None):
         for c, v in somas.items():
             if v:
                 nome = next((x["nome"] for x in sistema.get("contadores", []) if x["id"] == c), c)
-                print(f"  Ao despertar: {nome} {v:+g}" + (f" ({', '.join(partes[c])})" if len(partes[c]) > 1 else ""))
+                print(f"  Ao despertar: {nome} " + ("ao máximo" if v == "max" else f"{v:+g}") + (f" ({', '.join(partes[c])})" if len(partes[c]) > 1 else ""))
 
     an = next(a for a in sistema["anatomias"] if a["id"] == cab.get("anatomia", "humanoide"))
     print("\nSAÚDE (PV por membro)")
@@ -1441,7 +1500,8 @@ def calcular_dados(dados, sistema=None):
             continue
         base = totais[sigla_do_papel(sistema, "vida")] * m["fator"] - dados.get("estado", {}).get("agravado", {}).get(m["id"], 0)
         atual = base - dados.get("estado", {}).get("dano", {}).get(m["id"], 0)
-        print(f"  {m['nome']:<22}{atual:>6} / {base}")
+        cond = condicao_do_membro(sistema, cab, m, base, atual)
+        print(f"  {m['nome']:<22}{atual:>6} / {base}" + (f"  ({cond})" if cond else ""))
     for m in extras_imp:
         atual = max(0, m["durabilidade"] - dados.get("estado", {}).get("dano", {}).get(m["id"], 0))
         print(f"  {m['nome']:<22}{atual:>6} / {m['durabilidade']}  (Durabilidade{', destruído' if not atual else ''})")
