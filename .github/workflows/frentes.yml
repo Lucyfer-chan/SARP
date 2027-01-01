@@ -20,3 +20,11 @@ jobs:
           BASE: ${{ github.base_ref }}
           BRANCH: ${{ github.head_ref }}
         run: git diff --name-only "origin/$BASE...HEAD" | python3 ferramentas/frentes.py "$BRANCH" -
+      # A Release também roda isto: um pacote que não valida tem que parar aqui, no Pull Request
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pyyaml
+      - name: Pacotes validam
+        run: |
+          for s in sarp-core aerthe cybervamp-2277; do python3 ferramentas/sarp.py validar $s; done
+          python3 -m unittest ferramentas/test_validar.py
