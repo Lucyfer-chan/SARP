@@ -2171,7 +2171,7 @@ Em 2277, quase todo vivo tem um implante, nem que seja o ID biométrico que a em
 | Implante | Para no Abraço? | Raridade | Preço | Efeito |
 | --- | --- | --- | --- | --- |
 | Simulador vital | Não | Raro | 328.570 | Imita batimento, calor e respiração: fingir vida não custa Fome. |
-| Derme blindada | Não | Raro | 245.380 | Resistência 300 a Corte, Perfuração e Balístico em todos os membros, inclusive os de implante. Sai depois da armadura, como a Carne Densa, fora do teto da classe, e não se desgasta. |
+| Derme blindada | Não | Raro | 245.380 | Resistência 300 a Corte, Perfuração e Balístico em todos os membros, inclusive os de implante. Sai depois da armadura, como a Carne Densa, fora do teto da classe, e não se desgasta. Se o implante parar ou quebrar, a redução acaba. |
 | Filtro de toxinas | Sim | Incomum | 74.039 | Imunidade a venenos e drogas. |
 | Bomba de adrenalina | Sim | Raro | 161.521 | Uma ação extra por cena. |
 | Monitor corporativo | Não | Comum | Grátis | Transmite saúde e localização à empresa. Origem do Defeito Rastreado. A empresa paga. |

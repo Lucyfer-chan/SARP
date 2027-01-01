@@ -2003,8 +2003,8 @@ itens:
 - {id: simulador_vital, nome: Simulador vital, tipo: implante, onde: Tronco, para_no_abraco: false, raridade: Raro,
   preco: 328570, descricao: 'Imita batimento, calor e respiração: fingir vida não custa Fome.', peso_kg: 0.2, sem_fadiga: true}
 - {id: derme_blindada, nome: Derme blindada, tipo: implante, onde: Tronco, para_no_abraco: false, raridade: Raro,
-  preco: 245380, descricao: 'Resistência 300 a Corte, Perfuração e Balístico em todos os membros, inclusive os de implante. Sai depois da armadura, como a Carne Densa, fora do teto da classe, e não se desgasta.',
-  peso_kg: 3, sem_fadiga: true}
+  preco: 245380, descricao: 'Resistência 300 a Corte, Perfuração e Balístico em todos os membros, inclusive os de implante. Sai depois da armadura, como a Carne Densa, fora do teto da classe, e não se desgasta. Se o implante parar ou quebrar, a redução acaba.',
+  peso_kg: 3, sem_fadiga: true, reducao: {cortante: 300, perfurante: 300, balistico: 300}}
 - {id: filtro_de_toxinas, nome: Filtro de toxinas, tipo: implante, onde: Tronco, para_no_abraco: true, raridade: Incomum,
   preco: 74039, descricao: Imunidade a venenos e drogas., peso_kg: 0.3, sem_fadiga: true}
 - {id: bomba_de_adrenalina, nome: Bomba de adrenalina, tipo: implante, onde: Tronco, para_no_abraco: true, raridade: Raro,
